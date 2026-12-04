@@ -1,249 +1,67 @@
-<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#161021"><title>Spoti</title><link rel="icon" type="image/svg+xml" href="/favicon.svg"><style>
-*{box-sizing:border-box}body{margin:0;background:#100b18;color:#f5efff;font:16px system-ui,sans-serif;min-height:100vh;background-image:radial-gradient(ellipse at 80% 10%,#35205b 0,transparent 46%),radial-gradient(ellipse at 0% 80%,#241638 0,transparent 45%)}header,footer{max-width:1100px;margin:auto;padding:25px 28px;display:flex;justify-content:space-between;align-items:center}header{border-bottom:1px solid #ffffff15}.brand{font-size:26px;font-weight:800;letter-spacing:-1.5px}.brand b{color:#b58aff}.muted,footer{color:#aaa0bb;font-size:13px}main{max-width:760px;margin:90px auto;padding:0 24px;text-align:center}.eyebrow{color:#c39aff;font-size:12px;letter-spacing:3px;text-transform:uppercase}h1{font-size:clamp(44px,8vw,76px);line-height:1.01;letter-spacing:-.07em;margin:25px 0}h1 em{font-style:normal;color:#bd94ff}p{color:#b8abc9;line-height:1.6}form{margin:38px 0 12px;padding:8px;display:flex;gap:8px;background:#21182f;border:1px solid #49345f;border-radius:18px}input{min-width:0;flex:1;border:0;background:transparent;color:white;padding:14px;font:inherit;outline:none}form:focus-within{border-color:#bd94ff}button,.download{background:#bf99ff;color:#170d24;border:0;border-radius:12px;padding:15px 22px;font:inherit;font-weight:750;cursor:pointer;text-decoration:none}button:disabled{opacity:.5;cursor:wait}#status{min-height:24px;color:#e4d6fa}#result{margin:35px auto;padding:26px;background:#21182f;border:1px solid #49345f;border-radius:22px}audio{accent-color:#bf99ff;width:100%;margin:14px 0 24px}.download{display:inline-block}footer{border-top:1px solid #ffffff15}@media(max-width:550px){main{margin:60px auto}form{flex-direction:column}header,footer{padding:20px}.muted{font-size:11px}}
-</style><style id="spoti-ai-styles">
-[hidden]{display:none!important}
-.header-right{display:flex;align-items:center;gap:16px}
-.ai-icon{width:36px;height:36px;display:grid;place-items:center;border:1px solid #ffffff1b;border-radius:10px;background:#ffffff07;color:#dcd1ed;padding:0;flex-shrink:0;font-size:23px;line-height:1}
-.ai-icon:hover,.ai-icon[aria-expanded=true]{background:#b58aff20;color:#d8c0ff;border-color:#b58aff66}
-.ai-icon:focus-visible,#ai-panel button:focus-visible,#ai-input:focus-visible{outline:2px solid #bf99ff;outline-offset:2px}
-body:has(#ai-panel:popover-open){padding-right:min(410px,36vw)}
-#ai-panel{position:fixed;margin:0;padding:0;border:0;z-index:30;inset:0 0 0 auto;width:min(410px,36vw);height:100vh;height:100dvh;background:#15101f;border-left:1px solid #49345f;display:none;flex-direction:column;box-shadow:-12px 0 55px #0003;color:#f5efff}
-.ai-head{display:flex;align-items:center;justify-content:space-between;padding:19px 16px;border-bottom:1px solid #ffffff10}
-.ai-heading{display:flex;align-items:center;gap:10px}.ai-heading strong{display:block;font-size:16px}.ai-heading small{display:block;font-size:11px;color:#aaa0bb;margin-top:3px}
-.ai-logo{width:37px;height:37px;display:grid;place-items:center;background:#b58aff19;color:#c39aff;border:1px solid #b58aff35;border-radius:12px;font-size:22px}
-.ai-toolbar{display:flex;gap:8px;padding:12px 16px}.ai-toolbar #ai-new{background:#21182f;color:#dfccff;border:1px solid #49345f;padding:8px 12px;font-size:13px;font-weight:600;flex:1;text-align:left}
-#ai-history{padding:4px 16px 12px;max-height:35%;overflow:auto;border-bottom:1px solid #ffffff10}.ai-history-label{font-size:10px;letter-spacing:1.3px;text-transform:uppercase;color:#aaa0bb;margin:6px 0 9px}
-.ai-history-row{display:flex;gap:5px;align-items:center;margin:4px 0}.ai-history-row button{font-size:12px;font-weight:500;color:#ccc1dc;background:transparent;border-radius:8px;padding:10px}.ai-history-row .ai-select{flex:1;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}.ai-history-row .ai-select.active,.ai-history-row .ai-select:hover{background:#b58aff16;color:#e8d8ff}.ai-history-row .ai-delete{padding:7px;color:#aaa0bb}.ai-delete:hover{color:#ffb5c4;background:#ffb5c414}
-#ai-messages{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:19px;padding:18px 16px;overscroll-behavior:contain;scrollbar-color:#49345f transparent}
-.ai-empty{margin:auto 0;text-align:center;color:#b8abc9;line-height:1.6;font-size:13px}.ai-empty strong{display:block;font-size:21px;color:#f5efff;margin:10px 0}.ai-empty span{font-size:34px;color:#bf99ff}
-.ai-message{max-width:95%;font-size:14px;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere}.ai-message.user{align-self:flex-end;background:#2c1e40;border:1px solid #49345f;border-radius:15px 15px 4px 15px;padding:10px 13px}.ai-message.assistant{align-self:flex-start}.ai-role{font-size:11px;color:#c39aff;font-weight:700;margin-bottom:5px;white-space:normal}
-#ai-feedback{font-size:12px;color:#cfb7ff;padding:0 16px;min-height:0;overflow-wrap:anywhere}
-#ai-form{margin:12px 14px 6px;padding:8px;display:flex;flex-direction:row;align-items:flex-end;gap:7px;border-radius:15px;background:#21182f}
-#ai-input{flex:1;min-width:0;resize:vertical;max-height:150px;border:0;outline:none;background:transparent;color:#f5efff;padding:8px;font:inherit;font-size:14px;line-height:1.4}
-#ai-send{padding:0;width:34px;height:34px;border-radius:10px;font-size:21px;flex-shrink:0}
-.ai-note{padding:5px 15px 14px;text-align:center;color:#aaa0bb;font-size:10px;line-height:1.5}
-@media(max-width:950px){body:has(#ai-panel:popover-open){padding-right:0}#ai-panel{width:min(410px,100vw)}}@media(max-width:550px){#ai-panel{width:100vw}.header-right{gap:9px}.header-right .muted{font-size:10px}}
-
-#ai-panel:popover-open{display:flex} #ai-panel::backdrop{background:transparent}
-
-.ai-message{min-width:0}.ai-message.assistant{width:100%;max-width:100%}
-.ai-markdown{white-space:normal;overflow-wrap:anywhere;line-height:1.6}
-.ai-markdown p{margin:0 0 .75em;color:inherit;line-height:inherit}
-.ai-markdown p:last-child,.ai-markdown>:last-child{margin-bottom:0}
-.ai-markdown h1,.ai-markdown h2,.ai-markdown h3,.ai-markdown h4,.ai-markdown h5,.ai-markdown h6{font-size:1.12em;line-height:1.35;letter-spacing:normal;margin:1em 0 .45em;font-weight:700;color:#f5efff}
-.ai-markdown h1{font-size:1.35em}.ai-markdown h2{font-size:1.22em}
-.ai-markdown ul,.ai-markdown ol{margin:.4em 0 .8em;padding-left:1.4em}.ai-markdown li{margin:.25em 0}
-.ai-markdown a{color:#c5a2ff;text-decoration:underline;text-underline-offset:3px}
-.ai-markdown code{background:#302241;color:#e7d6ff;padding:2px 5px;border-radius:5px;font:12px ui-monospace,Consolas,monospace;white-space:pre-wrap}
-.ai-markdown .ai-code-block{margin:.75em 0;background:#100c18;border:1px solid #49345f;border-radius:10px;overflow:hidden}
-.ai-code-bar{display:flex;align-items:center;justify-content:space-between;padding:6px 10px;background:#251a35;color:#b8abc9;font-size:11px}
-.ai-code-bar .ai-copy{padding:4px 8px;border-radius:6px;background:#3b2a50;color:#e4d6fa;font-size:11px}
-.ai-markdown pre{margin:0;padding:12px;overflow:auto;white-space:pre}.ai-markdown pre code{padding:0;background:none;white-space:pre;color:#e8dff5}
-.ai-markdown blockquote{margin:.7em 0;padding:3px 12px;border-left:3px solid #b58aff;color:#d1c2e3}
-.ai-markdown hr{border:0;border-top:1px solid #49345f;margin:1em 0}
-.ai-table-wrap{overflow:auto;margin:.7em 0}.ai-markdown table{border-collapse:collapse;font-size:12px;width:100%}
-.ai-markdown th,.ai-markdown td{padding:7px 9px;border:1px solid #49345f;text-align:left}.ai-markdown th{background:#302241}
-
-.ai-image{display:block;width:fit-content;max-width:100%;margin:.7em 0;padding:8px;border:1px solid #49345f;border-radius:10px;background:#21182f;overflow:hidden}.ai-image img{display:block;max-width:100%;height:auto;border-radius:6px}.ai-image-caption{display:block;font-size:12px;color:#b8abc9;margin:6px 2px 0}.ai-image-load{font-size:12px;padding:9px 12px;background:#3b2a50;color:#e4d6fa}.ai-image-error{display:block;color:#cdb9e7;font-size:12px}
-
-.ai-markdown{line-height:1.65;word-break:break-word}
-.ai-markdown p{margin:0 0 12px}
-.ai-markdown h1,.ai-markdown h2,.ai-markdown h3,.ai-markdown h4,.ai-markdown h5,.ai-markdown h6{margin:16px 0 8px;line-height:1.3}
-.ai-markdown>:first-child{margin-top:0}
-.ai-markdown ul,.ai-markdown ol{margin:8px 0 12px;padding-left:20px}
-.ai-markdown li{margin:4px 0}
-.ai-markdown .ai-code-block{margin:10px 0 14px;border-radius:12px}
-.ai-code-bar{padding:8px 10px}
-.ai-markdown .ai-image{display:block;margin:10px 0;padding:0;border:0;background:transparent;max-width:100%}
-.ai-image img{max-width:100%;max-height:360px;object-fit:contain;border:1px solid #49345f;border-radius:10px}
-.ai-image-caption{margin-top:6px}
-
-/* Borderless conversational surface */
-#ai-panel{background:#15101e;border-left:1px solid #ffffff0d;box-shadow:-16px 0 60px #0004}
-#ai-panel:popover-open{animation:spoti-panel-in .28s cubic-bezier(.2,.7,.2,1) both}
-@keyframes spoti-panel-in{from{transform:translateX(26px);opacity:0}to{transform:translateX(0);opacity:1}}
-.ai-head{border-bottom:0;padding:18px 18px 10px}
-.ai-heading strong{font-size:16px;font-weight:650}.ai-logo{border:0;background:transparent;border-radius:0;width:28px;height:32px;font-size:25px;text-shadow:0 0 15px #b58aff66}
-.ai-icon{border:0;background:transparent;border-radius:6px;color:#bbafcf}
-.ai-icon:hover,.ai-icon[aria-expanded=true]{background:#ffffff08;color:#e2ccff}
-.ai-toolbar{padding:5px 16px 10px;gap:6px}
-.ai-toolbar #ai-new{border:0;background:transparent;border-radius:6px;padding:9px 6px;color:#cdb1fb}
-.ai-toolbar #ai-new:hover{background:#ffffff06}
-#ai-history{border-bottom:1px solid #ffffff0b}
-.ai-history-row button{border-radius:5px}
-#ai-messages{padding:20px 18px;gap:24px;scrollbar-width:thin}
-.ai-message.user{border:0;border-radius:8px 8px 2px 8px;background:#ffffff08;padding:10px 12px;max-width:88%}
-.ai-message.assistant{background:transparent;border:0;padding:0}
-.ai-role{color:#c6a4ff;font-size:11px;letter-spacing:.02em;margin-bottom:7px}
-.ai-empty span{text-shadow:0 0 24px #b58aff66}.ai-empty strong{font-size:20px}
-#ai-form{border:0;border-radius:8px;background:#ffffff07;margin:8px 14px 6px;box-shadow:inset 0 0 0 1px #ffffff0b}
-#ai-form:focus-within{box-shadow:inset 0 0 0 1px #b58aff55}
-#ai-send{border-radius:6px}
-.ai-markdown .ai-code-block{border:0;border-radius:6px;background:#0f0c16}
-.ai-code-bar{background:#ffffff06;border-bottom:0}
-.ai-code-bar .ai-copy{border-radius:4px;background:transparent;color:#c9b5e9}
-.ai-code-bar .ai-copy:hover{background:#ffffff0b}
-.ai-markdown code{border-radius:3px;background:#ffffff0b}
-.ai-markdown th,.ai-markdown td{border:0;border-bottom:1px solid #ffffff0c}
-.ai-markdown th{background:transparent;color:#c9aaf8}
-.ai-markdown blockquote{border-left:2px solid #a77bec77}
-.ai-image img{border:0;border-radius:5px}
-.ai-note{padding-bottom:12px}
-.ai-privacy{margin:0 14px 10px;color:#a89bb8;font-size:10px;text-align:center}
-.ai-privacy summary{cursor:pointer;list-style:none}.ai-privacy summary::-webkit-details-marker{display:none}
-.ai-privacy p{margin:7px 0 0;font-size:10px;line-height:1.5}
-@media(prefers-reduced-motion:reduce){#ai-panel:popover-open{animation:none}}
-
-</style><style id="spoti-visual">
-
-/* Ambient visual layer, independent of app scripts */
-body{background:#100c18;background-image:none;isolation:isolate;transition:padding-right .32s ease;display:flex;flex-direction:column;min-height:100vh}
-.ambient{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:0;background:radial-gradient(ellipse at 50% 110%,#251732 0,transparent 65%),#100c18}
-body>header,body>main,body>footer{position:relative;z-index:1}
-.ambient-orb{position:absolute;width:76vw;height:84vh;max-width:1100px;border-radius:50%;filter:blur(42px);opacity:.58;will-change:transform,opacity;animation:spoti-drift 13s ease-in-out infinite alternate}
-.orb-one{top:-24%;right:-16%;background:radial-gradient(ellipse,#6639a6 0%,#46237460 38%,transparent 71%)}
-.orb-two{bottom:-27%;left:-20%;background:radial-gradient(ellipse,#502c85 0%,#38235b60 37%,transparent 72%);animation-duration:17s;animation-delay:-8s;animation-direction:alternate-reverse}
-.orb-three{top:24%;left:17%;width:52vw;height:56vh;opacity:.25;background:radial-gradient(ellipse,#7047ac 0%,transparent 69%);animation-duration:15s;animation-delay:-6s}
-@keyframes spoti-drift{0%{transform:translate3d(-10%,-6%,0) scale(.94)}100%{transform:translate3d(26%,20%,0) scale(1.13)}}
-.ambient-particles{position:absolute;inset:0}
-.ambient-particles i{position:absolute;left:var(--x);top:var(--y);width:var(--s);height:var(--s);border-radius:50%;background:#d7bbff;box-shadow:0 0 5px #b68aff77;opacity:.18;animation:spoti-particle var(--d) ease-in-out var(--delay) infinite}
-@keyframes spoti-particle{0%,100%{opacity:.12;transform:translate3d(0,18px,0)}35%{opacity:var(--o);transform:translate3d(var(--dx),-24px,0)}70%{opacity:.24;transform:translate3d(calc(var(--dx) * .55),-76px,0)}}
-header{width:100%;border-bottom:0;padding-top:28px;padding-bottom:28px;animation:spoti-enter .65s ease-out both}
-main{width:100%;margin:auto;flex:1;display:flex;flex-direction:column;justify-content:center;padding-top:70px;padding-bottom:80px}
-main h1{margin:0 0 12px;animation:spoti-enter .85s cubic-bezier(.2,.65,.25,1) both;letter-spacing:-.065em}
-main h1 em{color:#c8a3ff;text-shadow:0 0 30px #ad79ff24,0 0 70px #9558ed19}
-.brand{font-size:28px;letter-spacing:-1.8px}.brand b{color:#c8a3ff;text-shadow:0 0 17px #b58aff44}
-#form{margin:26px 0 8px;border-radius:10px;background:#1c1528d9;border-color:#ffffff20;box-shadow:0 12px 45px #0002;animation:spoti-enter .85s .13s both}
-#form:focus-within{border-color:#b58aff8c;box-shadow:0 0 22px #b58aff14}
-#form input::placeholder{color:#9e90af}
-button,.download{border-radius:7px;transition:background .18s,box-shadow .18s,transform .18s}
-#submit,.download{background:linear-gradient(110deg,#c9a6ff,#b08af7);box-shadow:0 0 18px #a978ff20}
-#submit:not(:disabled):hover,.download:hover{box-shadow:0 0 24px #a978ff49;transform:translateY(-1px)}
-#submit:active,.download:active{transform:translateY(0)}
-.retry-action{padding:9px 12px;background:transparent;color:#d7bbff;font-size:14px;text-decoration:underline;text-underline-offset:3px}
-.retry-action:hover,.retry-action:focus-visible{background:#b58aff18;color:#f0e5ff}
-#ai-retry{align-self:flex-start;margin-left:4px}
-#status{font-size:13px;animation:spoti-enter .7s .2s both}
-#result{border:0;border-top:1px solid #ffffff12;border-radius:0;background:transparent;width:100%;padding:20px 0 0;margin:24px auto 0;animation:spoti-enter .5s ease-out both}
-#result h2{margin:12px 0;font-size:22px}
-footer{border:0;width:100%;justify-content:flex-end;padding-top:10px;padding-bottom:20px}
-.site-info{font-size:11px;color:#a79ab9;text-align:right}
-.site-info summary{cursor:pointer;list-style:none;color:#9c8eaf}
-.site-info summary::-webkit-details-marker{display:none}
-.site-info p{max-width:440px;margin:8px 0;font-size:11px}
-@keyframes spoti-enter{from{opacity:0;transform:translateY(13px)}to{opacity:1;transform:translateY(0)}}
-@media(max-width:550px){main{margin:auto;padding-top:36px;padding-bottom:50px}header{padding:20px}#form{margin-top:22px}.ambient-orb{filter:blur(36px);width:105vw}footer{padding:12px 20px}}
-@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.ambient-particles i{opacity:var(--o)}}
-
-</style><style id="spoti-chat-final">
-
-/* Borderless conversational surface */
-#ai-panel{background:#15101e;border-left:1px solid #ffffff0d;box-shadow:-16px 0 60px #0004}
-#ai-panel:popover-open{animation:spoti-panel-in .28s cubic-bezier(.2,.7,.2,1) both}
-@keyframes spoti-panel-in{from{transform:translateX(26px);opacity:0}to{transform:translateX(0);opacity:1}}
-.ai-head{border-bottom:0;padding:18px 18px 10px}
-.ai-heading strong{font-size:16px;font-weight:650}.ai-logo{border:0;background:transparent;border-radius:0;width:28px;height:32px;font-size:25px;text-shadow:0 0 15px #b58aff66}
-.ai-icon{border:0;background:transparent;border-radius:6px;color:#bbafcf}
-.ai-icon:hover,.ai-icon[aria-expanded=true]{background:#ffffff08;color:#e2ccff}
-.ai-toolbar{padding:5px 16px 10px;gap:6px}
-.ai-toolbar #ai-new{border:0;background:transparent;border-radius:6px;padding:9px 6px;color:#cdb1fb}
-.ai-toolbar #ai-new:hover{background:#ffffff06}
-#ai-history{border-bottom:1px solid #ffffff0b}
-.ai-history-row button{border-radius:5px}
-#ai-messages{padding:20px 18px;gap:24px;scrollbar-width:thin}
-.ai-message.user{border:0;border-radius:8px 8px 2px 8px;background:#ffffff08;padding:10px 12px;max-width:88%}
-.ai-message.assistant{background:transparent;border:0;padding:0}
-.ai-role{color:#c6a4ff;font-size:11px;letter-spacing:.02em;margin-bottom:7px}
-.ai-empty span{text-shadow:0 0 24px #b58aff66}.ai-empty strong{font-size:20px}
-#ai-form{border:0;border-radius:8px;background:#ffffff07;margin:8px 14px 6px;box-shadow:inset 0 0 0 1px #ffffff0b}
-#ai-form:focus-within{box-shadow:inset 0 0 0 1px #b58aff55}
-#ai-send{border-radius:6px}
-.ai-markdown .ai-code-block{border:0;border-radius:6px;background:#0f0c16}
-.ai-code-bar{background:#ffffff06;border-bottom:0}
-.ai-code-bar .ai-copy{border-radius:4px;background:transparent;color:#c9b5e9}
-.ai-code-bar .ai-copy:hover{background:#ffffff0b}
-.ai-markdown code{border-radius:3px;background:#ffffff0b}
-.ai-markdown th,.ai-markdown td{border:0;border-bottom:1px solid #ffffff0c}
-.ai-markdown th{background:transparent;color:#c9aaf8}
-.ai-markdown blockquote{border-left:2px solid #a77bec77}
-.ai-image img{border:0;border-radius:5px}
-.ai-note{padding-bottom:12px}
-.ai-privacy{margin:0 14px 10px;color:#a89bb8;font-size:10px;text-align:center}
-.ai-privacy summary{cursor:pointer;list-style:none}.ai-privacy summary::-webkit-details-marker{display:none}
-.ai-privacy p{margin:7px 0 0;font-size:10px;line-height:1.5}
-@media(prefers-reduced-motion:reduce){#ai-panel:popover-open{animation:none}}
-
-</style></head><body><div class="ambient" aria-hidden="true"><div class="ambient-orb orb-one"></div><div class="ambient-orb orb-two"></div><div class="ambient-orb orb-three"></div><div class="ambient-particles"><i style="--x:13%;--y:7%;--s:3px;--d:9s;--delay:-0.0s;--dx:36px;--o:.58"></i><i style="--x:50%;--y:68%;--s:2px;--d:10.5s;--delay:-1.3s;--dx:-36px;--o:.38"></i><i style="--x:87%;--y:31%;--s:2px;--d:12s;--delay:-2.6s;--dx:36px;--o:.38"></i><i style="--x:25%;--y:92%;--s:2px;--d:13.5s;--delay:-3.9s;--dx:-36px;--o:.38"></i><i style="--x:62%;--y:55%;--s:2px;--d:15s;--delay:-5.2s;--dx:36px;--o:.38"></i><i style="--x:0%;--y:18%;--s:3px;--d:16.5s;--delay:-6.5s;--dx:-36px;--o:.58"></i><i style="--x:37%;--y:79%;--s:2px;--d:18s;--delay:-7.8s;--dx:36px;--o:.38"></i><i style="--x:74%;--y:42%;--s:2px;--d:9s;--delay:-9.1s;--dx:-36px;--o:.38"></i><i style="--x:12%;--y:5%;--s:2px;--d:10.5s;--delay:-10.4s;--dx:36px;--o:.38"></i><i style="--x:49%;--y:66%;--s:2px;--d:12s;--delay:-11.7s;--dx:-36px;--o:.38"></i><i style="--x:86%;--y:29%;--s:3px;--d:13.5s;--delay:-13.0s;--dx:36px;--o:.58"></i><i style="--x:24%;--y:90%;--s:2px;--d:15s;--delay:-14.3s;--dx:-36px;--o:.38"></i><i style="--x:61%;--y:53%;--s:2px;--d:16.5s;--delay:-15.6s;--dx:36px;--o:.38"></i><i style="--x:98%;--y:16%;--s:2px;--d:18s;--delay:-16.9s;--dx:-36px;--o:.38"></i><i style="--x:36%;--y:77%;--s:2px;--d:9s;--delay:-18.2s;--dx:36px;--o:.38"></i><i style="--x:73%;--y:40%;--s:3px;--d:10.5s;--delay:-19.5s;--dx:-36px;--o:.58"></i><i style="--x:11%;--y:3%;--s:2px;--d:12s;--delay:-20.8s;--dx:36px;--o:.38"></i><i style="--x:48%;--y:64%;--s:2px;--d:13.5s;--delay:-22.1s;--dx:-36px;--o:.38"></i><i style="--x:85%;--y:27%;--s:2px;--d:15s;--delay:-23.4s;--dx:36px;--o:.38"></i><i style="--x:23%;--y:88%;--s:2px;--d:16.5s;--delay:-24.7s;--dx:-36px;--o:.38"></i><i style="--x:60%;--y:51%;--s:3px;--d:18s;--delay:-26.0s;--dx:36px;--o:.58"></i><i style="--x:97%;--y:14%;--s:2px;--d:9s;--delay:-27.3s;--dx:-36px;--o:.38"></i></div></div><header><div class="brand">spoti<b>.</b></div><div class="header-right"><button type="button" id="ai-toggle" popovertarget="ai-panel" popovertargetaction="toggle" class="ai-icon" aria-label="Abrir agente de IA" aria-controls="ai-panel" aria-expanded="false" title="Agente de IA"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M15 4v16"/></svg></button></div></header><main><h1>Seu som.<br><em>Sem complicação.</em></h1><form id="form"><input id="url" type="url" required aria-label="Link da faixa" placeholder="https://open.spotify.com/track/…"><button id="submit">Preparar ↗</button></form><div id="status" role="status" aria-live="polite"></div><button type="button" id="retry" class="retry-action" hidden>Tentar novamente</button><section id="result" hidden><div class="eyebrow">Áudio disponível</div><h2 id="title"></h2><audio id="player" controls preload="none"></audio><a id="download" class="download" download="spoti.mp3" target="_blank" rel="noopener noreferrer">Baixar MP3 ↓</a></section></main><footer><details class="site-info"><summary>Sobre</summary><p>Spoti é um serviço independente, sem afiliação ao Spotify. Use apenas arquivos cujo download você tem autorização.</p></details></footer><script src="/request.js"></script><script>
-const el = id => document.getElementById(id);
-let objectUrl;
-let failedUrl = null;
-
-async function prepareTrack(url) {
-  if (el('submit').disabled) return;
-  failedUrl = null;
-  el('retry').hidden = true;
-  el('submit').disabled = true;
-  el('url').readOnly = true;
-  el('status').textContent = 'Preparando áudio…';
-  el('result').hidden = true;
-  el('player').pause();
-  el('player').removeAttribute('src');
-  el('player').load();
-  if (objectUrl) {
-    URL.revokeObjectURL(objectUrl);
-    objectUrl = null;
-  }
-  try {
-    const response = await postSpotiRequest('/api/spotify', {url}, () => {
-      el('status').textContent = 'Tentando preparar o áudio novamente…';
-    });
-    let audio;
-    let title = 'Faixa preparada';
-    if ((response.headers.get('Content-Type') || '').startsWith('audio/')) {
-      objectUrl = URL.createObjectURL(await response.blob());
-      audio = objectUrl;
-    } else {
-      const data = await response.json();
-      if (!data?.audio) throw new Error('Áudio indisponível.');
-      audio = data.audio;
-      title = data.title || title;
-    }
-    el('title').textContent = title;
-    el('player').src = audio;
-    el('download').href = audio;
-    el('result').hidden = false;
-    el('status').textContent = 'Áudio pronto.';
-  } catch (error) {
-    el('status').textContent = error.message || 'Falha ao preparar o áudio.';
-    if (error.allowManualRetry !== false) {
-      failedUrl = url;
-      el('retry').hidden = false;
-    }
-  } finally {
-    el('url').readOnly = false;
-    el('submit').disabled = false;
-  }
-}
-el('form').addEventListener('submit', event => {
-  event.preventDefault();
-  prepareTrack(el('url').value.trim());
-});
-el('retry').addEventListener('click', () => {
-  if (failedUrl) prepareTrack(failedUrl);
-});
-el('url').addEventListener('input', () => {
-  failedUrl = null;
-  el('retry').hidden = true;
-  el('status').textContent = '';
-});
-el('player').addEventListener('error',()=>{if(!el('result').hidden)el('status').textContent='O servidor do áudio recusou a reprodução ou o formato não é compatível.';});
-</script><aside id="ai-panel" popover="manual" aria-label="Agente de IA">
-  <div class="ai-head"><div class="ai-heading"><span class="ai-logo">✦</span><div><strong>Spoti AI</strong></div></div><button type="button" class="ai-icon" id="ai-close" popovertarget="ai-panel" popovertargetaction="hide" aria-label="Fechar painel">×</button></div>
-  <div class="ai-toolbar"><button type="button" id="ai-new">＋ Novo chat</button><button type="button" class="ai-icon" id="ai-history-toggle" aria-label="Mostrar histórico" aria-expanded="false" title="Histórico">☷</button></div>
-  <div id="ai-history" hidden><div class="ai-history-label">Suas conversas</div><div id="ai-history-list"></div></div>
-  <div id="ai-messages" role="log" aria-live="polite" aria-relevant="additions"><div class="ai-empty"><span>✦</span><strong>Como posso ajudar?</strong><div>Iniciando o assistente…</div></div></div>
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#151219">
+  <meta name="description" content="Prepare uma faixa em MP3 a partir do link do Spotify.">
+  <title>Spoti</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="/assets/InstrumentSerif-Italic.ttf" as="font" type="font/ttf" crossorigin>
+  <link rel="stylesheet" href="/spoti.css">
+  <link rel="stylesheet" href="/chat.css">
+  <script src="/request.js" defer></script>
+  <script src="/spoti.js" defer></script>
+  <script src="/chat.js" defer></script>
+</head>
+<body>
+<div class="site" id="site-content">
+  <div class="ambient" aria-hidden="true"><div class="light"></div><div class="particles"><i style="--x:5%;--y:13%;--lag:-0s"></i><i style="--x:42%;--y:44%;--lag:-1.7s"></i><i style="--x:79%;--y:75%;--lag:-3.4s"></i><i style="--x:16%;--y:6%;--lag:-5.1s"></i><i style="--x:53%;--y:37%;--lag:-6.8s"></i><i style="--x:90%;--y:68%;--lag:-8.5s"></i><i style="--x:27%;--y:99%;--lag:-10.2s"></i><i style="--x:64%;--y:30%;--lag:-11.9s"></i><i style="--x:1%;--y:61%;--lag:-13.6s"></i><i style="--x:38%;--y:92%;--lag:-15.299999999999999s"></i><i style="--x:75%;--y:23%;--lag:-17s"></i><i style="--x:12%;--y:54%;--lag:-18.7s"></i><i style="--x:49%;--y:85%;--lag:-20.4s"></i><i style="--x:86%;--y:16%;--lag:-22.099999999999998s"></i></div></div>
+  <header class="mast shell">
+    <div class="brand" aria-label="Spoti"><span class="brand-mark"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12h3l2.5-5.5L11 18l3.4-14L18 16l2-4h2"/></svg></span><span aria-hidden="true">spoti<span class="brand-dot">.</span></span></div>
+    <button type="button" class="chat-launch" id="ai-toggle" popovertarget="ai-panel" popovertargetaction="toggle" aria-controls="ai-panel" aria-expanded="false" aria-label="Abrir Spoti AI"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.3 8.3 0 0 1-8.5 8.3H8l-4.8 2 1.4-5A8.3 8.3 0 0 1 3 11.5a9 9 0 0 1 18 0Z"/><path d="M8.6 10h6.8M8.6 13.5H13"/></svg> Spoti AI</button>
+  </header>
+  <main class="main shell">
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="task">
+        <h1 id="hero-title">Seu som.<br><em>Sem complicação.</em></h1>
+        <form id="form">
+          <label for="url">Link da faixa no Spotify</label>
+          <div class="form-row">
+            <div class="field"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m10 13 4-4m-5.5 6.5-1 1a3.54 3.54 0 0 1-5-5l4-4a3.54 3.54 0 0 1 5 0m1 1 1.5-1.5a3.54 3.54 0 1 1 5 5l-4 4a3.54 3.54 0 0 1-5 0" transform="translate(1 0)"/></svg><input id="url" type="url" inputmode="url" autocomplete="url" autocapitalize="none" spellcheck="false" required placeholder="https://open.spotify.com/track/…" aria-describedby="status"></div>
+            <button id="submit" class="primary" type="submit"><span id="submit-label">Preparar MP3</span></button>
+          </div>
+        </form>
+        <div class="feedback"><div id="status" role="status"></div><button type="button" id="retry" class="retry-action" hidden>Tentar novamente</button></div>
+        <section id="result" aria-labelledby="title" hidden>
+          <div class="result-heading"><h2 id="title"></h2><a id="download" class="download" download="spoti.mp3" target="_blank" rel="noopener noreferrer"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-4-4 4 4 4-4M5 16v4h14v-4"/></svg> Baixar MP3</a></div>
+          <audio id="player" controls preload="none" aria-label="Ouvir a faixa preparada"></audio>
+        </section>
+      </div>
+      <div class="art" aria-hidden="true">
+        <div class="art-ground"></div>
+        <div class="record"><div class="record-label"><span></span></div></div>
+        <div class="sleeve"><img src="/assets/sleeve.webp" alt="" width="720" height="720" fetchpriority="high"><span class="sleeve-brand">spoti.</span><span class="sleeve-symbol"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12h3l2.5-5.5L11 18l3.4-14L18 16l2-4h2"/></svg></span></div>
+      </div>
+    </section>
+  </main>
+  <footer class="foot shell">
+    <details class="site-info"><summary><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5m0-9v.1"/></svg> Sobre o Spoti <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary><p>Spoti é um serviço independente, sem afiliação ao Spotify. Use apenas arquivos cujo download você tem autorização.</p></details>
+    <button type="button" class="motion" id="motion"><span class="pause-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5v14m6-14v14"/></svg></span><span class="play-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m8 5 11 7-11 7z"/></svg></span><span id="motion-label">Pausar animação</span></button>
+  </footer>
+</div>
+<aside id="ai-panel" popover="manual" aria-labelledby="ai-name">
+  <div class="ai-head"><div class="ai-heading"><span class="brand-mark"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12h3l2.5-5.5L11 18l3.4-14L18 16l2-4h2"/></svg></span><h2 id="ai-name">Spoti AI</h2></div><button type="button" class="icon-button" id="ai-close" popovertarget="ai-panel" popovertargetaction="hide" aria-label="Fechar Spoti AI"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div>
+  <div class="ai-toolbar">
+    <button type="button" id="ai-new"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg> Novo chat</button>
+    <button type="button" id="ai-history-toggle" aria-controls="ai-history" aria-expanded="false"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11a8 8 0 1 1 2 6M4 5v5h5m3-3v5l3 2"/></svg> Histórico</button>
+  </div>
+  <div id="ai-history" hidden><h3>Suas conversas</h3><div id="ai-history-list"></div></div>
+  <div id="ai-messages" role="log" aria-live="polite" aria-relevant="additions"></div>
   <div id="ai-feedback" role="status"></div>
   <button type="button" id="ai-retry" class="retry-action" hidden>Tentar novamente</button>
-  <form id="ai-form"><textarea id="ai-input" disabled rows="2" maxlength="1800" placeholder="Pergunte alguma coisa..." aria-label="Sua mensagem" required></textarea><button type="submit" id="ai-send" disabled aria-label="Enviar mensagem">↑</button></form>
-  <details class="ai-privacy"><summary>Privacidade</summary><p>As mensagens são enviadas à Tokito; o histórico fica neste navegador. Imagens externas podem revelar seu IP ao provedor. Respostas podem conter erros. Não envie dados pessoais.</p></details>
-</aside><script src="/chat.js"></script></body></html>
+  <form id="ai-form"><textarea id="ai-input" disabled rows="2" maxlength="1800" placeholder="Escreva uma mensagem…" aria-label="Sua mensagem" required></textarea><button type="submit" id="ai-send" class="primary" disabled aria-label="Enviar mensagem"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5m-6 6 6-6 6 6"/></svg></button></form>
+  <details class="ai-privacy"><summary>Privacidade</summary><p>As mensagens são enviadas à Tokito. O histórico fica neste navegador. Imagens externas podem revelar seu IP ao provedor. Respostas podem conter erros. Evite enviar dados pessoais.</p></details>
+</aside>
+</body>
+</html>

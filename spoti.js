@@ -1,0 +1,92 @@
+const el = id => document.getElementById(id);
+let objectUrl;
+let failedUrl = null;
+
+async function prepareTrack(url) {
+  if (el('submit').disabled) return;
+  failedUrl = null;
+  el('retry').hidden = true;
+  el('submit').disabled = true;
+  el('submit-label').textContent = 'Preparando…';
+  el('form').setAttribute('aria-busy', 'true');
+  el('url').removeAttribute('aria-invalid');
+  el('url').readOnly = true;
+  el('status').textContent = 'Preparando áudio…';
+  el('result').hidden = true;
+  el('player').pause();
+  el('player').removeAttribute('src');
+  el('player').load();
+  if (objectUrl) {
+    URL.revokeObjectURL(objectUrl);
+    objectUrl = null;
+  }
+  try {
+    const response = await postSpotiRequest('/api/spotify', {url}, () => {
+      el('status').textContent = 'Tentando preparar o áudio novamente…';
+    });
+    let audio;
+    let title = 'Faixa preparada';
+    if ((response.headers.get('Content-Type') || '').startsWith('audio/')) {
+      objectUrl = URL.createObjectURL(await response.blob());
+      audio = objectUrl;
+    } else {
+      const data = await response.json();
+      if (!data?.audio) throw new Error('Áudio indisponível.');
+      audio = data.audio;
+      title = data.title || title;
+    }
+    el('title').textContent = title;
+    el('player').src = audio;
+    el('download').href = audio;
+    el('result').hidden = false;
+    el('status').textContent = 'Áudio pronto.';
+  } catch (error) {
+    if (error.allowManualRetry === false) el('url').setAttribute('aria-invalid', 'true');
+    el('status').textContent = error.message || 'Falha ao preparar o áudio.';
+    if (error.allowManualRetry !== false) {
+      failedUrl = url;
+      el('retry').hidden = false;
+    }
+  } finally {
+    el('url').readOnly = false;
+    el('submit').disabled = false;
+    el('submit-label').textContent = 'Preparar MP3';
+    el('form').removeAttribute('aria-busy');
+  }
+}
+el('form').addEventListener('submit', event => {
+  event.preventDefault();
+  prepareTrack(el('url').value.trim());
+});
+el('retry').addEventListener('click', () => {
+  if (failedUrl) prepareTrack(failedUrl);
+});
+el('url').addEventListener('input', () => {
+  el('url').removeAttribute('aria-invalid');
+  failedUrl = null;
+  el('retry').hidden = true;
+  el('status').textContent = '';
+});
+el('player').addEventListener('error',()=>{if(!el('result').hidden)el('status').textContent='O servidor do áudio recusou a reprodução ou o formato não é compatível.';});
+
+const prefersReducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+let motionChoice;
+try { motionChoice = localStorage.getItem('spoti.motion'); } catch {}
+function syncMotion() {
+  const paused = motionChoice ? motionChoice === 'paused' : prefersReducedMotion.matches;
+  document.documentElement.dataset.motion = paused ? 'paused' : 'playing';
+  document.documentElement.classList.toggle('tab-hidden', document.hidden);
+  el('motion-label').textContent = paused ? 'Ativar animação' : 'Pausar animação';
+}
+el('motion').addEventListener('click', () => {
+  motionChoice = document.documentElement.dataset.motion === 'paused' ? 'playing' : 'paused';
+  try { localStorage.setItem('spoti.motion', motionChoice); } catch {}
+  syncMotion();
+});
+prefersReducedMotion.addEventListener('change', () => {
+  motionChoice = null;
+  try { localStorage.removeItem('spoti.motion'); } catch {}
+  syncMotion();
+});
+document.addEventListener('visibilitychange', syncMotion);
+syncMotion();

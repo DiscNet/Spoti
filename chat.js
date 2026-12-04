@@ -88,17 +88,43 @@ const row=make('div','ai-history-row'),sel=make('button','ai-select'+(active===c
 sel.addEventListener('click',()=>{active=c.id;$('ai-input').value='';render();});
 del.addEventListener('click',()=>{if(!confirm('Excluir esta conversa do navegador?'))return;chats=chats.filter(x=>x.id!==c.id);errors.delete(c.id);if(active===c.id)active=null;save();render();});row.append(sel,del);list.append(row);
 }}
-function render(){const c=current(),box=$('ai-messages');box.replaceChildren();if(!c||!c.messages.length){const empty=make('div','ai-empty');empty.append(make('span','','✦'),make('strong','','Como posso ajudar?'));box.append(empty);}else{for(const m of c.messages){const node=make('div','ai-message '+m.role);if(m.role==='assistant')node.append(make('div','ai-role','✦ Spoti AI'));node.append(markdown(m.role==='assistant'?normalizeMarkdown(m.content):m.content));box.append(node);}if(pending.has(c.id)){const node=make('div','ai-message assistant');node.append(make('div','ai-role','✦ Spoti AI'),make('div','',pending.get(c.id)));box.append(node);}}
+let renderedChat;
+function render(){const c=current(),box=$('ai-messages');
+const previousTop=box.scrollTop;
+const follow=renderedChat!==active || box.scrollHeight-box.clientHeight-previousTop<80;
+renderedChat=active;
+box.replaceChildren();if(!c||!c.messages.length){const empty=make('div','ai-empty');const mark=$('ai-panel').querySelector('.brand-mark').cloneNode(true);mark.setAttribute('aria-hidden','true');empty.append(mark,make('strong','','Como posso ajudar?'));box.append(empty);}else{for(const m of c.messages){const node=make('div','ai-message '+m.role);if(m.role==='assistant')node.append(make('div','ai-role','Spoti AI'));node.append(markdown(m.role==='assistant'?normalizeMarkdown(m.content):m.content));box.append(node);}if(pending.has(c.id)){const node=make('div','ai-message assistant');node.append(make('div','ai-role','Spoti AI'),make('div','',pending.get(c.id)));box.append(node);}}
 const failure=c&&errors.get(c.id);
 $('ai-retry').hidden=!failure||failure.allowManualRetry===false;
-$('ai-send').disabled=!!(c&&pending.has(c.id));$('ai-feedback').textContent=[failure?.message,storageFailed?'O navegador não conseguiu salvar o histórico.':''].filter(Boolean).join(' ');renderHistory();box.scrollTop=box.scrollHeight;
+$('ai-send').disabled=!!(c&&pending.has(c.id));$('ai-feedback').textContent=[failure?.message,storageFailed?'O navegador não conseguiu salvar o histórico.':''].filter(Boolean).join(' ');renderHistory();box.scrollTop=follow?box.scrollHeight:previousTop;
 }
 const panel=$('ai-panel');
-panel.addEventListener('toggle',e=>{
-const open=e.newState==='open';
-$('ai-toggle').setAttribute('aria-expanded',String(open));
-$('ai-toggle').setAttribute('aria-label',open?'Fechar agente de IA':'Abrir agente de IA');
-if(open){render();}else{$('ai-toggle').focus();}
+const narrowPanel=matchMedia('(max-width: 60rem)');
+function syncPanel() {
+  const open=panel.matches(':popover-open');
+  const modal=open && narrowPanel.matches;
+  $('site-content').inert=modal;
+  panel.setAttribute('role',modal?'dialog':'complementary');
+  if(modal)panel.setAttribute('aria-modal','true');
+  else panel.removeAttribute('aria-modal');
+  $('ai-toggle').setAttribute('aria-expanded',String(open));
+  $('ai-toggle').setAttribute('aria-label',open?'Fechar Spoti AI':'Abrir Spoti AI');
+  if(modal && !panel.contains(document.activeElement))$('ai-close').focus();
+}
+narrowPanel.addEventListener('change',syncPanel);
+panel.addEventListener('toggle', e=>{
+  syncPanel();
+  if(e.newState==='open'){
+    render();
+    $('ai-close').focus();
+  }else $('ai-toggle').focus();
+});
+panel.addEventListener('keydown',e=>{
+  if(e.key!=='Tab' || !panel.hasAttribute('aria-modal'))return;
+  const controls=[...panel.querySelectorAll('button:not(:disabled),summary,textarea:not(:disabled),a[href]')].filter(n=>n.getClientRects().length);
+  const first=controls[0],last=controls.at(-1);
+  if(e.shiftKey && document.activeElement===first){e.preventDefault();last?.focus();}
+  else if(!e.shiftKey && document.activeElement===last){e.preventDefault();first?.focus();}
 });
 $('ai-new').addEventListener('click',newChat);
 $('ai-history-toggle').addEventListener('click',()=>{historyOpen=!historyOpen;$('ai-history').hidden=!historyOpen;$('ai-history-toggle').setAttribute('aria-expanded',String(historyOpen));renderHistory();});
