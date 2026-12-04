@@ -9,6 +9,22 @@ const current=()=>chats.find(c=>c.id===active);
 function save(){try{localStorage.setItem(storageKey,JSON.stringify(chats));storageFailed=false;}catch{storageFailed=true;}}
 function make(tag,cls,txt){const n=document.createElement(tag);if(cls)n.className=cls;if(txt!==undefined)n.textContent=txt;return n;}
 
+function normalizeMarkdown(source){
+ const lines=String(source).replace(/\r\n?/g,'\n').split('\n'),out=[];
+ let wrapper=null,code=null;
+ const opening=/^\s{0,3}(\x60{3,}|~{3,})[ \t]*([\w+-]*)[ \t]*$/;
+ const closes=(mark,line)=>new RegExp('^\\s{0,3}'+mark[0]+'{'+mark.length+',}[ \\t]*$').test(line);
+ for(const line of lines){
+  if(code){out.push(line);if(closes(code,line))code=null;continue;}
+  const m=line.match(opening);
+  if(wrapper&&closes(wrapper,line)){wrapper=null;continue;}
+  if(m&&!wrapper&&/^(markdown|md)$/i.test(m[2])){wrapper=m[1];continue;}
+  if(m){code=m[1];out.push(line);continue;}
+  out.push(line);
+ }
+ return out.join('\n');
+}
+
 function markdown(source){
  const root=make('div','ai-markdown');
  function inline(parent,text,depth=0){
@@ -17,11 +33,10 @@ function markdown(source){
   function safeUrl(raw){try{const u=new URL(plain(raw));if(u.protocol!=='https:'&&u.protocol!=='http:')return null;if(u.username||u.password)return null;return u.href;}catch{return null;}}
   function addImage(alt,raw,caption,original){
    const url=safeUrl(raw);if(!url||!url.startsWith('https://')){parent.append(document.createTextNode(original));return;}
-   const label=plain(alt)||'Imagem',wrap=make('span','ai-image'),button=make('button','ai-image-load','Carregar imagem externa'),cap=make('span','ai-image-caption',plain(caption||alt));
-   button.type='button';button.setAttribute('aria-label','Carregar imagem externa: '+label);
-   wrap.append(button);if(cap.textContent)wrap.append(cap);
-   button.addEventListener('click',()=>{const img=make('img','');img.alt=label;img.loading='lazy';img.decoding='async';img.referrerPolicy='no-referrer';img.addEventListener('error',()=>{img.replaceWith(make('span','ai-image-error','Imagem indisponível: '+label));});button.replaceWith(img);img.src=url;},{once:true});
-   parent.append(wrap);
+   const label=plain(alt)||'Imagem',wrap=make('span','ai-image'),img=make('img'),cap=make('span','ai-image-caption',plain(caption||alt));
+   img.alt=label;img.loading='lazy';img.decoding='async';img.referrerPolicy='no-referrer';
+   img.addEventListener('error',()=>{img.replaceWith(make('span','ai-image-error','Imagem indisponível: '+label));},{once:true});
+   wrap.append(img);if(cap.textContent)wrap.append(cap);parent.append(wrap);img.src=url;
   }
   const rx=/(?<codeMark>\x60+)(?<codeText>[^\n]*?)\k<codeMark>|!\[(?<wrappedAlt>[^\]\n]*)\]\\?\(\[https?:\/\/[^\]\s]+\]\((?<wrappedUrl>https?:\/\/[^\s)]+)\)(?:\s+"(?<wrappedTitle>[^"\n]*)")?\\?\)|!\[(?<alt>[^\]\n]*)\]\\?\((?<imageUrl>https?:\/\/[^\s)]+)(?:\s+"(?<imageTitle>[^"\n]*)")?\\?\)|\[(?<linkText>[^\]\n]+)\]\((?<linkUrl>https?:\/\/[^\s)]+)(?:\s+"(?<linkTitle>[^"\n]*)")?\)|(?<strongMark>\*\*|__|~~)(?<strongText>.+?)\k<strongMark>|(?<emMark>\*|_)(?<emText>[^\n]+?)\k<emMark>|(?<bareUrl>https?:\/\/[^\s<>\x60]+)/g;
   let last=0,m;
@@ -73,7 +88,7 @@ const row=make('div','ai-history-row'),sel=make('button','ai-select'+(active===c
 sel.addEventListener('click',()=>{active=c.id;$('ai-input').value='';render();});
 del.addEventListener('click',()=>{if(!confirm('Excluir esta conversa do navegador?'))return;chats=chats.filter(x=>x.id!==c.id);errors.delete(c.id);if(active===c.id)active=null;save();render();});row.append(sel,del);list.append(row);
 }}
-function render(){const c=current(),box=$('ai-messages');box.replaceChildren();if(!c||!c.messages.length){const empty=make('div','ai-empty');empty.append(make('span','','✦'),make('strong','','Como posso ajudar?'),make('div','','Converse sobre música, ideias, estudos ou outros assuntos.'));box.append(empty);}else{for(const m of c.messages){const node=make('div','ai-message '+m.role);if(m.role==='assistant')node.append(make('div','ai-role','✦ Spoti AI'));node.append(markdown(m.content));box.append(node);}if(pending.has(c.id)){const node=make('div','ai-message assistant');node.append(make('div','ai-role','✦ Spoti AI'),make('div','','Pensando…'));box.append(node);}}
+function render(){const c=current(),box=$('ai-messages');box.replaceChildren();if(!c||!c.messages.length){const empty=make('div','ai-empty');empty.append(make('span','','✦'),make('strong','','Como posso ajudar?'),make('div','','Converse sobre música, ideias, estudos ou outros assuntos.'));box.append(empty);}else{for(const m of c.messages){const node=make('div','ai-message '+m.role);if(m.role==='assistant')node.append(make('div','ai-role','✦ Spoti AI'));node.append(markdown(m.role==='assistant'?normalizeMarkdown(m.content):m.content));box.append(node);}if(pending.has(c.id)){const node=make('div','ai-message assistant');node.append(make('div','ai-role','✦ Spoti AI'),make('div','','Pensando…'));box.append(node);}}
 $('ai-send').disabled=!!(c&&pending.has(c.id));$('ai-feedback').textContent=[c&&errors.get(c.id),storageFailed?'O navegador não conseguiu salvar o histórico.':''].filter(Boolean).join(' ');renderHistory();box.scrollTop=box.scrollHeight;
 }
 const panel=$('ai-panel');
