@@ -1,3 +1,4 @@
+import { tokitoFetch } from '../lib/tokito.js';
 export default async function handler(req,res){
 res.setHeader('Cache-Control','no-store');
 if(req.method!=='POST') return res.status(405).json({error:'Método inválido.'});
@@ -7,7 +8,7 @@ let url;
 try { const raw=typeof req.body==='string'?JSON.parse(req.body):req.body; const u=new URL(raw.url); if(u.protocol!=='https:'||u.hostname!=='open.spotify.com'||u.username||u.password||u.port||!/^\/(?:intl-[a-z-]+\/)?track\/[A-Za-z0-9]{22}\/?$/.test(u.pathname)) throw Error(); url='https://open.spotify.com/track/'+u.pathname.split('/').filter(Boolean).at(-1); } catch {return res.status(400).json({error:'Informe um link válido de uma faixa do Spotify.'});}
 try{
 const endpoint=new URL('https://tokito-apis.com.br/api/downloads/spotify-mp3');endpoint.searchParams.set('url',url);endpoint.searchParams.set('apikey',key);
-const r=await fetch(endpoint,{headers:{Accept:'application/json, audio/mpeg, audio/*;q=0.9','User-Agent':'Spoti/1.0 (+https://github.com/DiscNet/Spoti)'},redirect:'error',signal:AbortSignal.timeout(50000)});
+const r=await tokitoFetch(endpoint,'application/json, audio/mpeg, audio/*;q=0.9');
 if(!r.ok){
 const challenge=r.headers.get('cf-mitigated')==='challenge';
 const ray=r.headers.get('cf-ray');

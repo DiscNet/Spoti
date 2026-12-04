@@ -14,3 +14,6 @@ A integração precisa ser validada com um token real. Use apenas conteúdos aut
 
 ## Spoti AI
 Abra o painel lateral pelo ícone no cabeçalho. Cada conversa é salva no localStorage do navegador. Ao recarregar, um novo chat vazio é aberto quando o painel é acionado; o histórico anterior pode ser recuperado pelo botão de histórico. Não há sincronização entre dispositivos. O backend usa `TOKITO_API_KEY` e envia até 16 mensagens recentes (até 4500 caracteres) à rota Gemini Pro da Tokito. Não envie informações sensíveis. Para produção pública, configure limites de uso e controles de segurança adequados na Vercel e no fornecedor; esta integração não inclui autenticação nem moderação independente. Valide o formato real de resposta da API com seu token.
+
+## Resiliência das rotas Tokito
+As rotas de chat e MP3 compartilham `lib/tokito.js`. O cliente faz no máximo uma nova tentativa em HTTP 500, 502, 503 ou 504, respeitando o prazo total de 50 segundos e `Retry-After`. Não repete automaticamente 401, 403, 429 ou desafios do Cloudflare. Em caso de desafio, solicite ao fornecedor autorização de acesso para a integração servidor-servidor. Uma repetição em erro 5xx pode consumir outra requisição da cota do fornecedor.
