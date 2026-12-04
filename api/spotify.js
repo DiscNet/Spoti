@@ -10,6 +10,7 @@ try{
 const endpoint=new URL('https://tokito-apis.com.br/api/downloads/spotify-mp3');endpoint.searchParams.set('url',url);endpoint.searchParams.set('apikey',key);
 const r=await tokitoFetch(endpoint,'application/json, audio/mpeg, audio/*;q=0.9');
 if(!r.ok){
+const retryAfter=r.headers.get('retry-after');if(retryAfter)res.setHeader('Retry-After',retryAfter);
 const challenge=r.headers.get('cf-mitigated')==='challenge';
 const ray=r.headers.get('cf-ray');
 console.warn('Tokito upstream response',{status:r.status,contentType:r.headers.get('content-type'),region:process.env.VERCEL_REGION||'local',challenge,ray,server:r.headers.get('server')});

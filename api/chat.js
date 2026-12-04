@@ -9,7 +9,9 @@ const instruction='Você é Spoti AI, assistente virtual do site Spoti. Responda
 const endpoint=new URL('https://tokito-apis.com.br/api/gemini-pro');endpoint.searchParams.set('texto',instruction+'\nHistórico de conversa (JSON): '+JSON.stringify(messages)+'\nResponda à última mensagem do usuário.');endpoint.searchParams.set('apikey',key);
 try{
 const r=await tokitoFetch(endpoint,'application/json, text/plain;q=0.9');
-if(!r.ok){const challenge=r.headers.get('cf-mitigated')==='challenge';console.warn('Tokito chat upstream',{status:r.status,challenge,ray:r.headers.get('cf-ray')});return res.status(502).json({error:r.status===403?'O serviço não conseguiu concluir a solicitação no momento.':r.status===429?'Limite de requisições da IA atingido.':'A Tokito retornou HTTP '+r.status+'.'});}
+if(!r.ok){
+const retryAfter=r.headers.get('retry-after');if(retryAfter)res.setHeader('Retry-After',retryAfter);
+const challenge=r.headers.get('cf-mitigated')==='challenge';console.warn('Tokito chat upstream',{status:r.status,challenge,ray:r.headers.get('cf-ray')});return res.status(502).json({upstreamStatus:r.status,error:r.status===403?'O serviço não conseguiu concluir a solicitação no momento.':r.status===429?'Limite de requisições da IA atingido.':'A Tokito retornou HTTP '+r.status+'.'});}
 const type=r.headers.get('content-type')||'';if(type.includes('text/html'))return res.status(502).json({error:'A Tokito retornou HTML em vez de uma resposta da IA.'});
 const raw=await r.text();let data;try{data=JSON.parse(raw);}catch{if(type.includes('text/plain')&&raw.trim()&&!/^\s*</.test(raw))return res.json({reply:raw.trim().slice(0,20000).split(key).join('[redigido]')});return res.status(502).json({error:'Resposta da IA em formato inesperado.'});}
 if(data?.status===false||data?.success===false||data?.error)return res.status(502).json({error:'A Tokito informou um erro ao gerar a resposta.'});
