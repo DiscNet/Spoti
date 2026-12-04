@@ -22,3 +22,21 @@ body:has(#ai-panel:popover-open){padding-right:min(410px,36vw)}
 @media(max-width:950px){body:has(#ai-panel:popover-open){padding-right:0}#ai-panel{width:min(410px,100vw)}}@media(max-width:550px){#ai-panel{width:100vw}.header-right{gap:9px}.header-right .muted{font-size:10px}}
 
 #ai-panel:popover-open{display:flex} #ai-panel::backdrop{background:transparent}
+
+.ai-message{min-width:0}.ai-message.assistant{width:100%;max-width:100%}
+.ai-markdown{white-space:normal;overflow-wrap:anywhere;line-height:1.6}
+.ai-markdown p{margin:0 0 .75em;color:inherit;line-height:inherit}
+.ai-markdown p:last-child,.ai-markdown>:last-child{margin-bottom:0}
+.ai-markdown h1,.ai-markdown h2,.ai-markdown h3,.ai-markdown h4,.ai-markdown h5,.ai-markdown h6{font-size:1.12em;line-height:1.35;letter-spacing:normal;margin:1em 0 .45em;font-weight:700;color:#f5efff}
+.ai-markdown h1{font-size:1.35em}.ai-markdown h2{font-size:1.22em}
+.ai-markdown ul,.ai-markdown ol{margin:.4em 0 .8em;padding-left:1.4em}.ai-markdown li{margin:.25em 0}
+.ai-markdown a{color:#c5a2ff;text-decoration:underline;text-underline-offset:3px}
+.ai-markdown code{background:#302241;color:#e7d6ff;padding:2px 5px;border-radius:5px;font:12px ui-monospace,Consolas,monospace;white-space:pre-wrap}
+.ai-markdown .ai-code-block{margin:.75em 0;background:#100c18;border:1px solid #49345f;border-radius:10px;overflow:hidden}
+.ai-code-bar{display:flex;align-items:center;justify-content:space-between;padding:6px 10px;background:#251a35;color:#b8abc9;font-size:11px}
+.ai-code-bar .ai-copy{padding:4px 8px;border-radius:6px;background:#3b2a50;color:#e4d6fa;font-size:11px}
+.ai-markdown pre{margin:0;padding:12px;overflow:auto;white-space:pre}.ai-markdown pre code{padding:0;background:none;white-space:pre;color:#e8dff5}
+.ai-markdown blockquote{margin:.7em 0;padding:3px 12px;border-left:3px solid #b58aff;color:#d1c2e3}
+.ai-markdown hr{border:0;border-top:1px solid #49345f;margin:1em 0}
+.ai-table-wrap{overflow:auto;margin:.7em 0}.ai-markdown table{border-collapse:collapse;font-size:12px;width:100%}
+.ai-markdown th,.ai-markdown td{padding:7px 9px;border:1px solid #49345f;text-align:left}.ai-markdown th{background:#302241}

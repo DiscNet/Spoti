@@ -26,6 +26,24 @@ body:has(#ai-panel:popover-open){padding-right:min(410px,36vw)}
 
 #ai-panel:popover-open{display:flex} #ai-panel::backdrop{background:transparent}
 
+.ai-message{min-width:0}.ai-message.assistant{width:100%;max-width:100%}
+.ai-markdown{white-space:normal;overflow-wrap:anywhere;line-height:1.6}
+.ai-markdown p{margin:0 0 .75em;color:inherit;line-height:inherit}
+.ai-markdown p:last-child,.ai-markdown>:last-child{margin-bottom:0}
+.ai-markdown h1,.ai-markdown h2,.ai-markdown h3,.ai-markdown h4,.ai-markdown h5,.ai-markdown h6{font-size:1.12em;line-height:1.35;letter-spacing:normal;margin:1em 0 .45em;font-weight:700;color:#f5efff}
+.ai-markdown h1{font-size:1.35em}.ai-markdown h2{font-size:1.22em}
+.ai-markdown ul,.ai-markdown ol{margin:.4em 0 .8em;padding-left:1.4em}.ai-markdown li{margin:.25em 0}
+.ai-markdown a{color:#c5a2ff;text-decoration:underline;text-underline-offset:3px}
+.ai-markdown code{background:#302241;color:#e7d6ff;padding:2px 5px;border-radius:5px;font:12px ui-monospace,Consolas,monospace;white-space:pre-wrap}
+.ai-markdown .ai-code-block{margin:.75em 0;background:#100c18;border:1px solid #49345f;border-radius:10px;overflow:hidden}
+.ai-code-bar{display:flex;align-items:center;justify-content:space-between;padding:6px 10px;background:#251a35;color:#b8abc9;font-size:11px}
+.ai-code-bar .ai-copy{padding:4px 8px;border-radius:6px;background:#3b2a50;color:#e4d6fa;font-size:11px}
+.ai-markdown pre{margin:0;padding:12px;overflow:auto;white-space:pre}.ai-markdown pre code{padding:0;background:none;white-space:pre;color:#e8dff5}
+.ai-markdown blockquote{margin:.7em 0;padding:3px 12px;border-left:3px solid #b58aff;color:#d1c2e3}
+.ai-markdown hr{border:0;border-top:1px solid #49345f;margin:1em 0}
+.ai-table-wrap{overflow:auto;margin:.7em 0}.ai-markdown table{border-collapse:collapse;font-size:12px;width:100%}
+.ai-markdown th,.ai-markdown td{padding:7px 9px;border:1px solid #49345f;text-align:left}.ai-markdown th{background:#302241}
+
 </style></head><body><header><div class="brand">spoti<b>.</b></div><div class="header-right"><span class="muted">DISCNET / AUDIO TOOLS</span><button type="button" id="ai-toggle" popovertarget="ai-panel" popovertargetaction="toggle" class="ai-icon" aria-label="Abrir agente de IA" aria-controls="ai-panel" aria-expanded="false" title="Agente de IA"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M15 4v16"/></svg></button></div></header><main><div class="eyebrow">Spotify · MP3</div><h1>Seu som.<br><em>Sem complicação.</em></h1><p>Cole o link de uma faixa para preparar um arquivo MP3 autorizado.</p><form id="form"><input id="url" type="url" required aria-label="Link da faixa" placeholder="https://open.spotify.com/track/…"><button id="submit">Preparar ↗</button></form><div id="status" role="status" aria-live="polite"></div><section id="result" hidden><div class="eyebrow">Áudio disponível</div><h2 id="title"></h2><audio id="player" controls preload="none"></audio><a id="download" class="download" download="spoti.mp3" target="_blank" rel="noopener noreferrer">Baixar MP3 ↓</a></section><p class="muted">Use apenas faixas cujo download você tem autorização. Serviço independente, sem afiliação ao Spotify.</p></main><footer><span>© Spoti / DiscNet</span><span>Feito para o seu som.</span></footer><script>
 const el=id=>document.getElementById(id);let objectUrl;
 el('form').addEventListener('submit',async e=>{e.preventDefault();el('submit').disabled=true;el('status').textContent='Preparando áudio…';el('result').hidden=true;el('player').pause();el('player').removeAttribute('src');el('player').load();if(objectUrl){URL.revokeObjectURL(objectUrl);objectUrl=null;}try{const r=await fetch('/api/spotify',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({url:el('url').value.trim()})});let audio,title='Faixa preparada';if(r.ok&&(r.headers.get('content-type')||'').startsWith('audio/')){objectUrl=URL.createObjectURL(await r.blob());audio=objectUrl;}else{let d;try{d=await r.json()}catch{throw Error(r.status===403?'HTTP 403 antes da resposta da API: confira Firewall e Deployment Protection da Vercel.':'Resposta inesperada do servidor (HTTP '+r.status+').');}if(!r.ok||!d.audio)throw Error(d.error||'Áudio indisponível.');audio=d.audio;title=d.title||title;}el('title').textContent=title;el('player').src=audio;el('download').href=audio;el('result').hidden=false;el('status').textContent='Áudio pronto.';}catch(err){el('status').textContent=err.message||'Falha ao preparar o áudio.';}finally{el('submit').disabled=false;}});
@@ -49,6 +67,52 @@ try{const stored=JSON.parse(localStorage.getItem(storageKey)||'[]');if(Array.isA
 const current=()=>chats.find(c=>c.id===active);
 function save(){try{localStorage.setItem(storageKey,JSON.stringify(chats));storageFailed=false;}catch{storageFailed=true;}}
 function make(tag,cls,txt){const n=document.createElement(tag);if(cls)n.className=cls;if(txt!==undefined)n.textContent=txt;return n;}
+
+function markdown(source){
+ const root=make('div','ai-markdown');
+ function inline(parent,text,depth=0){
+  if(depth>8){parent.append(document.createTextNode(text));return;}
+  const rx=/(\x60+)([^\n]*?)\1|\[([^\]\n]+)\]\((https?:\/\/[^\s)]+)\)|(\*\*|__|~~)(.+?)\5|(\*|_)([^\n]+?)\7|(https?:\/\/[^\s<>\x60]+)/g;
+  let last=0,m;
+  while((m=rx.exec(text))){
+   parent.append(document.createTextNode(text.slice(last,m.index)));last=rx.lastIndex;
+   if(m[1]){parent.append(make('code','',m[2]));continue;}
+   if(m[3]||m[9]){
+    const url=m[4]||m[9].replace(/[.,;!?]+$/,'');
+    try{const u=new URL(url);if(!['https:','http:'].includes(u.protocol)||u.username||u.password)throw Error();const a=make('a','',m[3]||url);a.href=u.href;a.target='_blank';a.rel='noopener noreferrer';parent.append(a);if(!m[3])parent.append(document.createTextNode(m[9].slice(url.length)));}catch{parent.append(document.createTextNode(m[0]));}continue;
+   }
+   const n=make(m[5]?(m[5]==='~~'?'del':'strong'):'em');inline(n,m[6]||m[8],depth+1);parent.append(n);
+  }
+  parent.append(document.createTextNode(text.slice(last)));
+ }
+ const lines=String(source).replace(/\r\n?/g,'\n').split('\n');
+ const fence=/^\s*(\x60{3,}|~{3,})\s*([\w+-]*)\s*$/,heading=/^\s{0,3}(#{1,6})\s+(.+)$/,list=/^\s{0,3}([-+*]|\d+[.)])\s+(.+)$/,rule=/^\s{0,3}(?:-{3,}|\*{3,}|_{3,})\s*$/,quote=/^\s{0,3}>\s?/;
+ const cells=s=>s.trim().replace(/^\||\|$/g,'').split('|').map(x=>x.trim());
+ const isTable=i=>lines[i]?.includes('|')&&lines[i+1]?.includes('|')&&cells(lines[i+1]).every(x=>/^:?-{3,}:?$/.test(x))&&cells(lines[i]).length===cells(lines[i+1]).length;
+ const special=i=>fence.test(lines[i])||heading.test(lines[i])||list.test(lines[i])||rule.test(lines[i])||quote.test(lines[i])||isTable(i);
+ for(let i=0;i<lines.length;){
+  const s=lines[i];if(!s.trim()){i++;continue;}let m;
+  if((m=s.match(fence))){
+   const mark=m[1],lang=m[2],body=[];i++;
+   while(i<lines.length&&!new RegExp('^\\s*'+mark[0]+'{'+mark.length+',}\\s*$').test(lines[i]))body.push(lines[i++]);
+   if(i<lines.length)i++;
+   const wrap=make('div','ai-code-block'),bar=make('div','ai-code-bar'),copy=make('button','ai-copy','Copiar');copy.type='button';bar.append(make('span','',lang||'Código'),copy);
+   const code=make('code','',body.join('\n')),pre=make('pre');pre.append(code);wrap.append(bar,pre);root.append(wrap);
+   copy.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(code.textContent);copy.textContent='Copiado';setTimeout(()=>copy.textContent='Copiar',1500);}catch{copy.textContent='Não copiado';}});continue;
+  }
+  if((m=s.match(heading))){const n=make('h'+m[1].length);inline(n,m[2].replace(/\s+#+\s*$/,''));root.append(n);i++;continue;}
+  if(rule.test(s)){root.append(make('hr'));i++;continue;}
+  if(isTable(i)){
+   const cols=cells(s),table=make('table'),thead=make('thead'),tr=make('tr');for(const t of cols){const th=make('th');inline(th,t);tr.append(th);}thead.append(tr);table.append(thead);i+=2;const tbody=make('tbody');
+   while(i<lines.length&&lines[i].trim()&&lines[i].includes('|')&&cells(lines[i]).length===cols.length){const row=make('tr');for(const t of cells(lines[i++])){const td=make('td');inline(td,t);row.append(td);}tbody.append(row);}table.append(tbody);const wrap=make('div','ai-table-wrap');wrap.append(table);root.append(wrap);continue;
+  }
+  if((m=s.match(list))){const ordered=/^\d/.test(m[1]),n=make(ordered?'ol':'ul');if(ordered)n.start=parseInt(m[1],10);while(i<lines.length&&(m=lines[i].match(list))&&/^\d/.test(m[1])===ordered){const li=make('li');inline(li,m[2]);n.append(li);i++;}root.append(n);continue;}
+  if(quote.test(s)){const n=make('blockquote');let first=true;while(i<lines.length&&quote.test(lines[i])){if(!first)n.append(make('br'));inline(n,lines[i++].replace(quote,''));first=false;}root.append(n);continue;}
+  const p=make('p');inline(p,s);i++;while(i<lines.length&&lines[i].trim()&&!special(i)){p.append(make('br'));inline(p,lines[i++]);}root.append(p);
+ }
+ return root;
+}
+
 function newChat(){active=null;$('ai-input').value='';render();$('ai-input').focus();}
 function renderHistory(){const list=$('ai-history-list');list.replaceChildren();if(!chats.length){list.append(make('div','ai-note','Nenhuma conversa salva.'));return;}
 for(const c of [...chats].sort((a,b)=>(b.updated||0)-(a.updated||0))){
@@ -56,7 +120,7 @@ const row=make('div','ai-history-row'),sel=make('button','ai-select'+(active===c
 sel.addEventListener('click',()=>{active=c.id;$('ai-input').value='';render();});
 del.addEventListener('click',()=>{if(!confirm('Excluir esta conversa do navegador?'))return;chats=chats.filter(x=>x.id!==c.id);errors.delete(c.id);if(active===c.id)active=null;save();render();});row.append(sel,del);list.append(row);
 }}
-function render(){const c=current(),box=$('ai-messages');box.replaceChildren();if(!c||!c.messages.length){const empty=make('div','ai-empty');empty.append(make('span','','✦'),make('strong','','Como posso ajudar?'),make('div','','Converse sobre música, ideias, estudos ou outros assuntos.'));box.append(empty);}else{for(const m of c.messages){const node=make('div','ai-message '+m.role);if(m.role==='assistant')node.append(make('div','ai-role','✦ Spoti AI'));node.append(make('div','',m.content));box.append(node);}if(pending.has(c.id)){const node=make('div','ai-message assistant');node.append(make('div','ai-role','✦ Spoti AI'),make('div','','Pensando…'));box.append(node);}}
+function render(){const c=current(),box=$('ai-messages');box.replaceChildren();if(!c||!c.messages.length){const empty=make('div','ai-empty');empty.append(make('span','','✦'),make('strong','','Como posso ajudar?'),make('div','','Converse sobre música, ideias, estudos ou outros assuntos.'));box.append(empty);}else{for(const m of c.messages){const node=make('div','ai-message '+m.role);if(m.role==='assistant')node.append(make('div','ai-role','✦ Spoti AI'));node.append(markdown(m.content));box.append(node);}if(pending.has(c.id)){const node=make('div','ai-message assistant');node.append(make('div','ai-role','✦ Spoti AI'),make('div','','Pensando…'));box.append(node);}}
 $('ai-send').disabled=!!(c&&pending.has(c.id));$('ai-feedback').textContent=[c&&errors.get(c.id),storageFailed?'O navegador não conseguiu salvar o histórico.':''].filter(Boolean).join(' ');renderHistory();box.scrollTop=box.scrollHeight;
 }
 const panel=$('ai-panel');
