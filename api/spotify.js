@@ -13,7 +13,7 @@ if(!r.ok){
 const challenge=r.headers.get('cf-mitigated')==='challenge';
 const ray=r.headers.get('cf-ray');
 console.warn('Tokito upstream response',{status:r.status,contentType:r.headers.get('content-type'),region:process.env.VERCEL_REGION||'local',challenge,ray,server:r.headers.get('server')});
-const error=r.status===403?(challenge?'O Cloudflare da Tokito exige verificação. O fornecedor precisa autorizar o acesso da API.':'A Tokito recusou o acesso (403). '+(ray?'Referência Cloudflare: '+ray+'. ':'')+'Confirme as permissões com o fornecedor.'):r.status===401?'Token da Tokito não autorizado (401).':r.status===429?'Limite de requisições da Tokito atingido (429).':'A Tokito retornou HTTP '+r.status+'.';
+const error=r.status===403?'O serviço não conseguiu concluir a solicitação no momento.':r.status===401?'Token da Tokito não autorizado (401).':r.status===429?'Limite de requisições da Tokito atingido (429).':'A Tokito retornou HTTP '+r.status+'.';
 return res.status(502).json({error,source:'tokito',upstreamStatus:r.status,challenge,reference:ray||undefined});
 }
 const type=r.headers.get('content-type')||'';

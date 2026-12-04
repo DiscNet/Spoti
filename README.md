@@ -20,3 +20,6 @@ As rotas de chat e MP3 compartilham `lib/tokito.js`. O cliente faz no máximo du
 
 ### Markdown e novas tentativas
 O chat renderiza Markdown básico (títulos, ênfase, listas, citações, tabelas, links HTTP(S), código e separadores) criando elementos DOM, sem interpretar HTML fornecido pelo modelo. As rotas permitem até duas novas tentativas silenciosas para HTTP 5xx temporário, com intervalos de 1,2 e 2,4 segundos dentro do prazo total; 401, 403, 429 e desafios de segurança não são repetidos automaticamente.
+
+### Imagens no Markdown
+A sintaxe de imagem HTTPS aceita texto alternativo e título/legenda, inclusive links redundantes exportados pelo editor. Imagens externas são carregadas mediante clique para evitar requisições de rastreamento automáticas; não há proxy de imagens. Bloqueios HTTP 403 são registrados no backend e exibidos com uma mensagem genérica de indisponibilidade. A política de tentativas automáticas continua limitada a falhas temporárias 5xx.

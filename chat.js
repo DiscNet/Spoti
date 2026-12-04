@@ -13,18 +13,30 @@ function markdown(source){
  const root=make('div','ai-markdown');
  function inline(parent,text,depth=0){
   if(depth>8){parent.append(document.createTextNode(text));return;}
-  const rx=/(\x60+)([^\n]*?)\1|\[([^\]\n]+)\]\((https?:\/\/[^\s)]+)\)|(\*\*|__|~~)(.+?)\5|(\*|_)([^\n]+?)\7|(https?:\/\/[^\s<>\x60]+)/g;
+  const plain=s=>s.replace(/&(?:#x20|#32|nbsp);/gi,' ').replace(/&amp;/g,'&').replace(/&quot;/g,'"').replace(/&lt;/g,'<').replace(/&gt;/g,'>');
+  function safeUrl(raw){try{const u=new URL(plain(raw));if(u.protocol!=='https:'&&u.protocol!=='http:')return null;if(u.username||u.password)return null;return u.href;}catch{return null;}}
+  function addImage(alt,raw,caption,original){
+   const url=safeUrl(raw);if(!url||!url.startsWith('https://')){parent.append(document.createTextNode(original));return;}
+   const label=plain(alt)||'Imagem',wrap=make('span','ai-image'),button=make('button','ai-image-load','Carregar imagem externa'),cap=make('span','ai-image-caption',plain(caption||alt));
+   button.type='button';button.setAttribute('aria-label','Carregar imagem externa: '+label);
+   wrap.append(button);if(cap.textContent)wrap.append(cap);
+   button.addEventListener('click',()=>{const img=make('img','');img.alt=label;img.loading='lazy';img.decoding='async';img.referrerPolicy='no-referrer';img.addEventListener('error',()=>{img.replaceWith(make('span','ai-image-error','Imagem indisponível: '+label));});button.replaceWith(img);img.src=url;},{once:true});
+   parent.append(wrap);
+  }
+  const rx=/(?<codeMark>\x60+)(?<codeText>[^\n]*?)\k<codeMark>|!\[(?<wrappedAlt>[^\]\n]*)\]\\?\(\[https?:\/\/[^\]\s]+\]\((?<wrappedUrl>https?:\/\/[^\s)]+)\)(?:\s+"(?<wrappedTitle>[^"\n]*)")?\\?\)|!\[(?<alt>[^\]\n]*)\]\\?\((?<imageUrl>https?:\/\/[^\s)]+)(?:\s+"(?<imageTitle>[^"\n]*)")?\\?\)|\[(?<linkText>[^\]\n]+)\]\((?<linkUrl>https?:\/\/[^\s)]+)(?:\s+"(?<linkTitle>[^"\n]*)")?\)|(?<strongMark>\*\*|__|~~)(?<strongText>.+?)\k<strongMark>|(?<emMark>\*|_)(?<emText>[^\n]+?)\k<emMark>|(?<bareUrl>https?:\/\/[^\s<>\x60]+)/g;
   let last=0,m;
   while((m=rx.exec(text))){
-   parent.append(document.createTextNode(text.slice(last,m.index)));last=rx.lastIndex;
-   if(m[1]){parent.append(make('code','',m[2]));continue;}
-   if(m[3]||m[9]){
-    const url=m[4]||m[9].replace(/[.,;!?]+$/,'');
-    try{const u=new URL(url);if(!['https:','http:'].includes(u.protocol)||u.username||u.password)throw Error();const a=make('a','',m[3]||url);a.href=u.href;a.target='_blank';a.rel='noopener noreferrer';parent.append(a);if(!m[3])parent.append(document.createTextNode(m[9].slice(url.length)));}catch{parent.append(document.createTextNode(m[0]));}continue;
+   const g=m.groups;parent.append(document.createTextNode(plain(text.slice(last,m.index))));last=rx.lastIndex;
+   if(g.codeMark){parent.append(make('code','',g.codeText));continue;}
+   if(g.imageUrl||g.wrappedUrl){addImage(g.alt??g.wrappedAlt,g.imageUrl||g.wrappedUrl,g.imageTitle??g.wrappedTitle,m[0]);continue;}
+   if(g.linkUrl||g.bareUrl){
+    const raw=g.linkUrl||g.bareUrl.replace(/[.,;!?]+$/,''),url=safeUrl(raw);
+    if(!url){parent.append(document.createTextNode(m[0]));continue;}
+    const a=make('a','',plain(g.linkText||raw));a.href=url;a.target='_blank';a.rel='noopener noreferrer';if(g.linkTitle)a.title=plain(g.linkTitle);parent.append(a);if(g.bareUrl)parent.append(document.createTextNode(g.bareUrl.slice(raw.length)));continue;
    }
-   const n=make(m[5]?(m[5]==='~~'?'del':'strong'):'em');inline(n,m[6]||m[8],depth+1);parent.append(n);
+   const n=make(g.strongMark?(g.strongMark==='~~'?'del':'strong'):'em');inline(n,g.strongText||g.emText,depth+1);parent.append(n);
   }
-  parent.append(document.createTextNode(text.slice(last)));
+  parent.append(document.createTextNode(plain(text.slice(last))));
  }
  const lines=String(source).replace(/\r\n?/g,'\n').split('\n');
  const fence=/^\s*(\x60{3,}|~{3,})\s*([\w+-]*)\s*$/,heading=/^\s{0,3}(#{1,6})\s+(.+)$/,list=/^\s{0,3}([-+*]|\d+[.)])\s+(.+)$/,rule=/^\s{0,3}(?:-{3,}|\*{3,}|_{3,})\s*$/,quote=/^\s{0,3}>\s?/;

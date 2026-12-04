@@ -40,3 +40,5 @@ body:has(#ai-panel:popover-open){padding-right:min(410px,36vw)}
 .ai-markdown hr{border:0;border-top:1px solid #49345f;margin:1em 0}
 .ai-table-wrap{overflow:auto;margin:.7em 0}.ai-markdown table{border-collapse:collapse;font-size:12px;width:100%}
 .ai-markdown th,.ai-markdown td{padding:7px 9px;border:1px solid #49345f;text-align:left}.ai-markdown th{background:#302241}
+
+.ai-image{display:block;width:fit-content;max-width:100%;margin:.7em 0;padding:8px;border:1px solid #49345f;border-radius:10px;background:#21182f;overflow:hidden}.ai-image img{display:block;max-width:100%;height:auto;border-radius:6px}.ai-image-caption{display:block;font-size:12px;color:#b8abc9;margin:6px 2px 0}.ai-image-load{font-size:12px;padding:9px 12px;background:#3b2a50;color:#e4d6fa}.ai-image-error{display:block;color:#cdb9e7;font-size:12px}
