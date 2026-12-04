@@ -6,8 +6,8 @@
 .ai-icon{width:36px;height:36px;display:grid;place-items:center;border:1px solid #ffffff1b;border-radius:10px;background:#ffffff07;color:#dcd1ed;padding:0;flex-shrink:0;font-size:23px;line-height:1}
 .ai-icon:hover,.ai-icon[aria-expanded=true]{background:#b58aff20;color:#d8c0ff;border-color:#b58aff66}
 .ai-icon:focus-visible,#ai-panel button:focus-visible,#ai-input:focus-visible{outline:2px solid #bf99ff;outline-offset:2px}
-body.ai-open{padding-right:min(410px,36vw)}
-#ai-panel{position:fixed;z-index:30;inset:0 0 0 auto;width:min(410px,36vw);height:100dvh;background:#15101f;border-left:1px solid #49345f;display:flex;flex-direction:column;box-shadow:-12px 0 55px #0003;color:#f5efff}
+body:has(#ai-panel:popover-open){padding-right:min(410px,36vw)}
+#ai-panel{position:fixed;margin:0;padding:0;border:0;z-index:30;inset:0 0 0 auto;width:min(410px,36vw);height:100vh;height:100dvh;background:#15101f;border-left:1px solid #49345f;display:none;flex-direction:column;box-shadow:-12px 0 55px #0003;color:#f5efff}
 .ai-head{display:flex;align-items:center;justify-content:space-between;padding:19px 16px;border-bottom:1px solid #ffffff10}
 .ai-heading{display:flex;align-items:center;gap:10px}.ai-heading strong{display:block;font-size:16px}.ai-heading small{display:block;font-size:11px;color:#aaa0bb;margin-top:3px}
 .ai-logo{width:37px;height:37px;display:grid;place-items:center;background:#b58aff19;color:#c39aff;border:1px solid #b58aff35;border-radius:12px;font-size:22px}
@@ -22,19 +22,21 @@ body.ai-open{padding-right:min(410px,36vw)}
 #ai-input{flex:1;min-width:0;resize:vertical;max-height:150px;border:0;outline:none;background:transparent;color:#f5efff;padding:8px;font:inherit;font-size:14px;line-height:1.4}
 #ai-send{padding:0;width:34px;height:34px;border-radius:10px;font-size:21px;flex-shrink:0}
 .ai-note{padding:5px 15px 14px;text-align:center;color:#aaa0bb;font-size:10px;line-height:1.5}
-@media(max-width:950px){body.ai-open{padding-right:0}#ai-panel{width:min(410px,100vw)}}@media(max-width:550px){#ai-panel{width:100vw}.header-right{gap:9px}.header-right .muted{font-size:10px}}
+@media(max-width:950px){body:has(#ai-panel:popover-open){padding-right:0}#ai-panel{width:min(410px,100vw)}}@media(max-width:550px){#ai-panel{width:100vw}.header-right{gap:9px}.header-right .muted{font-size:10px}}
 
-</style></head><body><header><div class="brand">spoti<b>.</b></div><div class="header-right"><span class="muted">DISCNET / AUDIO TOOLS</span><button type="button" id="ai-toggle" class="ai-icon" aria-label="Abrir agente de IA" aria-controls="ai-panel" aria-expanded="false" title="Agente de IA"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M15 4v16"/></svg></button></div></header><main><div class="eyebrow">Spotify · MP3</div><h1>Seu som.<br><em>Sem complicação.</em></h1><p>Cole o link de uma faixa para preparar um arquivo MP3 autorizado.</p><form id="form"><input id="url" type="url" required aria-label="Link da faixa" placeholder="https://open.spotify.com/track/…"><button id="submit">Preparar ↗</button></form><div id="status" role="status" aria-live="polite"></div><section id="result" hidden><div class="eyebrow">Áudio disponível</div><h2 id="title"></h2><audio id="player" controls preload="none"></audio><a id="download" class="download" download="spoti.mp3" target="_blank" rel="noopener noreferrer">Baixar MP3 ↓</a></section><p class="muted">Use apenas faixas cujo download você tem autorização. Serviço independente, sem afiliação ao Spotify.</p></main><footer><span>© Spoti / DiscNet</span><span>Feito para o seu som.</span></footer><script>
+#ai-panel:popover-open{display:flex} #ai-panel::backdrop{background:transparent}
+
+</style></head><body><header><div class="brand">spoti<b>.</b></div><div class="header-right"><span class="muted">DISCNET / AUDIO TOOLS</span><button type="button" id="ai-toggle" popovertarget="ai-panel" popovertargetaction="toggle" class="ai-icon" aria-label="Abrir agente de IA" aria-controls="ai-panel" aria-expanded="false" title="Agente de IA"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M15 4v16"/></svg></button></div></header><main><div class="eyebrow">Spotify · MP3</div><h1>Seu som.<br><em>Sem complicação.</em></h1><p>Cole o link de uma faixa para preparar um arquivo MP3 autorizado.</p><form id="form"><input id="url" type="url" required aria-label="Link da faixa" placeholder="https://open.spotify.com/track/…"><button id="submit">Preparar ↗</button></form><div id="status" role="status" aria-live="polite"></div><section id="result" hidden><div class="eyebrow">Áudio disponível</div><h2 id="title"></h2><audio id="player" controls preload="none"></audio><a id="download" class="download" download="spoti.mp3" target="_blank" rel="noopener noreferrer">Baixar MP3 ↓</a></section><p class="muted">Use apenas faixas cujo download você tem autorização. Serviço independente, sem afiliação ao Spotify.</p></main><footer><span>© Spoti / DiscNet</span><span>Feito para o seu som.</span></footer><script>
 const el=id=>document.getElementById(id);let objectUrl;
 el('form').addEventListener('submit',async e=>{e.preventDefault();el('submit').disabled=true;el('status').textContent='Preparando áudio…';el('result').hidden=true;el('player').pause();el('player').removeAttribute('src');el('player').load();if(objectUrl){URL.revokeObjectURL(objectUrl);objectUrl=null;}try{const r=await fetch('/api/spotify',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({url:el('url').value.trim()})});let audio,title='Faixa preparada';if(r.ok&&(r.headers.get('content-type')||'').startsWith('audio/')){objectUrl=URL.createObjectURL(await r.blob());audio=objectUrl;}else{let d;try{d=await r.json()}catch{throw Error(r.status===403?'HTTP 403 antes da resposta da API: confira Firewall e Deployment Protection da Vercel.':'Resposta inesperada do servidor (HTTP '+r.status+').');}if(!r.ok||!d.audio)throw Error(d.error||'Áudio indisponível.');audio=d.audio;title=d.title||title;}el('title').textContent=title;el('player').src=audio;el('download').href=audio;el('result').hidden=false;el('status').textContent='Áudio pronto.';}catch(err){el('status').textContent=err.message||'Falha ao preparar o áudio.';}finally{el('submit').disabled=false;}});
 el('player').addEventListener('error',()=>{if(!el('result').hidden)el('status').textContent='O servidor do áudio recusou a reprodução ou o formato não é compatível.';});
-</script><aside id="ai-panel" hidden aria-label="Agente de IA">
-  <div class="ai-head"><div class="ai-heading"><span class="ai-logo">✦</span><div><strong>Spoti AI</strong><small>Assistente virtual</small></div></div><button type="button" class="ai-icon" id="ai-close" aria-label="Fechar painel">×</button></div>
+</script><aside id="ai-panel" popover="manual" aria-label="Agente de IA">
+  <div class="ai-head"><div class="ai-heading"><span class="ai-logo">✦</span><div><strong>Spoti AI</strong><small>Assistente virtual</small></div></div><button type="button" class="ai-icon" id="ai-close" popovertarget="ai-panel" popovertargetaction="hide" aria-label="Fechar painel">×</button></div>
   <div class="ai-toolbar"><button type="button" id="ai-new">＋ Novo chat</button><button type="button" class="ai-icon" id="ai-history-toggle" aria-label="Mostrar histórico" aria-expanded="false" title="Histórico">☷</button></div>
   <div id="ai-history" hidden><div class="ai-history-label">Suas conversas</div><div id="ai-history-list"></div></div>
-  <div id="ai-messages" role="log" aria-live="polite" aria-relevant="additions"></div>
+  <div id="ai-messages" role="log" aria-live="polite" aria-relevant="additions"><div class="ai-empty"><span>✦</span><strong>Como posso ajudar?</strong><div>Iniciando o assistente…</div></div></div>
   <div id="ai-feedback" role="status"></div>
-  <form id="ai-form"><textarea id="ai-input" rows="2" maxlength="1800" placeholder="Pergunte alguma coisa..." aria-label="Sua mensagem" required></textarea><button type="submit" id="ai-send" aria-label="Enviar mensagem">↑</button></form>
+  <form id="ai-form"><textarea id="ai-input" disabled rows="2" maxlength="1800" placeholder="Pergunte alguma coisa..." aria-label="Sua mensagem" required></textarea><button type="submit" id="ai-send" disabled aria-label="Enviar mensagem">↑</button></form>
   <div class="ai-note">Respostas podem conter erros. Mensagens são enviadas à Tokito. Histórico salvo neste navegador. Não envie dados pessoais.</div>
 </aside><script id="spoti-ai-script">
 (()=>{
@@ -55,12 +57,18 @@ sel.addEventListener('click',()=>{active=c.id;$('ai-input').value='';render();})
 del.addEventListener('click',()=>{if(!confirm('Excluir esta conversa do navegador?'))return;chats=chats.filter(x=>x.id!==c.id);errors.delete(c.id);if(active===c.id)active=null;save();render();});row.append(sel,del);list.append(row);
 }}
 function render(){const c=current(),box=$('ai-messages');box.replaceChildren();if(!c||!c.messages.length){const empty=make('div','ai-empty');empty.append(make('span','','✦'),make('strong','','Como posso ajudar?'),make('div','','Converse sobre música, ideias, estudos ou outros assuntos.'));box.append(empty);}else{for(const m of c.messages){const node=make('div','ai-message '+m.role);if(m.role==='assistant')node.append(make('div','ai-role','✦ Spoti AI'));node.append(make('div','',m.content));box.append(node);}if(pending.has(c.id)){const node=make('div','ai-message assistant');node.append(make('div','ai-role','✦ Spoti AI'),make('div','','Pensando…'));box.append(node);}}
-$('ai-send').disabled=!!(c&&pending.has(c.id));$('ai-feedback').textContent=[c&&errors.get(c.id),storageFailed?'O navegador não conseguiu salvar o histórico.'].filter(Boolean).join(' ');renderHistory();box.scrollTop=box.scrollHeight;
+$('ai-send').disabled=!!(c&&pending.has(c.id));$('ai-feedback').textContent=[c&&errors.get(c.id),storageFailed?'O navegador não conseguiu salvar o histórico.':''].filter(Boolean).join(' ');renderHistory();box.scrollTop=box.scrollHeight;
 }
-function openPanel(open){$('ai-panel').hidden=!open;document.body.classList.toggle('ai-open',open);$('ai-toggle').setAttribute('aria-expanded',String(open));$('ai-toggle').setAttribute('aria-label',open?'Fechar agente de IA':'Abrir agente de IA');if(open){render();$('ai-input').focus();}else $('ai-toggle').focus();}
-$('ai-toggle').addEventListener('click',()=>openPanel($('ai-panel').hidden));$('ai-close').addEventListener('click',()=>openPanel(false));$('ai-new').addEventListener('click',newChat);
+const panel=$('ai-panel');
+panel.addEventListener('toggle',e=>{
+const open=e.newState==='open';
+$('ai-toggle').setAttribute('aria-expanded',String(open));
+$('ai-toggle').setAttribute('aria-label',open?'Fechar agente de IA':'Abrir agente de IA');
+if(open){render();}else{$('ai-toggle').focus();}
+});
+$('ai-new').addEventListener('click',newChat);
 $('ai-history-toggle').addEventListener('click',()=>{historyOpen=!historyOpen;$('ai-history').hidden=!historyOpen;$('ai-history-toggle').setAttribute('aria-expanded',String(historyOpen));renderHistory();});
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('ai-panel').hidden)openPanel(false);});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&panel.matches(':popover-open'))panel.hidePopover();});
 $('ai-input').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();if(!$('ai-send').disabled)$('ai-form').requestSubmit();}});
 $('ai-form').addEventListener('submit',async e=>{e.preventDefault();const input=$('ai-input'),content=input.value.trim();if(!content)return;let c=current();if(c&&pending.has(c.id))return;if(!c){c={id:uid(),title:content.replace(/\s+/g,' ').slice(0,55),messages:[],updated:Date.now()};chats.push(c);active=c.id;}
 const id=c.id;c.messages.push({role:'user',content});c.updated=Date.now();errors.delete(id);pending.add(id);input.value='';save();render();
@@ -70,5 +78,6 @@ const target=chats.find(x=>x.id===id);if(target){target.messages.push({role:'ass
 }catch(err){if(chats.some(x=>x.id===id))errors.set(id,err.name==='TimeoutError'?'O tempo de resposta foi excedido. Envie outra mensagem para tentar novamente.':err.message||'Falha na conexão.');}finally{pending.delete(id);render();}
 });
 render();
+$('ai-input').disabled=false;
 })();
 </script></body></html>
