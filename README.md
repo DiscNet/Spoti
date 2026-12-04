@@ -11,3 +11,6 @@ A integração precisa ser validada com um token real. Use apenas conteúdos aut
 - Se a interface indicar `A Tokito recusou o acesso (403)`, a requisição chegou à função Vercel, mas a Tokito negou o acesso. Confirme validade, permissões e autorização de acesso da infraestrutura com o fornecedor.
 - Se o navegador receber HTTP 403 sem JSON da função, consulte Firewall, Deployment Protection e logs do projeto Vercel.
 - Os logs da função incluem status de origem e região, sem registrar o token. O token continua exclusivamente em `TOKITO_API_KEY`.
+
+## Spoti AI
+Abra o painel lateral pelo ícone no cabeçalho. Cada conversa é salva no localStorage do navegador. Ao recarregar, um novo chat vazio é aberto quando o painel é acionado; o histórico anterior pode ser recuperado pelo botão de histórico. Não há sincronização entre dispositivos. O backend usa `TOKITO_API_KEY` e envia até 16 mensagens recentes (até 4500 caracteres) à rota Gemini Pro da Tokito. Não envie informações sensíveis. Para produção pública, configure limites de uso e controles de segurança adequados na Vercel e no fornecedor; esta integração não inclui autenticação nem moderação independente. Valide o formato real de resposta da API com seu token.
