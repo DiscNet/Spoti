@@ -3,30 +3,26 @@
  const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v));
  function depthAt(x,y,time,cell,point){
  const u=x/cell,v=y/cell;
- // Long coherent waves, not independent flashing tiles.
- const base=.7+4.1*Math.sin(u*.24+v*.19-time*.40)+2.35*Math.sin(u*.14-v*.29+time*.30)+.85*Math.cos(v*.52+u*.23+time*.21);
+ const base=1+7.2*Math.sin(u*.28+v*.34-time*.84)+3.8*Math.sin(u*.18-v*.26+time*.57)+1.1*Math.cos(v*.52+u*.23+time*.32);
  if(!point||point.amount<=0)return base;
  const d2=((x-point.x)**2+(y-point.y)**2)/(cell*cell);
- // Interaction can only lower the existing surface.
- return base-10.5*point.amount*Math.exp(-d2/8.5);
+ return base-13*point.amount*Math.exp(-d2/8.5);
 }
  function glassPixel(x,y,s,z){
  const sat=(v,a=0,b=1)=>Math.max(a,Math.min(b,v));
  const ease=t=>{t=sat(t);return t*t*(3-2*t)};
- const r=s*.075,half=s*.5-.35,bevel=sat(s*.16+Math.abs(z)*.18,s*.13,s*.28);
  function surface(a,b){
-   const qx=Math.abs(a-s*.5)-(half-r),qy=Math.abs(b-s*.5)-(half-r);
-   const d=r-Math.hypot(Math.max(qx,0),Math.max(qy,0))-Math.min(Math.max(qx,qy),0);
-   const t=ease(d/bevel),dome=Math.max(0,1-((a-s*.5)/(s*.58))**2-((b-s*.5)/(s*.58))**2);
-   return {d,h:(4.5+z*.95)*t+1.6*dome*t};
+   const u=sat(a/s),v=sat(b/s),px=Math.sin(Math.PI*u),py=Math.sin(Math.PI*v);
+   return (3.0+z*.55)*Math.pow(px*py,.82);
  }
- const a=surface(x,y),dx=(surface(x+.45,y).h-surface(x-.45,y).h)/.9,dy=(surface(x,y+.45).h-surface(x,y-.45).h)/.9;
- const n=Math.sqrt(1+dx*dx+dy*dy),lit=(.48*dx+.55*dy+.683)/n-.683;
- const contact=Math.exp(-Math.max(0,a.d)/1.5);
- const diffuse=.16+.046*z+.10*(1-((x-s*.38)/s)**2-((y-s*.32)/s)**2);
- const signal=diffuse+lit*1.12-contact*.28;
- const alpha=sat(Math.abs(signal)*.93,0,.63)*ease((a.d+.5)/.85);
- return signal>=0?[197,160,236,Math.round(alpha*255)]:[13,9,21,Math.round(alpha*255)];
+ const dx=(surface(x+.65,y)-surface(x-.65,y))/1.3,dy=(surface(x,y+.65)-surface(x,y-.65))/1.3;
+ const n=Math.sqrt(1+dx*dx+dy*dy),lit=(.31*dx+.36*dy+.88)/n-.88;
+ const u=x/s,v=y/s,d=Math.min(x,y,s-x,s-y);
+ const dome=Math.sin(Math.PI*u)*Math.sin(Math.PI*v);
+ const contact=Math.exp(-Math.max(0,d)/1.9);
+ const signal=.07+.027*z+.12*dome+lit*.40-contact*.045;
+ const alpha=sat(Math.abs(signal)*.87,0,.40)*ease((d+.65)/1.05);
+ return signal>=0?[193,160,230,Math.round(alpha*255)]:[22,16,32,Math.round(alpha*255)];
 }
  function windowGrid(width,height,top,bottom,cell){
  const start=Math.max(0,Math.floor(top/cell)*cell),end=Math.min(height,Math.ceil(bottom/cell)*cell);
@@ -55,13 +51,13 @@
      if(canvas.width!==W||canvas.height!==H){canvas.width=W;canvas.height=H}
      canvas.style.width=w+'px';canvas.style.height=h+'px';canvas.style.transform='translateY('+g.start+'px)';
      ctx.setTransform(W/w,0,0,H/h,0,0);
-     geometry={...g,w,h,cell,left:r.left,top:r.top};
+     geometry={...g,w,h,cell,left:r.left,top:r.top,pageHeight:height};
      return true;
    }
    // Pre-render depth variants once per cell size. Per-frame work is sprite compositing.
    let atlas=null;
    function buildAtlas(cell){
-     const spriteSize=cell*2,levels=37,min=-19,max=8,step=(max-min)/(levels-1);
+     const spriteSize=cell*2,levels=49,min=-25,max=14,step=(max-min)/(levels-1);
      const strip=document.createElement('canvas');
      strip.width=spriteSize*levels;strip.height=spriteSize;
      const g=strip.getContext('2d');if(!g)return null;
@@ -82,14 +78,14 @@
      if(!atlas)return;
      ctx.clearRect(0,0,w,h);ctx.imageSmoothingEnabled=true;
      const {strip,spriteSize,levels,min,step}=atlas;
-     const height=Math.max(h,pane.clientHeight);
+     const height=geometry.pageHeight;
      for(let row=0;row<rows;row++)for(let col=0;col<cols;col++){
        const x=col*cell,y=row*cell,ax=x+cell*.5,ay=start+y+cell*.5;
        const z=depthAt(ax,ay,time,cell,point);
        const level=clamp((z-min)/step,0,levels-1),i=Math.floor(level),f=level-i;
        // Shared ambient light, no isolated LED or strokes.
        const u=ax/w,v=ay/height;
-       const light=.58+.42*Math.exp(-((u-.74)**2/.32+(v-.82)**2/.42));
+       const light=.66+.34*Math.exp(-((u-.74)**2/.32+(v-.82)**2/.42));
        ctx.globalAlpha=light*(1-f);
        ctx.drawImage(strip,i*spriteSize,0,spriteSize,spriteSize,x,y,cell,cell);
        if(f>.001&&i<levels-1){ctx.globalAlpha=light*f;ctx.drawImage(strip,(i+1)*spriteSize,0,spriteSize,spriteSize,x,y,cell,cell);}

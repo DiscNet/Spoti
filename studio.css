@@ -148,11 +148,13 @@ html[data-motion=playing]:not(.tab-hidden) .art[data-studio-visible=true] .deck:
 }
 @media(prefers-reduced-transparency:reduce),(prefers-contrast:more),(forced-colors:active){.studio-fluted,.ambient::before{display:none}}
 
-/* Sculpted architectural glass mosaic, below the fluted header.
+/* Soft frosted-glass relief, concentrated in the lower background.
    The background is never a layout element or an interactive hit surface. */
 .site .ambient .studio-relief{
  position:absolute;inset:var(--fluted-height,190px) 0 0;z-index:3;pointer-events:none;overflow:hidden;
  --relief-cell:30px;
+ -webkit-mask-image:linear-gradient(to bottom,transparent 0%,transparent 20%,rgba(0,0,0,.35) 38%,#000 74%,#000 100%);
+ mask-image:linear-gradient(to bottom,transparent 0%,transparent 20%,rgba(0,0,0,.35) 38%,#000 74%,#000 100%);
 }
 .studio-relief::before{
  content:"";position:absolute;inset:0;
