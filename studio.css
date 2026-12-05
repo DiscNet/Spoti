@@ -148,9 +148,20 @@ html[data-motion=playing]:not(.tab-hidden) .art[data-studio-visible=true] .deck:
 }
 @media(prefers-reduced-transparency:reduce),(prefers-contrast:more),(forced-colors:active){.studio-fluted,.ambient::before{display:none}}
 
-/* Local background relief: no layout footprint or permanent grid. */
-.site .ambient .studio-relief{position:absolute;inset:0;z-index:3;pointer-events:none;overflow:hidden}
+/* Continuous low-relief architectural glass, below the fluted header.
+   The background is never a layout element or an interactive hit surface. */
+.site .ambient .studio-relief{
+ position:absolute;inset:var(--fluted-height,190px) 0 0;z-index:3;pointer-events:none;overflow:hidden;
+ --relief-cell:30px;
+}
+.studio-relief::before{
+ content:"";position:absolute;inset:0;
+ background:repeating-linear-gradient(90deg,transparent 0 calc(var(--relief-cell) - 1px),#d5b6ff0c calc(var(--relief-cell) - 1px) var(--relief-cell)),
+ repeating-linear-gradient(0deg,transparent 0 calc(var(--relief-cell) - 1px),#d5b6ff0c calc(var(--relief-cell) - 1px) var(--relief-cell));
+}
+.studio-relief[data-rendered=true]::before{display:none}
 .studio-relief-canvas{position:absolute;top:0;left:0;display:block;pointer-events:none;visibility:hidden}
-.studio-relief[data-active=true] .studio-relief-canvas{visibility:visible}
+.studio-relief[data-rendered=true] .studio-relief-canvas{visibility:visible}
 .site .ambient .particles{z-index:4}
-@media(prefers-contrast:more),(forced-colors:active),(prefers-reduced-motion:reduce){.studio-relief{display:none}}
+@media(max-width:720px){.site .ambient .studio-relief{--relief-cell:23px;inset-block-start:var(--fluted-height,230px)}}
+@media(prefers-contrast:more),(forced-colors:active){.site .ambient .studio-relief{display:none}}
