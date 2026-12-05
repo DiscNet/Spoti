@@ -1,0 +1,20 @@
+/* Ambient status, quieter than navigation. */
+.tool-shelf{display:grid;grid-template-columns:minmax(0,1fr);justify-items:center;align-items:center;gap:.65rem;padding-block:.45rem .65rem}
+.tool-shelf>.tool-tabs{min-width:0}
+.context-strip{display:flex;align-items:center;min-width:0;max-width:100%;color:var(--muted);gap:.8rem;padding:.25rem 0}
+.context-item{display:flex;align-items:center;gap:.5rem;min-width:0}
+.context-clock{flex:none}
+.context-weather{border-inline-start:1px solid var(--rule);padding-inline-start:.8rem;min-width:0}
+.context-icon{width:1.25rem;height:1.25rem;color:var(--accent);flex:none}
+.context-copy{display:flex;flex-direction:column;min-width:0;line-height:1.3}
+.context-value{font-size:.95rem;font-weight:610;color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap;letter-spacing:-.025em}
+.context-label{font-size:.72rem;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.context-weather .context-label{max-width:15rem}
+.context-attribution{font-size:.72rem;color:var(--muted);text-underline-offset:.2em;min-height:44px;display:inline-flex;align-items:center}
+.context-attribution:hover{color:var(--ink)}
+@container(min-width:65rem){
+ .tool-shelf{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:.5rem;padding-block:.45rem}
+ .tool-shelf>.tool-tabs{grid-column:2;justify-self:center}
+ .context-strip{grid-column:3;justify-self:end}
+}
+@container(max-width:24rem){.context-strip{gap:.55rem}.context-weather{padding-inline-start:.55rem}.context-item{gap:.35rem}.context-weather .context-label{max-width:100%}}
