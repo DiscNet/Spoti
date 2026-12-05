@@ -39,20 +39,23 @@
  }
  for(const t of tiles){t.velocity=t.nextV;t.z=t.nextZ;t.alpha=t.nextAlpha;t.press=t.nextPress;}
 }
+ function projectedFace(s,z){
+ const lift=Math.tanh((z+2)/11);
+ return {lift,half:s*(.465+.006*lift),radius:s*.073,ox:-s*.018*lift,oy:-s*.031*lift};
+}
  function glassPixel(x,y,s,z){
  const sat=(v,a=0,b=1)=>Math.max(a,Math.min(b,v));
  const smooth=t=>{t=sat(t);return t*t*(3-2*t)};
- // A soft orthographic projection of the front face and its translucent sidewalls.
+ // Thin frosted-glass relief: shallow sidewalls and soft optical depth.
  // Signed height controls both projected position and optical shading.
- const lift=Math.tanh((z+2)/11),half=s*(.444+.012*lift),radius=s*.085;
- const ox=-s*.044*lift,oy=-s*.075*lift;
+ const {lift,half,radius,ox,oy}=projectedFace(s,z);
  const cx=s/2+ox,cy=s/2+oy;
  function dist(a,b,c,d){
    const qx=Math.abs(a-c)-(half-radius),qy=Math.abs(b-d)-(half-radius);
    return radius-Math.hypot(Math.max(qx,0),Math.max(qy,0))-Math.min(Math.max(qx,qy),0);
  }
  const d=dist(x,y,cx,cy),base=dist(x,y,s/2,s/2);
- const feather=s*.055;
+ const feather=s*.065;
  const face=smooth((d+feather*.4)/feather);
  // Swept cross-section between the base plane and raised/recessed face.
  const vx=ox,vy=oy,den=vx*vx+vy*vy;
@@ -64,7 +67,7 @@
    const du=(a-cx)/half,dv=(b-cy)/half;
    const edge=smooth(dist(a,b,cx,cy)/(s*.22));
    const dome=Math.exp(-1.55*(du*du+dv*dv));
-   return (s*.075+z*.36)*edge+s*.035*dome*edge;
+   return (s*.065+z*.30)*edge+s*.033*dome*edge;
  }
  const e=.7,dx=(surface(x+e,y)-surface(x-e,y))/(2*e),dy=(surface(x,y+e)-surface(x,y-e))/(2*e);
  const normal=Math.sqrt(1+dx*dx+dy*dy);
@@ -72,12 +75,12 @@
  const broad=Math.exp(-1.35*((u+.28)**2+(v+.34)**2));
  const inner=Math.exp(-Math.max(0,d)/(s*.12));
  // Broad reflections, diffuse shadows, no isolated LED center or hard outline.
- const signal=.085+.018*z+.13*broad+lit*.63-inner*(.045+.08*Math.max(0,-lift));
+ const signal=.085+.018*z+.13*broad+lit*.58-inner*(.035+.048*Math.max(0,-lift));
  const fA=face*sat(Math.abs(signal)*.92,0,.43);
  const faceRGB=signal>=0?[193,160,230]:[22,16,32];
- const wallA=wall*(.09+.23*Math.abs(lift));
+ const wallA=wall*(.035+.105*Math.abs(lift));
  const wallRGB=lift>=0?[112,80,150]:[20,14,30];
- const contactA=(1-face)*(1-wall)*.09*Math.abs(lift)*Math.exp(-Math.max(0,-swept)/(s*.05));
+ const contactA=(1-face)*(1-wall)*.045*Math.abs(lift)*Math.exp(-Math.max(0,-swept)/(s*.05));
  const a=fA+wallA*(1-fA)+contactA*(1-fA)*(1-wallA);
  if(a<1e-6)return [0,0,0,0];
  const out=faceRGB.map((c,i)=>Math.round((c*fA+wallRGB[i]*wallA*(1-fA)+[20,14,30][i]*contactA*(1-fA)*(1-wallA))/a));

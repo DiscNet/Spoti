@@ -78,6 +78,10 @@
    }
  };
 }
+ function extendedGlassHeight(header,width){
+ const extra=width<=720?Math.max(64,Math.min(96,header*.36)):Math.max(80,Math.min(132,header*.55));
+ return Math.ceil(header+extra);
+}
  document.addEventListener('DOMContentLoaded',()=>{
    const pane=document.querySelector('.studio-fluted'),canvas=pane?.querySelector('canvas');
    const site=document.getElementById('site-content'),shelf=document.querySelector('.tool-shelf'),mast=document.querySelector('.mast');
@@ -90,8 +94,12 @@
    function allowed(){return !document.hidden&&!contrast.matches&&!transparency.matches&&!forced.matches}
    function moving(){return allowed()&&visible&&!saveData&&!reduced.matches&&document.documentElement.dataset.motion==='playing'}
    function resize(){
-     const height=Math.ceil(shelf.getBoundingClientRect().bottom-site.getBoundingClientRect().top);
-     if(height>0)site.style.setProperty('--fluted-height',height+'px');
+     const header=Math.ceil(shelf.getBoundingClientRect().bottom-site.getBoundingClientRect().top);
+     if(header>0){
+       const height=extendedGlassHeight(header,site.clientWidth);
+       const value=height+'px';
+       if(site.style.getPropertyValue('--fluted-height')!==value)site.style.setProperty('--fluted-height',value);
+     }
      const width=pane.clientWidth,h=pane.clientHeight;if(width<1||h<1||!profile)return;
      const ratio=Math.min(1.2,960/width,240/h,Math.sqrt(160000/(width*h)));
      const W=Math.max(1,Math.round(width*ratio)),H=Math.max(1,Math.round(h*ratio));
