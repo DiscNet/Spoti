@@ -39,7 +39,7 @@ export function createPressing(holder) {
       void main() {
         float r = length(point);
         float theta = atan(point.y,point.x);
-        vec2 p = mat2(cos(angle),-sin(angle),sin(angle),cos(angle)) * point;
+        vec2 p = mat2(cos(angle),sin(angle),-sin(angle),cos(angle)) * point;
         float warp = noise(p*2.8) + .45*noise(p*6.0);
         float smoke = noise(vec2(p.x*3.8+warp*2.2,p.y*2.4-warp*1.9));
         float vein = pow(1.0-abs(sin(5.0*smoke+warp*3.4)),3.5);
