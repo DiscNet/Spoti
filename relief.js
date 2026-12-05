@@ -1,12 +1,43 @@
 (() => {
  'use strict';
  const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v));
- function depthAt(x,y,time,cell,point){
- const u=x/cell,v=y/cell;
- const base=1+7.2*Math.sin(u*.28+v*.34-time*.84)+3.8*Math.sin(u*.18-v*.26+time*.57)+1.1*Math.cos(v*.52+u*.23+time*.32);
- if(!point||point.amount<=0)return base;
- const d2=((x-point.x)**2+(y-point.y)**2)/(cell*cell);
- return base-13*point.amount*Math.exp(-d2/8.5);
+ function seed(col,row,salt){
+ let n=Math.imul(col+1,374761393)^Math.imul(row+1,668265263)^Math.imul(salt+1,1274126177);
+ n=Math.imul(n^(n>>>13),1274126177);return ((n^(n>>>16))>>>0)/4294967296;
+}
+ function smooth(a,b,v){const t=clamp((v-a)/(b-a));return t*t*(3-2*t)}
+ function tileTargets(t,time,cell,height,point){
+ const u=t.col+.5,v=t.row+.5,phase=t.phase+t.speed*time;
+ const wave=7*Math.sin(u*.27+v*.32-time*.83+t.offset)+3.5*Math.sin(u*.18-v*.26+time*.54);
+ const depth=1+wave*t.amplitude+1.8*Math.sin(phase);
+ const onset=clamp(.24+.09*Math.sin(u*.26)+.05*Math.cos(u*.51+1.2)+t.threshold,.16,.43);
+ const coverage=smooth(onset,onset+.34+t.fade,v*cell/Math.max(cell,height));
+ const opacity=coverage*(.69+.18*Math.sin(phase*.72+t.alphaPhase)+.10*Math.cos(u*.19+v*.23-time*.52));
+ const dist=point?((u*cell-point.x)**2+(v*cell-point.y)**2)/(cell*cell):Infinity;
+ return {depth,opacity:clamp(opacity),press:point?-13*point.amount*Math.exp(-dist/8.5):0};
+}
+ function makeTile(col,row,time,cell,height){
+ const t={col,row,phase:seed(col,row,0)*Math.PI*2,speed:.54+seed(col,row,1)*.53,
+ amplitude:.84+seed(col,row,2)*.26,offset:(seed(col,row,3)-.5)*.48,
+ threshold:(seed(col,row,4)-.5)*.14,fade:(seed(col,row,5)-.5)*.10,
+ alphaPhase:seed(col,row,6)*Math.PI*2,stiffness:19+seed(col,row,7)*10,
+ damping:8.2+seed(col,row,8)*2.2,alphaSpeed:2+seed(col,row,9)*2.2,
+ velocity:0,press:0,neighbors:[]};
+ const target=tileTargets(t,time,cell,height,null);
+ t.z=target.depth;t.alpha=target.opacity;return t;
+}
+ function advanceTiles(tiles,time,dt,cell,height,point){
+ for(const t of tiles){
+   const target=tileTargets(t,time,cell,height,point);
+   let z=0,a=0,n=0;
+   for(const neighbor of t.neighbors){z+=neighbor.z;a+=neighbor.alpha;n++}
+   const link=n?z/n-t.z:0,alphaLink=n?a/n-t.alpha:0;
+   t.nextV=t.velocity+(t.stiffness*(target.depth-t.z)+7.5*link-t.damping*t.velocity)*dt;
+   t.nextZ=clamp(t.z+t.nextV*dt,-15,15);
+   t.nextAlpha=clamp(t.alpha+(t.alphaSpeed*(target.opacity-t.alpha)+.65*alphaLink)*dt);
+   t.nextPress=Math.min(0,t.press+(target.press-t.press)*(1-Math.exp(-dt*(target.press<t.press?11:5.5))));
+ }
+ for(const t of tiles){t.velocity=t.nextV;t.z=t.nextZ;t.alpha=t.nextAlpha;t.press=t.nextPress;}
 }
  function glassPixel(x,y,s,z){
  const sat=(v,a=0,b=1)=>Math.max(a,Math.min(b,v));
@@ -35,7 +66,21 @@
    const ctx=canvas.getContext('2d');if(!ctx)return;
    const reduced=matchMedia('(prefers-reduced-motion: reduce)'),contrast=matchMedia('(prefers-contrast: more)'),forced=matchMedia('(forced-colors: active)');
    const saveData=Boolean(navigator.connection?.saveData);
-   let frame=0,last=0,lastPaint=-Infinity,time=0,dirty=true,geometry=null,contact=null,desired=null,touchId=null,amount=0,px=0,py=0;
+   let frame=0,last=0,lastPaint=-Infinity,time=0,dirty=true,geometry=null,desired=null,touchId=null,amount=0,px=0,py=0;
+   let tileMap=new Map(),visibleTiles=[],tileSize=0,previousHeight=0;
+   const tileKey=(c,r)=>c+':'+r;
+   function reconcile(g,cell,height){
+     if(tileSize!==cell){tileMap.clear();tileSize=cell;}
+     const first=Math.round(g.start/cell),next=new Map();
+     const low=Math.max(0,first-2),high=Math.min(Math.ceil(height/cell),first+g.rows+2);
+     for(let row=low;row<high;row++)for(let col=0;col<g.cols;col++){
+       const key=tileKey(col,row),t=tileMap.get(key)||makeTile(col,row,time,cell,height);
+       if(previousHeight!==height)t.alpha=tileTargets(t,time,cell,height,null).opacity;
+       next.set(key,t);
+     }
+     for(const t of next.values())t.neighbors=[[t.col-1,t.row],[t.col+1,t.row],[t.col,t.row-1],[t.col,t.row+1]].map(([c,r])=>next.get(tileKey(c,r))).filter(Boolean);
+     tileMap=next;visibleTiles=Array.from(next.values());previousHeight=height;
+   }
    function allowed(){return !document.hidden&&!contrast.matches&&!forced.matches}
    function moving(){return allowed()&&!reduced.matches&&!saveData&&document.documentElement.dataset.motion==='playing'}
    function schedule(){if(!frame)frame=requestAnimationFrame(render)}
@@ -52,12 +97,13 @@
      canvas.style.width=w+'px';canvas.style.height=h+'px';canvas.style.transform='translateY('+g.start+'px)';
      ctx.setTransform(W/w,0,0,H/h,0,0);
      geometry={...g,w,h,cell,left:r.left,top:r.top,pageHeight:height};
+     reconcile(g,cell,height);
      return true;
    }
    // Pre-render depth variants once per cell size. Per-frame work is sprite compositing.
    let atlas=null;
    function buildAtlas(cell){
-     const spriteSize=cell*2,levels=49,min=-25,max=14,step=(max-min)/(levels-1);
+     const spriteSize=cell*2,levels=57,min=-29,max=16,step=(max-min)/(levels-1);
      const strip=document.createElement('canvas');
      strip.width=spriteSize*levels;strip.height=spriteSize;
      const g=strip.getContext('2d');if(!g)return null;
@@ -73,22 +119,23 @@
    }
    function paint(){
      const {w,h,cell,cols,rows,start}=geometry;
-     const point=amount>.001?{x:px,y:py,amount}:null;
      if(!atlas||atlas.cell!==cell)atlas=buildAtlas(cell);
      if(!atlas)return;
      ctx.clearRect(0,0,w,h);ctx.imageSmoothingEnabled=true;
      const {strip,spriteSize,levels,min,step}=atlas;
-     const height=geometry.pageHeight;
+     const height=geometry.pageHeight,first=Math.round(start/cell);
      for(let row=0;row<rows;row++)for(let col=0;col<cols;col++){
+       const t=tileMap.get(tileKey(col,first+row));
+       if(!t||t.alpha<.004)continue;
        const x=col*cell,y=row*cell,ax=x+cell*.5,ay=start+y+cell*.5;
-       const z=depthAt(ax,ay,time,cell,point);
-       const level=clamp((z-min)/step,0,levels-1),i=Math.floor(level),f=level-i;
-       // Shared ambient light, no isolated LED or strokes.
+       const level=clamp((t.z+t.press-min)/step,0,levels-1),i=Math.floor(level),f=level-i;
        const u=ax/w,v=ay/height;
-       const light=.66+.34*Math.exp(-((u-.74)**2/.32+(v-.82)**2/.42));
-       ctx.globalAlpha=light*(1-f);
+       const light=.72+.28*Math.exp(-((u-.74)**2/.32+(v-.82)**2/.42));
+       // Uniform per-cell opacity; no global gradient mask.
+       const alpha=t.alpha*light;
+       ctx.globalAlpha=alpha*(1-f);
        ctx.drawImage(strip,i*spriteSize,0,spriteSize,spriteSize,x,y,cell,cell);
-       if(f>.001&&i<levels-1){ctx.globalAlpha=light*f;ctx.drawImage(strip,(i+1)*spriteSize,0,spriteSize,spriteSize,x,y,cell,cell);}
+       if(f>.001&&i<levels-1){ctx.globalAlpha=alpha*f;ctx.drawImage(strip,(i+1)*spriteSize,0,spriteSize,spriteSize,x,y,cell,cell);}
      }
      ctx.globalAlpha=1;pane.dataset.rendered='true';
    }
@@ -106,12 +153,18 @@
        }
        amount+=((desired?1:0)-amount)*(1-Math.exp(-dt/(desired?90:220)));
        if(!desired&&amount<.005)amount=0;
-     }else{amount=0;desired=null;contact=null;touchId=null}
+       const point=amount>.001?{x:px,y:py,amount}:null;
+       const steps=Math.max(1,Math.ceil(dt/25));
+       for(let i=0;i<steps;i++)advanceTiles(visibleTiles,time,dt/1000/steps,geometry.cell,geometry.pageHeight,point);
+     }else{
+       amount=0;desired=null;touchId=null;
+       for(const t of visibleTiles)t.press=0;
+     }
      if(!active||now-lastPaint>=1000/24-2||lastPaint===-Infinity){paint();lastPaint=now}
      if(active)schedule();else last=0;
    }
    function invalidate(){dirty=true;lastPaint=-Infinity;schedule()}
-   function sync(){if(frame)cancelAnimationFrame(frame);frame=0;last=0;desired=null;contact=null;touchId=null;amount=0;invalidate()}
+   function sync(){if(frame)cancelAnimationFrame(frame);frame=0;last=0;desired=null;touchId=null;amount=0;for(const t of visibleTiles)t.press=0;invalidate()}
    function locate(e){
      if(!moving())return;
      const r=pane.getBoundingClientRect();

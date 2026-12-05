@@ -148,24 +148,12 @@ html[data-motion=playing]:not(.tab-hidden) .art[data-studio-visible=true] .deck:
 }
 @media(prefers-reduced-transparency:reduce),(prefers-contrast:more),(forced-colors:active){.studio-fluted,.ambient::before{display:none}}
 
-/* Soft frosted-glass relief, concentrated in the lower background.
-   The background is never a layout element or an interactive hit surface. */
+/* Frosted-glass mosaic: each cell owns its visibility and depth. */
 .site .ambient .studio-relief{
  position:absolute;inset:var(--fluted-height,190px) 0 0;z-index:3;pointer-events:none;overflow:hidden;
- --relief-cell:30px;
- -webkit-mask-image:linear-gradient(to bottom,transparent 0%,transparent 20%,rgba(0,0,0,.35) 38%,#000 74%,#000 100%);
- mask-image:linear-gradient(to bottom,transparent 0%,transparent 20%,rgba(0,0,0,.35) 38%,#000 74%,#000 100%);
 }
-.studio-relief::before{
- content:"";position:absolute;inset:0;
- background:
-  radial-gradient(ellipse at 73% 85%,#9974cd18,transparent 70%),
-  linear-gradient(138deg,#d5b6ff20,transparent 38%,#0d09152c 100%);
- background-size:100% 100%,var(--relief-cell) var(--relief-cell);
-}
-.studio-relief[data-rendered=true]::before{display:none}
 .studio-relief-canvas{position:absolute;top:0;left:0;display:block;pointer-events:none;visibility:hidden}
 .studio-relief[data-rendered=true] .studio-relief-canvas{visibility:visible}
 .site .ambient .particles{z-index:4}
-@media(max-width:720px){.site .ambient .studio-relief{--relief-cell:23px;inset-block-start:var(--fluted-height,230px)}}
+@media(max-width:720px){.site .ambient .studio-relief{inset-block-start:var(--fluted-height,230px)}}
 @media(prefers-contrast:more),(forced-colors:active){.site .ambient .studio-relief{display:none}}
