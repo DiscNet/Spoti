@@ -13,7 +13,7 @@ function activate(tab,focus=false){
   if(!active){for(const media of panel.querySelectorAll('audio,video'))media.pause();if(window.gsap){window.gsap.killTweensOf(panel);window.gsap.set(panel,{clearProps:'opacity,transform'});}}
  }
  if(previous!==tab&&window.gsap&&document.documentElement.dataset.motion==='playing'&&!document.hidden&&!matchMedia('(prefers-reduced-motion: reduce)').matches)
-  window.gsap.fromTo(el(tab.getAttribute('aria-controls')),{y:9,opacity:.78},{y:0,opacity:1,duration:.36,ease:'power2.out',overwrite:'auto',clearProps:'opacity,transform'});
+  window.gsap.fromTo(el(tab.getAttribute('aria-controls')),{y:5,opacity:.64},{y:0,opacity:1,duration:.48,ease:'power3.out',overwrite:'auto',clearProps:'opacity,transform'});
  if(focus)tab.focus();document.dispatchEvent(new Event('spoti:tool'));
 }
 window.SpotiNavigation=Object.freeze({open:id=>{const t=tabs.find(t=>t.dataset.tool===id);if(!t)return false;activate(t);return true;},current:()=>activeTab?.dataset.tool});
