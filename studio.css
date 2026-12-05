@@ -120,8 +120,9 @@ html[data-motion=playing]:not(.tab-hidden) .art[data-studio-visible=true] .deck:
  background:#141019;
  background-image:
    repeating-linear-gradient(90deg,#08070d9c 0px,#110c1b65 3px,transparent 10px,#c7a7fa22 22px,#e3c7ff55 25px,#08070d99 26px),
-   radial-gradient(ellipse at 76% -20%,#b28af0 0%,#54318c 18%,#141019 51%,transparent 72%),
-   radial-gradient(ellipse at 94% 115%,#a976df,#442768 25%,#141019 61%);
+   radial-gradient(ellipse at 76% -20%,#42b6ec 0%,#54318c 24%,transparent 65%),
+   radial-gradient(ellipse at 12% 45%,#c140c6,#51278d 25%,transparent 60%),
+   radial-gradient(ellipse at 94% 115%,#24c9c2,#34497b 25%,#141019 61%);
  border-bottom:1px solid #b69ad14d;
  box-shadow:0 12px 35px #0c091655,inset 0 -1px 0 #0b0813;
 }

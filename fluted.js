@@ -1,101 +1,126 @@
 (() => {
  'use strict';
- // Displacement source retained from the uploaded monochrome rib texture.
+ // Original uploaded texture, retained as the optical profile.
  const texture="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAWgAAAABCAIAAAB8C6OkAAABa0lEQVR42mXTy43UQBRG4c/P8dvuWZADacByZkUWZDFhkAUrxAoJMoA9SwgB0EDTZlG6plpjlSzLss89969bhYcHcZU0NPTM9EzcssTaWNnYWJgZmRjoaCn5S80X7vlGyQW0dNwwsDIyB3DNHo5CEz0DIzU7Ow0/ecYP/6+GLr5MPkvQcttUYsqce2qqcP7MPd/DuaCIEHrGTO8pNpHT6mIV7JR85TnnEC7CuQufOcOuGfaIaIwGb2ipOFPzgTseoxbqSOPwOcjLdeBpB6dII5GLMHzkxK94s1NHaMdfY+RwwLcoN8V4dPR07Pyh5S2vqLiwRxp9pHE4J+Ap0164jV0eYjXgQsUnXsS8oaKhzdKbszE4ZfuY4GO0lmRqSs40vOcubNO9jdaG2L7lScLb9WBMAS8j0oqPvMyc00npY+SmgOfZnq6PyRjkhipmo+ENr2n5HWnU4Zywqdk1zng67MfgzQFPPdbhXPKOf/cyNraMTcyJAAAAAElFTkSuQmCC";
- function paintRibs(w,h,cssWidth,profile){
- const pixels=new Uint8ClampedArray(w*h*4);
- const pitch=cssWidth<720?22:36;
- const scale=cssWidth/w,extent=cssWidth;
- const clamp=(x,min=0,max=1)=>Math.max(min,Math.min(max,x));
- const smooth=(a,b,x)=>{let t=clamp((x-a)/(b-a));return t*t*(3-2*t)};
- // Two curved caustic bands around a dark diagonal channel, based on the visual reference.
- // Each channel samples the same light field at a different refracted horizontal position.
- function field(u,v,channel){
-   const arcA=.20+.87*v-.27*Math.sin(Math.PI*v);
-   const arcB=.85-.42*v+.18*Math.sin(Math.PI*v);
-   const d1=Math.abs(u-arcA),d2=Math.abs(u-arcB);
-   const broadA=Math.exp(-d1*d1/.010),broadB=Math.exp(-d2*d2/.016);
-   const coreA=Math.exp(-d1*d1/.0018),coreB=Math.exp(-d2*d2/.0027);
-   const warm=Math.exp(-((u-arcA-.038)**2)/.0025)*Math.exp(-((v-.25)**2)/.14);
-   const cool=Math.exp(-((u-arcB+.045)**2)/.004);
-   const low=[13,10,21][channel];
-   return low+broadA*[61,32,107][channel]+broadB*[49,32,96][channel]
-     +coreA*[123,103,132][channel]+coreB*[100,124,139][channel]
-     +warm*[70,14,4][channel]+cool*[3,31,51][channel];
- }
+ const clamp=(n,a=0,b=1)=>Math.max(a,Math.min(b,n));
+ function smooth(a,b,n){const t=clamp((n-a)/(b-a));return t*t*(3-2*t)}
+ function createMaterial(w,h,cssWidth,profile){
+ const pitch=cssWidth<720?22:36,fw=Math.max(96,Math.min(224,Math.round(w*.48))),fh=72;
+ const field=new Float32Array(fw*fh*3);
+ const xMap=new Float32Array(w*3),yMap=new Float32Array(w),facet=new Float32Array(w),edge=new Float32Array(w),seam=new Float32Array(w);
+ // Fixed physical rib profile. The light moves; the glass geometry does not.
  for(let x=0;x<w;x++){
-   const X=(x+.5)*scale;
-   const t=(X/pitch)%1;
-   // Original image profile: twelve ribs compressed into one horizontal strip.
-   const sample=(X/(pitch*12)%1)*profile.length;
-   const i=Math.floor(sample),f=sample-i;
-   const m=profile[i%profile.length]*(1-f)+profile[(i+1)%profile.length]*f;
-   const bend=(m-.5)*pitch*1.95+(t-.5)*pitch*.34;
-   const facet=.24+.80*smooth(.04,.84,m);
-   const edge=Math.exp(-((t-.89)**2)/.0022);
-   const seam=Math.exp(-((t-.01)**2)/.0015)+Math.exp(-((t-1)**2)/.0015);
-   for(let y=0;y<h;y++){
-     const v=(y+.5)/h,base=X/extent;
-     const r=field(base+(bend+pitch*.12)/extent,v,0);
-     const g=field(base+bend/extent,v,1);
-     const blue=field(base+(bend-pitch*.15)/extent,v,2);
-     const energy=clamp((r+g+blue-44)/480);
-     const bloom=(edge*44+Math.pow(clamp(m),4)*20)*energy;
-     const shadow=1-.63*clamp(seam);
-     const p=(y*w+x)*4;
-     pixels[p]=clamp(r*facet*shadow+bloom*1.03,0,255);
-     pixels[p+1]=clamp(g*facet*shadow+bloom*.88,0,255);
-     pixels[p+2]=clamp(blue*facet*shadow+bloom*1.32,0,255);
-     pixels[p+3]=255;
-   }
+   const X=(x+.5)*cssWidth/w,t=(X/pitch)%1,p=(X/(pitch*12)%1)*profile.length;
+   const i=Math.floor(p),f=p-i,m=profile[i%profile.length]*(1-f)+profile[(i+1)%profile.length]*f;
+   const bend=(m-.5)*pitch*4.25+(t-.5)*pitch*.54;
+   for(let c=0;c<3;c++)xMap[x*3+c]=clamp((X+bend+[.37,0,-.40][c]*pitch)/cssWidth)*(fw-1);
+   yMap[x]=(m-.5)*.19+Math.sin(t*Math.PI*2)*.037;
+   facet[x]=.22+.92*smooth(.06,.94,m);
+   edge[x]=Math.exp(-((t-.88)**2)/.0035);
+   seam[x]=1-.72*clamp(Math.exp(-((t-.015)**2)/.002)+Math.exp(-((t-.99)**2)/.002));
  }
- return pixels;
+ const palette=[[171,46,242],[24,147,252],[8,231,197],[247,55,148],[255,147,65]];
+ const blobs=[ [.20,.32,.23,.28,.14,.09,.0], [.68,.26,.21,.26,.18,.15,1.4], [.87,.71,.19,.32,.18,.13,2.7], [.42,.82,.24,.28,.19,.12,4.0], [.54,.12,.15,.20,.16,.09,5.2] ];
+ function sample(u,v,c){
+   const x=Math.floor(u),y=Math.floor(v),dx=u-x,dy=v-y,xx=Math.min(fw-1,x+1),yy=Math.min(fh-1,y+1);
+   const a=field[(y*fw+x)*3+c],b=field[(y*fw+xx)*3+c],d=field[(yy*fw+x)*3+c],e=field[(yy*fw+xx)*3+c];
+   return (a+(b-a)*dx)*(1-dy)+(d+(e-d)*dx)*dy;
+ }
+ return function render(time,out){
+   const phase=time*.22;
+   const moving=blobs.map(([x,y,rx,ry,ax,ay,p],i)=>[x+ax*Math.sin(phase*(1+i*.085)+p),y+ay*Math.cos(phase*(.85+i*.11)+p*1.3),rx*(1+.21*Math.sin(phase*1.3+p)),ry*(1+.18*Math.cos(phase*.8+p))]);
+   for(let y=0;y<fh;y++){
+     const v=y/(fh-1),warpX=.105*Math.sin(v*6.1+phase*1.3)+.045*Math.sin(v*12.3-phase*.8);
+     for(let x=0;x<fw;x++){
+       const u=x/(fw-1),U=u+warpX+.045*Math.sin(u*7.2+v*5+phase),V=v+.13*Math.sin(u*6.6-phase*.92)+.05*Math.sin(u*12+v*3+phase*1.2);
+       let r=0,g=0,b=0,total=0;
+       for(let i=0;i<moving.length;i++){
+         const [cx,cy,rx,ry]=moving[i],dx=(U-cx)/rx,dy=(V-cy)/ry;
+         const weight=Math.exp(-(dx*dx+dy*dy)*1.6);
+         total+=weight;r+=palette[i][0]*weight;g+=palette[i][1]*weight;b+=palette[i][2]*weight;
+       }
+       // Soft liquid boundaries merge on contact, then separate as the fields move.
+       const strength=smooth(.12,.84,total),normal=Math.max(.001,total),p=(y*fw+x)*3;
+       const highlight=smooth(.78,1.55,total)*34;
+       field[p]=11+(r/normal*1.12+highlight)*strength;
+       field[p+1]=8+(g/normal*1.12+highlight)*strength;
+       field[p+2]=20+(b/normal*1.12+highlight)*strength;
+     }
+   }
+   for(let y=0;y<h;y++){
+     const v=(y+.5)/h;
+     for(let x=0;x<w;x++){
+       const yy=clamp(v+yMap[x])*(fh-1);
+       const r=sample(xMap[x*3],yy,0),g=sample(xMap[x*3+1],yy,1),b=sample(xMap[x*3+2],yy,2);
+       const energy=clamp((r+g+b-38)/430),light=(edge[x]*48+Math.max(0,facet[x]-.65)*23)*energy;
+       const mult=facet[x]*seam[x],p=(y*w+x)*4;
+       out[p]=clamp(r*mult+light*(.7+r/255),0,255);
+       out[p+1]=clamp(g*mult+light*(.7+g/255),0,255);
+       out[p+2]=clamp(b*mult+light*(.8+b/255),0,255);
+       out[p+3]=255;
+     }
+   }
+ };
 }
  document.addEventListener('DOMContentLoaded',()=>{
    const pane=document.querySelector('.studio-fluted'),canvas=pane?.querySelector('canvas');
    const site=document.getElementById('site-content'),shelf=document.querySelector('.tool-shelf'),mast=document.querySelector('.mast');
    if(!pane||!canvas||!site||!shelf||!mast)return;
-   const ctx=canvas.getContext('2d',{alpha:false});
-   if(!ctx)return;
-   const contrast=matchMedia('(prefers-contrast: more)'),transparency=matchMedia('(prefers-reduced-transparency: reduce)'),forced=matchMedia('(forced-colors: active)');
-   let profile=null,frame=0,lastKey='';
-   function render(){
-     frame=0;
+   const ctx=canvas.getContext('2d',{alpha:false});if(!ctx)return;
+   const contrast=matchMedia('(prefers-contrast: more)'),transparency=matchMedia('(prefers-reduced-transparency: reduce)'),forced=matchMedia('(forced-colors: active)'),reduced=matchMedia('(prefers-reduced-motion: reduce)');
+   const saveData=navigator.connection?.saveData;
+   let profile=null,frame=0,lastKey='',draw=null,imageData=null,visible=true,dirty=true,elapsed=0,lastTick=0,lastPaint=-Infinity;
+   function allowed(){return !document.hidden&&!contrast.matches&&!transparency.matches&&!forced.matches}
+   function moving(){return allowed()&&visible&&!saveData&&!reduced.matches&&document.documentElement.dataset.motion==='playing'}
+   function resize(){
      const height=Math.ceil(shelf.getBoundingClientRect().bottom-site.getBoundingClientRect().top);
      if(height>0)site.style.setProperty('--fluted-height',height+'px');
-     if(!profile||contrast.matches||transparency.matches||forced.matches||document.hidden)return;
-     const width=pane.clientWidth,h=pane.clientHeight;
-     if(width<1||h<1)return;
-     // Render only when dimensions change; capped pixel budget, no continuous animation loop.
-     const ratio=Math.min(1.35,1280/width,360/h,window.devicePixelRatio||1);
+     const width=pane.clientWidth,h=pane.clientHeight;if(width<1||h<1||!profile)return;
+     const ratio=Math.min(1.2,960/width,240/h,Math.sqrt(160000/(width*h)));
      const W=Math.max(1,Math.round(width*ratio)),H=Math.max(1,Math.round(h*ratio));
-     const key=[W,H,width].join(':');if(key===lastKey)return;
-     try{
-       canvas.width=W;canvas.height=H;
-       const image=ctx.createImageData(W,H);
-       image.data.set(paintRibs(W,H,width,profile));
-       ctx.putImageData(image,0,0);
-       pane.dataset.rendered='true';lastKey=key;
-     }catch{delete pane.dataset.rendered;}
+     const key=[W,H,width].join(':');
+     if(key===lastKey&&draw)return;
+     canvas.width=W;canvas.height=H;
+     draw=createMaterial(W,H,width,profile);imageData=ctx.createImageData(W,H);
+     lastKey=key;dirty=true;
    }
    function schedule(){if(!frame)frame=requestAnimationFrame(render)}
+   function render(now){
+     frame=0;
+     if(!allowed()){lastTick=0;return}
+     if(!draw||dirty)resize();
+     if(!draw)return;
+     const active=moving();
+     if(active){if(lastTick)elapsed+=Math.min((now-lastTick)/1000,.12);lastTick=now;}else lastTick=0;
+     // 24fps target, fixed field resolution and precomputed rib geometry.
+     if(dirty||(active&&now-lastPaint>=1000/24-1)){
+       try{draw(elapsed,imageData.data);ctx.putImageData(imageData,0,0);pane.dataset.rendered='true';dirty=false;lastPaint=now;}
+       catch{delete pane.dataset.rendered;draw=null;return}
+     }
+     if(active)schedule();
+   }
+   function invalidate(){dirty=true;schedule()}
+   function sync(){lastTick=0;if(frame){cancelAnimationFrame(frame);frame=0}if(allowed())schedule()}
    const image=new Image();
    image.onload=()=>{
      try{
        const strip=document.createElement('canvas');strip.width=image.naturalWidth;strip.height=1;
-       const sample=strip.getContext('2d',{willReadFrequently:true});
-       if(!sample)return;
+       const sample=strip.getContext('2d',{willReadFrequently:true});if(!sample)return;
        sample.drawImage(image,0,0,strip.width,1);
        const rgba=sample.getImageData(0,0,strip.width,1).data;
        profile=Float32Array.from({length:strip.width},(_,i)=>rgba[i*4]/255);
-       schedule();
+       invalidate();
      }catch{/* CSS fallback remains visible. */}
    };
    image.src=texture;
-   if('ResizeObserver' in window){const observer=new ResizeObserver(schedule);observer.observe(site);observer.observe(shelf);observer.observe(mast);}
-   else window.addEventListener('resize',schedule,{passive:true});
-   for(const query of [contrast,transparency,forced])query.addEventListener?.('change',schedule);
-   document.addEventListener('visibilitychange',()=>{if(!document.hidden)schedule()});
+   if('ResizeObserver' in window){const observer=new ResizeObserver(invalidate);observer.observe(site);observer.observe(shelf);observer.observe(mast);}
+   else window.addEventListener('resize',invalidate,{passive:true});
+   if('IntersectionObserver' in window){const observer=new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;sync()});observer.observe(pane);}
+   for(const query of [contrast,transparency,forced,reduced])query.addEventListener?.('change',()=>{dirty=true;sync()});
+   document.addEventListener('visibilitychange',sync);
+   document.addEventListener('spoti:motion',sync);
+   window.addEventListener('pagehide',()=>{if(frame)cancelAnimationFrame(frame);frame=0;lastTick=0});
+   window.addEventListener('pageshow',invalidate);
    schedule();
  },{once:true});
 })();
