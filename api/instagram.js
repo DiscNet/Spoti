@@ -1,4 +1,5 @@
 import { tokitoFetch } from '../lib/tokito.js';
+import { streamVideo } from '../lib/video-stream.js';
 
 export function instagramUrl(value){
  const u=new URL(value);
@@ -37,18 +38,13 @@ export default async function handler(req,res){
  try{const body=typeof req.body==='string'?JSON.parse(req.body):req.body;url=instagramUrl(body?.url);}catch{return res.status(400).json({error:'Informe um link válido de um vídeo ou Reel público do Instagram.'});}
  try{
   const endpoint=new URL('https://tokito-apis.com.br/api/insta-video');endpoint.searchParams.set('url',url);endpoint.searchParams.set('apikey',key);
-  const r=await tokitoFetch(endpoint,'application/json, video/mp4, video/*;q=0.9');
+  const r=await tokitoFetch(endpoint,'application/json, video/mp4, video/*;q=0.9',{timeoutMs:110000});
   if(!r.ok){const challenge=r.headers.get('cf-mitigated')==='challenge';console.warn('Tokito Instagram upstream',{status:r.status,challenge,ray:r.headers.get('cf-ray')});const after=r.headers.get('retry-after');if(after)res.setHeader('Retry-After',after);return res.status(502).json({error:r.status===403?'O serviço não conseguiu concluir a solicitação no momento.':r.status===429?'Limite de requisições atingido.':'Não foi possível preparar o vídeo.',upstreamStatus:r.status,challenge});}
   const type=(r.headers.get('content-type')||'').split(';')[0].trim().toLowerCase();
-  if(type==='video/mp4'){
-   const max=4000000;if(Number(r.headers.get('content-length'))>max){await r.body?.cancel();return res.status(502).json({error:'O fornecedor precisa retornar um link direto para este vídeo.'});}
-   const reader=r.body.getReader(),chunks=[];let bytes=0;
-   while(true){const {done,value}=await reader.read();if(done)break;bytes+=value.length;if(bytes>max){await reader.cancel();return res.status(502).json({error:'O fornecedor precisa retornar um link direto para este vídeo.'});}chunks.push(Buffer.from(value));}
-   res.setHeader('Content-Type','video/mp4');return res.send(Buffer.concat(chunks));
-  }
+  if(type==='video/mp4')return await streamVideo(r,res);
   let data;try{data=await r.json();}catch{return res.status(502).json({error:'Resposta de vídeo em formato inesperado.'});}
   const result=extractVideo(data,key);
   if(!result){console.warn('Tokito Instagram unrecognized payload',{shape:Array.isArray(data)?'array':typeof data,fields:data&&typeof data==='object'?Object.keys(data).filter(k=>/^[a-zA-Z_][a-zA-Z0-9_]{0,40}$/.test(k)).slice(0,20):[]});return res.status(502).json({error:'Vídeo indisponível ou resposta sem link de vídeo reconhecido.'});}
   return res.json(result);
- }catch(err){console.warn('Tokito Instagram failed',{name:err?.name});return res.status(502).json({error:err?.name==='TimeoutError'?'O serviço demorou demais para responder.':'Não foi possível conectar ao serviço.'});}
+ }catch(err){console.warn('Tokito Instagram failed',{name:err?.name,streamError:['VIDEO_TOO_LARGE','VIDEO_LENGTH_MISMATCH','VIDEO_INCOMPLETE'].includes(err?.message)?err.message:undefined});if(res.headersSent||res.destroyed){if(!res.destroyed)res.destroy();return;}return res.status(502).json({error:err?.name==='TimeoutError'?'O serviço demorou demais para responder.':'Não foi possível conectar ao serviço.'});}
 }

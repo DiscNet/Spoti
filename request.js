@@ -1,6 +1,6 @@
 // Shared browser request: replay transient connection failures once.
 // The server handles upstream 5xx; authorization refusals and challenges are not retried.
-async function postSpotiRequest(endpoint, payload, onRetry) {
+async function postSpotiRequest(endpoint, payload, onRetry, options = {}) {
   const body = JSON.stringify(payload);
   for (let attempt = 1; ; attempt++) {
     let response;
@@ -12,7 +12,7 @@ async function postSpotiRequest(endpoint, payload, onRetry) {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body,
-        signal: AbortSignal.timeout(65000)
+        signal: AbortSignal.timeout(options.timeoutMs || 65000)
       });
     } catch (error) {
       retryable = error instanceof TypeError || error.name === 'TimeoutError';
