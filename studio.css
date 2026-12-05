@@ -148,7 +148,7 @@ html[data-motion=playing]:not(.tab-hidden) .art[data-studio-visible=true] .deck:
 }
 @media(prefers-reduced-transparency:reduce),(prefers-contrast:more),(forced-colors:active){.studio-fluted,.ambient::before{display:none}}
 
-/* Continuous low-relief architectural glass, below the fluted header.
+/* Sculpted architectural glass mosaic, below the fluted header.
    The background is never a layout element or an interactive hit surface. */
 .site .ambient .studio-relief{
  position:absolute;inset:var(--fluted-height,190px) 0 0;z-index:3;pointer-events:none;overflow:hidden;
@@ -156,8 +156,10 @@ html[data-motion=playing]:not(.tab-hidden) .art[data-studio-visible=true] .deck:
 }
 .studio-relief::before{
  content:"";position:absolute;inset:0;
- background:repeating-linear-gradient(90deg,transparent 0 calc(var(--relief-cell) - 1px),#d5b6ff0c calc(var(--relief-cell) - 1px) var(--relief-cell)),
- repeating-linear-gradient(0deg,transparent 0 calc(var(--relief-cell) - 1px),#d5b6ff0c calc(var(--relief-cell) - 1px) var(--relief-cell));
+ background:
+  radial-gradient(ellipse at 73% 85%,#9974cd18,transparent 70%),
+  linear-gradient(138deg,#d5b6ff20,transparent 38%,#0d09152c 100%);
+ background-size:100% 100%,var(--relief-cell) var(--relief-cell);
 }
 .studio-relief[data-rendered=true]::before{display:none}
 .studio-relief-canvas{position:absolute;top:0;left:0;display:block;pointer-events:none;visibility:hidden}

@@ -4,11 +4,29 @@
  function depthAt(x,y,time,cell,point){
  const u=x/cell,v=y/cell;
  // Long coherent waves, not independent flashing tiles.
- const base=-1.2+2.5*Math.sin(u*.31+v*.23-time*.48)+1.55*Math.sin(u*.17-v*.38+time*.34)+.65*Math.cos(v*.72+u*.24+time*.25);
+ const base=.7+4.1*Math.sin(u*.24+v*.19-time*.40)+2.35*Math.sin(u*.14-v*.29+time*.30)+.85*Math.cos(v*.52+u*.23+time*.21);
  if(!point||point.amount<=0)return base;
  const d2=((x-point.x)**2+(y-point.y)**2)/(cell*cell);
  // Interaction can only lower the existing surface.
- return base-8.5*point.amount*Math.exp(-d2/8.5);
+ return base-10.5*point.amount*Math.exp(-d2/8.5);
+}
+ function glassPixel(x,y,s,z){
+ const sat=(v,a=0,b=1)=>Math.max(a,Math.min(b,v));
+ const ease=t=>{t=sat(t);return t*t*(3-2*t)};
+ const r=s*.075,half=s*.5-.35,bevel=sat(s*.16+Math.abs(z)*.18,s*.13,s*.28);
+ function surface(a,b){
+   const qx=Math.abs(a-s*.5)-(half-r),qy=Math.abs(b-s*.5)-(half-r);
+   const d=r-Math.hypot(Math.max(qx,0),Math.max(qy,0))-Math.min(Math.max(qx,qy),0);
+   const t=ease(d/bevel),dome=Math.max(0,1-((a-s*.5)/(s*.58))**2-((b-s*.5)/(s*.58))**2);
+   return {d,h:(4.5+z*.95)*t+1.6*dome*t};
+ }
+ const a=surface(x,y),dx=(surface(x+.45,y).h-surface(x-.45,y).h)/.9,dy=(surface(x,y+.45).h-surface(x,y-.45).h)/.9;
+ const n=Math.sqrt(1+dx*dx+dy*dy),lit=(.48*dx+.55*dy+.683)/n-.683;
+ const contact=Math.exp(-Math.max(0,a.d)/1.5);
+ const diffuse=.16+.046*z+.10*(1-((x-s*.38)/s)**2-((y-s*.32)/s)**2);
+ const signal=diffuse+lit*1.12-contact*.28;
+ const alpha=sat(Math.abs(signal)*.93,0,.63)*ease((a.d+.5)/.85);
+ return signal>=0?[197,160,236,Math.round(alpha*255)]:[13,9,21,Math.round(alpha*255)];
 }
  function windowGrid(width,height,top,bottom,cell){
  const start=Math.max(0,Math.floor(top/cell)*cell),end=Math.min(height,Math.ceil(bottom/cell)*cell);
@@ -40,34 +58,43 @@
      geometry={...g,w,h,cell,left:r.left,top:r.top};
      return true;
    }
+   // Pre-render depth variants once per cell size. Per-frame work is sprite compositing.
+   let atlas=null;
+   function buildAtlas(cell){
+     const spriteSize=cell*2,levels=37,min=-19,max=8,step=(max-min)/(levels-1);
+     const strip=document.createElement('canvas');
+     strip.width=spriteSize*levels;strip.height=spriteSize;
+     const g=strip.getContext('2d');if(!g)return null;
+     for(let i=0;i<levels;i++){
+       const image=g.createImageData(spriteSize,spriteSize),z=min+i*step;
+       for(let y=0;y<spriteSize;y++)for(let x=0;x<spriteSize;x++){
+         const rgba=glassPixel((x+.5)/2,(y+.5)/2,cell,z),p=(y*spriteSize+x)*4;
+         image.data[p]=rgba[0];image.data[p+1]=rgba[1];image.data[p+2]=rgba[2];image.data[p+3]=rgba[3];
+       }
+       g.putImageData(image,i*spriteSize,0);
+     }
+     return {strip,spriteSize,levels,min,step,cell};
+   }
    function paint(){
      const {w,h,cell,cols,rows,start}=geometry;
      const point=amount>.001?{x:px,y:py,amount}:null;
-     ctx.clearRect(0,0,w,h);
-     // Use connected, nearly flush square faces. No rounding, isolated glow, outlines or scaling.
-     for(let row=0;row<rows;row++){
-       for(let col=0;col<cols;col++){
-         const x=col*cell,y=row*cell,ax=x+cell*.5,ay=start+y+cell*.5;
-         const z=depthAt(ax,ay,time,cell,point);
-         const right=depthAt(ax+cell,ay,time,cell,point),bottom=depthAt(ax,ay+cell,time,cell,point);
-         const left=depthAt(ax-cell,ay,time,cell,point),above=depthAt(ax,ay-cell,time,cell,point);
-         const shade=clamp(.045+(z+2)*.007+(left-right+above-bottom)*.006,.016,.105);
-         ctx.fillStyle='rgba(177,143,216,'+shade.toFixed(3)+')';ctx.fillRect(x,y,cell,cell);
-         const inset=clamp(1+Math.abs(z)*.18,1,3.5);
-         // Inner bevels change with the surface slope. The seams stay fixed.
-         const hiX=clamp(.048+(z-left)*.019,.022,.17),hiY=clamp(.053+(z-above)*.019,.022,.18);
-         const shX=clamp(.075+(z-right)*.024,.025,.28),shY=clamp(.08+(z-bottom)*.024,.025,.30);
-         ctx.fillStyle='rgba(218,190,255,'+hiY.toFixed(3)+')';ctx.fillRect(x,y,cell,inset);
-         ctx.fillStyle='rgba(218,190,255,'+hiX.toFixed(3)+')';ctx.fillRect(x,y+inset,inset,cell-inset);
-         ctx.fillStyle='rgba(15,11,24,'+shX.toFixed(3)+')';ctx.fillRect(x+cell-inset,y,inset,cell);
-         ctx.fillStyle='rgba(15,11,24,'+shY.toFixed(3)+')';ctx.fillRect(x,y+cell-inset,cell,inset);
-         if(z<-3){
-           const recess=clamp((-z-3)*.018,0,.19);
-           ctx.fillStyle='rgba(17,12,26,'+recess.toFixed(3)+')';ctx.fillRect(x+inset,y+inset,cell-2*inset,cell-2*inset);
-         }
-       }
+     if(!atlas||atlas.cell!==cell)atlas=buildAtlas(cell);
+     if(!atlas)return;
+     ctx.clearRect(0,0,w,h);ctx.imageSmoothingEnabled=true;
+     const {strip,spriteSize,levels,min,step}=atlas;
+     const height=Math.max(h,pane.clientHeight);
+     for(let row=0;row<rows;row++)for(let col=0;col<cols;col++){
+       const x=col*cell,y=row*cell,ax=x+cell*.5,ay=start+y+cell*.5;
+       const z=depthAt(ax,ay,time,cell,point);
+       const level=clamp((z-min)/step,0,levels-1),i=Math.floor(level),f=level-i;
+       // Shared ambient light, no isolated LED or strokes.
+       const u=ax/w,v=ay/height;
+       const light=.58+.42*Math.exp(-((u-.74)**2/.32+(v-.82)**2/.42));
+       ctx.globalAlpha=light*(1-f);
+       ctx.drawImage(strip,i*spriteSize,0,spriteSize,spriteSize,x,y,cell,cell);
+       if(f>.001&&i<levels-1){ctx.globalAlpha=light*f;ctx.drawImage(strip,(i+1)*spriteSize,0,spriteSize,spriteSize,x,y,cell,cell);}
      }
-     pane.dataset.rendered='true';
+     ctx.globalAlpha=1;pane.dataset.rendered='true';
    }
    function render(now){
      frame=0;if(!allowed()){last=0;return}
