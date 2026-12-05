@@ -46,3 +46,6 @@ Downloads reúne Spotify e Instagram; Áudio contém o extrator WAV local. O cha
 
 ## Downloads dentro do chat
 Pedidos diretos como `Baixa esse link pra mim https://www.instagram.com/reel/.../` são reconhecidos localmente, com URL normalizada e as mesmas rotas e tentativas do site. O resultado mostra player e botão de download dentro da conversa; extração WAV usa o vídeo recebido, ou o arquivo remoto se CORS permitir. Nenhuma troca de aba ou confirmação adicional para preparar. Arquivos ficam apenas na sessão (até 3 resultados, 160 MiB retidos, 100 MiB por arquivo); o histórico textual permanece. Links externos podem expirar ou não permitir leitura direta. Apenas conteúdo autorizado.
+
+## Image Lab
+Categoria Imagem: halftone local (círculos, quadrados, linhas; PNG/SVG) e ASCII (densidade medida de glifos, conjuntos personalizados, correção de aspecto, dithering; PNG/TXT/HTML/copiar). Presets, comparação original/resultado, prévia automática. PNG/JPEG/WebP até 20 MB e 32 MP; halftone até 1800 px no maior lado, ASCII até 240 colunas/linhas. Nenhuma imagem enviada à API. HTML usa caracteres escapados. A qualidade dos glifos depende da fonte monospace do navegador.
