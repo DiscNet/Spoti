@@ -8,13 +8,13 @@
  function smooth(a,b,v){const t=clamp((v-a)/(b-a));return t*t*(3-2*t)}
  function tileTargets(t,time,cell,height,point){
  const u=t.col+.5,v=t.row+.5,phase=t.phase+t.speed*time;
- const wave=7*Math.sin(u*.27+v*.32-time*.83+t.offset)+3.5*Math.sin(u*.18-v*.26+time*.54);
+ const wave=9.1*Math.sin(u*.27+v*.32-time*.83+t.offset)+4.55*Math.sin(u*.18-v*.26+time*.54);
  const depth=1+wave*t.amplitude+1.8*Math.sin(phase);
  const onset=clamp(.24+.09*Math.sin(u*.26)+.05*Math.cos(u*.51+1.2)+t.threshold,.16,.43);
  const coverage=smooth(onset,onset+.34+t.fade,v*cell/Math.max(cell,height));
  const opacity=coverage*(.69+.18*Math.sin(phase*.72+t.alphaPhase)+.10*Math.cos(u*.19+v*.23-time*.52));
  const dist=point?((u*cell-point.x)**2+(v*cell-point.y)**2)/(cell*cell):Infinity;
- return {depth,opacity:clamp(opacity),press:point?-13*point.amount*Math.exp(-dist/8.5):0};
+ return {depth,opacity:clamp(opacity),press:point?-14*point.amount*Math.exp(-dist/8.5):0};
 }
  function makeTile(col,row,time,cell,height){
  const t={col,row,phase:seed(col,row,0)*Math.PI*2,speed:.54+seed(col,row,1)*.53,
@@ -33,7 +33,7 @@
    for(const neighbor of t.neighbors){z+=neighbor.z;a+=neighbor.alpha;n++}
    const link=n?z/n-t.z:0,alphaLink=n?a/n-t.alpha:0;
    t.nextV=t.velocity+(t.stiffness*(target.depth-t.z)+7.5*link-t.damping*t.velocity)*dt;
-   t.nextZ=clamp(t.z+t.nextV*dt,-15,15);
+   t.nextZ=clamp(t.z+t.nextV*dt,-18,18);
    t.nextAlpha=clamp(t.alpha+(t.alphaSpeed*(target.opacity-t.alpha)+.65*alphaLink)*dt);
    t.nextPress=Math.min(0,t.press+(target.press-t.press)*(1-Math.exp(-dt*(target.press<t.press?11:5.5))));
  }
@@ -41,19 +41,47 @@
 }
  function glassPixel(x,y,s,z){
  const sat=(v,a=0,b=1)=>Math.max(a,Math.min(b,v));
- const ease=t=>{t=sat(t);return t*t*(3-2*t)};
- function surface(a,b){
-   const u=sat(a/s),v=sat(b/s),px=Math.sin(Math.PI*u),py=Math.sin(Math.PI*v);
-   return (3.0+z*.55)*Math.pow(px*py,.82);
+ const smooth=t=>{t=sat(t);return t*t*(3-2*t)};
+ // A soft orthographic projection of the front face and its translucent sidewalls.
+ // Signed height controls both projected position and optical shading.
+ const lift=Math.tanh((z+2)/11),half=s*(.444+.012*lift),radius=s*.085;
+ const ox=-s*.044*lift,oy=-s*.075*lift;
+ const cx=s/2+ox,cy=s/2+oy;
+ function dist(a,b,c,d){
+   const qx=Math.abs(a-c)-(half-radius),qy=Math.abs(b-d)-(half-radius);
+   return radius-Math.hypot(Math.max(qx,0),Math.max(qy,0))-Math.min(Math.max(qx,qy),0);
  }
- const dx=(surface(x+.65,y)-surface(x-.65,y))/1.3,dy=(surface(x,y+.65)-surface(x,y-.65))/1.3;
- const n=Math.sqrt(1+dx*dx+dy*dy),lit=(.31*dx+.36*dy+.88)/n-.88;
- const u=x/s,v=y/s,d=Math.min(x,y,s-x,s-y);
- const dome=Math.sin(Math.PI*u)*Math.sin(Math.PI*v);
- const contact=Math.exp(-Math.max(0,d)/1.9);
- const signal=.07+.027*z+.12*dome+lit*.40-contact*.045;
- const alpha=sat(Math.abs(signal)*.87,0,.40)*ease((d+.65)/1.05);
- return signal>=0?[193,160,230,Math.round(alpha*255)]:[22,16,32,Math.round(alpha*255)];
+ const d=dist(x,y,cx,cy),base=dist(x,y,s/2,s/2);
+ const feather=s*.055;
+ const face=smooth((d+feather*.4)/feather);
+ // Swept cross-section between the base plane and raised/recessed face.
+ const vx=ox,vy=oy,den=vx*vx+vy*vy;
+ const along=den>1e-8?sat(((x-s/2)*vx+(y-s/2)*vy)/den):0;
+ const swept=Math.max(d,base,dist(x,y,s/2+vx*along,s/2+vy*along));
+ const wall=smooth((swept+feather*.65)/feather)*(1-face);
+ const u=(x-cx)/half,v=(y-cy)/half;
+ function surface(a,b){
+   const du=(a-cx)/half,dv=(b-cy)/half;
+   const edge=smooth(dist(a,b,cx,cy)/(s*.22));
+   const dome=Math.exp(-1.55*(du*du+dv*dv));
+   return (s*.075+z*.36)*edge+s*.035*dome*edge;
+ }
+ const e=.7,dx=(surface(x+e,y)-surface(x-e,y))/(2*e),dy=(surface(x,y+e)-surface(x,y-e))/(2*e);
+ const normal=Math.sqrt(1+dx*dx+dy*dy);
+ const lit=(.43*dx+.48*dy+.765)/normal-.765;
+ const broad=Math.exp(-1.35*((u+.28)**2+(v+.34)**2));
+ const inner=Math.exp(-Math.max(0,d)/(s*.12));
+ // Broad reflections, diffuse shadows, no isolated LED center or hard outline.
+ const signal=.085+.018*z+.13*broad+lit*.63-inner*(.045+.08*Math.max(0,-lift));
+ const fA=face*sat(Math.abs(signal)*.92,0,.43);
+ const faceRGB=signal>=0?[193,160,230]:[22,16,32];
+ const wallA=wall*(.09+.23*Math.abs(lift));
+ const wallRGB=lift>=0?[112,80,150]:[20,14,30];
+ const contactA=(1-face)*(1-wall)*.09*Math.abs(lift)*Math.exp(-Math.max(0,-swept)/(s*.05));
+ const a=fA+wallA*(1-fA)+contactA*(1-fA)*(1-wallA);
+ if(a<1e-6)return [0,0,0,0];
+ const out=faceRGB.map((c,i)=>Math.round((c*fA+wallRGB[i]*wallA*(1-fA)+[20,14,30][i]*contactA*(1-fA)*(1-wallA))/a));
+ return [...out,Math.round(sat(a,0,.46)*255)];
 }
  function windowGrid(width,height,top,bottom,cell){
  const start=Math.max(0,Math.floor(top/cell)*cell),end=Math.min(height,Math.ceil(bottom/cell)*cell);
@@ -85,7 +113,7 @@
    function moving(){return allowed()&&!reduced.matches&&!saveData&&document.documentElement.dataset.motion==='playing'}
    function schedule(){if(!frame)frame=requestAnimationFrame(render)}
    function measure(){
-     const r=pane.getBoundingClientRect(),cell=site.clientWidth<=720?23:30;
+     const r=pane.getBoundingClientRect(),cell=(site.clientWidth<=720?23:30)*1.12;
      const width=Math.ceil(r.width),height=Math.ceil(r.height);
      const top=Math.max(0,-r.top-2*cell),bottom=Math.min(height,window.innerHeight-r.top+2*cell);
      if(!width||bottom<=top||r.right<=0||r.left>=window.innerWidth){geometry=null;return false}
@@ -103,14 +131,14 @@
    // Pre-render depth variants once per cell size. Per-frame work is sprite compositing.
    let atlas=null;
    function buildAtlas(cell){
-     const spriteSize=cell*2,levels=57,min=-29,max=16,step=(max-min)/(levels-1);
+     const spriteSize=Math.ceil(cell*2),levels=65,min=-32,max=19,step=(max-min)/(levels-1);
      const strip=document.createElement('canvas');
      strip.width=spriteSize*levels;strip.height=spriteSize;
      const g=strip.getContext('2d');if(!g)return null;
      for(let i=0;i<levels;i++){
        const image=g.createImageData(spriteSize,spriteSize),z=min+i*step;
        for(let y=0;y<spriteSize;y++)for(let x=0;x<spriteSize;x++){
-         const rgba=glassPixel((x+.5)/2,(y+.5)/2,cell,z),p=(y*spriteSize+x)*4;
+         const rgba=glassPixel((x+.5)*cell/spriteSize,(y+.5)*cell/spriteSize,cell,z),p=(y*spriteSize+x)*4;
          image.data[p]=rgba[0];image.data[p+1]=rgba[1];image.data[p+2]=rgba[2];image.data[p+3]=rgba[3];
        }
        g.putImageData(image,i*spriteSize,0);
