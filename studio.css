@@ -112,19 +112,30 @@ html[data-motion=playing]:not(.tab-hidden) .art[data-studio-visible=true] .deck:
   #form .form-row,#insta-form .form-row{background:#302738!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
 }
 
-/* Solid architectural glass band. Light varies inside the material, not its opacity.
-   A crisp lower edge follows the bottom of the tool shelf on every screen. */
+/* Opaque architectural glass. Its moving plum light continues into the room below. */
+.ambient::before{
+ content:"";position:absolute;inset:var(--fluted-height,190px) 0 auto;
+ height:clamp(150px,24vw,300px);pointer-events:none;
+ background:var(--fluted-spill,linear-gradient(90deg,#251b30,#463351,#30253e));
+ /* Only the reflected ambient light dissipates, never the glass or its ribs. */
+ -webkit-mask-image:linear-gradient(to bottom,#000,transparent);
+ mask-image:linear-gradient(to bottom,#000,transparent);
+}
+.site .ambient .light{z-index:0}
+.site .ambient::before{z-index:1}
+.site .ambient .studio-fluted{z-index:2}
+.site .ambient .particles{z-index:3}
 .studio-fluted{
  position:absolute;inset:0 0 auto;height:var(--fluted-height,190px);
  pointer-events:none;overflow:hidden;
- background:#141019;
+ background:#15121b;
  background-image:
-   repeating-linear-gradient(90deg,#08070d9c 0px,#110c1b65 3px,transparent 10px,#c7a7fa22 22px,#e3c7ff55 25px,#08070d99 26px),
-   radial-gradient(ellipse at 76% -20%,#42b6ec 0%,#54318c 24%,transparent 65%),
-   radial-gradient(ellipse at 12% 45%,#c140c6,#51278d 25%,transparent 60%),
-   radial-gradient(ellipse at 94% 115%,#24c9c2,#34497b 25%,#141019 61%);
- border-bottom:1px solid #b69ad14d;
- box-shadow:0 12px 35px #0c091655,inset 0 -1px 0 #0b0813;
+   repeating-linear-gradient(90deg,#15121b9c 0px,#21182b65 3px,transparent 10px,#c7a7fa22 22px,#e3c7ff55 25px,#15121b99 26px),
+   radial-gradient(ellipse at 76% -20%,#d5b6ff 0%,#79569f 24%,transparent 65%),
+   radial-gradient(ellipse at 12% 45%,#a078b2,#543b6e 25%,transparent 60%),
+   radial-gradient(ellipse at 94% 115%,#9170ad,#483356 25%,#15121b 61%);
+ border-bottom:0;
+ box-shadow:none;
 }
 .studio-fluted-canvas{position:absolute;inset:0;display:block;width:100%;height:100%;visibility:hidden}
 .studio-fluted[data-rendered=true] .studio-fluted-canvas{visibility:visible}
@@ -135,4 +146,4 @@ html[data-motion=playing]:not(.tab-hidden) .art[data-studio-visible=true] .deck:
  .studio-fluted{height:var(--fluted-height,230px)}
  .studio-link-copy strong{overflow-wrap:anywhere}
 }
-@media(prefers-reduced-transparency:reduce),(prefers-contrast:more),(forced-colors:active){.studio-fluted{display:none}}
+@media(prefers-reduced-transparency:reduce),(prefers-contrast:more),(forced-colors:active){.studio-fluted,.ambient::before{display:none}}

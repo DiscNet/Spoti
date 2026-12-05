@@ -13,20 +13,21 @@
    const X=(x+.5)*cssWidth/w,t=(X/pitch)%1,p=(X/(pitch*12)%1)*profile.length;
    const i=Math.floor(p),f=p-i,m=profile[i%profile.length]*(1-f)+profile[(i+1)%profile.length]*f;
    const bend=(m-.5)*pitch*4.25+(t-.5)*pitch*.54;
-   for(let c=0;c<3;c++)xMap[x*3+c]=clamp((X+bend+[.37,0,-.40][c]*pitch)/cssWidth)*(fw-1);
+   for(let c=0;c<3;c++)xMap[x*3+c]=clamp((X+bend+[.055,0,-.065][c]*pitch)/cssWidth)*(fw-1);
    yMap[x]=(m-.5)*.19+Math.sin(t*Math.PI*2)*.037;
    facet[x]=.22+.92*smooth(.06,.94,m);
    edge[x]=Math.exp(-((t-.88)**2)/.0035);
    seam[x]=1-.72*clamp(Math.exp(-((t-.015)**2)/.002)+Math.exp(-((t-.99)**2)/.002));
  }
- const palette=[[171,46,242],[24,147,252],[8,231,197],[247,55,148],[255,147,65]];
+ // Plum, muted violet, mauve and lilac, sampled from Spoti's visual system.
+ const palette=[[113,77,151],[157,116,205],[213,182,255],[153,111,169],[116,89,144]];
  const blobs=[ [.20,.32,.23,.28,.14,.09,.0], [.68,.26,.21,.26,.18,.15,1.4], [.87,.71,.19,.32,.18,.13,2.7], [.42,.82,.24,.28,.19,.12,4.0], [.54,.12,.15,.20,.16,.09,5.2] ];
  function sample(u,v,c){
    const x=Math.floor(u),y=Math.floor(v),dx=u-x,dy=v-y,xx=Math.min(fw-1,x+1),yy=Math.min(fh-1,y+1);
    const a=field[(y*fw+x)*3+c],b=field[(y*fw+xx)*3+c],d=field[(yy*fw+x)*3+c],e=field[(yy*fw+xx)*3+c];
    return (a+(b-a)*dx)*(1-dy)+(d+(e-d)*dx)*dy;
  }
- return function render(time,out){
+ return function render(time,out,spill){
    const phase=time*.22;
    const moving=blobs.map(([x,y,rx,ry,ax,ay,p],i)=>[x+ax*Math.sin(phase*(1+i*.085)+p),y+ay*Math.cos(phase*(.85+i*.11)+p*1.3),rx*(1+.21*Math.sin(phase*1.3+p)),ry*(1+.18*Math.cos(phase*.8+p))]);
    for(let y=0;y<fh;y++){
@@ -42,9 +43,10 @@
        // Soft liquid boundaries merge on contact, then separate as the fields move.
        const strength=smooth(.12,.84,total),normal=Math.max(.001,total),p=(y*fw+x)*3;
        const highlight=smooth(.78,1.55,total)*34;
-       field[p]=11+(r/normal*1.12+highlight)*strength;
-       field[p+1]=8+(g/normal*1.12+highlight)*strength;
-       field[p+2]=20+(b/normal*1.12+highlight)*strength;
+       // A shared plum ambient floor; illumination changes, never transparency.
+       field[p]=21+(r/normal*1.02+highlight)*strength;
+       field[p+1]=18+(g/normal*1.02+highlight)*strength;
+       field[p+2]=27+(b/normal*1.02+highlight)*strength;
      }
    }
    for(let y=0;y<h;y++){
@@ -54,10 +56,24 @@
        const r=sample(xMap[x*3],yy,0),g=sample(xMap[x*3+1],yy,1),b=sample(xMap[x*3+2],yy,2);
        const energy=clamp((r+g+b-38)/430),light=(edge[x]*48+Math.max(0,facet[x]-.65)*23)*energy;
        const mult=facet[x]*seam[x],p=(y*w+x)*4;
-       out[p]=clamp(r*mult+light*(.7+r/255),0,255);
-       out[p+1]=clamp(g*mult+light*(.7+g/255),0,255);
-       out[p+2]=clamp(b*mult+light*(.8+b/255),0,255);
+       // Keep the dark grooves readable against the same ambient floor as the page.
+       out[p]=clamp(21+(r-21)*mult+light*(.7+r/255),0,255);
+       out[p+1]=clamp(18+(g-18)*mult+light*(.7+g/255),0,255);
+       out[p+2]=clamp(27+(b-27)*mult+light*(.8+b/255),0,255);
        out[p+3]=255;
+     }
+   }
+   // Continue the same moving illumination below the glass, averaged over whole ribs.
+   // This is a separate ambient reflection; the glass itself remains fully opaque.
+   if(spill){
+     const radius=Math.max(2,Math.round(pitch/cssWidth*w*1.5));
+     for(let i=0;i<spill.length;i++){
+       const cx=Math.round(i/(spill.length-1)*(w-1));let r=0,g=0,b=0,n=0;
+       for(let y=Math.max(0,h-4);y<h;y++)for(let x=Math.max(0,cx-radius);x<=Math.min(w-1,cx+radius);x++){
+         const p=(y*w+x)*4;r+=out[p];g+=out[p+1];b+=out[p+2];n++;
+       }
+       // Match the constant tint on the glass surface (31%).
+       spill[i]=[Math.round(r/n*.69+12*.31),Math.round(g/n*.69+8*.31),Math.round(b/n*.69+19*.31)];
      }
    }
  };
@@ -69,6 +85,7 @@
    const ctx=canvas.getContext('2d',{alpha:false});if(!ctx)return;
    const contrast=matchMedia('(prefers-contrast: more)'),transparency=matchMedia('(prefers-reduced-transparency: reduce)'),forced=matchMedia('(forced-colors: active)'),reduced=matchMedia('(prefers-reduced-motion: reduce)');
    const saveData=navigator.connection?.saveData;
+   const spill=Array.from({length:9},()=>[21,18,27]);let lastSpill=-Infinity;
    let profile=null,frame=0,lastKey='',draw=null,imageData=null,visible=true,dirty=true,elapsed=0,lastTick=0,lastPaint=-Infinity;
    function allowed(){return !document.hidden&&!contrast.matches&&!transparency.matches&&!forced.matches}
    function moving(){return allowed()&&visible&&!saveData&&!reduced.matches&&document.documentElement.dataset.motion==='playing'}
@@ -94,7 +111,15 @@
      if(active){if(lastTick)elapsed+=Math.min((now-lastTick)/1000,.12);lastTick=now;}else lastTick=0;
      // 24fps target, fixed field resolution and precomputed rib geometry.
      if(dirty||(active&&now-lastPaint>=1000/24-1)){
-       try{draw(elapsed,imageData.data);ctx.putImageData(imageData,0,0);pane.dataset.rendered='true';dirty=false;lastPaint=now;}
+       try{
+         const updateSpill=dirty||now-lastSpill>=100;
+         draw(elapsed,imageData.data,updateSpill?spill:null);ctx.putImageData(imageData,0,0);
+         if(updateSpill){
+           const stops=spill.map((rgb,i)=>'rgb('+rgb.join(',')+') '+(i/(spill.length-1)*100)+'%');
+           site.style.setProperty('--fluted-spill','linear-gradient(90deg,'+stops.join(',')+')');lastSpill=now;
+         }
+         pane.dataset.rendered='true';dirty=false;lastPaint=now;
+       }
        catch{delete pane.dataset.rendered;draw=null;return}
      }
      if(active)schedule();
