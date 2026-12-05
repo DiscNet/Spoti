@@ -158,82 +158,87 @@ html[data-motion=playing]:not(.tab-hidden) .art[data-studio-visible=true] .deck:
 @media(max-width:720px){.site .ambient .studio-relief{inset-block-start:var(--fluted-height,310px)}}
 @media(prefers-contrast:more),(forced-colors:active){.site .ambient .studio-relief{display:none}}
 
-/* The header, not the illustration or navigation alone, owns the glass extent. */
-.studio-header{
- position:relative;display:flex;flex-direction:column;justify-content:space-between;flex:none;
- min-height:clamp(252px,34vh,340px);padding-block:clamp(14px,2.1vh,24px) clamp(18px,3vh,30px);
- gap:clamp(12px,2vh,22px);
-}
-.site .studio-header .mast{border:0;min-height:0;padding-block:0}
-.site .studio-header .tool-shelf{display:flex;justify-content:center;align-items:center;border:0;padding:0;min-height:44px}
-.header-utilities{display:flex;align-items:center;justify-content:space-between;gap:12px 24px;flex-wrap:wrap}
-.header-utilities .context-strip{padding:0;gap:clamp(14px,2.5vw,34px);flex-wrap:nowrap;flex:1;justify-content:flex-start}
-.header-utilities .context-weather{border:0;padding:0;flex:1;min-width:0}
-.header-utilities .context-clock{align-items:flex-start}
-.header-utilities .context-icon{margin-top:3px}
-.header-utilities .context-value{font-size:clamp(18px,1.8vw,26px);font-weight:610;line-height:1.12}
-.header-utilities .context-label,.header-utilities .context-date{color:#e0d6e8;font-size:12px;line-height:1.4}
-.header-utilities .context-date{display:block;white-space:nowrap}
-.header-utilities .context-weather .context-label{max-width:100%;white-space:normal;overflow-wrap:anywhere}
-.header-actions{display:flex;align-items:center;justify-content:flex-end;gap:6px 16px;min-width:0;flex-wrap:wrap}
-.header-network{display:inline-flex;align-items:center;gap:7px;font-size:12px;color:#e0d6e8;white-space:nowrap}
-.network-dot{width:7px;height:7px;border-radius:50%;background:var(--muted)}
-.header-network[data-online=true] .network-dot{background:#d5b6ff;box-shadow:0 0 10px #d5b6ff55}
-.header-network[data-online=false] .network-dot{background:#ffc1b8}
-.header-action,.header-actions .motion{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:44px;font-size:13px;color:var(--ink);padding:7px 12px;border-radius:10px;white-space:nowrap}
-.header-action{background:rgb(230 207 255 / 12%)}
-.header-action:hover,.header-actions .motion:hover{background:rgb(230 207 255 / 19%)}
-.header-action:disabled{opacity:.65;cursor:wait}
-.header-action svg,.header-actions .motion svg{color:var(--accent)}
-.header-action-feedback{font-size:12px;line-height:1.4;color:var(--ink);flex-basis:100%;text-align:right}
-.site .foot{border-top:0}
-@media(max-width:720px){
- .studio-header{min-height:clamp(265px,68vw,330px);padding-block:10px 16px;gap:10px}
- .site .studio-header .mast{row-gap:6px}
- .header-utilities{display:grid;grid-template-columns:minmax(0,1fr);gap:9px}
- .header-utilities .context-strip{width:100%;justify-content:space-between;gap:14px}
- .header-utilities .context-value{font-size:19px}
- .header-utilities .context-label,.header-utilities .context-date{font-size:11px}
- .header-utilities .context-weather{justify-content:flex-end}
- .header-actions{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 6px;justify-content:stretch}
- .header-action,.header-actions .motion{font-size:11px;padding-inline:6px;gap:5px}
- .header-network{font-size:10px;gap:5px}
- .header-action svg,.header-actions .motion svg{width:15px;height:15px}
- .header-action-feedback{text-align:left;font-size:11px}
-}
-@media(max-width:359px){.header-actions{grid-template-columns:1fr 1fr}.header-network{grid-column:1/-1}.header-utilities .context-strip{gap:9px}.header-utilities .context-weather .context-label{max-width:145px}}
-@media(forced-colors:active){.header-action{border:1px solid ButtonText}.network-dot{background:ButtonText!important}}
 
-/* Full-bleed opaque mast. Navigation sits lower, within the glass itself. */
-.site{--studio-topbar-height:70px;--fluted-height:350px}
+/* One structural grid, no decorative dividers. Glass follows the actual header. */
+.site{--studio-topbar-height:64px;--fluted-height:256px;--header-gap:16px}
 .site .ambient .studio-fluted{
- inset:var(--studio-topbar-height) 0 auto;
- height:calc(var(--fluted-height) - var(--studio-topbar-height));
+ inset:var(--studio-topbar-end,var(--studio-topbar-height)) 0 auto;
+ height:calc(var(--fluted-height) - var(--studio-topbar-end,var(--studio-topbar-height)));
 }
-.site .studio-header{
- min-height:calc(var(--studio-topbar-height) + clamp(252px,34vh,340px));
- padding-block:0 clamp(18px,3vh,30px);
- gap:clamp(12px,2vh,22px);
-}
-.studio-topbar{
- background:#211b28;width:100%;flex:none;min-height:var(--studio-topbar-height);
- display:flex;align-items:center;position:relative;border:0;
-}
+.site .studio-header{position:relative;display:flex;flex-direction:column;flex:none;gap:0;padding:0;min-height:0}
+.studio-topbar{background:#211b28;width:100%;flex:none;position:relative;min-height:var(--studio-topbar-height);display:flex;align-items:center;border:0}
 .site .studio-header .studio-topbar .mast{
  display:flex;flex-wrap:nowrap;justify-content:space-between;align-items:center;
- min-height:var(--studio-topbar-height);padding:0;border:0;gap:12px;
+ min-height:var(--studio-topbar-height);padding:0;border:0;gap:12px
 }
-.studio-topbar .brand{flex:none}
-.studio-topbar .chat-launch{flex:none}
-.header-navigation{
- display:flex;flex-direction:column;align-items:center;justify-content:center;
- gap:10px;margin-block-start:clamp(14px,3vh,30px);min-width:0;
+.studio-topbar .brand{flex:none;align-items:center;gap:8px}
+.studio-topbar .brand-mark{width:32px;height:32px;padding:5px}
+.mast-actions{display:flex;align-items:center;justify-content:flex-end;gap:16px;min-width:0}
+.studio-topbar .chat-launch{flex:none;min-height:44px;padding-inline:14px;font-size:13px}
+.studio-topbar .chat-launch svg{width:20px;height:20px}
+.header-network{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:#d0c5d8;white-space:nowrap}
+.network-dot{width:6px;height:6px;border-radius:50%;background:var(--muted);flex:none}
+.header-network[data-online=true] .network-dot{background:#d5b6ff}
+.header-network[data-online=false] .network-dot{background:#ffc1b8}
+.header-glass-content{
+ display:grid;grid-template-columns:repeat(12,minmax(0,1fr));
+ align-items:center;column-gap:var(--header-gap);row-gap:12px;
+ min-height:clamp(180px,24vh,224px);padding-block:24px;
 }
+.header-navigation{grid-column:5/9;grid-row:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-width:0}
 .header-navigation .category-tabs{max-width:100%;margin:0}
-.site .studio-header .header-navigation .tool-shelf{width:100%;min-width:0}
-@media(max-width:720px){
- .site{--studio-topbar-height:60px;--fluted-height:370px}
- .site .studio-header{min-height:calc(var(--studio-topbar-height) + clamp(265px,68vw,330px));padding-block:0 16px;gap:10px}
- .header-navigation{margin-block-start:16px;gap:8px}
+.site .studio-header .header-navigation .tool-shelf{display:flex;justify-content:center;align-items:center;width:100%;min-width:0;min-height:44px;border:0;padding:0}
+.header-navigation .category-tab,.header-navigation .tool-tab{font-size:13px;min-height:44px;white-space:nowrap}
+.header-navigation .tool-tab svg{width:20px;height:20px;flex:none}
+.header-glass-content .context-strip{grid-column:1/5;grid-row:1;display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:16px;padding:0;justify-self:stretch;max-width:none}
+.header-glass-content .context-item{min-width:0;align-items:flex-start;gap:8px}
+.header-glass-content .context-weather{border:0;padding:0}
+.header-glass-content .context-icon{width:20px;height:20px;margin-top:2px}
+.header-glass-content .context-value{font-size:22px;font-weight:610;line-height:1.1;font-variant-numeric:tabular-nums}
+.header-glass-content .context-label,.header-glass-content .context-date{font-size:12px;line-height:1.35;color:#e0d6e8}
+.header-glass-content .context-date{display:block;white-space:nowrap}
+.header-glass-content .context-weather .context-label{max-width:100%;white-space:normal;overflow-wrap:anywhere}
+.header-actions{grid-column:9/13;grid-row:1;display:flex;flex-direction:column;align-items:flex-end;justify-content:center;gap:4px;min-width:0}
+.header-action,.header-actions .motion{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;font-size:13px;color:var(--ink);padding:6px 12px;border-radius:10px;white-space:nowrap}
+.header-action{background:rgb(230 207 255 / 15%)}
+.header-action:hover,.header-actions .motion:hover{background:rgb(230 207 255 / 22%)}
+.header-action:disabled{opacity:.65;cursor:wait}
+.header-action svg,.header-actions .motion svg{width:16px;height:16px;color:var(--accent)}
+.header-action-feedback{grid-column:1/-1;font-size:12px;line-height:1.4;color:var(--ink);text-align:right}
+.site .foot{border-top:0}
+@media(max-width:1050px){
+ .site{--header-gap:12px;--fluted-height:282px}
+ .header-glass-content{grid-template-columns:repeat(8,minmax(0,1fr));min-height:204px;padding-block:18px;row-gap:12px}
+ .header-navigation{grid-column:1/-1;grid-row:1}
+ .header-glass-content .context-strip{grid-column:1/5;grid-row:2}
+ .header-actions{grid-column:5/9;grid-row:2;flex-direction:row;justify-content:flex-end;align-items:center;flex-wrap:wrap;gap:4px}
 }
-@media(forced-colors:active){.studio-topbar{background:Canvas}}
+@media(max-width:720px){
+ .site{--studio-topbar-height:56px;--fluted-height:286px;--header-gap:8px}
+ .studio-topbar .brand-mark{width:27px;height:27px;padding:4px}
+ .mast-actions{gap:8px}
+ .studio-topbar .chat-launch{font-size:12px;padding-inline:10px;gap:6px}
+ .studio-topbar .chat-launch svg{width:18px;height:18px}
+ .header-network{font-size:11px;gap:4px}
+ .header-glass-content{grid-template-columns:repeat(4,minmax(0,1fr));min-height:230px;padding-block:12px 16px;row-gap:8px}
+ .header-navigation{grid-column:1/-1;grid-row:1;gap:4px}
+ .header-navigation .category-tab,.header-navigation .tool-tab{font-size:13px;padding-inline:10px;min-height:44px}
+ .header-navigation .tool-tab svg{width:18px;height:18px}
+ .header-glass-content .context-strip{grid-column:1/-1;grid-row:2;grid-template-columns:1fr 1fr;gap:12px;align-items:start}
+ .header-glass-content .context-item{gap:6px}
+ .header-glass-content .context-icon{width:16px;height:16px}
+ .header-glass-content .context-value{font-size:18px}
+ .header-glass-content .context-label,.header-glass-content .context-date{font-size:11px}
+ .header-glass-content .context-weather{justify-self:end}
+ .header-actions{grid-column:1/-1;grid-row:3;display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:center}
+ .header-action,.header-actions .motion{font-size:12px;justify-content:center;width:100%;padding-inline:6px}
+ .header-action-feedback{text-align:left;font-size:11px}
+}
+@media(max-width:359px){
+ .mast-actions{gap:6px}
+ .studio-topbar .chat-launch{padding-inline:8px}
+ .header-glass-content .context-strip{gap:8px}
+ .header-navigation .category-tab,.header-navigation .tool-tab{padding-inline:8px;font-size:12px}
+ .header-action,.header-actions .motion{font-size:11px;gap:5px}
+}
+@media(forced-colors:active){.studio-topbar{background:Canvas}.header-action{border:1px solid ButtonText}.network-dot{background:ButtonText!important}}
