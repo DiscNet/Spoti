@@ -96,8 +96,8 @@
    if(!site||!pane||!canvas)return;
    const ctx=canvas.getContext('2d');if(!ctx)return;
    const reduced=matchMedia('(prefers-reduced-motion: reduce)'),contrast=matchMedia('(prefers-contrast: more)'),forced=matchMedia('(forced-colors: active)');
-   const saveData=Boolean(navigator.connection?.saveData);
-   let frame=0,last=0,lastPaint=-Infinity,time=0,dirty=true,geometry=null,desired=null,touchId=null,amount=0,px=0,py=0;
+   const saveData=Boolean(navigator.connection?.saveData),compact=matchMedia('(max-width: 720px)');
+   let frame=0,last=0,lastPaint=-Infinity,time=0,dirty=true,geometry=null,desired=null,touchId=null,amount=0,px=0,py=0,paintCost=0;
    let tileMap=new Map(),visibleTiles=[],tileSize=0,previousHeight=0;
    const tileKey=(c,r)=>c+':'+r;
    function reconcile(g,cell,height){
@@ -107,6 +107,7 @@
      for(let row=low;row<high;row++)for(let col=0;col<g.cols;col++){
        const key=tileKey(col,row),t=tileMap.get(key)||makeTile(col,row,time,cell,height);
        if(previousHeight!==height)t.alpha=tileTargets(t,time,cell,height,null).opacity;
+       t.light=undefined;
        next.set(key,t);
      }
      for(const t of next.values())t.neighbors=[[t.col-1,t.row],[t.col+1,t.row],[t.col,t.row-1],[t.col,t.row+1]].map(([c,r])=>next.get(tileKey(c,r))).filter(Boolean);
@@ -122,7 +123,8 @@
      if(!width||bottom<=top||r.right<=0||r.left>=window.innerWidth){geometry=null;return false}
      const g=windowGrid(width,height,top,bottom,cell);
      if(!g.rows){geometry=null;return false}
-     const h=g.rows*cell,w=g.cols*cell,ratio=Math.min(window.devicePixelRatio||1,1.35,1500/w,1100/h,Math.sqrt(1100000/(w*h)));
+     const h=g.rows*cell,w=g.cols*cell,budget=compact.matches?180000:650000;
+     const ratio=Math.min(window.devicePixelRatio||1,compact.matches?.85:1.2,1500/w,1100/h,Math.sqrt(budget/(w*h)));
      const W=Math.max(1,Math.round(w*ratio)),H=Math.max(1,Math.round(h*ratio));
      if(canvas.width!==W||canvas.height!==H){canvas.width=W;canvas.height=H}
      canvas.style.width=w+'px';canvas.style.height=h+'px';canvas.style.transform='translateY('+g.start+'px)';
@@ -131,27 +133,43 @@
      reconcile(g,cell,height);
      return true;
    }
-   // Pre-render depth variants once per cell size. Per-frame work is sprite compositing.
-   let atlas=null;
+   // Render the same glass sprites progressively; never block the UI building an atlas.
+   let atlas=null,building=null,buildTimer=0;
    function buildAtlas(cell){
-     const spriteSize=Math.ceil(cell*2),levels=65,min=-32,max=19,step=(max-min)/(levels-1);
+     if(building?.cell===cell)return;
+     if(buildTimer)clearTimeout(buildTimer);
+     const mobile=compact.matches,spriteSize=Math.ceil(cell*(mobile?1:1.4)),levels=mobile?33:49,min=-32,max=19,step=(max-min)/(levels-1);
      const strip=document.createElement('canvas');
      strip.width=spriteSize*levels;strip.height=spriteSize;
-     const g=strip.getContext('2d');if(!g)return null;
-     for(let i=0;i<levels;i++){
-       const image=g.createImageData(spriteSize,spriteSize),z=min+i*step;
-       for(let y=0;y<spriteSize;y++)for(let x=0;x<spriteSize;x++){
-         const rgba=glassPixel((x+.5)*cell/spriteSize,(y+.5)*cell/spriteSize,cell,z),p=(y*spriteSize+x)*4;
-         image.data[p]=rgba[0];image.data[p+1]=rgba[1];image.data[p+2]=rgba[2];image.data[p+3]=rgba[3];
-       }
-       g.putImageData(image,i*spriteSize,0);
+     const g=strip.getContext('2d');if(!g)return;
+     const job={strip,spriteSize,levels,min,step,cell,index:0,pixel:0,image:g.createImageData(spriteSize,spriteSize)};
+     building=job;
+     function work(){
+       buildTimer=0;
+       if(building!==job)return;
+       if(document.hidden){buildTimer=setTimeout(work,250);return}
+       const deadline=performance.now()+4;
+       do{
+         const z=min+job.index*step;
+         const end=Math.min(spriteSize*spriteSize,job.pixel+64);
+         for(let j=job.pixel;j<end;j++){
+           const x=j%spriteSize,y=Math.floor(j/spriteSize),rgba=glassPixel((x+.5)*cell/spriteSize,(y+.5)*cell/spriteSize,cell,z);
+           job.image.data.set(rgba,j*4);
+         }
+         job.pixel=end;
+         if(job.pixel===spriteSize*spriteSize){
+           g.putImageData(job.image,job.index*spriteSize,0);
+           job.index++;job.pixel=0;
+         }
+       }while(job.index<levels&&performance.now()<deadline);
+       if(job.index<levels){buildTimer=setTimeout(work,16);return}
+       atlas=job;building=null;lastPaint=-Infinity;schedule();
      }
-     return {strip,spriteSize,levels,min,step,cell};
+     buildTimer=setTimeout(work,16);
    }
    function paint(){
      const {w,h,cell,cols,rows,start}=geometry;
-     if(!atlas||atlas.cell!==cell)atlas=buildAtlas(cell);
-     if(!atlas)return;
+     if(!atlas||atlas.cell!==cell){buildAtlas(cell);return}
      ctx.clearRect(0,0,w,h);ctx.imageSmoothingEnabled=true;
      const {strip,spriteSize,levels,min,step}=atlas;
      const height=geometry.pageHeight,first=Math.round(start/cell);
@@ -161,7 +179,7 @@
        const x=col*cell,y=row*cell,ax=x+cell*.5,ay=start+y+cell*.5;
        const level=clamp((t.z+t.press-min)/step,0,levels-1),i=Math.floor(level),f=level-i;
        const u=ax/w,v=ay/height;
-       const light=.72+.28*Math.exp(-((u-.74)**2/.32+(v-.82)**2/.42));
+       const light=t.light??(t.light=.72+.28*Math.exp(-((u-.74)**2/.32+(v-.82)**2/.42)));
        // Uniform per-cell opacity; no global gradient mask.
        const alpha=t.alpha*light;
        ctx.globalAlpha=alpha*(1-f);
@@ -174,7 +192,9 @@
      frame=0;if(!allowed()){last=0;return}
      if(dirty){if(!measure()){last=0;return}dirty=false}
      if(!geometry)return;
-     const active=moving(),dt=last?Math.min(100,now-last):16;last=now;
+     const active=moving(),interval=Math.max(compact.matches?50:1000/24,Math.min(125,paintCost*3));
+     if(active&&now-lastPaint<interval-1){schedule();return}
+     const dt=last?Math.min(100,now-last):16;last=now;
      if(active){
        time+=dt/1000;
        if(desired){
@@ -191,7 +211,7 @@
        amount=0;desired=null;touchId=null;
        for(const t of visibleTiles)t.press=0;
      }
-     if(!active||now-lastPaint>=1000/24-2||lastPaint===-Infinity){paint();lastPaint=now}
+     const begin=performance.now();paint();lastPaint=now;paintCost=paintCost*.8+(performance.now()-begin)*.2;
      if(active)schedule();else last=0;
    }
    function invalidate(){dirty=true;lastPaint=-Infinity;schedule()}

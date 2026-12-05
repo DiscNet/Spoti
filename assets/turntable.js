@@ -18,6 +18,7 @@ function startTurntable() {
   let angle = 0;
   let degreesPerSecond = 0;
   let intro;
+  let lastDraw=-Infinity;
 
   function motionEnabled() {
     return root.dataset.motion === 'playing' && !document.hidden;
@@ -32,11 +33,11 @@ function startTurntable() {
   function turn(time, delta) {
     angle = (angle + degreesPerSecond * Math.min(delta,65) / 1000) % 360;
     label.style.transform = `rotate(${angle}deg)`;
-    if (pressing && art.querySelector('canvas')) pressing.draw(angle * Math.PI / 180,pose.tiltX * .055);
+    if (pressing) {if(time-lastDraw>=1/30){pressing.draw(angle * Math.PI / 180,pose.tiltX * .055);lastDraw=time;}}
     else poster.style.transform = `rotate(${angle}deg)`;
   }
   async function loadPressing() {
-    if (requestedPressing || navigator.connection?.saveData) return;
+    if (requestedPressing || navigator.connection?.saveData || matchMedia('(max-width: 720px), (pointer: coarse)').matches) return;
     requestedPressing = true;
     try {
       const {createPressing} = await import('./pressing.js');

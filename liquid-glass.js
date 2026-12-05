@@ -11,6 +11,7 @@
   const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
   const chromium=/Chrome\/|Chromium\/|Edg\/|OPR\//.test(navigator.userAgent)&&!/CriOS\/|EdgiOS\//.test(navigator.userAgent);
   const optical=chromium&&CSS.supports('backdrop-filter','url("#spoti-glass-test")');
+  const compact=matchMedia('(max-width: 720px), (pointer: coarse)');
   const nodes=[...document.querySelectorAll('.category-tabs,.tool-tabs,.chat-launch,.form-row,.form-row .field,.lab-preview-switch,.lab-effects,#ai-form,.audio-action')];
   const svg=document.createElementNS(NS,'svg');
   svg.setAttribute('width','0');svg.setAttribute('height','0');svg.setAttribute('aria-hidden','true');
@@ -53,10 +54,12 @@
   }
   const filters=new Map();
   function clear(node){
+    if(!filters.has(node)&&!node.dataset.optical)return;
     filters.get(node)?.filter.remove();filters.delete(node);
     delete node.dataset.optical;node.style.removeProperty('--glass-filter');
   }
   function refresh(node){
+    if(compact.matches||!optical||reduceTransparency.matches||contrast.matches){clear(node);return}
     const rect=node.getBoundingClientRect(),style=getComputedStyle(node);
     const w=Math.round(rect.width),h=Math.round(rect.height);
     if(!optical||reduceTransparency.matches||contrast.matches||w<12||h<12||style.display==='none'||w*h>240000||
@@ -143,14 +146,14 @@
     for(const nav of segments)for(const button of nav.querySelectorAll('button'))resize.observe(button);
   }
   for(const nav of segments){
-    new MutationObserver(updateIndicators).observe(nav,{subtree:true,attributes:true,attributeFilter:['aria-pressed','aria-selected','hidden']});
+    new MutationObserver(schedule).observe(nav,{subtree:true,attributes:true,attributeFilter:['aria-pressed','aria-selected','hidden']});
   }
   window.addEventListener('resize',schedule,{passive:true});
-  for(const mq of [reduceTransparency,contrast])mq.addEventListener('change',schedule);
+  for(const mq of [reduceTransparency,contrast,compact])mq.addEventListener('change',schedule);
   reducedMotion.addEventListener('change',updateIndicators);
   document.addEventListener('spoti:motion',updateIndicators);
   document.addEventListener('visibilitychange',updateIndicators);
-  document.addEventListener('spoti:tool',updateIndicators);
+  document.addEventListener('spoti:tool',schedule);
   // Only the light position moves, not the artwork or the hit target.
   for(const node of nodes){
     let pointerFrame=0,last;

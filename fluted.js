@@ -5,7 +5,7 @@
  const clamp=(n,a=0,b=1)=>Math.max(a,Math.min(b,n));
  function smooth(a,b,n){const t=clamp((n-a)/(b-a));return t*t*(3-2*t)}
  function createMaterial(w,h,cssWidth,profile){
- const pitch=cssWidth<720?22:36,fw=Math.max(96,Math.min(224,Math.round(w*.48))),fh=72;
+ const mobile=cssWidth<=720,pitch=mobile?22:36,fw=Math.max(mobile?64:96,Math.min(mobile?112:192,Math.round(w*.48))),fh=mobile?40:56;
  const field=new Float32Array(fw*fh*3);
  const xMap=new Float32Array(w*3),yMap=new Float32Array(w),facet=new Float32Array(w),edge=new Float32Array(w),seam=new Float32Array(w);
  // Fixed physical rib profile. The light moves; the glass geometry does not.
@@ -86,7 +86,7 @@
    const contrast=matchMedia('(prefers-contrast: more)'),transparency=matchMedia('(prefers-reduced-transparency: reduce)'),forced=matchMedia('(forced-colors: active)'),reduced=matchMedia('(prefers-reduced-motion: reduce)');
    const saveData=navigator.connection?.saveData;
    const spill=Array.from({length:9},()=>[21,18,27]);let lastSpill=-Infinity;
-   let profile=null,frame=0,lastKey='',draw=null,imageData=null,visible=true,dirty=true,elapsed=0,lastTick=0,lastPaint=-Infinity;
+   let profile=null,frame=0,lastKey='',draw=null,imageData=null,visible=true,dirty=true,elapsed=0,lastTick=0,lastPaint=-Infinity,paintCost=0,needsBounds=true;
    function allowed(){return !document.hidden&&!contrast.matches&&!transparency.matches&&!forced.matches}
    function moving(){return allowed()&&visible&&!saveData&&!reduced.matches&&document.documentElement.dataset.motion==='playing'}
    function syncBounds(){
@@ -98,9 +98,10 @@
      }
    }
    function resize(){
-     syncBounds();
+     if(needsBounds){syncBounds();needsBounds=false;}
      const width=pane.clientWidth,h=pane.clientHeight;if(width<1||h<1||!profile)return;
-     const ratio=Math.min(1.2,960/width,240/h,Math.sqrt(160000/(width*h)));
+     const mobile=width<=720,budget=mobile?30000:100000;
+     const ratio=Math.min(mobile?.85:1.1,800/width,200/h,Math.sqrt(budget/(width*h)));
      const W=Math.max(1,Math.round(width*ratio)),H=Math.max(1,Math.round(h*ratio));
      const key=[W,H,width].join(':');
      if(key===lastKey&&draw)return;
@@ -111,27 +112,29 @@
    function schedule(){if(!frame)frame=requestAnimationFrame(render)}
    function render(now){
      frame=0;
+     if(needsBounds){syncBounds();needsBounds=false}
      if(!allowed()){lastTick=0;return}
      if(!draw||dirty)resize();
      if(!draw)return;
      const active=moving();
      if(active){if(lastTick)elapsed+=Math.min((now-lastTick)/1000,.12);lastTick=now;}else lastTick=0;
-     // 24fps target, fixed field resolution and precomputed rib geometry.
-     if(dirty||(active&&now-lastPaint>=1000/24-1)){
+     // Reserve main-thread time for input and foreground animations. Adapt to actual paint cost.
+     const interval=Math.max(site.clientWidth<=720?50:1000/24,Math.min(125,paintCost*3));
+     if(dirty||(active&&now-lastPaint>=interval-1)){
        try{
-         const updateSpill=dirty||now-lastSpill>=100;
+         const begin=performance.now(),updateSpill=dirty||now-lastSpill>=350;
          draw(elapsed,imageData.data,updateSpill?spill:null);ctx.putImageData(imageData,0,0);
          if(updateSpill){
            const stops=spill.map((rgb,i)=>'rgb('+rgb.join(',')+') '+(i/(spill.length-1)*100)+'%');
            site.style.setProperty('--fluted-spill','linear-gradient(90deg,'+stops.join(',')+')');lastSpill=now;
          }
-         pane.dataset.rendered='true';dirty=false;lastPaint=now;
+         pane.dataset.rendered='true';dirty=false;lastPaint=now;paintCost=paintCost*.8+(performance.now()-begin)*.2;
        }
        catch{delete pane.dataset.rendered;draw=null;return}
      }
      if(active)schedule();
    }
-   function invalidate(){syncBounds();dirty=true;schedule()}
+   function invalidate(){needsBounds=true;dirty=true;schedule()}
    function sync(){lastTick=0;if(frame){cancelAnimationFrame(frame);frame=0}if(allowed())schedule()}
    const image=new Image();
    image.onload=()=>{
@@ -145,7 +148,7 @@
      }catch{/* CSS fallback remains visible. */}
    };
    image.src=texture;
-   if('ResizeObserver' in window){const observer=new ResizeObserver(invalidate);observer.observe(site);observer.observe(header);if(topbar)observer.observe(topbar);}
+   if('ResizeObserver' in window){const observer=new ResizeObserver(invalidate);observer.observe(header);if(topbar)observer.observe(topbar);}
    else window.addEventListener('resize',invalidate,{passive:true});
    if('IntersectionObserver' in window){const observer=new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;sync()});observer.observe(pane);}
    for(const query of [contrast,transparency,forced,reduced])query.addEventListener?.('change',()=>{dirty=true;sync()});

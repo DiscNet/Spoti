@@ -245,3 +245,33 @@ html[data-motion=playing]:not(.tab-hidden) .art[data-studio-visible=true] .deck:
  .header-action,.header-actions .motion{font-size:11px;gap:5px}
 }
 @media(forced-colors:active){.studio-topbar{background:Canvas}.header-action{border:1px solid ButtonText}.network-dot{background:ButtonText!important}}
+
+/* Compact touch toolbar: actions are content-sized, never half-width buttons. */
+.header-action-short{display:none}
+@media(max-width:720px){
+ .header-glass-content{min-height:0;padding-block:12px 10px;row-gap:8px}
+ .header-glass-content .context-strip{align-items:start;min-width:0}
+ .header-actions{display:flex;flex-direction:row;justify-content:flex-end;align-items:center;flex-wrap:nowrap;gap:8px}
+ .header-actions .header-action,.header-actions .motion{width:auto;min-width:44px;min-height:44px;flex:0 0 auto;font-size:12px;padding:6px 10px;border-radius:9px}
+ .header-actions .header-action{gap:6px}
+ .header-action-short{display:inline}
+ #header-action-label,#motion-label{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
+ .header-actions .motion{width:44px;padding:0;justify-content:center;background:rgb(39 29 50 / 45%)}
+ .header-actions .motion svg,.header-action svg{width:17px;height:17px}
+ .header-glass-content .context-value{font-size:17px}
+ .header-glass-content .context-weather .context-label{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+ .studio-topbar .chat-launch{padding-inline:9px}
+ /* Static translucent material + moving lens instead of nested live SVG displacement.
+    The fluted canvas remains independently animated. */
+ :is(.category-tabs,.tool-tabs,.chat-launch,.form-row,.form-row .field,.lab-preview-switch,.lab-effects,#ai-form,.audio-action,.glass-traveller,#ai-panel){
+   -webkit-backdrop-filter:none!important;backdrop-filter:none!important
+ }
+ :is(.category-tabs,.tool-tabs,.chat-launch,.lab-preview-switch,.lab-effects,#ai-form,.audio-action){--glass-tint:rgb(35 28 45 / .72)}
+ .glass-traveller{background:linear-gradient(155deg,#e4c7ff50,#a77bcb38)}
+ #ai-panel{background:rgb(24 19 32 / .97)}
+ /* Keep small particles and the liquid glass moving; avoid a huge animated paint layer. */
+ .site .ambient .light{animation:none;transform:none}
+ .studio-orbits{animation:none!important}
+ .site .deck::after{animation:none!important}
+ .header-glass-content .context-icon,.header-actions .motion svg{filter:none}
+}

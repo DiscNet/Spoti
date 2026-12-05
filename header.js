@@ -14,13 +14,15 @@
    function syncTool(){
      serial++;const action=actions[current()];button.hidden=!action;
      if(action){label.textContent=action.kind==='file'?'Selecionar arquivo':'Colar link';
+       button.setAttribute('aria-label',label.textContent);button.title=label.textContent;
+       button.querySelector('.header-action-short').textContent=action.kind==='file'?'Arquivo':'Colar';
        icon.setAttribute('d',action.kind==='file'?'M12 16V4m-5 5 5-5 5 5M4 16v4h16v-4':'M8 5H5v16h14V5h-3M8 3h8v4H8z');
        button.disabled=false;
      }
      message('');
    }
    function syncNetwork(){const online=navigator.onLine;network.dataset.online=String(online);networkLabel.textContent=online?'Online':'Offline';}
-   function syncMotion(){motion.setAttribute('aria-pressed',String(document.documentElement.dataset.motion==='paused'));}
+   function syncMotion(){const paused=document.documentElement.dataset.motion==='paused';motion.setAttribute('aria-pressed',String(paused));motion.setAttribute('aria-label',paused?'Ativar animações':'Pausar animações');motion.title=paused?'Ativar animações':'Pausar animações';}
    button.addEventListener('click',async()=>{
      const tool=current(),action=actions[tool],input=action&&document.getElementById(action.id);
      if(!input)return;
