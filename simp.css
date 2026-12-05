@@ -1,0 +1,59 @@
+/* Spoti / SimpMusic — editorial layout, existing design tokens. */
+.simp{align-self:start;width:100%;min-width:0;max-width:100%;padding-block:clamp(.5rem,2vw,1.5rem)}
+.simp-head{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:1.5rem;padding-bottom:1.8rem;border-bottom:1px solid var(--rule)}
+.simp-kicker{display:block;font-size:.72rem;font-weight:650;letter-spacing:.15em;text-transform:uppercase;color:var(--accent);margin-bottom:.85rem}
+.simp h1{font-size:clamp(3.2rem,7cqw,6.2rem);line-height:.92}
+.simp h1 span,.simp h1 em{display:inline}
+.simp-head p{color:var(--muted);max-width:40ch;margin:.95rem 0 0}
+.simp-source{align-self:start;color:var(--muted);font-size:.78rem;letter-spacing:.07em;white-space:nowrap}
+.simp-source::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--accent);margin-right:.5rem}
+.simp-layout{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:clamp(1.5rem,4vw,4rem);padding-block:1.75rem;align-items:start}
+.simp-search{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.5rem;border-bottom:1px solid var(--outline);padding-bottom:.4rem}
+.simp-search input{background:transparent;border:0;color:var(--ink);min-width:0;width:100%;min-height:52px;padding:.5rem .25rem;font-size:1rem}
+.simp-search input::placeholder{color:var(--muted)}
+.simp-search button,.simp-action{min-height:44px;padding:.65rem 1rem}
+.simp-tools{display:flex;align-items:center;justify-content:space-between;gap:.75rem;flex-wrap:wrap;margin:1.1rem 0}
+.simp-switch{display:flex;gap:.3rem;flex-wrap:wrap}
+.simp-switch button{min-height:44px;padding:.55rem .6rem;color:var(--muted);border-bottom:2px solid transparent;font-size:.86rem}
+.simp-switch button[aria-pressed=true]{color:var(--ink);border-color:var(--accent)}
+.simp-status{min-height:1.6rem;font-size:.87rem;color:var(--muted);overflow-wrap:anywhere}
+.simp-status[data-error=true]{color:var(--error)}
+.simp-list{list-style:none;padding:0;margin:.25rem 0 0;display:grid;gap:0}
+.simp-row{display:grid;grid-template-columns:minmax(0,1fr) 44px 44px;align-items:center;gap:.25rem;border-bottom:1px solid var(--rule);min-height:76px}
+.simp-track{display:grid;grid-template-columns:56px minmax(0,1fr);gap:.85rem;align-items:center;text-align:left;min-height:72px;padding:.55rem 0}
+.simp-track img{width:56px;height:56px;object-fit:cover;background:var(--surface);border-radius:.25rem}
+.simp-track strong,.simp-track small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.simp-track strong{font-size:.93rem;font-weight:600}
+.simp-track small{font-size:.8rem;color:var(--muted);margin-top:.2rem}
+.simp-row[data-active=true] .simp-track strong{color:var(--accent)}
+.simp-icon{width:44px;height:44px;display:grid;place-items:center;font-size:1.2rem;color:var(--muted);border-radius:.3rem}
+.simp-icon:hover,.simp-icon[aria-pressed=true]{background:var(--raised);color:var(--accent)}
+.simp-empty{padding:2.2rem 0;color:var(--muted);font-size:.94rem}
+.simp-player{min-width:0;border-top:1px solid var(--rule);padding-top:1rem}
+.simp-player-top{display:flex;justify-content:space-between;align-items:center;gap:.75rem;margin-bottom:1rem}
+.simp-player-top h2,.simp-accounts h2{margin:0;font-size:1rem;font-weight:600;letter-spacing:-.025em}
+.simp-index{font-variant-numeric:tabular-nums;font-size:.75rem;color:var(--muted)}
+.simp-stage{width:100%;aspect-ratio:16/9;position:relative;background:radial-gradient(ellipse at 70% 22%,#594263,transparent 60%),linear-gradient(130deg,#28202d,#141019);overflow:hidden;display:grid;place-items:center;isolation:isolate;border-radius:.35rem}
+.simp-stage iframe{display:block;width:100%;height:100%;border:0;min-width:0}
+.simp-disc{width:52%;aspect-ratio:1;border-radius:50%;background:repeating-radial-gradient(circle,#29212d 0 1px,#43364a 2px 3px,#201923 4px 6px);box-shadow:0 1rem 3rem #0008;display:grid;place-items:center;transform:rotate(-18deg)}
+.simp-disc::before{content:"spoti.";display:grid;place-items:center;width:36%;aspect-ratio:1;border-radius:50%;background:#cdb3e2;color:#291d35;font:italic 400 clamp(.9rem,2.5cqw,1.5rem)/1 var(--display)}
+.simp-current{margin:1.25rem 0 .3rem;font-size:clamp(1.35rem,3cqw,2.2rem);line-height:1.2;letter-spacing:-.045em;overflow-wrap:anywhere}
+.simp-artist{color:var(--muted);margin:0;font-size:.88rem;overflow-wrap:anywhere}
+.simp-transport{display:flex;align-items:center;gap:.6rem;margin:.95rem 0;flex-wrap:wrap}
+.simp-transport button,.simp-link{min-height:44px;display:inline-flex;align-items:center;justify-content:center;padding:.5rem .8rem;font-size:.85rem}
+.simp-link{color:var(--accent);text-underline-offset:.22em}
+.simp-transport button:disabled{opacity:.4;cursor:default}
+.simp-accounts{border-top:1px solid var(--rule);padding-top:1.5rem;margin-top:1.5rem}
+.simp-accounts p{color:var(--muted);font-size:.85rem;margin:.5rem 0 .95rem}
+.simp-provider{display:flex;align-items:center;justify-content:space-between;gap:1rem;border-bottom:1px solid var(--rule);padding:.55rem 0;min-width:0}
+.simp-provider span{font-size:.9rem;min-width:0;overflow-wrap:anywhere}
+.simp-provider button{min-height:44px;padding:.5rem .65rem;color:var(--accent);white-space:nowrap}
+.simp-provider button:disabled{color:var(--muted);cursor:default}
+.simp-library{margin:.75rem 0 0;padding-left:1.15rem;color:var(--muted);font-size:.85rem;overflow-wrap:anywhere}
+.simp-library a{color:var(--ink);display:inline-block;min-height:36px;padding:.4rem 0}
+.simp-notice{color:var(--muted);font-size:.77rem;max-width:70ch;margin:1.4rem 0 0}
+.simp-notice a{color:var(--accent)}
+.simp button:disabled{cursor:default}
+@media(max-width:800px){.simp-layout{grid-template-columns:minmax(0,1fr);gap:2rem}.simp-player{grid-row:1}.simp-head{grid-template-columns:1fr;gap:.7rem}.simp-head h1{font-size:clamp(3rem,10vw,5rem)}.simp-source{font-size:.73rem}.simp-stage{max-width:100%}}
+@media(max-width:420px){.simp-search button{padding:.5rem .7rem}.simp-track{grid-template-columns:48px minmax(0,1fr);gap:.6rem}.simp-track img{width:48px;height:48px}.simp-row{grid-template-columns:minmax(0,1fr) 44px 44px}.simp h1 span,.simp h1 em{display:block}}
+@media(prefers-reduced-motion:reduce){.simp *{animation:none!important;transition:none!important}}
