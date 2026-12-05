@@ -1,5 +1,5 @@
-// The API already retries transient upstream 5xx responses. Replay a refused
-// request or a lost browser connection once, using the exact original payload.
+// Shared browser request: replay transient connection failures once.
+// The server handles upstream 5xx; authorization refusals and challenges are not retried.
 async function postSpotiRequest(endpoint, payload, onRetry) {
   const body = JSON.stringify(payload);
   for (let attempt = 1; ; attempt++) {
@@ -25,8 +25,10 @@ async function postSpotiRequest(endpoint, payload, onRetry) {
       if (response.ok) return response;
       const details = await response.json().catch(() => null);
       failure = new Error(details?.error || 'Não foi possível concluir a solicitação agora.');
-      failure.allowManualRetry = ![400, 405, 413, 422].includes(response.status);
-      retryable = details?.upstreamStatus === 403;
+      failure.invalid = [400, 413, 422].includes(response.status);
+      const blocked = [401, 403, 429].includes(response.status) || [401, 403, 429].includes(details?.upstreamStatus) || details?.challenge === true;
+      failure.allowManualRetry = !failure.invalid && !blocked && response.status !== 405;
+      retryable = !blocked && !details?.upstreamStatus && [502, 503, 504].includes(response.status) && !details?.error;
       const after = response.headers.get('Retry-After');
       if (after) {
         const ms = /^\d+$/.test(after) ? Number(after) * 1000 : Date.parse(after) - Date.now();
@@ -35,7 +37,7 @@ async function postSpotiRequest(endpoint, payload, onRetry) {
     }
 
     if (attempt >= 2 || !retryable || delay > 10000) throw failure;
-    onRetry();
+    onRetry?.();
     await new Promise(resolve => setTimeout(resolve, delay));
   }
 }

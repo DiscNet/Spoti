@@ -28,3 +28,6 @@ Blocos Markdown/MD usados como embalagem em respostas do assistente são normali
 
 ## Instagram
 A aba Instagram aceita links HTTPS de vídeos públicos/Reels (use apenas mídia autorizada). POST `/api/instagram` usa `TOKITO_API_KEY` exclusivamente no servidor, a rota `/api/insta-video` e o cliente compartilhado de tentativas 5xx. O player é independente do Spotify. Respostas em MP4 pequenas e formatos JSON reconhecidos são suportados; o formato real da Tokito ainda precisa de validação em produção. Links externos podem abrir o vídeo em nova aba em vez de forçar download, conforme o servidor remoto. Novas abas podem ser adicionadas com `role=tab`, `data-tool` e `aria-controls` apontando para um painel próprio.
+
+### Instagram: downloads e resiliência
+O Instagram usa o cliente compartilhado `postSpotiRequest` para falhas de conexão temporárias; o backend realiza até três tentativas para 5xx transitórios. Bloqueios explícitos (401/403/429 e desafios Cloudflare) não são repetidos automaticamente. O botão de download usa Blob quando o CDN autoriza CORS e fornece MP4; caso contrário, oferece um link para abrir o vídeo sem proxy nem contornar restrições. O backend registra somente nomes de campos de respostas não reconhecidas, nunca URLs ou tokens.

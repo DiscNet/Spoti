@@ -15,11 +15,12 @@ export function extractVideo(data,key){
   if(typeof v==='string')return typed||/\.mp4(?:[?#]|$)/i.test(v)?valid(v):null;
   if(Array.isArray(v)){for(const item of v.slice(0,30)){const found=scan(item,depth+1,typed);if(found)return found;}return null;}
   if(typeof v!=='object')return null;
-  if(/image|photo|audio/i.test(String(v.type||v.media_type||v.mime_type||'')))return null;
-  const videoTyped=typed||/video|mp4/i.test(String(v.type||v.media_type||v.mime_type||''));
-  for(const k of ['video','videoUrl','video_url','videoLink','video_link','mp4','videos','video_versions']){const found=scan(v[k],depth+1,true);if(found)return found;}
-  for(const k of ['download','downloadUrl','download_url','url','link','src']){const found=scan(v[k],depth+1,videoTyped);if(found)return found;}
-  for(const k of ['result','data','results','media','medias','items','downloads','response','urls']){const found=scan(v[k],depth+1,videoTyped);if(found)return found;}
+  const kind=String(v.type||v.media_type||v.mime_type||v.format||'');
+  if(/image|photo|audio/i.test(kind)||v.media_type===1)return null;
+  const videoTyped=typed||/video|mp4/i.test(kind)||v.media_type===2;
+  for(const k of ['video','videoUrl','video_url','videoLink','video_link','mp4','videos','video_versions','video_download','videoDownload','download_video']){const found=scan(v[k],depth+1,true);if(found)return found;}
+  for(const k of ['download','downloadUrl','download_url','url','link','src','play','playUrl','play_url']){const found=scan(v[k],depth+1,videoTyped);if(found)return found;}
+  for(const k of ['result','data','results','media','medias','items','downloads','response','urls','links','video_data','attachments']){const found=scan(v[k],depth+1,videoTyped);if(found)return found;}
   return null;
  }
  const video=scan(data);
@@ -47,7 +48,7 @@ export default async function handler(req,res){
   }
   let data;try{data=await r.json();}catch{return res.status(502).json({error:'Resposta de vídeo em formato inesperado.'});}
   const result=extractVideo(data,key);
-  if(!result)return res.status(502).json({error:'Vídeo indisponível ou resposta sem link de vídeo reconhecido.'});
+  if(!result){console.warn('Tokito Instagram unrecognized payload',{shape:Array.isArray(data)?'array':typeof data,fields:data&&typeof data==='object'?Object.keys(data).filter(k=>/^[a-zA-Z_][a-zA-Z0-9_]{0,40}$/.test(k)).slice(0,20):[]});return res.status(502).json({error:'Vídeo indisponível ou resposta sem link de vídeo reconhecido.'});}
   return res.json(result);
  }catch(err){console.warn('Tokito Instagram failed',{name:err?.name});return res.status(502).json({error:err?.name==='TimeoutError'?'O serviço demorou demais para responder.':'Não foi possível conectar ao serviço.'});}
 }
