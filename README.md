@@ -43,3 +43,6 @@ Spotify, Instagram e chat usam até duas requisições do navegador por operaç�
 
 ## Categorias e ações do Spoti AI
 Downloads reúne Spotify e Instagram; Áudio contém o extrator WAV local. O chat reconhece comandos diretos em português e propõe ações confirmadas pelo usuário, sem depender da API conversacional. Ações não são persistidas como executáveis e verificam o arquivo atual. O modelo recebe apenas estado booleano e aba atual, nunca o arquivo. Consulte AGENTS.md para diretrizes visuais.
+
+## Downloads dentro do chat
+Pedidos diretos como `Baixa esse link pra mim https://www.instagram.com/reel/.../` são reconhecidos localmente, com URL normalizada e as mesmas rotas e tentativas do site. O resultado mostra player e botão de download dentro da conversa; extração WAV usa o vídeo recebido, ou o arquivo remoto se CORS permitir. Nenhuma troca de aba ou confirmação adicional para preparar. Arquivos ficam apenas na sessão (até 3 resultados, 160 MiB retidos, 100 MiB por arquivo); o histórico textual permanece. Links externos podem expirar ou não permitir leitura direta. Apenas conteúdo autorizado.

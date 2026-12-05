@@ -3,6 +3,7 @@
 const $=id=>document.getElementById(id), storageKey='spoti.ai.chats.v1';
 let chats=[],active=null,historyOpen=false,storageFailed=false;
 const pending=new Map(),errors=new Map(),actionCards=new Map();
+const mediaCards=new Map();let mediaJob=false;
 const uid=()=>globalThis.crypto?.randomUUID?.()||Date.now().toString(36)+Math.random().toString(36).slice(2);
 try{const stored=JSON.parse(localStorage.getItem(storageKey)||'[]');if(Array.isArray(stored))chats=stored.filter(c=>c&&typeof c.id==='string'&&typeof c.title==='string'&&Array.isArray(c.messages)).map(c=>({...c,messages:c.messages.filter(m=>m&&['user','assistant'].includes(m.role)&&typeof m.content==='string')}));}catch{storageFailed=true;}
 const current=()=>chats.find(c=>c.id===active);
@@ -82,21 +83,76 @@ function markdown(source){
 }
 
 function newChat(){active=null;$('ai-input').value='';render();$('ai-input').focus();}
+
+// Media stays in memory for the current browser session, never in localStorage.
+function latestMedia(chat){return [...mediaCards.values()].reverse().find(r=>r.chat===chat&&!r.asset.disposed)?.asset||null;}
+function releaseMedia(record){
+ if(!record)return;const n=record.node?.querySelector('audio,video');if(n){n.pause();n.removeAttribute('src');n.load();}
+ window.SpotiChatMedia.dispose(record.asset);record.node=null;
+}
+function forgetChatMedia(chat){for(const [m,r] of mediaCards)if(r.chat===chat){releaseMedia(r);mediaCards.delete(m);}}
+function storeMedia(chat,message,asset){
+ mediaCards.set(message,{chat,asset,node:null});
+ // Keep no more than three recent results and 160 MiB of retained local media.
+ const bytes=()=>[...mediaCards.values()].reduce((n,r)=>n+(r.asset.blob?.size||0),0);
+ while(mediaCards.size>3||bytes()>160*1024*1024){const [m,r]=mediaCards.entries().next().value;releaseMedia(r);mediaCards.delete(m);}
+}
+function mediaCard(record){
+ if(record.node)return record.node;
+ const a=record.asset,root=make('div','ai-media'),heading=make('div','ai-media-heading');
+ heading.append(make('strong','',a.title),make('span','ai-media-format',a.format.toUpperCase()));
+ const player=make(a.kind==='video'?'video':'audio','ai-media-player');player.controls=true;player.preload='metadata';player.setAttribute('aria-label',a.kind==='video'?'Reproduzir vídeo':'Ouvir áudio');if(a.kind==='video')player.playsInline=true;player.src=a.href;
+ player.addEventListener('play',()=>{for(const p of document.querySelectorAll('audio,video'))if(p!==player)p.pause();});
+ const row=make('div','ai-media-actions'),status=make('div','ai-media-status');status.setAttribute('role','status');
+ const download=make('a','ai-media-download',a.kind==='video'?'Baixar vídeo ↓':'Baixar '+a.format.toUpperCase()+' ↓');download.href=a.href;download.download=a.name;
+ if(!a.blob){download.target='_blank';download.rel='noopener noreferrer';let busy=false;
+  download.addEventListener('click',async e=>{
+   if(download.href.startsWith('blob:'))return;
+   e.preventDefault();if(busy||a.disposed)return;busy=true;download.setAttribute('aria-busy','true');status.textContent='Preparando download…';
+   try{const blob=await window.SpotiChatMedia.loadAsset(a,t=>{status.textContent=t;});if(a.disposed)return;
+    const href=URL.createObjectURL(blob),link=make('a','', '');link.href=href;link.download=a.name;document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(href),60000);status.textContent='Download solicitado.';
+   }catch(error){if(!a.disposed){status.textContent=error.message;const open=make('a','ai-media-open','Abrir arquivo ↗');open.href=a.remote;open.target='_blank';open.rel='noopener noreferrer';status.append(document.createTextNode(' '),open);}}
+   finally{busy=false;download.removeAttribute('aria-busy');}
+  });
+ }
+ row.append(download);
+ if(a.kind==='video'){const extract=make('button','ai-media-extract','Extrair áudio');extract.type='button';extract.addEventListener('click',()=>runMedia(record.chat,{id:'extract',source:a}));row.append(extract);}
+ player.addEventListener('error',()=>{if(!a.disposed)status.textContent='Não foi possível reproduzir este arquivo neste navegador.';});
+ root.append(heading,player,row,status);record.node=root;return root;
+}
+function updateMediaProgress(chat,text){pending.set(chat.id,text);if(active===chat.id){const n=$('ai-messages').querySelector('.ai-media-pending');if(n)n.textContent=text;}}
+async function runMedia(chat,action){
+ const id=chat.id;
+ if(mediaJob||pending.has(id)||!chats.includes(chat))return;
+ errors.delete(id);actionCards.delete(id);mediaJob=true;pending.set(id,'Preparando arquivo…');render();
+ let prepared=null,output=null;
+ try{
+  if(action.id==='prepare'){prepared=await window.SpotiChatMedia.prepare(action,t=>updateMediaProgress(chat,t));if(action.extract){output=await window.SpotiChatMedia.extract(prepared,t=>updateMediaProgress(chat,t));}else{output=prepared;prepared=null;}}
+  else if(action.id==='extract'){output=await window.SpotiChatMedia.extract(action.source,t=>updateMediaProgress(chat,t));}
+  if(!output)throw Error('Arquivo indisponível.');
+  if(!chats.includes(chat))return;
+  const message={role:'assistant',content:output.kind==='video'?'Vídeo preparado. Você pode assistir e baixar aqui na conversa.':output.format==='wav'?'Áudio WAV pronto. '+(action.requestedMp3?'A extração atual oferece WAV, não MP3. ':'')+'Você pode ouvir e baixar aqui.':'Áudio preparado. Você pode ouvir e baixar aqui.'};
+  chat.messages.push(message);chat.updated=Date.now();storeMedia(chat,message,output);output=null;save();
+ }catch(error){
+  if(chats.includes(chat)){errors.set(id,error);const m={role:'assistant',content:'Não consegui preparar o arquivo: '+(error.message||'falha temporária.')};chat.messages.push(m);chat.updated=Date.now();save();}
+ }finally{if(prepared)window.SpotiChatMedia.dispose(prepared);if(output)window.SpotiChatMedia.dispose(output);mediaJob=false;pending.delete(id);render();}
+}
+
 function renderHistory(){const list=$('ai-history-list');list.replaceChildren();if(!chats.length){list.append(make('div','ai-note','Nenhuma conversa salva.'));return;}
 for(const c of [...chats].sort((a,b)=>(b.updated||0)-(a.updated||0))){
 const row=make('div','ai-history-row'),sel=make('button','ai-select'+(active===c.id?' active':''),c.title),del=make('button','ai-delete','×');sel.type=del.type='button';sel.title=c.title;del.setAttribute('aria-label','Excluir '+c.title);
-sel.addEventListener('click',()=>{active=c.id;$('ai-input').value='';render();});
-del.addEventListener('click',()=>{if(!confirm('Excluir esta conversa do navegador?'))return;chats=chats.filter(x=>x.id!==c.id);errors.delete(c.id);actionCards.delete(c.id);if(active===c.id)active=null;save();render();});row.append(sel,del);list.append(row);
+sel.addEventListener('click',()=>{for(const p of $('ai-messages').querySelectorAll('audio,video'))p.pause();active=c.id;$('ai-input').value='';render();});
+del.addEventListener('click',()=>{if(!confirm('Excluir esta conversa do navegador?'))return;forgetChatMedia(c);chats=chats.filter(x=>x.id!==c.id);errors.delete(c.id);actionCards.delete(c.id);if(active===c.id)active=null;save();render();});row.append(sel,del);list.append(row);
 }}
 let renderedChat;
 function render(){const c=current(),box=$('ai-messages');
 const previousTop=box.scrollTop;
 const follow=renderedChat!==active || box.scrollHeight-box.clientHeight-previousTop<80;
 renderedChat=active;
-box.replaceChildren();if(!c||!c.messages.length){const empty=make('div','ai-empty');const mark=$('ai-panel').querySelector('.brand-mark').cloneNode(true);mark.setAttribute('aria-hidden','true');empty.append(mark,make('strong','','Como posso ajudar?'));const suggestions=make('div','ai-suggestions');for(const prompt of ['Abra o Instagram','Extraia o áudio','Abra o Spotify']){const b=make('button','ai-suggestion',prompt);b.type='button';b.addEventListener('click',()=>{$('ai-input').value=prompt;$('ai-form').requestSubmit();});suggestions.append(b);}empty.append(suggestions);box.append(empty);}else{for(const m of c.messages){const node=make('div','ai-message '+m.role);if(m.role==='assistant')node.append(make('div','ai-role','Spoti AI'));node.append(markdown(m.role==='assistant'?normalizeMarkdown(m.content):m.content));const p=actionCards.get(c.id);if(p?.message===m){const row=make('div','ai-action-row'),b=make('button','ai-action-button',p.done?'Ação solicitada':p.action.label+' →');b.type='button';b.disabled=!!p.done;const note=make('div','ai-action-note',p.note||'');b.addEventListener('click',()=>{try{p.note=window.SpotiAgent.run(p.action,p.snapshot);p.done=true;if(matchMedia('(max-width: 60rem)').matches&&['navigate','prepare','extract'].includes(p.action.id))panel.hidePopover();}catch(error){p.note=error.message||'Ação indisponível.';}render();});row.append(b,note);node.append(row);}box.append(node);}if(pending.has(c.id)){const node=make('div','ai-message assistant');node.append(make('div','ai-role','Spoti AI'),make('div','',pending.get(c.id)));box.append(node);}}
+box.replaceChildren();if(!c||!c.messages.length){const empty=make('div','ai-empty');const mark=$('ai-panel').querySelector('.brand-mark').cloneNode(true);mark.setAttribute('aria-hidden','true');empty.append(mark,make('strong','','Como posso ajudar?'));const suggestions=make('div','ai-suggestions');for(const prompt of ['Baixar um vídeo','Extrair áudio','Abrir Spotify']){const b=make('button','ai-suggestion',prompt);b.type='button';b.addEventListener('click',()=>{$('ai-input').value=prompt==='Baixar um vídeo'?'Baixa esse link pra mim ':prompt;$('ai-input').focus();if(prompt!=='Baixar um vídeo')$('ai-form').requestSubmit();});suggestions.append(b);}empty.append(suggestions);box.append(empty);}else{for(const m of c.messages){const node=make('div','ai-message '+m.role);if(m.role==='assistant')node.append(make('div','ai-role','Spoti AI'));node.append(markdown(m.role==='assistant'?normalizeMarkdown(m.content):m.content));const media=mediaCards.get(m);if(media)node.append(mediaCard(media));const p=actionCards.get(c.id);if(p?.message===m){const row=make('div','ai-action-row'),b=make('button','ai-action-button',p.done?'Ação solicitada':p.action.label+' →');b.type='button';b.disabled=!!p.done;const note=make('div','ai-action-note',p.note||'');b.addEventListener('click',()=>{try{p.note=window.SpotiAgent.run(p.action,p.snapshot);p.done=true;if(matchMedia('(max-width: 60rem)').matches&&['navigate','prepare','extract'].includes(p.action.id))panel.hidePopover();}catch(error){p.note=error.message||'Ação indisponível.';}render();});row.append(b,note);node.append(row);}box.append(node);}if(pending.has(c.id)){const node=make('div','ai-message assistant');node.append(make('div','ai-role','Spoti AI'),make('div','ai-media-pending',pending.get(c.id)));box.append(node);}}
 const failure=c&&errors.get(c.id);
 $('ai-retry').hidden=!failure||failure.allowManualRetry===false;
-$('ai-send').disabled=!!(c&&pending.has(c.id));$('ai-feedback').textContent=[failure?.message,storageFailed?'O navegador não conseguiu salvar o histórico.':''].filter(Boolean).join(' ');renderHistory();box.scrollTop=follow?box.scrollHeight:previousTop;
+$('ai-send').disabled=mediaJob||!!(c&&pending.has(c.id));$('ai-feedback').textContent=[failure?.message,storageFailed?'O navegador não conseguiu salvar o histórico.':''].filter(Boolean).join(' ');renderHistory();box.scrollTop=follow?box.scrollHeight:previousTop;
 }
 const panel=$('ai-panel');
 const narrowPanel=matchMedia('(max-width: 60rem)');
@@ -121,7 +177,7 @@ panel.addEventListener('toggle', e=>{
 });
 panel.addEventListener('keydown',e=>{
   if(e.key!=='Tab' || !panel.hasAttribute('aria-modal'))return;
-  const controls=[...panel.querySelectorAll('button:not(:disabled),summary,textarea:not(:disabled),a[href]')].filter(n=>n.getClientRects().length);
+  const controls=[...panel.querySelectorAll('button:not(:disabled),summary,textarea:not(:disabled),a[href],audio[controls],video[controls]')].filter(n=>n.getClientRects().length);
   const first=controls[0],last=controls.at(-1);
   if(e.shiftKey && document.activeElement===first){e.preventDefault();last?.focus();}
   else if(!e.shiftKey && document.activeElement===last){e.preventDefault();first?.focus();}
@@ -135,6 +191,12 @@ async function requestReply(chat) {
   if (pending.has(id)) return;
   errors.delete(id);
   actionCards.delete(id);
+  const mediaAction=window.SpotiChatMedia?.plan(chat.messages.at(-1)?.content,latestMedia(chat));
+  if(mediaAction){
+   if(mediaAction.id==='notice'){chat.messages.push({role:'assistant',content:mediaAction.reply});save();render();return;}
+   if(mediaAction.id==='reuse'){chat.messages.push({role:'assistant',content:'O arquivo anterior continua disponível nesta conversa. Use o botão de download no resultado acima.'});save();render();return;}
+   await runMedia(chat,mediaAction);return;
+  }
   const proposal=window.SpotiAgent?.plan(chat.messages.at(-1)?.content);
   if(proposal){const message={role:'assistant',content:proposal.reply};chat.messages.push(message);chat.updated=Date.now();if(proposal.id)actionCards.set(id,{message,action:proposal,snapshot:window.SpotiAgent.capture(proposal)});save();render();return;}
   pending.set(id, 'Pensando…');
@@ -173,7 +235,7 @@ $('ai-form').addEventListener('submit', e => {
   const input = $('ai-input');
   const content = input.value.trim();
   let chat = current();
-  if (!content || (chat && pending.has(chat.id))) return;
+  if (!content || mediaJob || (chat && pending.has(chat.id))) return;
   if (!chat) {
     chat = {id: uid(), title: content.replace(/\s+/g, ' ').slice(0, 55), messages: [], updated: Date.now()};
     chats.push(chat);
@@ -187,7 +249,7 @@ $('ai-form').addEventListener('submit', e => {
 });
 $('ai-retry').addEventListener('click', () => {
   const chat = current();
-  if (chat && errors.has(chat.id)) requestReply(chat);
+  if (chat && errors.has(chat.id)){const last=[...chat.messages].reverse().find(m=>m.role==='user');if(last){const action=window.SpotiChatMedia?.plan(last.content,latestMedia(chat));if(action&&['prepare','extract'].includes(action.id)){runMedia(chat,action);return;}}requestReply(chat);}
 });
 render();
 $('ai-input').disabled=false;
