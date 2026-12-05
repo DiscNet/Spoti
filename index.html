@@ -27,6 +27,13 @@
   <script type="module" src="/assets/turntable.js"></script>
 </head>
 <body>
+<!-- The red-channel displacement map is derived from the supplied fluted-glass texture: a 450px crop of the original 1536x1024 image, averaged vertically and resized to 360x1. Green is held at neutral for horizontal refraction only. -->
+<svg class="studio-optics" width="0" height="0" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" style="position:absolute;pointer-events:none;overflow:hidden"><defs>
+  <filter id="spoti-fluted-refraction" x="0" y="0" width="1" height="1" filterUnits="userSpaceOnUse" primitiveUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+    <feImage id="spoti-fluted-map" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAWgAAAABCAIAAAB8C6OkAAABa0lEQVR42mXTy43UQBRG4c/P8dvuWZADacByZkUWZDFhkAUrxAoJMoA9SwgB0EDTZlG6plpjlSzLss89969bhYcHcZU0NPTM9EzcssTaWNnYWJgZmRjoaCn5S80X7vlGyQW0dNwwsDIyB3DNHo5CEz0DIzU7Ow0/ecYP/6+GLr5MPkvQcttUYsqce2qqcP7MPd/DuaCIEHrGTO8pNpHT6mIV7JR85TnnEC7CuQufOcOuGfaIaIwGb2ipOFPzgTseoxbqSOPwOcjLdeBpB6dII5GLMHzkxK94s1NHaMdfY+RwwLcoN8V4dPR07Pyh5S2vqLiwRxp9pHE4J+Ap0164jV0eYjXgQsUnXsS8oaKhzdKbszE4ZfuY4GO0lmRqSs40vOcubNO9jdaG2L7lScLb9WBMAS8j0oqPvMyc00npY+SmgOfZnq6PyRjkhipmo+ENr2n5HWnU4Zywqdk1zng67MfgzQFPPdbhXPKOf/cyNraMTcyJAAAAAElFTkSuQmCC" x="0" y="0" width="1" height="1" preserveAspectRatio="none" result="fluteMap"/>
+    <feDisplacementMap id="spoti-fluted-displace" in="SourceGraphic" in2="fluteMap" scale="12" xChannelSelector="R" yChannelSelector="G"/>
+  </filter>
+</defs></svg>
 <div class="site" id="site-content">
   <div class="ambient" aria-hidden="true"><div class="light"></div><div class="particles"><i style="--x:5%;--y:13%;--lag:-0s"></i><i style="--x:42%;--y:44%;--lag:-1.7s"></i><i style="--x:79%;--y:75%;--lag:-3.4s"></i><i style="--x:16%;--y:6%;--lag:-5.1s"></i><i style="--x:53%;--y:37%;--lag:-6.8s"></i><i style="--x:90%;--y:68%;--lag:-8.5s"></i><i style="--x:27%;--y:99%;--lag:-10.2s"></i><i style="--x:64%;--y:30%;--lag:-11.9s"></i><i style="--x:1%;--y:61%;--lag:-13.6s"></i><i style="--x:38%;--y:92%;--lag:-15.299999999999999s"></i><i style="--x:75%;--y:23%;--lag:-17s"></i><i style="--x:12%;--y:54%;--lag:-18.7s"></i><i style="--x:49%;--y:85%;--lag:-20.4s"></i><i style="--x:86%;--y:16%;--lag:-22.099999999999998s"></i></div></div>
   <header class="mast shell">
@@ -49,7 +56,6 @@
   <main class="main shell">
     <section class="hero" id="panel-spotify" role="tabpanel" aria-labelledby="tab-spotify">
       <div class="task">
-        <div class="studio-kicker"><span class="studio-index-number">01 /</span><span>SPOTI STUDIO</span><span class="studio-kicker-rule"></span><span>ÁUDIO DIGITAL</span></div>
         <h1 id="hero-title"><span>Seu som,</span> <em>em MP3.</em></h1>
         <p class="intro">Cole o link de uma faixa do Spotify para ouvir e baixar o áudio.</p>
         <form id="form">
@@ -68,7 +74,6 @@
       <div class="art" aria-hidden="true">
         <div class="studio-halo"></div>
         <div class="studio-orbits"><i></i><i></i><i></i></div>
-        <div class="studio-art-label"><span>SPOTI / 01</span><span>VINYL SERIES</span></div>
         <div class="art-ground"></div>
         <div class="deck">
           <div class="platter">
@@ -83,14 +88,14 @@
           <div class="deck-lamp"></div>
           <div class="maker">spoti.</div>
         </div>
-        <div class="studio-signal"><div class="studio-wave"><i style="--bar:6;--delay:0s"></i><i style="--bar:12;--delay:-0.19s"></i><i style="--bar:20;--delay:-0.38s"></i><i style="--bar:11;--delay:-0.5700000000000001s"></i><i style="--bar:26;--delay:-0.76s"></i><i style="--bar:18;--delay:-0.95s"></i><i style="--bar:8;--delay:-1.1400000000000001s"></i><i style="--bar:16;--delay:0s"></i><i style="--bar:24;--delay:-0.19s"></i><i style="--bar:12;--delay:-0.38s"></i><i style="--bar:6;--delay:-0.5700000000000001s"></i><i style="--bar:19;--delay:-0.76s"></i><i style="--bar:28;--delay:-0.95s"></i><i style="--bar:14;--delay:-1.1400000000000001s"></i><i style="--bar:8;--delay:0s"></i><i style="--bar:20;--delay:-0.19s"></i><i style="--bar:13;--delay:-0.38s"></i><i style="--bar:6;--delay:-0.5700000000000001s"></i><i style="--bar:17;--delay:-0.76s"></i><i style="--bar:10;--delay:-0.95s"></i><i style="--bar:5;--delay:-1.1400000000000001s"></i></div><span>01 — PRESSING / PLUM</span></div>
+        <div class="studio-fluted" aria-hidden="true"></div>
       </div>
       <section class="studio-explore" aria-labelledby="studio-explore-title">
-        <div class="studio-explore-heading"><span class="studio-index-number">02 /</span><h2 id="studio-explore-title">Explore o estúdio.</h2><span class="studio-explore-rule"></span></div>
+        <div class="studio-explore-heading"><h2 id="studio-explore-title">Outras ferramentas</h2><span class="studio-explore-rule"></span></div>
         <div class="studio-links">
-          <button type="button" class="studio-link" data-studio-open="instagram"><span class="studio-link-number">01</span><span class="studio-link-copy"><strong>Vídeo</strong><small>Instagram · MP4</small></span><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 18 18 6M7 6h11v11"/></svg></button>
-          <button type="button" class="studio-link" data-studio-open="local-audio"><span class="studio-link-number">02</span><span class="studio-link-copy"><strong>Áudio</strong><small>Extrair · WAV</small></span><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 18 18 6M7 6h11v11"/></svg></button>
-          <button type="button" class="studio-link" data-studio-open="image-lab"><span class="studio-link-number">03</span><span class="studio-link-copy"><strong>Imagem</strong><small>Image Lab</small></span><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 18 18 6M7 6h11v11"/></svg></button>
+          <button type="button" class="studio-link" data-studio-open="instagram"><span class="studio-link-copy"><strong>Instagram</strong><small>Baixar vídeo</small></span><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 18 18 6M7 6h11v11"/></svg></button>
+          <button type="button" class="studio-link" data-studio-open="local-audio"><span class="studio-link-copy"><strong>Extrair áudio</strong><small>Vídeo para WAV</small></span><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 18 18 6M7 6h11v11"/></svg></button>
+          <button type="button" class="studio-link" data-studio-open="image-lab"><span class="studio-link-copy"><strong>Image Lab</strong><small>Editar imagem</small></span><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 18 18 6M7 6h11v11"/></svg></button>
         </div>
       </section>
     </section>
