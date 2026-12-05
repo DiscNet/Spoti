@@ -2,6 +2,11 @@ const el = id => document.getElementById(id);
 let objectUrl;
 let failedUrl = null;
 
+function setTrackState(state) {
+  document.documentElement.dataset.track = state;
+  document.dispatchEvent(new Event('spoti:track'));
+}
+
 async function prepareTrack(url) {
   if (el('submit').disabled) return;
   failedUrl = null;
@@ -9,6 +14,7 @@ async function prepareTrack(url) {
   el('submit').disabled = true;
   el('submit-label').textContent = 'Preparando…';
   el('form').setAttribute('aria-busy', 'true');
+  setTrackState('preparing');
   el('url').removeAttribute('aria-invalid');
   el('url').readOnly = true;
   el('status').textContent = 'Preparando áudio…';
@@ -40,7 +46,9 @@ async function prepareTrack(url) {
     el('download').href = audio;
     el('result').hidden = false;
     el('status').textContent = 'Áudio pronto.';
+    setTrackState('ready');
   } catch (error) {
+    setTrackState('idle');
     if (error.allowManualRetry === false) el('url').setAttribute('aria-invalid', 'true');
     el('status').textContent = error.message || 'Falha ao preparar o áudio.';
     if (error.allowManualRetry !== false) {
@@ -77,6 +85,7 @@ function syncMotion() {
   document.documentElement.dataset.motion = paused ? 'paused' : 'playing';
   document.documentElement.classList.toggle('tab-hidden', document.hidden);
   el('motion-label').textContent = paused ? 'Ativar animação' : 'Pausar animação';
+  document.dispatchEvent(new Event('spoti:motion'));
 }
 el('motion').addEventListener('click', () => {
   motionChoice = document.documentElement.dataset.motion === 'paused' ? 'playing' : 'paused';

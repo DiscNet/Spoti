@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#151219">
+  <meta name="theme-color" content="#15121b">
   <meta name="description" content="Prepare uma faixa em MP3 a partir do link do Spotify.">
   <title>Spoti</title>
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
@@ -13,6 +13,8 @@
   <script src="/request.js" defer></script>
   <script src="/spoti.js" defer></script>
   <script src="/chat.js" defer></script>
+  <script src="/assets/vendor/gsap-3.13.0.min.js" defer></script>
+  <script type="module" src="/assets/turntable.js"></script>
 </head>
 <body>
 <div class="site" id="site-content">
@@ -24,12 +26,13 @@
   <main class="main shell">
     <section class="hero" aria-labelledby="hero-title">
       <div class="task">
-        <h1 id="hero-title">Seu som.<br><em>Sem complicação.</em></h1>
+        <h1 id="hero-title"><span>Seu som,</span> <em>em MP3.</em></h1>
+        <p class="intro">Cole o link de uma faixa do Spotify para ouvir e baixar o áudio.</p>
         <form id="form">
           <label for="url">Link da faixa no Spotify</label>
           <div class="form-row">
             <div class="field"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m10 13 4-4m-5.5 6.5-1 1a3.54 3.54 0 0 1-5-5l4-4a3.54 3.54 0 0 1 5 0m1 1 1.5-1.5a3.54 3.54 0 1 1 5 5l-4 4a3.54 3.54 0 0 1-5 0" transform="translate(1 0)"/></svg><input id="url" type="url" inputmode="url" autocomplete="url" autocapitalize="none" spellcheck="false" required placeholder="https://open.spotify.com/track/…" aria-describedby="status"></div>
-            <button id="submit" class="primary" type="submit"><span id="submit-label">Preparar MP3</span></button>
+            <button id="submit" class="primary" type="submit"><span id="submit-label">Preparar MP3</span><svg class="submit-arrow" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h15m-6-6 6 6-6 6"/></svg><span class="levels" aria-hidden="true"><i></i><i></i><i></i></span></button>
           </div>
         </form>
         <div class="feedback"><div id="status" role="status"></div><button type="button" id="retry" class="retry-action" hidden>Tentar novamente</button></div>
@@ -40,8 +43,19 @@
       </div>
       <div class="art" aria-hidden="true">
         <div class="art-ground"></div>
-        <div class="record"><div class="record-label"><span></span></div></div>
-        <div class="sleeve"><img src="/assets/sleeve.webp" alt="" width="720" height="720" fetchpriority="high"><span class="sleeve-brand">spoti.</span><span class="sleeve-symbol"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12h3l2.5-5.5L11 18l3.4-14L18 16l2-4h2"/></svg></span></div>
+        <div class="deck">
+          <div class="platter">
+            <div class="vinyl">
+              <div class="record-surface"></div>
+              <div class="sleeve"><img src="/assets/sleeve.webp" alt="" width="720" height="720"><span>spoti.</span></div>
+            </div>
+            <div class="spindle"></div>
+          </div>
+          <div class="arm-base"></div>
+          <div class="tonearm"><div class="counterweight"></div><div class="arm-tube"></div><div class="headshell"></div><div class="pivot-cap"></div></div>
+          <div class="deck-lamp"></div>
+          <div class="maker">spoti.</div>
+        </div>
       </div>
     </section>
   </main>
