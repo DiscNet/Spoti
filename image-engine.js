@@ -14,3 +14,26 @@ export function mixColor(a,b,t){
 }
 // Midtones receive the middle ink; strong marks approach the primary ink.
 export function paletteInk(lum,o){return o.mid?mixColor(o.mid,o.ink,coverage(lum,o)):o.ink;}
+
+// Recursively constructed Bayer threshold matrices. Every entry is a distinct rank.
+export function bayerMatrix(n){
+ if(![2,4,8].includes(n))throw Error('Matriz inválida.');
+ let a=[[0,2],[3,1]];
+ while(a.length<n){
+  const m=a.length,b=Array.from({length:m*2},()=>Array(m*2));
+  for(let y=0;y<m;y++)for(let x=0;x<m;x++){const v=a[y][x]*4;b[y][x]=v;b[y][x+m]=v+2;b[y+m][x]=v+3;b[y+m][x+m]=v+1;}a=b;
+ }
+ return a.map(row=>row.map(v=>(v+.5)/(n*n)));
+}
+// Palette indices: 0 shadow, 1 magenta/midtone, 2 cool accent, 3 highlight.
+// The ordered threshold chooses a flat color, never a blended RGB shade.
+export function orderedPixel(r,g,b,x,y,o,matrix){
+ const n=matrix.length,threshold=clamp(.5+(matrix[y%n][x%n]-.5)*o.strength);
+ const l=tone(luminance(r,g,b),o),black=clamp(o.blackpoint,0,.45),white=clamp(o.whitepoint,black+.11,1);
+ const v=clamp((l-black)/(white-black)),mid=clamp((o.midpoint-black)/(white-black),.08,.92);
+ const cool=o.coolAccent&&Math.max(g,b)-r>12&&(g+b)/2-r>7;
+ if(v<=0)return 0;if(v>=1)return 3;
+ const ink=cool?2:1;
+ if(v<mid)return v/mid>threshold?ink:0;
+ return (v-mid)/(1-mid)>threshold?3:ink;
+}

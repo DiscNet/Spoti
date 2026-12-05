@@ -52,3 +52,6 @@ Categoria Imagem: halftone local (círculos, quadrados, linhas; PNG/SVG) e ASCII
 
 ### Paletas de cor do Image Lab
 16 paletas de duotone e tritom (contrastes, editorial, análogas/monocromáticas, Sunset, Vaporwave, Retro e Neon). Aplicáveis aos dois estilos, com amostras de cor, inversão traço/fundo e edição manual. A terceira tinta varia conforme a cobertura tonal do ponto ou caractere; o mesmo cálculo alimenta PNG, SVG e HTML. TXT mantém apenas caracteres. A escolha de paleta é independente do preset de textura e permanece ao alternar Halftone/ASCII; editar cores manualmente volta ao modo personalizado.
+
+### Cyber Print / dithering ordenado
+No Image Lab, selecione Halftone → preset Cyber Print, ou método Dithering ordenado (Bayer). Usa pixels quadrados de tamanho inteiro, paleta de quatro cores chapadas inspirada na referência (#0D0222, #DF2B6D, #30C5D8, #D0F9FE), matrizes Bayer 2/4/8, limiares de sombras/meios-tons/luzes e acento frio dependente da cor original. PNG e SVG usam a mesma geometria. O padrão aproxima a referência sem copiar a imagem original; resultado depende da foto e dos ajustes. Paletas adicionais e cores editáveis.

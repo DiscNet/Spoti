@@ -259,3 +259,13 @@ h1 em { width: fit-content; max-width: 100%; font: italic 400 1.1em/1.04 var(--d
 .lab-palette-caption{display:flex;align-items:center;justify-content:space-between;gap:.4rem;flex-wrap:wrap;color:var(--muted);font-size:.72rem}
 #lab-swap{min-height:44px;color:var(--accent);font-size:.75rem;padding:.3rem .35rem}
 #lab-swap:hover{background:#d5b6ff10;border-radius:var(--control-radius)}
+
+/* Pixel print uses hard square geometry and a compact four-ink palette. */
+#lab-dot-controls,#lab-bayer-controls{border-top:0;padding-top:0}
+.lab-pixel-palette{display:grid;gap:.65rem}
+.lab-pixel-palette>label{display:grid;gap:.35rem;font-size:.8rem;color:var(--muted)}
+.lab-pixel-palette select{width:100%;min-height:44px;background:var(--surface);color:var(--ink);border:1px solid var(--outline);border-radius:var(--control-radius);padding:.45rem .6rem;font:inherit}
+.lab-pixel-colors{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.45rem}
+.lab-pixel-colors label{display:grid;gap:.35rem;font-size:.7rem;color:var(--muted)}
+.lab-pixel-colors input{width:100%;min-height:44px;background:var(--surface);border:1px solid var(--rule);border-radius:.3rem;padding:.15rem}
+.lab-stage:has(#lab-canvas:not([hidden])) canvas{image-rendering:auto}
