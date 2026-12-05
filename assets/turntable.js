@@ -96,9 +96,11 @@ function startTurntable() {
   });
   if (motionEnabled() && performance.now() < 1500) {
     intro = gsap.timeline({defaults: {ease: 'power2.out',clearProps: 'opacity,transform'}});
-    intro.from(['#hero-title span','#hero-title em'],{y: 13,opacity: .76,duration: .48,stagger: .055},0)
-      .from(['.intro','#form'],{y: 7,opacity: .8,duration: .36,stagger: .06},.12)
-      .from(art,{y: 9,opacity: .82,duration: .6},.04);
+    intro.from('.studio-kicker',{y:5,opacity:.55,duration:.38},0)
+      .from(['#hero-title span','#hero-title em'],{y: 13,opacity: .7,duration: .55,stagger: .075},.04)
+      .from(['.intro','#form'],{y: 8,opacity: .78,duration: .42,stagger: .07},.16)
+      .from(art,{y: 12,opacity: .78,duration: .72},.08)
+      .from('.studio-explore',{y:7,opacity:.7,duration:.44},.24);
   }
 }
 // The form and player have already initialized independently of the illustration.
