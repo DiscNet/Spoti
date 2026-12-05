@@ -1,0 +1,82 @@
+/* Spoti optical material. Content stays sharp; only the functional layer bends light.
+ * Apple HIG: https://developer.apple.com/design/human-interface-guidelines/materials
+ * WWDC25: https://developer.apple.com/videos/play/wwdc2025/356/
+ */
+:root{
+  --glass-tint: rgb(35 28 45 / .42);
+  --glass-rim: rgb(241 223 255 / .27);
+  --glass-shadow: inset 0 1px 0 rgb(255 255 255 / .35), inset 1px 0 1px rgb(255 255 255 / .13), inset 0 -1px 1px rgb(7 4 14 / .48), 0 4px 12px rgb(8 4 16 / .25);
+  --glass-bg: radial-gradient(ellipse at var(--glass-x,22%) var(--glass-y,0%),rgb(251 235 255 / .15),transparent 65%),linear-gradient(155deg,rgb(255 255 255 / .07),transparent 42%,rgb(185 143 232 / .045)),var(--glass-tint);
+}
+/* Keep the purple editorial canvas, with a restrained light field visible through the lenses. */
+.ambient{background:radial-gradient(ellipse at 50% 0%,#4b395c 0,transparent 38%),radial-gradient(ellipse at 88% 45%,#393040 0,transparent 54%),linear-gradient(115deg,#151218,#19151f 62%,#251e2e)}
+.category-tabs,.tool-tabs,.chat-launch,.form-row,.lab-preview-switch,.lab-effects,#ai-form,.audio-action{
+  background:var(--glass-bg);
+  border:1px solid var(--glass-rim);
+  box-shadow:var(--glass-shadow);
+  -webkit-backdrop-filter:blur(14px) saturate(155%);
+  backdrop-filter:blur(14px) saturate(155%);
+}
+[data-optical=ready]{
+  -webkit-backdrop-filter:blur(1px) saturate(155%) var(--glass-filter);
+  backdrop-filter:blur(1px) saturate(155%) var(--glass-filter);
+}
+.category-tabs,.tool-tabs,.lab-preview-switch{position:relative;border-radius:999px;padding:3px;gap:2px}
+.category-tabs{max-width:100%}
+.tool-shelf .tool-tabs{max-width:100%}
+.category-tab,.tool-shelf .tool-tab,.lab-preview-switch button{position:relative;border-radius:999px;z-index:1;border:0;min-height:44px}
+.category-tab[aria-pressed=true],.tool-shelf .tool-tab[aria-selected=true],.lab-preview-switch button[aria-pressed=true]{color:var(--ink);background:rgb(226 194 255 / .19)}
+.tool-tab[aria-selected=true]::after{display:none}
+.category-tabs[data-glass-indicator],.tool-tabs[data-glass-indicator],.lab-preview-switch[data-glass-indicator]{isolation:auto}
+[data-glass-indicator]::before{
+  content:"";pointer-events:none;position:absolute;z-index:0;top:0;left:0;
+  width:var(--indicator-w,0px);height:var(--indicator-h,0px);
+  transform:translate(var(--indicator-x,0px),var(--indicator-y,0px));
+  border-radius:999px;background:linear-gradient(145deg,#f4e5ff40,#ca9cfb19);
+  box-shadow:inset 0 1px 1px #fff7,inset 0 -1px 1px #0004,0 2px 7px #10091c55;
+  transition:transform .34s cubic-bezier(.2,.85,.25,1),width .34s cubic-bezier(.2,.85,.25,1),height .25s ease;
+}
+[data-glass-indicator]>.category-tab[aria-pressed=true],.tool-shelf [data-glass-indicator]>.tool-tab[aria-selected=true],[data-glass-indicator]>button[aria-pressed=true]{background:transparent}
+.chat-launch,.audio-action{border-radius:999px;color:var(--ink)}
+.chat-launch:hover,.chat-launch[aria-expanded=true],.audio-action:hover:not(:disabled){background-color:rgb(221 190 255 / .15);background-image:radial-gradient(ellipse at var(--glass-x,22%) var(--glass-y,0%),#ffffff25,transparent 72%)}
+.form-row,#ai-form{border-radius:1.65rem;padding:4px;gap:.35rem}
+.form-row .field{border-radius:1.2rem}
+.form-row:has([aria-invalid=true]){border-color:var(--error)}
+.primary:not(:disabled),.download{
+  border:1px solid #f2dfff8c;border-radius:999px;
+  background:linear-gradient(150deg,#f2e4ff,#d5b6ff 48%,#b694e8);
+  color:#251735;box-shadow:inset 0 1px 0 #fff9,inset 0 -1px 1px #6d458653,0 3px 9px #140b2440;
+}
+.primary:hover:not(:disabled),.download:hover{background:linear-gradient(150deg,#fff6ff,#dfc7ff 52%,#c3a0ed)}
+.primary:disabled{border-radius:999px}
+.chat-launch,.audio-action,.primary,.download,.category-tab,.tool-tab,.lab-preview-switch button{transition:transform .22s cubic-bezier(.2,.85,.25,1),background-color .18s,color .18s}
+html[data-motion=playing] :is(.chat-launch,.audio-action,.primary,.download,.category-tab,.tool-tab,.lab-preview-switch button):active:not(:disabled){transform:scale(.975)}
+/* Keep the artwork and image preview unfiltered. */
+.lab-effects{border-radius:1.15rem;padding:4px}
+.lab-effects button{border:1px solid transparent;border-radius:.9rem;min-width:0}
+.lab-effects button[aria-pressed=true]{border-color:#f1dfff50;background:linear-gradient(145deg,#e8ccff25,#b78de811);box-shadow:inset 0 1px 0 #fff4;color:var(--ink)}
+.lab-export button.primary:not(:disabled){border-radius:999px;background:transparent;color:var(--accent);box-shadow:inset 0 1px 0 #fff2;border-color:#d5b6ff80}
+.lab-range input[type=range]::-webkit-slider-runnable-track{height:5px;border-radius:999px}
+.lab-range input[type=range]::-moz-range-track,.lab-range input[type=range]::-moz-range-progress{height:5px;border-radius:999px}
+.lab-range input[type=range]::-webkit-slider-thumb{width:27px;height:17px;margin-top:-6px;border-radius:999px;background:linear-gradient(160deg,#fff5ff,#d7b8ef 40%,#9275b4);border:1px solid #fff9;box-shadow:inset 0 1px 1px #fffc,0 2px 5px #0008}
+.lab-range input[type=range]::-moz-range-thumb{width:25px;height:15px;border-radius:999px;background:linear-gradient(160deg,#fff5ff,#d7b8ef 40%,#9275b4);border:1px solid #fff9;box-shadow:inset 0 1px 1px #fffc,0 2px 5px #0008}
+#ai-panel{background:rgb(24 19 32 / .91);-webkit-backdrop-filter:blur(22px) saturate(125%);backdrop-filter:blur(22px) saturate(125%);border-left:1px solid var(--glass-rim)}
+#ai-form{background:var(--glass-bg)}
+@container(max-width:29rem){
+  .form-row{padding:0;border:0;background:none;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
+  .form-row .field{background:var(--glass-bg);border:1px solid var(--glass-rim);box-shadow:var(--glass-shadow);border-radius:1.3rem;-webkit-backdrop-filter:blur(14px) saturate(155%);backdrop-filter:blur(14px) saturate(155%)}
+  .form-row .field[data-optical=ready]{-webkit-backdrop-filter:blur(1px) saturate(155%) var(--glass-filter);backdrop-filter:blur(1px) saturate(155%) var(--glass-filter)}
+  .form-row .field:has([aria-invalid=true]){border-color:var(--error)}
+  .category-tabs{gap:0}
+}
+@media(max-width:32rem){#ai-panel{background:#1a1522}}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+  .category-tabs,.tool-tabs,.chat-launch,.form-row,.lab-preview-switch,.lab-effects,#ai-form,.audio-action{background:#302738}
+}
+@media(prefers-reduced-transparency:reduce),(prefers-contrast:more){
+  :root{--glass-tint:#302738;--glass-rim:#a69ab1}
+  .category-tabs,.tool-tabs,.chat-launch,.form-row,.form-row .field,.lab-preview-switch,.lab-effects,#ai-form,.audio-action,#ai-panel{background:#302738!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+}
+@media(prefers-reduced-motion:reduce){[data-glass-indicator]::before{transition:none}}
+html[data-motion=paused] [data-glass-indicator]::before{transition:none}
+@media(forced-colors:active){[data-glass-indicator]::before{background:Highlight;border:1px solid Highlight} [data-glass-indicator]>button[aria-pressed=true],.tool-shelf [data-glass-indicator]>button[aria-selected=true]{color:HighlightText}}
