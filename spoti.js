@@ -27,20 +27,20 @@ async function prepareTrack(url) {
     objectUrl = null;
   }
   try {
-    const response = await postSpotiRequest('/api/spotify', {url}, () => {
-      el('status').textContent = 'Tentando preparar o áudio novamente…';
-    });
-    let audio;
-    let title = 'Faixa preparada';
-    if ((response.headers.get('Content-Type') || '').startsWith('audio/')) {
-      objectUrl = URL.createObjectURL(await response.blob());
-      audio = objectUrl;
-    } else {
+    const prepared = await postSpotiRequest('/api/spotify', {url}, () => {
+      el('status').textContent = 'Preparando áudio…';
+    }, {consume: async response => {
+      if ((response.headers.get('Content-Type') || '').startsWith('audio/')) {
+        const blob = await response.blob();
+        if (!blob.size) throw Object.assign(new Error('Áudio recebido vazio.'), {retryable:true});
+        return {blob,title:'Faixa preparada'};
+      }
       const data = await response.json();
-      if (!data?.audio) throw new Error('Áudio indisponível.');
-      audio = data.audio;
-      title = data.title || title;
-    }
+      if (!data?.audio) throw Object.assign(new Error('Áudio indisponível.'), {retryable:true});
+      return {audio:data.audio,title:data.title||'Faixa preparada'};
+    }});
+    if (prepared.blob) objectUrl = URL.createObjectURL(prepared.blob);
+    const audio=prepared.blob?objectUrl:prepared.audio,title=prepared.title;
     el('title').textContent = title;
     el('player').src = audio;
     el('download').href = audio;
@@ -49,7 +49,7 @@ async function prepareTrack(url) {
     setTrackState('ready');
   } catch (error) {
     setTrackState('idle');
-    if (error.allowManualRetry === false) el('url').setAttribute('aria-invalid', 'true');
+    if (error.invalid) el('url').setAttribute('aria-invalid', 'true');
     el('status').textContent = error.message || 'Falha ao preparar o áudio.';
     if (error.allowManualRetry !== false) {
       failedUrl = url;

@@ -144,14 +144,14 @@ async function requestReply(chat) {
       messages.unshift(message);
       size += message.content.length;
     }
-    const response = await postSpotiRequest('/api/chat', {messages}, () => {
-      pending.set(id, 'Tentando novamente…');
+    const data = await postSpotiRequest('/api/chat', {messages}, () => {
+      pending.set(id, 'Pensando…');
       if (active === id) render();
-    });
-    const data = await response.json();
-    if (typeof data?.reply !== 'string' || !data.reply.trim()) {
-      throw new Error('A IA retornou uma resposta vazia.');
-    }
+    }, {consume: async response => {
+      const data=await response.json();
+      if(typeof data?.reply!=='string'||!data.reply.trim())throw Object.assign(new Error('A IA retornou uma resposta vazia.'),{retryable:true});
+      return data;
+    }});
     if (chats.includes(chat)) {
       chat.messages.push({role: 'assistant', content: data.reply});
       chat.updated = Date.now();

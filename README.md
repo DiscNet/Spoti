@@ -37,3 +37,6 @@ O Instagram usa o cliente compartilhado `postSpotiRequest` para falhas de conex�
 
 ### Extrair áudio do Instagram
 Após preparar um vídeo, o botão Extrair áudio usa o MP4 recebido (ou busca o link remoto somente quando permitido por CORS), decodifica o áudio no próprio navegador via OfflineAudioContext e gera WAV PCM de 16 bits a 44,1 kHz, com player e download. Não envia o vídeo novamente à Tokito. Limite de 5 minutos e 100 MiB; disponibilidade depende do codec e do navegador. Não é MP3. URLs Blob são descartadas ao preparar outro vídeo.
+
+### Política compartilhada de tentativas
+Spotify, Instagram e chat usam até duas requisições do navegador por operação para falhas transitórias, incluindo falhas durante leitura de respostas, JSON inválido e transferências incompletas. O servidor usa até três tentativas dentro do prazo para falhas transitórias da Tokito, inclusive interrupções de rede reconhecidas. Erros de entrada, limites, recusas explícitas de acesso e desafios não são repetidos automaticamente. Não se duplica a mensagem do usuário ou a criação de Blob durante reenvios. O carregamento permanece ativo.

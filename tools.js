@@ -37,7 +37,7 @@ async function receiveVideo(response,onProgress){
    const now=Date.now();
    if(now-lastUpdate>=200){onProgress(received,expected);lastUpdate=now;}
   }
-  if(!received||(expected!==null&&received!==expected))throw Error('A transferência do vídeo ficou incompleta. Tente novamente.');
+  if(!received||(expected!==null&&received!==expected))throw Object.assign(Error('A transferência do vídeo ficou incompleta. Tente novamente.'),{retryable:true});
   onProgress(received,expected);
   return new Blob(parts,{type:'video/mp4'});
  }catch(error){try{await reader.cancel();}catch{}throw error;}
@@ -51,10 +51,18 @@ async function prepare(url){
  result.hidden=true;el('insta-open').hidden=true;el('insta-open').removeAttribute('href');player.pause();player.removeAttribute('src');player.load();download.removeAttribute('href');
  if(objectUrl){URL.revokeObjectURL(objectUrl);objectUrl=null;}
  try{
-  const response=await postSpotiRequest('/api/instagram',{url},()=>{status.textContent='Preparando vídeo…';},{timeoutMs:125000});
-  let video,title='Vídeo preparado';
-  if((response.headers.get('Content-Type')||'').toLowerCase().startsWith('video/mp4')){status.textContent='Recebendo vídeo…';const blob=await receiveVideo(response,(bytes,total)=>{status.textContent=total?'Recebendo vídeo… '+Math.min(100,Math.floor(bytes/total*100))+'%':'Recebendo vídeo… '+(bytes/1048576).toFixed(1)+' MiB';});videoBlob=blob;objectUrl=URL.createObjectURL(blob);video=objectUrl;}
-  else{const data=await response.json();if(typeof data?.video!=='string')throw Error('Vídeo indisponível.');const u=new URL(data.video);if(u.protocol!=='https:'||u.username||u.password)throw Error('Link de vídeo inválido.');video=u.href;if(typeof data.title==='string'&&data.title.trim())title=data.title;}
+  const prepared=await postSpotiRequest('/api/instagram',{url},()=>{status.textContent='Preparando vídeo…';},{timeoutMs:125000,consume:async response=>{
+   if((response.headers.get('Content-Type')||'').toLowerCase().startsWith('video/mp4')){
+    status.textContent='Recebendo vídeo…';
+    const blob=await receiveVideo(response,(bytes,total)=>{status.textContent=total?'Recebendo vídeo… '+Math.min(100,Math.floor(bytes/total*100))+'%':'Recebendo vídeo… '+(bytes/1048576).toFixed(1)+' MiB';});
+    return {blob,title:'Vídeo preparado'};
+   }
+   const data=await response.json();if(typeof data?.video!=='string')throw Object.assign(Error('Vídeo indisponível.'),{retryable:true});
+   const u=new URL(data.video);if(u.protocol!=='https:'||u.username||u.password)throw Error('Link de vídeo inválido.');
+   return {video:u.href,title:typeof data.title==='string'&&data.title.trim()?data.title:'Vídeo preparado'};
+  }});
+  if(prepared.blob){videoBlob=prepared.blob;objectUrl=URL.createObjectURL(videoBlob);}
+  const video=prepared.blob?objectUrl:prepared.video,title=prepared.title;
   el('insta-title').textContent=title;player.src=video;download.href=video;el('insta-open').href=video;result.hidden=false;status.textContent='Vídeo pronto.';
  }catch(error){
   status.textContent=error.name==='TimeoutError'?'O serviço demorou demais para responder.':error instanceof TypeError?'A conexão foi interrompida durante a transferência. Tente novamente.':error.message||'Não foi possível preparar o vídeo.';
