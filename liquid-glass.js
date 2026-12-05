@@ -75,26 +75,82 @@
       node.style.setProperty('--glass-filter','url("#'+id+'")');node.dataset.optical='ready';
     }catch{clear(node)}
   }
-  const segments=[...document.querySelectorAll('.category-tabs,.tool-tabs,.lab-preview-switch')];
-  function indicator(nav){
-    const button=nav.querySelector('button[aria-pressed="true"]:not([hidden]),button[aria-selected="true"]:not([hidden])');
-    if(!button||!nav.offsetWidth||!button.offsetWidth){delete nav.dataset.glassIndicator;return}
-    for(const [axis,value] of Object.entries({x:button.offsetLeft,y:button.offsetTop,w:button.offsetWidth,h:button.offsetHeight}))nav.style.setProperty('--indicator-'+axis,value+'px');
-    nav.dataset.glassIndicator='';
+  // Persistent liquid lens: independent spring-driven edges retain velocity on retarget.
+  const segments=[...document.querySelectorAll('.category-tabs,.tool-tabs,.lab-preview-switch,.lab-effects')];
+  const lenses=new Map();
+  for(const nav of segments){
+    const lens=document.createElement('span');
+    lens.className='glass-traveller';lens.setAttribute('aria-hidden','true');lens.hidden=true;
+    nav.prepend(lens);
+    lenses.set(nav,{lens,edges:null,target:null,velocity:[0,0,0,0]});
   }
+  let animation=0,lastTime=0;
+  const canMove=()=>!document.hidden&&!reducedMotion.matches&&root.dataset.motion!=='paused';
+  function paint(state){
+    const [l,r,t,b]=state.edges;
+    state.lens.style.transform='translate3d('+l.toFixed(3)+'px,'+t.toFixed(3)+'px,0)';
+    state.lens.style.width=Math.max(1,r-l).toFixed(3)+'px';
+    state.lens.style.height=Math.max(1,b-t).toFixed(3)+'px';
+  }
+  function snap(state){state.edges=state.target.slice();state.velocity.fill(0);paint(state)}
+  function tick(now){
+    animation=0;
+    const elapsed=lastTime?Math.min((now-lastTime)/1000,.04):1/60;lastTime=now;
+    let moving=false;
+    for(const state of lenses.values()){
+      if(!state.target||!state.edges||state.lens.hidden)continue;
+      if(!canMove()){snap(state);continue}
+      const steps=Math.max(1,Math.ceil(elapsed/(1/120))),dt=elapsed/steps;
+      // Leading edge moves faster than trailing edge for subtle elastic stretching.
+      const direction=(state.target[0]+state.target[1])-(state.edges[0]+state.edges[1]);
+      const rates=direction>=0?[16,21,19,19]:[21,16,19,19];
+      for(let step=0;step<steps;step++)for(let i=0;i<4;i++){
+        const rate=rates[i];
+        const acceleration=rate*rate*(state.target[i]-state.edges[i])-2*.93*rate*state.velocity[i];
+        state.velocity[i]+=acceleration*dt;
+        state.edges[i]+=state.velocity[i]*dt;
+      }
+      const unsettled=state.edges.some((v,i)=>Math.abs(v-state.target[i])>.12||Math.abs(state.velocity[i])>.5);
+      if(unsettled){paint(state);moving=true}else snap(state);
+    }
+    if(moving)animation=requestAnimationFrame(tick);else lastTime=0;
+  }
+  function indicator(nav){
+    const state=lenses.get(nav);
+    const button=nav.querySelector('button[aria-pressed="true"]:not([hidden]),button[aria-selected="true"]:not([hidden])');
+    if(!button||!nav.offsetWidth||!button.offsetWidth){
+      if(!state.lens.hidden)state.lens.hidden=true;
+      delete nav.dataset.glassTraveller;state.edges=null;state.target=null;state.velocity.fill(0);return;
+    }
+    const x=button.offsetLeft,y=button.offsetTop,w=button.offsetWidth,h=button.offsetHeight;
+    const target=[x,x+w,y,y+h];
+    const unchanged=state.target&&target.every((v,i)=>v===state.target[i]);
+    state.target=target;
+    if(!state.edges||state.lens.hidden||!canMove())snap(state);
+    if(state.lens.hidden)state.lens.hidden=false;
+    nav.dataset.glassTraveller='';
+    if(!unchanged&&canMove()&&!animation){lastTime=0;animation=requestAnimationFrame(tick)}
+  }
+  function updateIndicators(){segments.forEach(indicator)}
   let frame=0;
   function schedule(){
     if(frame)return;
-    frame=requestAnimationFrame(()=>{frame=0;nodes.forEach(refresh);segments.forEach(indicator)});
+    frame=requestAnimationFrame(()=>{frame=0;updateIndicators();nodes.forEach(refresh)});
   }
   if('ResizeObserver' in window){
-    const resize=new ResizeObserver(schedule);nodes.forEach(n=>resize.observe(n));
+    const resize=new ResizeObserver(schedule);
+    nodes.forEach(n=>resize.observe(n));
+    for(const nav of segments)for(const button of nav.querySelectorAll('button'))resize.observe(button);
   }
   for(const nav of segments){
-    new MutationObserver(schedule).observe(nav,{subtree:true,attributes:true,attributeFilter:['aria-pressed','aria-selected','hidden']});
+    new MutationObserver(updateIndicators).observe(nav,{subtree:true,attributes:true,attributeFilter:['aria-pressed','aria-selected','hidden']});
   }
   window.addEventListener('resize',schedule,{passive:true});
   for(const mq of [reduceTransparency,contrast])mq.addEventListener('change',schedule);
+  reducedMotion.addEventListener('change',updateIndicators);
+  document.addEventListener('spoti:motion',updateIndicators);
+  document.addEventListener('visibilitychange',updateIndicators);
+  document.addEventListener('spoti:tool',updateIndicators);
   // Only the light position moves, not the artwork or the hit target.
   for(const node of nodes){
     let pointerFrame=0,last;
