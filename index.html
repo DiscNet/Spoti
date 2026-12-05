@@ -30,12 +30,22 @@
 <!-- The red-channel displacement map is derived from the supplied fluted-glass texture: a 450px crop of the original 1536x1024 image, averaged vertically and resized to 360x1. Green is held at neutral for horizontal refraction only. -->
 <svg class="studio-optics" width="0" height="0" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" style="position:absolute;pointer-events:none;overflow:hidden"><defs>
   <filter id="spoti-fluted-refraction" x="0" y="0" width="1" height="1" filterUnits="userSpaceOnUse" primitiveUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
-    <feImage id="spoti-fluted-map" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAWgAAAABCAIAAAB8C6OkAAABa0lEQVR42mXTy43UQBRG4c/P8dvuWZADacByZkUWZDFhkAUrxAoJMoA9SwgB0EDTZlG6plpjlSzLss89969bhYcHcZU0NPTM9EzcssTaWNnYWJgZmRjoaCn5S80X7vlGyQW0dNwwsDIyB3DNHo5CEz0DIzU7Ow0/ecYP/6+GLr5MPkvQcttUYsqce2qqcP7MPd/DuaCIEHrGTO8pNpHT6mIV7JR85TnnEC7CuQufOcOuGfaIaIwGb2ipOFPzgTseoxbqSOPwOcjLdeBpB6dII5GLMHzkxK94s1NHaMdfY+RwwLcoN8V4dPR07Pyh5S2vqLiwRxp9pHE4J+Ap0164jV0eYjXgQsUnXsS8oaKhzdKbszE4ZfuY4GO0lmRqSs40vOcubNO9jdaG2L7lScLb9WBMAS8j0oqPvMyc00npY+SmgOfZnq6PyRjkhipmo+ENr2n5HWnU4Zywqdk1zng67MfgzQFPPdbhXPKOf/cyNraMTcyJAAAAAElFTkSuQmCC" x="0" y="0" width="1" height="1" preserveAspectRatio="none" result="fluteMap"/>
-    <feDisplacementMap id="spoti-fluted-displace" in="SourceGraphic" in2="fluteMap" scale="12" xChannelSelector="R" yChannelSelector="G"/>
+    <feImage id="spoti-fluted-map" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAWgAAAABCAIAAAB8C6OkAAABa0lEQVR42mXTy43UQBRG4c/P8dvuWZADacByZkUWZDFhkAUrxAoJMoA9SwgB0EDTZlG6plpjlSzLss89969bhYcHcZU0NPTM9EzcssTaWNnYWJgZmRjoaCn5S80X7vlGyQW0dNwwsDIyB3DNHo5CEz0DIzU7Ow0/ecYP/6+GLr5MPkvQcttUYsqce2qqcP7MPd/DuaCIEHrGTO8pNpHT6mIV7JR85TnnEC7CuQufOcOuGfaIaIwGb2ipOFPzgTseoxbqSOPwOcjLdeBpB6dII5GLMHzkxK94s1NHaMdfY+RwwLcoN8V4dPR07Pyh5S2vqLiwRxp9pHE4J+Ap0164jV0eYjXgQsUnXsS8oaKhzdKbszE4ZfuY4GO0lmRqSs40vOcubNO9jdaG2L7lScLb9WBMAS8j0oqPvMyc00npY+SmgOfZnq6PyRjkhipmo+ENr2n5HWnU4Zywqdk1zng67MfgzQFPPdbhXPKOf/cyNraMTcyJAAAAAElFTkSuQmCC" x="0" y="0" width="300" height="1" preserveAspectRatio="none" result="fluteStrip"/>
+    <feTile id="spoti-fluted-tile" in="fluteStrip" x="0" y="0" width="1" height="1" result="fluteMap"/>
+    <feGaussianBlur in="SourceGraphic" stdDeviation="14" result="diffuseLight"/>
+    <feDisplacementMap id="spoti-fluted-displace" in="diffuseLight" in2="fluteMap" scale="30" xChannelSelector="R" yChannelSelector="G" result="refracted"/>
+    <feColorMatrix in="fluteMap" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  2.7 0 0 0 -1.55" result="brightRibs"/>
+    <feGaussianBlur in="brightRibs" stdDeviation="2.2" result="ribBloom"/>
+    <feFlood flood-color="#e5c7ff" flood-opacity=".27" result="glowTint"/>
+    <feComposite in="glowTint" in2="ribBloom" operator="in" result="glowingRibs"/>
+    <feFlood flood-color="#ffe8ff" flood-opacity=".16" result="ridgeTint"/>
+    <feComposite in="ridgeTint" in2="brightRibs" operator="in" result="ridgeLight"/>
+    <feBlend in="refracted" in2="glowingRibs" mode="screen" result="bloomed"/>
+    <feBlend in="bloomed" in2="ridgeLight" mode="screen"/>
   </filter>
 </defs></svg>
 <div class="site" id="site-content">
-  <div class="ambient" aria-hidden="true"><div class="light"></div><div class="particles"><i style="--x:5%;--y:13%;--lag:-0s"></i><i style="--x:42%;--y:44%;--lag:-1.7s"></i><i style="--x:79%;--y:75%;--lag:-3.4s"></i><i style="--x:16%;--y:6%;--lag:-5.1s"></i><i style="--x:53%;--y:37%;--lag:-6.8s"></i><i style="--x:90%;--y:68%;--lag:-8.5s"></i><i style="--x:27%;--y:99%;--lag:-10.2s"></i><i style="--x:64%;--y:30%;--lag:-11.9s"></i><i style="--x:1%;--y:61%;--lag:-13.6s"></i><i style="--x:38%;--y:92%;--lag:-15.299999999999999s"></i><i style="--x:75%;--y:23%;--lag:-17s"></i><i style="--x:12%;--y:54%;--lag:-18.7s"></i><i style="--x:49%;--y:85%;--lag:-20.4s"></i><i style="--x:86%;--y:16%;--lag:-22.099999999999998s"></i></div></div>
+  <div class="ambient" aria-hidden="true"><div class="light"></div><div class="studio-fluted"><div class="studio-fluted-light"></div></div><div class="particles"><i style="--x:5%;--y:13%;--lag:-0s"></i><i style="--x:42%;--y:44%;--lag:-1.7s"></i><i style="--x:79%;--y:75%;--lag:-3.4s"></i><i style="--x:16%;--y:6%;--lag:-5.1s"></i><i style="--x:53%;--y:37%;--lag:-6.8s"></i><i style="--x:90%;--y:68%;--lag:-8.5s"></i><i style="--x:27%;--y:99%;--lag:-10.2s"></i><i style="--x:64%;--y:30%;--lag:-11.9s"></i><i style="--x:1%;--y:61%;--lag:-13.6s"></i><i style="--x:38%;--y:92%;--lag:-15.299999999999999s"></i><i style="--x:75%;--y:23%;--lag:-17s"></i><i style="--x:12%;--y:54%;--lag:-18.7s"></i><i style="--x:49%;--y:85%;--lag:-20.4s"></i><i style="--x:86%;--y:16%;--lag:-22.099999999999998s"></i></div></div>
   <header class="mast shell">
     <div class="brand" aria-label="Spoti"><span class="brand-mark"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12h3l2.5-5.5L11 18l3.4-14L18 16l2-4h2"/></svg></span><span aria-hidden="true">spoti<span class="brand-dot">.</span></span></div>
     <nav class="category-tabs" aria-label="Categorias"><button type="button" class="category-tab" data-category="downloads" aria-pressed="true">Downloads</button><button type="button" class="category-tab" data-category="audio" aria-pressed="false">Áudio</button><button type="button" class="category-tab" data-category="image" aria-pressed="false">Imagem</button></nav>
@@ -88,7 +98,6 @@
           <div class="deck-lamp"></div>
           <div class="maker">spoti.</div>
         </div>
-        <div class="studio-fluted" aria-hidden="true"></div>
       </div>
       <section class="studio-explore" aria-labelledby="studio-explore-title">
         <div class="studio-explore-heading"><h2 id="studio-explore-title">Outras ferramentas</h2><span class="studio-explore-rule"></span></div>
