@@ -18,7 +18,9 @@ tabs.forEach((tab,i)=>{
  });
 });
 const form=el('insta-form'),input=el('insta-url'),submit=el('insta-submit'),status=el('insta-status'),retry=el('insta-retry'),result=el('insta-result'),player=el('insta-player'),download=el('insta-download');
-let objectUrl=null,failedUrl=null,downloading=false;
+let objectUrl=null,failedUrl=null,downloading=false,videoBlob=null,audioUrl=null,generation=0;
+const extractButton=el('insta-extract'),audioResult=el('insta-audio-result'),audioPlayer=el('insta-audio-player'),audioDownload=el('insta-audio-download'),audioStatus=el('insta-audio-status');
+function resetAudio(){generation++;audioPlayer.pause();audioPlayer.removeAttribute('src');audioPlayer.load();audioDownload.removeAttribute('href');audioResult.hidden=true;audioStatus.textContent='';extractButton.disabled=false;extractButton.querySelector('span').textContent='Extrair áudio';if(audioUrl){URL.revokeObjectURL(audioUrl);audioUrl=null;}videoBlob=null;}
 const MAX_VIDEO_BYTES=100*1024*1024;
 async function receiveVideo(response,onProgress){
  const declared=response.headers.get('Content-Length'),encoding=response.headers.get('Content-Encoding');
@@ -44,13 +46,14 @@ async function receiveVideo(response,onProgress){
 
 async function prepare(url){
  if(submit.disabled)return;
+ resetAudio();
  failedUrl=null;retry.hidden=true;submit.disabled=true;input.readOnly=true;input.removeAttribute('aria-invalid');form.setAttribute('aria-busy','true');el('insta-submit-label').textContent='Preparando…';status.textContent='Preparando vídeo…';
  result.hidden=true;el('insta-open').hidden=true;el('insta-open').removeAttribute('href');player.pause();player.removeAttribute('src');player.load();download.removeAttribute('href');
  if(objectUrl){URL.revokeObjectURL(objectUrl);objectUrl=null;}
  try{
   const response=await postSpotiRequest('/api/instagram',{url},()=>{status.textContent='Preparando vídeo…';},{timeoutMs:125000});
   let video,title='Vídeo preparado';
-  if((response.headers.get('Content-Type')||'').toLowerCase().startsWith('video/mp4')){status.textContent='Recebendo vídeo…';const blob=await receiveVideo(response,(bytes,total)=>{status.textContent=total?'Recebendo vídeo… '+Math.min(100,Math.floor(bytes/total*100))+'%':'Recebendo vídeo… '+(bytes/1048576).toFixed(1)+' MiB';});objectUrl=URL.createObjectURL(blob);video=objectUrl;}
+  if((response.headers.get('Content-Type')||'').toLowerCase().startsWith('video/mp4')){status.textContent='Recebendo vídeo…';const blob=await receiveVideo(response,(bytes,total)=>{status.textContent=total?'Recebendo vídeo… '+Math.min(100,Math.floor(bytes/total*100))+'%':'Recebendo vídeo… '+(bytes/1048576).toFixed(1)+' MiB';});videoBlob=blob;objectUrl=URL.createObjectURL(blob);video=objectUrl;}
   else{const data=await response.json();if(typeof data?.video!=='string')throw Error('Vídeo indisponível.');const u=new URL(data.video);if(u.protocol!=='https:'||u.username||u.password)throw Error('Link de vídeo inválido.');video=u.href;if(typeof data.title==='string'&&data.title.trim())title=data.title;}
   el('insta-title').textContent=title;player.src=video;download.href=video;el('insta-open').href=video;result.hidden=false;status.textContent='Vídeo pronto.';
  }catch(error){
@@ -79,5 +82,35 @@ download.addEventListener('click',async e=>{
   if(download.getAttribute('href')===href){status.textContent='O servidor não permite baixar diretamente. Use “Abrir vídeo” e salve pelo navegador, se disponível.';el('insta-open').hidden=false;}
  }finally{downloading=false;download.removeAttribute('aria-busy');if(original?.nodeType===3)original.textContent=previous;}
 });
+extractButton.addEventListener('click',async()=>{
+ if(extractButton.disabled||result.hidden)return;
+ const version=generation;
+ if(audioUrl){audioResult.hidden=false;audioDownload.focus();return;}
+ if(Number.isFinite(player.duration)&&player.duration>300){audioStatus.textContent='A extração local aceita vídeos de até 5 minutos.';return;}
+ extractButton.disabled=true;extractButton.querySelector('span').textContent='Extraindo…';audioStatus.textContent='Extraindo áudio no navegador…';
+ try{
+  const {extractAudio}=await import('/audio-extract.js');
+  let source=videoBlob;
+  if(!source){
+   const href=download.getAttribute('href');
+   if(!href||!href.startsWith('https://'))throw Error('Vídeo indisponível.');
+   let response;
+   try{response=await fetch(href,{credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(45000)});}catch{throw Error('O servidor do vídeo não permite a leitura direta do arquivo para extrair o áudio.');}
+   if(!response.ok||!/^video\/mp4(?:;|$)/i.test(response.headers.get('Content-Type')||''))throw Error('O arquivo de vídeo não está disponível para extração.');
+   source=await receiveVideo(response,()=>{});
+   if(version!==generation)return;
+   videoBlob=source;
+  }
+  if(version!==generation)return;
+  const wav=await extractAudio(source);
+  if(version!==generation)return;
+  audioUrl=URL.createObjectURL(wav);audioPlayer.src=audioUrl;audioDownload.href=audioUrl;audioResult.hidden=false;
+  audioStatus.textContent='Áudio pronto para ouvir e baixar.';
+ }catch(error){if(version===generation)audioStatus.textContent=error.message||'Não foi possível extrair o áudio.';}
+ finally{if(version===generation){extractButton.disabled=false;extractButton.querySelector('span').textContent=audioUrl?'Áudio extraído':'Extrair áudio';}}
+});
+audioPlayer.addEventListener('play',()=>player.pause());
+player.addEventListener('play',()=>audioPlayer.pause());
+
 player.addEventListener('error',()=>{if(!result.hidden)status.textContent='Não foi possível reproduzir o vídeo neste navegador. O link pode ter expirado.';});
 })();

@@ -193,3 +193,16 @@ h1 em { width: fit-content; max-width: 100%; font: italic 400 1.1em/1.04 var(--d
 #insta-result .download{justify-content:center}
 @container(max-width:45rem){.mast{grid-template-columns:1fr 1fr;gap:.15rem .5rem;padding-top:.6rem}.mast .tool-tabs{grid-row:2;grid-column:1/-1;justify-self:center;margin-bottom:.4rem}.mast .chat-launch{grid-row:1;grid-column:2}.insta-task h1{font-size:clamp(3.65rem,13cqw,5.8rem)}}
 @container(max-width:29rem){#insta-submit{justify-content:space-between;padding-inline:.95rem;white-space:normal}.tool-tab{padding-inline:.65rem}}
+
+/* Instagram audio extraction: secondary action and inline result. */
+.insta-actions{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:.65rem}
+.audio-action{display:inline-flex;align-items:center;justify-content:center;gap:.55rem;min-height:44px;padding:.5rem .82rem;border-radius:var(--control-radius);background:#d5b6ff0c;color:var(--accent);font-size:.875rem;font-weight:650}
+.audio-action:hover:not(:disabled){background:#d5b6ff1b}
+.audio-action:disabled{opacity:.65}
+#insta-audio-result{width:min(100%,35.5rem);padding-top:1rem;margin-top:.3rem;border-top:1px solid var(--rule);text-align:left}
+.audio-result-heading{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;justify-content:space-between}
+.audio-result-heading h3{font-size:1rem;margin:0;font-weight:600}
+.audio-result-heading h3 span{margin-left:.4rem;color:var(--muted);font-size:.75rem;font-weight:500}
+#insta-audio-player{width:100%;display:block;margin-top:.85rem}
+#insta-audio-status{color:var(--muted);font-size:.875rem;max-width:35.5rem}
+#insta-audio-status:empty{display:none}

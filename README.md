@@ -34,3 +34,6 @@ O Instagram usa o cliente compartilhado `postSpotiRequest` para falhas de conex�
 
 ### Streaming de MP4
 `/api/instagram` transmite MP4 por `pipeline` do Node.js, com backpressure, cancelamento ao desconectar e limite de 100 MiB. A função tem 120 s de duração e o cliente Tokito 110 s para esta rota; o navegador recebe os blocos e cria o Blob local ao concluir, com progresso e verificação de tamanho quando informado. Isso evita a resposta convencional de 4,5 MB da Vercel; não é reprodução progressiva antes de completar o download. Não há armazenamento de vídeo no servidor. Bloqueios de acesso e limites externos continuam aplicáveis.
+
+### Extrair áudio do Instagram
+Após preparar um vídeo, o botão Extrair áudio usa o MP4 recebido (ou busca o link remoto somente quando permitido por CORS), decodifica o áudio no próprio navegador via OfflineAudioContext e gera WAV PCM de 16 bits a 44,1 kHz, com player e download. Não envia o vídeo novamente à Tokito. Limite de 5 minutos e 100 MiB; disponibilidade depende do codec e do navegador. Não é MP3. URLs Blob são descartadas ao preparar outro vídeo.
