@@ -269,3 +269,6 @@ h1 em { width: fit-content; max-width: 100%; font: italic 400 1.1em/1.04 var(--d
 .lab-pixel-colors label{display:grid;gap:.35rem;font-size:.7rem;color:var(--muted)}
 .lab-pixel-colors input{width:100%;min-height:44px;background:var(--surface);border:1px solid var(--rule);border-radius:.3rem;padding:.15rem}
 .lab-stage:has(#lab-canvas:not([hidden])) canvas{image-rendering:auto}
+
+#lab-led-controls{border-top:0;padding-top:0}
+.lab-led-hint{margin:0;font-size:.76rem;line-height:1.45;color:var(--muted)}

@@ -37,3 +37,31 @@ export function orderedPixel(r,g,b,x,y,o,matrix){
  if(v<mid)return v/mid>threshold?ink:0;
  return (v-mid)/(1-mid)>threshold?3:ink;
 }
+
+// LED matrix: constant physical emitter size, intensity from source luminance.
+export function ledGrid(width,height,columns){
+ const cols=Math.max(1,Math.min(Math.round(columns),Math.floor(280*width/height)||1));
+ const rows=Math.max(1,Math.min(280,Math.round(height/width*cols)));
+ const scale=1800/Math.max(width,height);
+ const w=Math.max(1,Math.round(width*scale)),h=Math.max(1,Math.round(height*scale));
+ return {w,h,cols,rows,pitch:Math.min(w/cols,h/rows),stepX:w/cols,stepY:h/rows};
+}
+export function ledLevel(lum,o){
+ const t=tone(lum,o),floor=clamp(o.cutoff,0,.95);
+ const light=clamp((t-floor)/(1-floor)*o.gain);
+ return Math.round(Math.pow(light,1.3)*32);
+}
+export function ledStops(level,o){
+ const t=clamp(level/32),off=clamp(o.off,0,.15),a=off+(1-off)*t;
+ const radius=clamp(o.radius,.15,.38),edge=radius/.85;
+ const emission=o.emission,core=mixColor(emission,o.core,Math.pow(t,1.5));
+ const halo=clamp(o.glow*t*t*.22,0,.5);
+ return [
+  {at:0,color:core,alpha:a},
+  {at:edge*.65,color:core,alpha:a},
+  {at:edge*.92,color:emission,alpha:a*.92},
+  {at:edge*1.12,color:emission,alpha:Math.max(a*.10,halo)},
+  {at:Math.max(edge*1.12+.015,.61),color:emission,alpha:halo*.25},
+  {at:1,color:emission,alpha:0}
+ ];
+}

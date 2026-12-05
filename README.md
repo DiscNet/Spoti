@@ -55,3 +55,6 @@ Categoria Imagem: halftone local (círculos, quadrados, linhas; PNG/SVG) e ASCII
 
 ### Cyber Print / dithering ordenado
 No Image Lab, selecione Halftone → preset Cyber Print, ou método Dithering ordenado (Bayer). Usa pixels quadrados de tamanho inteiro, paleta de quatro cores chapadas inspirada na referência (#0D0222, #DF2B6D, #30C5D8, #D0F9FE), matrizes Bayer 2/4/8, limiares de sombras/meios-tons/luzes e acento frio dependente da cor original. PNG e SVG usam a mesma geometria. O padrão aproxima a referência sem copiar a imagem original; resultado depende da foto e dos ajustes. Paletas adicionais e cores editáveis.
+
+### LED Matrix
+Em Imagem → Image Lab → Halftone, escolha o preset LED Matrix · âmbar ou o método LED Matrix. Simulação de display com grade regular de emissores de tamanho constante, 33 níveis de intensidade, pontos apagados configuráveis, centros brilhantes e halos radiais. Paletas âmbar, vermelho, verde, azul-gelo, violeta e branco quente; parâmetros de densidade, diâmetro, glow, nível desligado, intensidade e corte de sombras. PNG e SVG são produzidos com a mesma geometria e gradientes; o processamento é local. O resultado é inspirado na referência, não uma reconstrução pixel a pixel dela.
