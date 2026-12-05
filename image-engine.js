@@ -7,3 +7,10 @@ export function nearest(value,levels){let lo=0,hi=levels.length-1;while(lo<hi){c
 export function quantize(values,w,h,levels,dither){const work=Float32Array.from(values),out=[];for(let y=0;y<h;y++){const row=[];for(let x=0;x<w;x++){const i=y*w+x,v=clamp(work[i]),g=nearest(v,levels);row.push(g.char);if(dither){const e=v-g.density;if(x+1<w)work[i+1]+=e*7/16;if(y+1<h){if(x>0)work[i+w-1]+=e*3/16;work[i+w]+=e*5/16;if(x+1<w)work[i+w+1]+=e/16;}}}out.push(row);}return out;}
 export const escapeHtml=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
 export function fit(w,h,max){const s=Math.min(1,max/Math.max(w,h));return [Math.max(1,Math.round(w*s)),Math.max(1,Math.round(h*s))];}
+
+export function mixColor(a,b,t){
+ const x=rgb(a),y=rgb(b),k=clamp(t);
+ return 'rgb('+x.map((v,i)=>Math.round(v+(y[i]-v)*k)).join(',')+')';
+}
+// Midtones receive the middle ink; strong marks approach the primary ink.
+export function paletteInk(lum,o){return o.mid?mixColor(o.mid,o.ink,coverage(lum,o)):o.ink;}

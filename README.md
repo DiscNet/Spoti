@@ -49,3 +49,6 @@ Pedidos diretos como `Baixa esse link pra mim https://www.instagram.com/reel/...
 
 ## Image Lab
 Categoria Imagem: halftone local (círculos, quadrados, linhas; PNG/SVG) e ASCII (densidade medida de glifos, conjuntos personalizados, correção de aspecto, dithering; PNG/TXT/HTML/copiar). Presets, comparação original/resultado, prévia automática. PNG/JPEG/WebP até 20 MB e 32 MP; halftone até 1800 px no maior lado, ASCII até 240 colunas/linhas. Nenhuma imagem enviada à API. HTML usa caracteres escapados. A qualidade dos glifos depende da fonte monospace do navegador.
+
+### Paletas de cor do Image Lab
+16 paletas de duotone e tritom (contrastes, editorial, análogas/monocromáticas, Sunset, Vaporwave, Retro e Neon). Aplicáveis aos dois estilos, com amostras de cor, inversão traço/fundo e edição manual. A terceira tinta varia conforme a cobertura tonal do ponto ou caractere; o mesmo cálculo alimenta PNG, SVG e HTML. TXT mantém apenas caracteres. A escolha de paleta é independente do preset de textura e permanece ao alternar Halftone/ASCII; editar cores manualmente volta ao modo personalizado.
