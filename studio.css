@@ -147,3 +147,23 @@ html[data-motion=playing]:not(.tab-hidden) .art[data-studio-visible=true] .deck:
  .studio-link-copy strong{overflow-wrap:anywhere}
 }
 @media(prefers-reduced-transparency:reduce),(prefers-contrast:more),(forced-colors:active){.studio-fluted,.ambient::before{display:none}}
+
+/* Architectural relief at the end of the page. Pure decoration, no extra labels. */
+.studio-relief{
+ position:relative;width:100%;height:clamp(168px,18vw,256px);
+ overflow:hidden;isolation:isolate;flex:none;touch-action:pan-y pinch-zoom;
+ background:radial-gradient(ellipse at 67% 105%,#9974cd32,transparent 68%),
+ radial-gradient(ellipse at 19% 100%,#805a9c20,transparent 55%);
+}
+.studio-relief::before{
+ content:"";position:absolute;inset:0;pointer-events:none;
+ background:radial-gradient(ellipse at 50% 100%,#c3a1f51b,transparent 75%),
+ repeating-linear-gradient(90deg,transparent 0 63px,#d5b6ff0e 63px 64px),
+ repeating-linear-gradient(0deg,transparent 0 63px,#d5b6ff0a 63px 64px);
+ -webkit-mask-image:linear-gradient(to bottom,transparent,#000);
+ mask-image:linear-gradient(to bottom,transparent,#000);
+}
+.studio-relief[data-rendered=true]::before{display:none}
+.studio-relief-canvas{display:block;position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+@media(max-width:720px){.studio-relief{height:clamp(152px,43vw,200px)}}
+@media(prefers-contrast:more),(forced-colors:active){.studio-relief{display:none}}
