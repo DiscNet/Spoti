@@ -2,7 +2,7 @@
 'use strict';
 const $=id=>document.getElementById(id), storageKey='spoti.ai.chats.v1';
 let chats=[],active=null,historyOpen=false,storageFailed=false;
-const pending=new Map(),errors=new Map();
+const pending=new Map(),errors=new Map(),actionCards=new Map();
 const uid=()=>globalThis.crypto?.randomUUID?.()||Date.now().toString(36)+Math.random().toString(36).slice(2);
 try{const stored=JSON.parse(localStorage.getItem(storageKey)||'[]');if(Array.isArray(stored))chats=stored.filter(c=>c&&typeof c.id==='string'&&typeof c.title==='string'&&Array.isArray(c.messages)).map(c=>({...c,messages:c.messages.filter(m=>m&&['user','assistant'].includes(m.role)&&typeof m.content==='string')}));}catch{storageFailed=true;}
 const current=()=>chats.find(c=>c.id===active);
@@ -86,14 +86,14 @@ function renderHistory(){const list=$('ai-history-list');list.replaceChildren();
 for(const c of [...chats].sort((a,b)=>(b.updated||0)-(a.updated||0))){
 const row=make('div','ai-history-row'),sel=make('button','ai-select'+(active===c.id?' active':''),c.title),del=make('button','ai-delete','×');sel.type=del.type='button';sel.title=c.title;del.setAttribute('aria-label','Excluir '+c.title);
 sel.addEventListener('click',()=>{active=c.id;$('ai-input').value='';render();});
-del.addEventListener('click',()=>{if(!confirm('Excluir esta conversa do navegador?'))return;chats=chats.filter(x=>x.id!==c.id);errors.delete(c.id);if(active===c.id)active=null;save();render();});row.append(sel,del);list.append(row);
+del.addEventListener('click',()=>{if(!confirm('Excluir esta conversa do navegador?'))return;chats=chats.filter(x=>x.id!==c.id);errors.delete(c.id);actionCards.delete(c.id);if(active===c.id)active=null;save();render();});row.append(sel,del);list.append(row);
 }}
 let renderedChat;
 function render(){const c=current(),box=$('ai-messages');
 const previousTop=box.scrollTop;
 const follow=renderedChat!==active || box.scrollHeight-box.clientHeight-previousTop<80;
 renderedChat=active;
-box.replaceChildren();if(!c||!c.messages.length){const empty=make('div','ai-empty');const mark=$('ai-panel').querySelector('.brand-mark').cloneNode(true);mark.setAttribute('aria-hidden','true');empty.append(mark,make('strong','','Como posso ajudar?'));box.append(empty);}else{for(const m of c.messages){const node=make('div','ai-message '+m.role);if(m.role==='assistant')node.append(make('div','ai-role','Spoti AI'));node.append(markdown(m.role==='assistant'?normalizeMarkdown(m.content):m.content));box.append(node);}if(pending.has(c.id)){const node=make('div','ai-message assistant');node.append(make('div','ai-role','Spoti AI'),make('div','',pending.get(c.id)));box.append(node);}}
+box.replaceChildren();if(!c||!c.messages.length){const empty=make('div','ai-empty');const mark=$('ai-panel').querySelector('.brand-mark').cloneNode(true);mark.setAttribute('aria-hidden','true');empty.append(mark,make('strong','','Como posso ajudar?'));const suggestions=make('div','ai-suggestions');for(const prompt of ['Abra o Instagram','Extraia o áudio','Abra o Spotify']){const b=make('button','ai-suggestion',prompt);b.type='button';b.addEventListener('click',()=>{$('ai-input').value=prompt;$('ai-form').requestSubmit();});suggestions.append(b);}empty.append(suggestions);box.append(empty);}else{for(const m of c.messages){const node=make('div','ai-message '+m.role);if(m.role==='assistant')node.append(make('div','ai-role','Spoti AI'));node.append(markdown(m.role==='assistant'?normalizeMarkdown(m.content):m.content));const p=actionCards.get(c.id);if(p?.message===m){const row=make('div','ai-action-row'),b=make('button','ai-action-button',p.done?'Ação solicitada':p.action.label+' →');b.type='button';b.disabled=!!p.done;const note=make('div','ai-action-note',p.note||'');b.addEventListener('click',()=>{try{p.note=window.SpotiAgent.run(p.action,p.snapshot);p.done=true;if(matchMedia('(max-width: 60rem)').matches&&['navigate','prepare','extract'].includes(p.action.id))panel.hidePopover();}catch(error){p.note=error.message||'Ação indisponível.';}render();});row.append(b,note);node.append(row);}box.append(node);}if(pending.has(c.id)){const node=make('div','ai-message assistant');node.append(make('div','ai-role','Spoti AI'),make('div','',pending.get(c.id)));box.append(node);}}
 const failure=c&&errors.get(c.id);
 $('ai-retry').hidden=!failure||failure.allowManualRetry===false;
 $('ai-send').disabled=!!(c&&pending.has(c.id));$('ai-feedback').textContent=[failure?.message,storageFailed?'O navegador não conseguiu salvar o histórico.':''].filter(Boolean).join(' ');renderHistory();box.scrollTop=follow?box.scrollHeight:previousTop;
@@ -134,6 +134,9 @@ async function requestReply(chat) {
   const id = chat.id;
   if (pending.has(id)) return;
   errors.delete(id);
+  actionCards.delete(id);
+  const proposal=window.SpotiAgent?.plan(chat.messages.at(-1)?.content);
+  if(proposal){const message={role:'assistant',content:proposal.reply};chat.messages.push(message);chat.updated=Date.now();if(proposal.id)actionCards.set(id,{message,action:proposal,snapshot:window.SpotiAgent.capture(proposal)});save();render();return;}
   pending.set(id, 'Pensando…');
   render();
   try {
@@ -144,7 +147,7 @@ async function requestReply(chat) {
       messages.unshift(message);
       size += message.content.length;
     }
-    const data = await postSpotiRequest('/api/chat', {messages}, () => {
+    const data = await postSpotiRequest('/api/chat', {messages,siteContext:window.SpotiAgent?.context()}, () => {
       pending.set(id, 'Pensando…');
       if (active === id) render();
     }, {consume: async response => {

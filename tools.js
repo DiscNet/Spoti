@@ -1,22 +1,25 @@
 (()=>{
 'use strict';
 const el=id=>document.getElementById(id);
-const tabs=[...document.querySelectorAll('[role="tab"][data-tool]')];
+const tabs=[...document.querySelectorAll('[role="tab"][data-tool]')],categories=[...document.querySelectorAll('.category-tab')];
+const remembered=new Map();let activeTab=tabs.find(t=>t.getAttribute('aria-selected')==='true');
 function activate(tab,focus=false){
+ if(!tab)return;
+ const previous=activeTab;activeTab=tab;remembered.set(tab.dataset.category,tab.dataset.tool);
+ for(const c of categories)c.setAttribute('aria-pressed',String(c.dataset.category===tab.dataset.category));
  for(const t of tabs){
-  const active=t===tab,panel=el(t.getAttribute('aria-controls'));
+  const active=t===tab,panel=el(t.getAttribute('aria-controls'));t.hidden=t.dataset.category!==tab.dataset.category;
   t.setAttribute('aria-selected',String(active));t.tabIndex=active?0:-1;panel.hidden=!active;
-  if(!active)for(const media of panel.querySelectorAll('audio,video'))media.pause();
+  if(!active){for(const media of panel.querySelectorAll('audio,video'))media.pause();if(window.gsap){window.gsap.killTweensOf(panel);window.gsap.set(panel,{clearProps:'opacity,transform'});}}
  }
- if(focus)tab.focus();
+ if(previous!==tab&&window.gsap&&document.documentElement.dataset.motion==='playing'&&!document.hidden&&!matchMedia('(prefers-reduced-motion: reduce)').matches)
+  window.gsap.fromTo(el(tab.getAttribute('aria-controls')),{y:9,opacity:.78},{y:0,opacity:1,duration:.36,ease:'power2.out',overwrite:'auto',clearProps:'opacity,transform'});
+ if(focus)tab.focus();document.dispatchEvent(new Event('spoti:tool'));
 }
-tabs.forEach((tab,i)=>{
- tab.addEventListener('click',()=>activate(tab));
- tab.addEventListener('keydown',event=>{
-  let next;if(event.key==='ArrowRight')next=(i+1)%tabs.length;else if(event.key==='ArrowLeft')next=(i+tabs.length-1)%tabs.length;else if(event.key==='Home')next=0;else if(event.key==='End')next=tabs.length-1;else return;
-  event.preventDefault();activate(tabs[next],true);
- });
-});
+window.SpotiNavigation=Object.freeze({open:id=>{const t=tabs.find(t=>t.dataset.tool===id);if(!t)return false;activate(t);return true;},current:()=>activeTab?.dataset.tool});
+categories.forEach(c=>c.addEventListener('click',()=>{const group=tabs.filter(t=>t.dataset.category===c.dataset.category);activate(group.find(t=>t.dataset.tool===remembered.get(c.dataset.category))||group[0]);}));
+tabs.forEach(tab=>{tab.addEventListener('click',()=>activate(tab));tab.addEventListener('keydown',event=>{const group=tabs.filter(t=>!t.hidden),i=group.indexOf(tab);let next;if(event.key==='ArrowRight')next=(i+1)%group.length;else if(event.key==='ArrowLeft')next=(i+group.length-1)%group.length;else if(event.key==='Home')next=0;else if(event.key==='End')next=group.length-1;else return;event.preventDefault();activate(group[next],true);});});
+document.addEventListener('spoti:motion',()=>{if(document.documentElement.dataset.motion!=='playing'&&window.gsap){for(const t of tabs){const p=el(t.getAttribute('aria-controls'));window.gsap.killTweensOf(p);window.gsap.set(p,{clearProps:'opacity,transform'});}}});
 const form=el('insta-form'),input=el('insta-url'),submit=el('insta-submit'),status=el('insta-status'),retry=el('insta-retry'),result=el('insta-result'),player=el('insta-player'),download=el('insta-download');
 let objectUrl=null,failedUrl=null,downloading=false,videoBlob=null,audioUrl=null,generation=0;
 const extractButton=el('insta-extract'),audioResult=el('insta-audio-result'),audioPlayer=el('insta-audio-player'),audioDownload=el('insta-audio-download'),audioStatus=el('insta-audio-status');
@@ -121,4 +124,10 @@ audioPlayer.addEventListener('play',()=>player.pause());
 player.addEventListener('play',()=>audioPlayer.pause());
 
 player.addEventListener('error',()=>{if(!result.hidden)status.textContent='Não foi possível reproduzir o vídeo neste navegador. O link pode ter expirado.';});
+
+const localFile=el('local-audio-file'),localForm=el('local-audio-form'),localSubmit=el('local-audio-submit'),localStatus=el('local-audio-status'),localResult=el('local-audio-result'),localPlayer=el('local-audio-player'),localDownload=el('local-audio-download');
+let localUrl=null,localBusy=false;
+function clearLocal(){localPlayer.pause();localPlayer.removeAttribute('src');localPlayer.load();localDownload.removeAttribute('href');localResult.hidden=true;if(localUrl){URL.revokeObjectURL(localUrl);localUrl=null;}}
+localFile.addEventListener('change',()=>{clearLocal();const f=localFile.files[0];el('local-file-name').textContent=f?f.name:'';localSubmit.disabled=!f||f.size>MAX_VIDEO_BYTES;localStatus.textContent=f&&f.size>MAX_VIDEO_BYTES?'O arquivo excede 100 MiB.':'';});
+localForm.addEventListener('submit',async e=>{e.preventDefault();const f=localFile.files[0];if(localBusy||!f||f.size>MAX_VIDEO_BYTES)return;clearLocal();localBusy=true;localSubmit.disabled=true;localFile.disabled=true;localForm.setAttribute('aria-busy','true');localStatus.textContent='Extraindo áudio no navegador…';try{const {extractAudio}=await import('/audio-extract.js');const wav=await extractAudio(f);localUrl=URL.createObjectURL(wav);localPlayer.src=localUrl;localDownload.href=localUrl;localResult.hidden=false;localStatus.textContent='Áudio pronto.';}catch(error){localStatus.textContent=error.message||'Não foi possível extrair o áudio.';}finally{localBusy=false;localFile.disabled=false;localSubmit.disabled=false;localForm.removeAttribute('aria-busy');}});
 })();

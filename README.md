@@ -40,3 +40,6 @@ Após preparar um vídeo, o botão Extrair áudio usa o MP4 recebido (ou busca o
 
 ### Política compartilhada de tentativas
 Spotify, Instagram e chat usam até duas requisições do navegador por operação para falhas transitórias, incluindo falhas durante leitura de respostas, JSON inválido e transferências incompletas. O servidor usa até três tentativas dentro do prazo para falhas transitórias da Tokito, inclusive interrupções de rede reconhecidas. Erros de entrada, limites, recusas explícitas de acesso e desafios não são repetidos automaticamente. Não se duplica a mensagem do usuário ou a criação de Blob durante reenvios. O carregamento permanece ativo.
+
+## Categorias e ações do Spoti AI
+Downloads reúne Spotify e Instagram; Áudio contém o extrator WAV local. O chat reconhece comandos diretos em português e propõe ações confirmadas pelo usuário, sem depender da API conversacional. Ações não são persistidas como executáveis e verificam o arquivo atual. O modelo recebe apenas estado booleano e aba atual, nunca o arquivo. Consulte AGENTS.md para diretrizes visuais.
