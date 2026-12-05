@@ -78,14 +78,10 @@
    }
  };
 }
- function extendedGlassHeight(header,width){
- const extra=width<=720?Math.max(64,Math.min(96,header*.36)):Math.max(80,Math.min(132,header*.55));
- return Math.ceil(header+extra);
-}
  document.addEventListener('DOMContentLoaded',()=>{
    const pane=document.querySelector('.studio-fluted'),canvas=pane?.querySelector('canvas');
-   const site=document.getElementById('site-content'),shelf=document.querySelector('.tool-shelf'),mast=document.querySelector('.mast');
-   if(!pane||!canvas||!site||!shelf||!mast)return;
+   const site=document.getElementById('site-content'),header=document.getElementById('studio-header');
+   if(!pane||!canvas||!site||!header)return;
    const ctx=canvas.getContext('2d',{alpha:false});if(!ctx)return;
    const contrast=matchMedia('(prefers-contrast: more)'),transparency=matchMedia('(prefers-reduced-transparency: reduce)'),forced=matchMedia('(forced-colors: active)'),reduced=matchMedia('(prefers-reduced-motion: reduce)');
    const saveData=navigator.connection?.saveData;
@@ -94,12 +90,8 @@
    function allowed(){return !document.hidden&&!contrast.matches&&!transparency.matches&&!forced.matches}
    function moving(){return allowed()&&visible&&!saveData&&!reduced.matches&&document.documentElement.dataset.motion==='playing'}
    function resize(){
-     const header=Math.ceil(shelf.getBoundingClientRect().bottom-site.getBoundingClientRect().top);
-     if(header>0){
-       const height=extendedGlassHeight(header,site.clientWidth);
-       const value=height+'px';
-       if(site.style.getPropertyValue('--fluted-height')!==value)site.style.setProperty('--fluted-height',value);
-     }
+     const height=Math.ceil(header.getBoundingClientRect().bottom-site.getBoundingClientRect().top);
+     if(height>0){const value=height+'px';if(site.style.getPropertyValue('--fluted-height')!==value)site.style.setProperty('--fluted-height',value);}
      const width=pane.clientWidth,h=pane.clientHeight;if(width<1||h<1||!profile)return;
      const ratio=Math.min(1.2,960/width,240/h,Math.sqrt(160000/(width*h)));
      const W=Math.max(1,Math.round(width*ratio)),H=Math.max(1,Math.round(h*ratio));
@@ -146,7 +138,7 @@
      }catch{/* CSS fallback remains visible. */}
    };
    image.src=texture;
-   if('ResizeObserver' in window){const observer=new ResizeObserver(invalidate);observer.observe(site);observer.observe(shelf);observer.observe(mast);}
+   if('ResizeObserver' in window){const observer=new ResizeObserver(invalidate);observer.observe(site);observer.observe(header);}
    else window.addEventListener('resize',invalidate,{passive:true});
    if('IntersectionObserver' in window){const observer=new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;sync()});observer.observe(pane);}
    for(const query of [contrast,transparency,forced,reduced])query.addEventListener?.('change',()=>{dirty=true;sync()});

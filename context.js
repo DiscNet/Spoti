@@ -3,7 +3,9 @@
   const clock=document.getElementById('brasilia-clock'),value=document.getElementById('weather-value'),label=document.getElementById('weather-label'),icon=document.getElementById('weather-icon');
   if(!clock||!value||!label||!icon)return;
   const formatter=new Intl.DateTimeFormat('pt-BR',{timeZone:'America/Sao_Paulo',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
-  function tick(){const now=new Date();clock.textContent=formatter.format(now);clock.dateTime=now.toISOString();}
+  const date=document.getElementById('brasilia-date');
+  const dateFormat=new Intl.DateTimeFormat('pt-BR',{timeZone:'America/Sao_Paulo',weekday:'short',day:'numeric',month:'short'});
+  function tick(){const now=new Date();clock.textContent=formatter.format(now);clock.dateTime=now.toISOString();if(date)date.textContent=dateFormat.format(now);}
   const paths={
     sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/>',
     moon:'<path d="M20.5 15A9 9 0 0 1 9 3.5 9 9 0 1 0 20.5 15Z"/>',
