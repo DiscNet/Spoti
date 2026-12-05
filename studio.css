@@ -112,41 +112,26 @@ html[data-motion=playing]:not(.tab-hidden) .art[data-studio-visible=true] .deck:
   #form .form-row,#insta-form .form-row{background:#302738!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
 }
 
-/* Full-bleed fluted light field behind the header, never over the interface.
-   The original rib map drives displacement and selective bloom. */
+/* Solid architectural glass band. Light varies inside the material, not its opacity.
+   A crisp lower edge follows the bottom of the tool shelf on every screen. */
 .studio-fluted{
- position:absolute;inset:0 0 auto;height:clamp(210px,29vw,430px);
+ position:absolute;inset:0 0 auto;height:var(--fluted-height,190px);
  pointer-events:none;overflow:hidden;
- -webkit-mask-image:linear-gradient(to bottom,#000 0%,#000 24%,rgba(0,0,0,.76) 48%,rgba(0,0,0,.28) 72%,transparent 100%);
- mask-image:linear-gradient(to bottom,#000 0%,#000 24%,rgba(0,0,0,.76) 48%,rgba(0,0,0,.28) 72%,transparent 100%);
+ background:#141019;
+ background-image:
+   repeating-linear-gradient(90deg,#08070d9c 0px,#110c1b65 3px,transparent 10px,#c7a7fa22 22px,#e3c7ff55 25px,#08070d99 26px),
+   radial-gradient(ellipse at 76% -20%,#b28af0 0%,#54318c 18%,#141019 51%,transparent 72%),
+   radial-gradient(ellipse at 94% 115%,#a976df,#442768 25%,#141019 61%);
+ border-bottom:1px solid #b69ad14d;
+ box-shadow:0 12px 35px #0c091655,inset 0 -1px 0 #0b0813;
 }
-.studio-fluted-light{
- position:absolute;inset:-32px -32px 0;
- background:
-   radial-gradient(ellipse at 64% 0%,#edc4ff 0%,#bd70f0 13%,#8545bc 29%,transparent 59%),
-   radial-gradient(ellipse at 13% 15%,#8a4ed6 0%,#572d8f 23%,transparent 57%),
-   radial-gradient(ellipse at 98% 18%,#c465c5 0%,#713885 27%,transparent 62%),
-   linear-gradient(180deg,#40234f 0%,#2a1a39 55%,#15121b 100%);
- filter:blur(14px);
-}
-.studio-fluted-light[data-refraction=ready]{filter:url(#spoti-fluted-refraction)}
-/* Fallback keeps the luminous gradient with a simpler rib surface. */
-.studio-fluted:not(:has([data-refraction=ready]))::before{
- content:"";position:absolute;inset:0;z-index:1;
- background:repeating-linear-gradient(90deg,#160c262e 0px,#160c2612 5px,#f1d4ff24 12px,#fff2ff50 17px,#d5b6ff12 20px,#160c262e 25px);
-}
-.studio-fluted::after{
- content:"";position:absolute;inset:0;z-index:2;
- background:linear-gradient(180deg,rgba(17,12,26,.37),rgba(17,12,26,.50) 44%,rgba(17,12,26,.33) 75%,transparent);
-}
+.studio-fluted-canvas{position:absolute;inset:0;display:block;width:100%;height:100%;visibility:hidden}
+.studio-fluted[data-rendered=true] .studio-fluted-canvas{visibility:visible}
+/* Constant-density neutral tint to keep navigation legible, not a fade mask. */
+.studio-fluted::after{content:"";position:absolute;inset:0;background:rgb(12 8 19 / .31);pointer-events:none}
+.site .mast,.site .tool-shelf{border-bottom-color:#d8bdf122}
 @media(max-width:720px){
- .studio-fluted{height:clamp(230px,63vw,320px)}
- .studio-fluted-light{background:
-  radial-gradient(ellipse at 62% 0%,#f0c6ff 0%,#bc6fed 15%,#793eb0 33%,transparent 66%),
-  radial-gradient(ellipse at 3% 14%,#8c4ed5 0%,#502b7c 30%,transparent 67%),
-  radial-gradient(ellipse at 100% 11%,#c66bc4 0%,#6b367f 27%,transparent 62%),
-  linear-gradient(180deg,#40234f 0%,#2a1a39 55%,#15121b 100%)}
- .studio-fluted::after{background:linear-gradient(180deg,#130e1b69,#130e1b80 48%,#130e1b40 76%,transparent)}
+ .studio-fluted{height:var(--fluted-height,230px)}
  .studio-link-copy strong{overflow-wrap:anywhere}
 }
 @media(prefers-reduced-transparency:reduce),(prefers-contrast:more),(forced-colors:active){.studio-fluted{display:none}}
