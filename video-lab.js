@@ -7,7 +7,7 @@ const defaults={'vl-speed':1,'vl-blur-amount':12,'vl-angle':0,'vl-center-x':50,'
 const n=id=>Number(el(id).value);
 function settings(){return {speed:n('vl-speed'),blur:panel.querySelector('[name=vl-blur]:checked').value,amount:n('vl-blur-amount'),angle:n('vl-angle'),cx:n('vl-center-x')/100,cy:n('vl-center-y')/100,ascii:el('vl-ascii').checked,layer:el('vl-layer').value,cols:n('vl-density'),opacity:n('vl-opacity')/100,threshold:n('vl-threshold')/100,glow:n('vl-glow'),mask:el('vl-mask').value,color:el('vl-color').value,ink:el('vl-ink').value,chars:el('vl-chars').value.trim(),pitch:el('vl-pitch').checked,original}}
 function clock(t){t=Math.max(0,Math.floor(t||0));return Math.floor(t/60)+':'+String(t%60).padStart(2,'0')}
-function draw(){if(!loaded||source.readyState<2||panel.hidden)return;render(source,canvas,settings());seek.value=String(source.currentTime);el('vl-clock').textContent=clock(source.currentTime)+' / '+clock(source.duration)}
+function draw(){if(!loaded||source.readyState<2||panel.hidden)return;try{render(source,canvas,settings())}catch{source.pause();report('Não foi possível renderizar os efeitos neste navegador.');return;}seek.value=String(source.currentTime);el('vl-clock').textContent=clock(source.currentTime)+' / '+clock(source.duration)}
 function loop(t){if(!loaded||source.paused||source.ended||panel.hidden)return;if(t-last>=33){draw();last=t}frame=requestAnimationFrame(loop)}
 source.addEventListener('play',()=>{play.textContent='Ⅱ';play.setAttribute('aria-label','Pausar');cancelAnimationFrame(frame);frame=requestAnimationFrame(loop)});
 source.addEventListener('pause',()=>{cancelAnimationFrame(frame);play.textContent='▶';play.setAttribute('aria-label','Reproduzir');draw()});

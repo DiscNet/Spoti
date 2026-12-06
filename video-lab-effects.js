@@ -31,18 +31,18 @@ export function makeRenderer(){
  }
  return function render(video,target,s){
   if(video.readyState<2)return;
-  const w=target.width,h=target.height,ctx=target.getContext('2d',{alpha:false});
+  const w=target.width,h=target.height,ctx=target.getContext('2d',{alpha:false}),nativeFilter='filter' in ctx;
   resize(base,w,h);bc.drawImage(video,0,0,w,h);
-  ctx.globalAlpha=1;ctx.filter='none';ctx.shadowBlur=0;ctx.drawImage(base,0,0);
+  ctx.globalAlpha=1;if(nativeFilter)ctx.filter='none';ctx.shadowBlur=0;ctx.drawImage(base,0,0);
   const amount=s.amount*Math.max(w,h)/720;
   if(!s.original&&amount>0&&s.blur!=='none'){
    const taps=8;
    if(s.blur==='gaussian'){
     // Native Gaussian when available; otherwise two Gaussian-weighted spatial passes.
-    if('filter' in ctx){ctx.filter='blur('+amount+'px)';ctx.drawImage(base,-amount,-amount,w+2*amount,h+2*amount);ctx.filter='none'}
+    if(nativeFilter){ctx.filter='blur('+amount+'px)';ctx.drawImage(base,-amount,-amount,w+2*amount,h+2*amount);ctx.filter='none'}
     else{
      resize(scratch,w,h);const radius=amount*1.8;
-     const offsets=axis=>Array.from({length:taps},(_,i)=>{const t=(i+1)/taps,sign=i%2?1:-1,d=sign*Math.ceil((i+1)/2)/4*radius;return {dx:axis==='x'?d:0,dy:axis==='y'?d:0,scale:1+radius*2/Math.min(w,h),weight:Math.exp(-t*t*2),cx:.5,cy:.5}});
+     const offsets=axis=>Array.from({length:taps},(_,i)=>{const t=Math.ceil((i+1)/2)/4,sign=i%2?1:-1,d=sign*t*radius;return {dx:axis==='x'?d:0,dy:axis==='y'?d:0,scale:1+radius*2/Math.min(w,h),weight:Math.exp(-t*t*2),cx:.5,cy:.5}});
      avg(sc,base,offsets('x'),w,h);avg(ctx,scratch,offsets('y'),w,h);
     }
    }else if(s.blur==='motion'){
