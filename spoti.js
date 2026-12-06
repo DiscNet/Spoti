@@ -86,10 +86,15 @@ async function prepareTrack(url) {
 }
 el('form').addEventListener('submit', event => {
   event.preventDefault();
-  prepareTrack(el('url').value.trim());
+  el('status').textContent='Se a pesquisa não carregou, atualize a página.';
+});
+el('form').addEventListener('vimo:prepare',event=>{
+ const url=event.detail?.url;
+ if(!el('spotify-authorized')?.checked||typeof url!=='string'||!/^https:\/\/open\.spotify\.com\/track\/[A-Za-z0-9]{22}$/.test(url))return;
+ prepareTrack(url);
 });
 el('retry').addEventListener('click', () => {
-  if (failedUrl) prepareTrack(failedUrl);
+  if (failedUrl && el('spotify-authorized')?.checked) prepareTrack(failedUrl);
 });
 el('url').addEventListener('input', () => {
   el('url').removeAttribute('aria-invalid');

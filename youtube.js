@@ -20,10 +20,11 @@ async function readMedia(r,kind,job){
 function save(blob,name){const href=URL.createObjectURL(blob),a=document.createElement('a');a.href=href;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(href),60000)}
 function show(a){asset=a;result.hidden=false;el('youtube-title').textContent=a.title;el('youtube-meta').textContent=a.audio?'Vídeo e áudio disponíveis':a.duration?'Duração informada: '+Math.round(a.duration)+' s':'Vídeo preparado';el('youtube-audio-format').textContent='MP3';player.hidden=!(a.video||a.blob);if(a.blob){previewURL=URL.createObjectURL(a.blob);player.src=previewURL}else if(a.video)player.src=a.video;sync()}
 cancel.addEventListener('click',stop);
-form.addEventListener('submit',async e=>{
- e.preventDefault();if(current)return;reset();const job=start('prepare');report('Preparando conteúdo do YouTube…');
+form.addEventListener('submit',e=>{e.preventDefault();report('Se a pesquisa não carregou, atualize a página.')});
+form.addEventListener('vimo:prepare',async e=>{
+ if(current||!el('youtube-authorized')?.checked||typeof e.detail?.url!=='string'||!/^https:\/\/www\.youtube\.com\/watch\?v=[A-Za-z0-9_-]{11}$/.test(e.detail.url))return;reset();const job=start('prepare');report('Preparando conteúdo do YouTube…');
  try{
-  const r=await fetch('/api/youtube',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({url:input.value.trim()}),signal:job.c.signal,cache:'no-store'});
+  const r=await fetch('/api/youtube',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({url:e.detail.url}),signal:job.c.signal,cache:'no-store'});
   if(!r.ok){let data;try{data=await r.json()}catch{}throw Error(data?.error||'Não foi possível preparar o vídeo.')}
   let next;
   if((r.headers.get('content-type')||'').startsWith('video/mp4'))next={blob:await readMedia(r,'video',job),title:'Vídeo do YouTube'};

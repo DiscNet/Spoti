@@ -1,4 +1,4 @@
-import {prepareSource,classifyInput} from './media-prepare-source.js';
+import {prepareSource,classifyInput} from './media-prepare-source.js?v=unified2';
 const el=id=>document.getElementById(id);
 for(const platform of ['spotify','youtube']){
  const spotify=platform==='spotify',form=el(spotify?'form':'youtube-form'),input=el(spotify?'url':'youtube-url'),button=el(spotify?'submit':'youtube-submit'),label=el(spotify?'submit-label':'youtube-submit-label'),prepareStatus=el(spotify?'status':'youtube-status');
@@ -13,9 +13,9 @@ for(const platform of ['spotify','youtube']){
  const observer=new MutationObserver(()=>{if(!button.disabled&&!input.readOnly)syncLabel()});observer.observe(button,{attributes:true,attributeFilter:['disabled']});
  // The native form remains the sole preparation path for authorized links.
  form.addEventListener('submit',e=>{
-  const entry=classifyInput(platform,input.value);
-  if(entry.kind==='link'&&requireAuthorization()){input.value=entry.value;return}
   e.preventDefault();e.stopImmediatePropagation();
+  const entry=classifyInput(platform,input.value);prepareStatus.textContent='';input.removeAttribute('aria-invalid');
+  if(entry.kind==='link'){if(requireAuthorization()){input.value=entry.value;form.dispatchEvent(new CustomEvent('vimo:prepare',{detail:{url:entry.value}}))}return}
   if(entry.kind==='term'){if(entry.value.length<2||entry.value.length>100){status.textContent='Informe de 2 a 100 caracteres para pesquisar.';return}search(entry.value)}
   else if(entry.kind==='invalid')status.textContent='Cole um link válido desta plataforma ou pesquise por nome.';
  },true);
