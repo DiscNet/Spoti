@@ -20,6 +20,8 @@ async function prepareTrack(url) {
   el('status').textContent = 'Preparando áudio…';
   el('result').hidden = true;
   trackDurationHint = '';
+  el('track-cover').hidden = true;
+  el('track-cover').removeAttribute('src');
   el('track-play').disabled = true;
   el('player').pause();
   el('player').removeAttribute('src');
@@ -39,7 +41,7 @@ async function prepareTrack(url) {
       }
       const data = await response.json();
       if (!data?.audio) throw Object.assign(new Error('Áudio indisponível.'), {retryable:true});
-      return {audio:data.audio,title:data.title||'Faixa preparada',artist:data.artist,durationLabel:data.durationLabel};
+      return {audio:data.audio,title:data.title||'Faixa preparada',artist:data.artist,durationLabel:data.durationLabel,album:data.album,cover:data.cover};
     }});
     if (prepared.blob) objectUrl = URL.createObjectURL(prepared.blob);
     const audio=prepared.blob?objectUrl:prepared.audio,title=prepared.title;
@@ -47,6 +49,12 @@ async function prepareTrack(url) {
     const artist = typeof prepared.artist === 'string' ? prepared.artist.trim() : '';
     el('track-artist').textContent = artist;
     el('track-artist').hidden = !artist;
+    const album = typeof prepared.album === 'string' && prepared.album !== title ? prepared.album : '';
+    el('track-album').textContent = album;
+    el('track-album').hidden = !album;
+    if (typeof prepared.cover === 'string') {
+      try { const image = new URL(prepared.cover); if (image.protocol === 'https:') { el('track-cover').src = image.href; } } catch {}
+    }
     trackDurationHint = typeof prepared.durationLabel === 'string' ? prepared.durationLabel : '';
     el('track-play').disabled = false;
     el('player').src = audio;
@@ -107,6 +115,8 @@ function syncTrackPlayer() {
   const seekable = Number.isFinite(duration) && duration > 0;
   const ratio = seekable ? Math.min(1, Math.max(0, trackAudio.currentTime / duration)) : 0;
   trackSeek.disabled = !seekable;
+  el('track-back').disabled = !seekable;
+  el('track-forward').disabled = !seekable;
   trackSeek.value = String(Math.round(ratio * 1000));
   trackSeek.style.setProperty('--track-progress', (ratio * 100) + '%');
   el('track-current').textContent = formatTrackTime(trackAudio.currentTime);
@@ -124,6 +134,13 @@ trackSeek.addEventListener('input', () => {
   if (Number.isFinite(trackAudio.duration) && trackAudio.duration > 0) trackAudio.currentTime = Number(trackSeek.value) / 1000 * trackAudio.duration;
   syncTrackPlayer();
 });
+el('track-cover').addEventListener('load', () => { if (el('track-cover').hasAttribute('src')) el('track-cover').hidden = false; });
+el('track-cover').addEventListener('error', () => { el('track-cover').hidden = true; });
+function skipTrack(seconds) {
+  if (Number.isFinite(trackAudio.duration) && trackAudio.duration > 0) trackAudio.currentTime = Math.max(0, Math.min(trackAudio.duration, trackAudio.currentTime + seconds));
+}
+el('track-back').addEventListener('click', () => skipTrack(-10));
+el('track-forward').addEventListener('click', () => skipTrack(10));
 trackMute.addEventListener('click', () => { trackAudio.muted = !trackAudio.muted; });
 for (const event of ['play','pause','ended','loadedmetadata','durationchange','timeupdate','seeking','seeked','volumechange','emptied']) {
   trackAudio.addEventListener(event, syncTrackPlayer);

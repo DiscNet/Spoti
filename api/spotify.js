@@ -53,6 +53,64 @@ export function normalizeSpotifyResponse(data, key) {
   return fallback || null;
 }
 
+
+function metadataText(v) {
+  return typeof v === 'string' && v.trim() ? v.trim().slice(0, 180) : undefined;
+}
+function artistText(v) {
+  if (Array.isArray(v)) return metadataText(v.map(x => typeof x === 'string' ? x : x?.name).filter(Boolean).join(', '));
+  return metadataText(typeof v === 'object' ? v?.name : v);
+}
+function coverUrl(v, key) {
+  if (typeof v !== 'string' || v.includes(key)) return undefined;
+  try {
+    const u = new URL(v);
+    if (u.protocol === 'https:' && !u.username && !u.password && !u.port &&
+      ![...u.searchParams.keys()].some(k => /^(api[_-]?key|token|access_token)$/i.test(k))) return u.href;
+  } catch {}
+}
+export function normalizeTrackMetadata(data, key) {
+  const out = {};
+  const queue = [data];
+  const seen = new Set();
+  while (queue.length && seen.size < 60) {
+    const x = queue.shift();
+    if (!x || typeof x !== 'object' || seen.has(x)) continue;
+    seen.add(x);
+    if (Array.isArray(x)) { queue.push(...x.slice(0, 10)); continue; }
+    out.title ||= metadataText(x.name_music ?? x.track_name ?? x.title ?? x.name);
+    out.artist ||= artistText(x.artists ?? x.author ?? x.artist ?? x.artist_name);
+    out.album ||= metadataText(typeof x.album === 'object' ? x.album?.name ?? x.album?.title : x.album ?? x.album_name);
+    const duration = x.duration_ms ?? x.durationMs;
+    const label = x.time ?? x.duration;
+    if (!out.durationLabel && Number.isFinite(Number(duration)) && Number(duration) > 0) {
+      const s = Math.floor(Number(duration)/1000);
+      out.durationLabel = Math.floor(s/60) + ':' + String(s%60).padStart(2,'0');
+    }
+    if (!out.durationLabel && typeof label === 'string' && /^\d{1,3}:\d{2}(?::\d{2})?$/.test(label.trim())) out.durationLabel = label.trim();
+    const images = [x.album?.images, x.images].flatMap(a => Array.isArray(a) ? a : []).filter(Boolean).sort((a,b) => (Number(b.width)||0)-(Number(a.width)||0));
+    const candidates = [x.cover, x.cover_url, x.coverUrl, x.album_cover, x.album_image, x.image_url, x.url_image, x.url_img, x.image, x.thumbnail, x.artwork, x.artwork_url, x.artworkUrl, x.picture, ...images, x.album?.image, x.album?.cover];
+    for (const c of candidates) {
+      out.cover ||= coverUrl(typeof c === 'object' ? c?.url ?? c?.src : c, key);
+    }
+    for (const k of ['result','data','track','tracks','item','items','metadata','spotify','info']) if (x[k]) queue.push(x[k]);
+  }
+  return Object.fromEntries(Object.entries(out).filter(([,v])=>v));
+}
+async function fetchTrackMetadata(url, key) {
+  try {
+    const u = new URL(endpoint + '/track');
+    u.searchParams.set('apikey', key);
+    u.searchParams.set('url', url);
+    const r = await fetch(u, {headers:{Accept:'application/json'},redirect:'error',signal:AbortSignal.timeout(6500)});
+    if (!r.ok) { console.warn('Okarun metadata HTTP',{status:r.status}); return {}; }
+    const raw = await r.json();
+    const meta = normalizeTrackMetadata(raw, key);
+    if (!meta.cover) console.warn('Okarun metadata cover not recognized',{fields:Object.keys(raw ?? {}).slice(0,25), nestedFields:Object.keys(raw?.data ?? raw?.result ?? raw?.track ?? {}).slice(0,30)});
+    return meta;
+  } catch(e) { console.warn('Okarun metadata unavailable',{name:e?.name}); return {}; }
+}
+
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
   if (req.method !== 'POST') return res.status(405).json({ error: 'Método inválido.' });
@@ -74,6 +132,7 @@ export default async function handler(req, res) {
     upstream.searchParams.set('url', url);
     upstream.searchParams.set('limit', '1');
     if (refresh) upstream.searchParams.set('refresh', 'true');
+    const metadataPromise = fetchTrackMetadata(url, key);
     const r = await tokitoFetch(upstream, 'application/json, audio/mpeg, audio/*;q=0.9');
     if (!r.ok) {
       const retryAfter = r.headers.get('retry-after');
@@ -121,7 +180,8 @@ export default async function handler(req, res) {
     const artist = typeof artistValue === 'string' ? artistValue.trim().slice(0, 180) : undefined;
     const durationValue = data?.time ?? data?.data?.time ?? data?.result?.time;
     const durationLabel = typeof durationValue === 'string' && /^\d{1,3}:\d{2}(?::\d{2})?$/.test(durationValue.trim()) ? durationValue.trim() : undefined;
-    return res.json({ ...normalized, artist, durationLabel });
+    const metadata = await metadataPromise;
+    return res.json({ ...normalized, artist, durationLabel, ...metadata });
   } catch (err) {
     console.warn('Okarun Spotify connection failed', { name: err?.name, region: process.env.VERCEL_REGION || 'local' });
     return res.status(502).json({ error: err?.name === 'TimeoutError' ? 'A Okarun demorou demais para responder.' : 'Não foi possível conectar à Okarun.', source: 'okarun' });
