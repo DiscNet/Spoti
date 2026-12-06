@@ -1,4 +1,4 @@
-import {validRom,gameID,EJS_CDN,SYSTEMS} from './arcade-core.js?v=nes1';
+import {validRom,gameID,EJS_CDN,SYSTEMS} from './arcade-core.js?v=n64-1';
 const notify=type=>parent.postMessage({arcade:true,type},location.origin==='null'?parent.location.origin:location.origin);
 let loaded=false,objectUrl=null;
 addEventListener('message',async e=>{
