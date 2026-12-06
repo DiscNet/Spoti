@@ -41,7 +41,7 @@ async function prepareTrack(url) {
       }
       const data = await response.json();
       if (!data?.audio) throw Object.assign(new Error('Áudio indisponível.'), {retryable:true});
-      return {audio:data.audio,title:data.title||'Faixa preparada',artist:data.artist,durationLabel:data.durationLabel,album:data.album,cover:data.cover};
+      return {audio:data.audio,title:data.title||'Faixa preparada',artist:data.artist,durationLabel:data.durationLabel,album:data.album,cover:data.cover,releaseDate:data.releaseDate,trackNumber:data.trackNumber,explicit:data.explicit,spotifyUrl:data.spotifyUrl};
     }});
     if (prepared.blob) objectUrl = URL.createObjectURL(prepared.blob);
     const audio=prepared.blob?objectUrl:prepared.audio,title=prepared.title;
@@ -49,9 +49,10 @@ async function prepareTrack(url) {
     const artist = typeof prepared.artist === 'string' ? prepared.artist.trim() : '';
     el('track-artist').textContent = artist;
     el('track-artist').hidden = !artist;
-    const album = typeof prepared.album === 'string' && prepared.album !== title ? prepared.album : '';
-    el('track-album').textContent = album;
+    const album = typeof prepared.album === 'string' ? prepared.album.trim() : '';
+    el('track-album').textContent = album ? 'Álbum: ' + album : '';
     el('track-album').hidden = !album;
+    renderTrackFacts(prepared);
     if (typeof prepared.cover === 'string') {
       try { const image = new URL(prepared.cover); if (image.protocol === 'https:') { el('track-cover').src = image.href; } } catch {}
     }
@@ -98,6 +99,23 @@ const trackPlay = el('track-play');
 const trackSeek = el('track-seek');
 const trackMute = el('track-mute');
 let trackDurationHint = '';
+function renderTrackFacts(meta) {
+  const date = typeof meta.releaseDate === 'string' && /^\d{4}(?:-\d{2}(?:-\d{2})?)?$/.test(meta.releaseDate) ? meta.releaseDate.split('-').reverse().join('/') : '';
+  const number = Number.isInteger(meta.trackNumber) && meta.trackNumber > 0 ? 'Faixa ' + String(meta.trackNumber).padStart(2,'0') : '';
+  const explicit = meta.explicit === true ? 'Explícito' : meta.explicit === false ? 'Não explícito' : '';
+  for (const [id,value] of [['track-release',date],['track-number',number],['track-explicit',explicit]]) {
+    el(id).textContent = value;
+    el(id).hidden = !value;
+  }
+  el('track-facts').hidden = !date && !number && !explicit;
+  const source = el('track-source');
+  source.hidden = true;
+  source.removeAttribute('href');
+  if (typeof meta.spotifyUrl === 'string' && /^https:\/\/open\.spotify\.com\/track\/[A-Za-z0-9]{22}$/.test(meta.spotifyUrl)) {
+    source.href = meta.spotifyUrl;
+    source.hidden = false;
+  }
+}
 function formatTrackTime(seconds) {
   if (!Number.isFinite(seconds) || seconds < 0) return '0:00';
   const whole = Math.floor(seconds);

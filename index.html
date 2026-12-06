@@ -95,6 +95,7 @@
           </div>
         </form>
         <div class="feedback"><div id="status" role="status"></div><button type="button" id="retry" class="retry-action" hidden>Tentar novamente</button></div>
+      </div>
         <section id="result" aria-labelledby="title" hidden>
           <div class="mini-track-header">
             <div class="mini-track-art">
@@ -102,7 +103,7 @@
               <img id="track-cover" alt="" referrerpolicy="no-referrer" decoding="async" hidden>
             </div>
             <div class="mini-track-main">
-              <div class="mini-track-info"><span class="mini-track-eyebrow">SPOTIFY / MP3</span><h2 id="title"></h2><p id="track-artist" hidden></p><p id="track-album" hidden></p></div>
+              <div class="mini-track-info"><span class="mini-track-eyebrow">SPOTIFY / MP3</span><h2 id="title"></h2><p id="track-artist" hidden></p><p id="track-album" hidden></p><div class="mini-track-facts" id="track-facts" hidden><span id="track-release" hidden></span><span id="track-number" hidden></span><span id="track-explicit" hidden></span></div></div>
               <div class="mini-track-controls" role="group" aria-label="Controles de reprodução">
                 <div class="mini-track-timeline"><input id="track-seek" type="range" min="0" max="1000" value="0" step="1" aria-label="Posição da faixa" disabled><div class="mini-track-times"><span id="track-current">0:00</span><span id="track-duration">–:––</span></div></div>
                 <div class="mini-track-transport">
@@ -114,10 +115,9 @@
               </div>
             </div>
           </div>
-          <div class="mini-track-download"><a id="download" class="download" download="spoti.mp3" target="_blank" rel="noopener noreferrer"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-4-4 4 4 4-4M5 16v4h14v-4"/></svg> <span>Fazer download</span><small>MP3</small></a></div>
+          <div class="mini-track-download"><a id="download" class="download" download="spoti.mp3" target="_blank" rel="noopener noreferrer"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-4-4 4 4 4-4M5 16v4h14v-4"/></svg> <span>Fazer download</span><small>MP3</small></a><a id="track-source" class="mini-track-source" target="_blank" rel="noopener noreferrer" aria-label="Abrir faixa no Spotify" title="Abrir no Spotify" hidden><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M7 9c4-1 7-.5 10 1M8 13c3-.7 5.5-.2 8 1M9 16c2-.4 4-.1 6 .8"/></svg><span>Spotify</span></a></div>
           <audio id="player" preload="metadata" aria-label="Ouvir a faixa preparada" hidden></audio>
         </section>
-      </div>
       <div class="art" aria-hidden="true">
         <div class="studio-halo"></div>
         <div class="studio-orbits"><i></i><i></i><i></i></div>

@@ -71,7 +71,7 @@ function coverUrl(v, key) {
 }
 export function normalizeTrackMetadata(data, key) {
   const out = {};
-  const queue = [data];
+  const queue = [data?.resultado ?? data];
   const seen = new Set();
   while (queue.length && seen.size < 60) {
     const x = queue.shift();
@@ -80,6 +80,11 @@ export function normalizeTrackMetadata(data, key) {
     if (Array.isArray(x)) { queue.push(...x.slice(0, 10)); continue; }
     out.title ||= metadataText(x.name_music ?? x.track_name ?? x.title ?? x.name);
     out.artist ||= artistText(x.artists ?? x.author ?? x.artist ?? x.artist_name);
+    if (typeof x.release_date === 'string' && /^\d{4}(?:-\d{2}(?:-\d{2})?)?$/.test(x.release_date)) out.releaseDate ||= x.release_date;
+    if (Number.isInteger(x.track_number) && x.track_number > 0) out.trackNumber ||= x.track_number;
+    if (typeof x.explicit === 'boolean' && out.explicit === undefined) out.explicit = x.explicit;
+    if (typeof x.id === 'string' && /^[A-Za-z0-9]{22}$/.test(x.id)) out.spotifyUrl ||= 'https://open.spotify.com/track/' + x.id;
+    if (typeof x.duration_ms === 'number' && x.duration_ms > 0 && Number.isFinite(x.duration_ms)) out.durationMs ||= x.duration_ms;
     out.album ||= metadataText(typeof x.album === 'object' ? x.album?.name ?? x.album?.title : x.album ?? x.album_name);
     const duration = x.duration_ms ?? x.durationMs;
     const label = x.time ?? x.duration;
@@ -93,9 +98,9 @@ export function normalizeTrackMetadata(data, key) {
     for (const c of candidates) {
       out.cover ||= coverUrl(typeof c === 'object' ? c?.url ?? c?.src : c, key);
     }
-    for (const k of ['result','data','track','tracks','item','items','metadata','spotify','info']) if (x[k]) queue.push(x[k]);
+    for (const k of ['resultado','result','data','track','tracks','item','items','metadata','spotify','info']) if (x[k]) queue.push(x[k]);
   }
-  return Object.fromEntries(Object.entries(out).filter(([,v])=>v));
+  return Object.fromEntries(Object.entries(out).filter(([,v])=>v !== undefined && v !== null && v !== ''));
 }
 async function fetchTrackMetadata(url, key) {
   try {
@@ -105,8 +110,9 @@ async function fetchTrackMetadata(url, key) {
     const r = await fetch(u, {headers:{Accept:'application/json'},redirect:'error',signal:AbortSignal.timeout(6500)});
     if (!r.ok) { console.warn('Okarun metadata HTTP',{status:r.status}); return {}; }
     const raw = await r.json();
+    if (raw?.status === false) return {};
     const meta = normalizeTrackMetadata(raw, key);
-    if (!meta.cover) console.warn('Okarun metadata cover not recognized',{fields:Object.keys(raw ?? {}).slice(0,25), nestedFields:Object.keys(raw?.data ?? raw?.result ?? raw?.track ?? {}).slice(0,30)});
+    if (!meta.cover) console.warn('Okarun metadata cover not recognized',{fields:Object.keys(raw ?? {}).slice(0,25), nestedFields:Object.keys(raw?.resultado ?? raw?.data ?? raw?.result ?? raw?.track ?? {}).slice(0,30)});
     return meta;
   } catch(e) { console.warn('Okarun metadata unavailable',{name:e?.name}); return {}; }
 }
