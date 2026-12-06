@@ -2,8 +2,8 @@
  'use strict';
  document.addEventListener('DOMContentLoaded',()=>{
    const button=document.getElementById('header-primary'),label=document.getElementById('header-action-label'),icon=document.getElementById('header-action-icon'),feedback=document.getElementById('header-action-feedback');
-   const network=document.getElementById('header-network'),networkLabel=document.getElementById('header-network-label'),motion=document.getElementById('motion');
-   if(!button||!label||!icon||!feedback||!network||!networkLabel||!motion)return;
+   const motion=document.getElementById('motion');
+   if(!button||!label||!icon||!feedback||!motion)return;
    const actions=Object.freeze({spotify:{id:'url',kind:'link'},instagram:{id:'insta-url',kind:'link'},'local-audio':{id:'local-audio-file',kind:'file'},'image-lab':{id:'lab-file',kind:'file'}});
    const current=()=>window.SpotiNavigation?.current();
    let serial=0,timer=0;
@@ -21,7 +21,6 @@
      }
      message('');
    }
-   function syncNetwork(){const online=navigator.onLine;network.dataset.online=String(online);networkLabel.textContent=online?'Online':'Offline';}
    function syncMotion(){const paused=document.documentElement.dataset.motion==='paused';motion.setAttribute('aria-pressed',String(paused));motion.setAttribute('aria-label',paused?'Ativar animações':'Pausar animações');motion.title=paused?'Ativar animações':'Pausar animações';}
    button.addEventListener('click',async()=>{
      const tool=current(),action=actions[tool],input=action&&document.getElementById(action.id);
@@ -44,7 +43,6 @@
      finally{if(id===serial)button.disabled=false;}
    });
    document.addEventListener('spoti:tool',syncTool);document.addEventListener('spoti:motion',syncMotion);
-   window.addEventListener('online',syncNetwork);window.addEventListener('offline',syncNetwork);
-   syncTool();syncNetwork();syncMotion();
+   syncTool();syncMotion();
  },{once:true});
 })();

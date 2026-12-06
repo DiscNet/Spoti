@@ -176,10 +176,6 @@ html[data-motion=playing]:not(.tab-hidden) .art[data-studio-visible=true] .deck:
 .mast-actions{display:flex;align-items:center;justify-content:flex-end;gap:16px;min-width:0}
 .studio-topbar .chat-launch{flex:none;min-height:44px;padding-inline:14px;font-size:13px}
 .studio-topbar .chat-launch svg{width:20px;height:20px}
-.header-network{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:#d0c5d8;white-space:nowrap}
-.network-dot{width:6px;height:6px;border-radius:50%;background:var(--muted);flex:none}
-.header-network[data-online=true] .network-dot{background:#d5b6ff}
-.header-network[data-online=false] .network-dot{background:#ffc1b8}
 .header-glass-content{
  display:grid;grid-template-columns:repeat(12,minmax(0,1fr));
  align-items:center;column-gap:var(--header-gap);row-gap:12px;
@@ -222,7 +218,6 @@ html[data-motion=playing]:not(.tab-hidden) .art[data-studio-visible=true] .deck:
  .mast-actions{gap:8px}
  .studio-topbar .chat-launch{font-size:12px;padding-inline:10px;gap:6px}
  .studio-topbar .chat-launch svg{width:18px;height:18px}
- .header-network{font-size:11px;gap:4px}
  .header-glass-content{grid-template-columns:repeat(4,minmax(0,1fr));min-height:230px;padding-block:12px 16px;row-gap:8px}
  .header-navigation{grid-column:1/-1;grid-row:1;gap:4px}
  .header-navigation .category-tab,.header-navigation .tool-tab{font-size:13px;padding-inline:10px;min-height:44px}
@@ -244,7 +239,7 @@ html[data-motion=playing]:not(.tab-hidden) .art[data-studio-visible=true] .deck:
  .header-navigation .category-tab,.header-navigation .tool-tab{padding-inline:8px;font-size:12px}
  .header-action,.header-actions .motion{font-size:11px;gap:5px}
 }
-@media(forced-colors:active){.studio-topbar{background:Canvas}.header-action{border:1px solid ButtonText}.network-dot{background:ButtonText!important}}
+@media(forced-colors:active){.studio-topbar{background:Canvas}.header-action{border:1px solid ButtonText}}
 
 /* Compact touch toolbar: actions are content-sized, never half-width buttons. */
 .header-action-short{display:none}
