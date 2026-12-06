@@ -8,3 +8,15 @@ export function prepareSource(platform,raw){
  const id=u.searchParams.get('v');return id&&/^[A-Za-z0-9_-]{11}$/.test(id)?'https://www.youtube.com/watch?v='+id:null}
  }catch{}return null;
 }
+
+// The backend remains responsible for validating the exact supported link formats.
+export function classifyInput(platform,value){
+ const q=String(value??'').trim();if(!q)return {kind:'empty',value:q};
+ const looksLikeLink=/^(?:[a-z][a-z0-9+.-]*:\/\/|www\.|open\.spotify\.com\/|(?:m\.)?youtube\.com\/|youtu\.be\/)/i.test(q);
+ if(!looksLikeLink)return {kind:'term',value:q};
+ try{const u=new URL(/^https?:\/\//i.test(q)?q:'https://'+q);
+ const hosts=platform==='spotify'?['open.spotify.com']:platform==='youtube'?['youtube.com','www.youtube.com','m.youtube.com','youtu.be']:[];
+ if(u.protocol!=='https:'||u.username||u.password||u.port||!hosts.includes(u.hostname))return {kind:'invalid',value:q};
+ return {kind:'link',value:u.href};
+ }catch{return {kind:'invalid',value:q}}
+}
