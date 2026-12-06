@@ -504,3 +504,28 @@ html[data-motion=paused] #panel-spotify #result #download,html[data-motion=pause
 .insta-media-nav button{min-width:44px;min-height:44px;border:1px solid var(--rule);border-radius:3px;background:#2b2433;color:var(--ink);font-size:18px}
 .insta-media-nav button:disabled{opacity:.35}
 #insta-result [hidden]{display:none!important}
+
+/* YouTube uses the same download composition, with distinct output actions. */
+#youtube-form{text-align:left}
+#youtube-form label{display:block;margin:0 0 .6rem;color:var(--ink);font-size:.9rem;font-weight:600}
+#youtube-url{width:100%;min-width:0;min-height:44px;background:transparent;border:0;color:var(--ink);padding:.6rem 0;font-size:16px}
+#youtube-url::placeholder{color:var(--subtle)}
+#youtube-submit{min-height:44px;display:flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap;padding:8px 14px}
+#youtube-form[aria-busy=true] .submit-arrow{display:none}
+#youtube-form[aria-busy=true] .levels{display:inline-flex}
+.youtube-note{color:var(--muted);font-size:12px;line-height:1.5;margin:.65rem 0}
+#youtube-status{color:var(--muted);font-size:13px;overflow-wrap:anywhere}
+#youtube-result{display:grid;justify-items:center;gap:14px;margin:24px auto 0;width:100%;border-block:1px solid var(--rule);padding:14px 0}
+.youtube-result-heading{width:100%;text-align:left;display:grid;gap:5px}
+.youtube-result-heading>span{font:11px/1.4 ui-monospace,monospace;color:var(--muted)}
+#youtube-title{font-size:clamp(17px,2.5cqw,24px);margin:0;overflow-wrap:anywhere}
+#youtube-player{display:block;max-width:100%;width:auto;max-height:60svh;background:#17141d;object-fit:contain}
+.youtube-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;width:100%}
+.youtube-actions button{display:flex;justify-content:center;align-items:center;gap:6px;min-height:44px;padding:10px;font-size:13px;background:rgb(241 231 251 / 20%);color:var(--ink);border:1px solid #f1e7fb;border-radius:3px;transition:background .4s,color .4s,box-shadow .6s}
+.youtube-actions button:active{background:#fff;color:#24152d;box-shadow:0 0 16px #ffffff66}
+.youtube-actions button:disabled{opacity:.55}
+.youtube-actions small{font:10px/1 ui-monospace,monospace}
+#panel-youtube [hidden],#youtube-result[hidden]{display:none!important}
+@container(max-width:340px){.youtube-actions{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){.youtube-actions button{transition:none}}
+html[data-motion=paused] .youtube-actions button{transition:none}

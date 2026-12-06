@@ -21,6 +21,9 @@
     },
     "api/removebg.js": {
       "maxDuration": 120
+    },
+    "api/youtube.js": {
+      "maxDuration": 120
     }
   },
   "headers": [
