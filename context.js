@@ -27,15 +27,17 @@
  if([95,96,99].includes(code))return ['Trovoadas','storm'];
  return ['Condição indisponível','cloud'];
 }
-  let busy=false,lastAttempt=0,lastSuccess=0;
+  let busy=false,lastAttempt=0,lastSuccess=0,weatherController=null;
+  const allowed=()=>window.SpotiPrivacy?.allows("weather")===true;
+  function resetWeather(){weatherController?.abort();lastSuccess=0;lastAttempt=0;value.textContent="--°";label.textContent="Clima opcional";label.removeAttribute("title");icon.innerHTML=paths.cloud;}
   async function updateWeather(){
-    if(busy||document.hidden)return;
+    if(!allowed()||busy||document.hidden)return;
     busy=true;lastAttempt=Date.now();
-    const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),10000);
+    const controller=weatherController=new AbortController(),timeout=setTimeout(()=>controller.abort(),10000);
     try{
       const response=await fetch('/api/weather',{cache:'no-store',signal:controller.signal});
       if(!response.ok)throw Error('weather unavailable');
-      const data=await response.json();
+      const data=await response.json();if(!allowed())return;
       if(typeof data.city!=='string'||!data.city||!Number.isFinite(data.temperature)||!Number.isInteger(data.code))throw Error('invalid data');
       const [description,type]=condition(data.code,data.isDay);
       value.textContent=Math.round(data.temperature)+'°C';
@@ -44,14 +46,16 @@
       icon.innerHTML=paths[type];
       lastSuccess=Date.now();
     }catch{
+      if(!allowed())return;
       if(!lastSuccess||Date.now()-lastSuccess>30*60*1000){
         value.textContent='--°';label.textContent='Clima indisponível';label.removeAttribute('title');icon.innerHTML=paths.cloud;
       }else label.textContent=(label.title||'Clima local')+' · Desatualizado';
-    }finally{clearTimeout(timeout);busy=false;}
+    }finally{clearTimeout(timeout);busy=false;weatherController=null;}
   }
   tick();
   setInterval(()=>{if(!document.hidden)tick()},1000);
-  updateWeather();
+  if(allowed())updateWeather();else resetWeather();
+  document.addEventListener("spoti:privacy",()=>{if(allowed())updateWeather();else resetWeather()});
   setInterval(()=>{if(!document.hidden)updateWeather()},15*60*1000);
   document.addEventListener('visibilitychange',()=>{
     if(!document.hidden){tick();if(Date.now()-lastAttempt>=15*60*1000)updateWeather();}

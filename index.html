@@ -4,32 +4,35 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#15121b">
-  <meta name="description" content="Prepare arquivos autorizados do Spotify e vídeos do Instagram.">
-  <title>Spoti</title>
+  <meta name="description" content="Ferramentas de áudio, vídeo e imagem, edição local de mídia e assistência por IA. Prepare e transforme arquivos autorizados no Spoti.">
+  <title>Spoti — Ferramentas de áudio, vídeo e imagem</title>
+  <link rel="canonical" href="https://spoti.com.br/">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Spoti">
   <meta property="og:locale" content="pt_BR">
-  <meta property="og:title" content="Spoti — Seu som, em MP3">
+  <meta property="og:title" content="Spoti — Ferramentas de áudio, vídeo e imagem">
   <meta property="og:description" content="Ferramentas de áudio, vídeo e imagem para preparar e transformar suas mídias autorizadas.">
-  <meta property="og:url" content="https://spoti-five.vercel.app/">
-  <meta property="og:image" content="https://spoti-five.vercel.app/assets/spoti-og.jpg">
-  <meta property="og:image:secure_url" content="https://spoti-five.vercel.app/assets/spoti-og.jpg">
+  <meta property="og:url" content="https://spoti.com.br/">
+  <meta property="og:image" content="https://spoti.com.br/assets/spoti-og.jpg">
+  <meta property="og:image:secure_url" content="https://spoti.com.br/assets/spoti-og.jpg">
   <meta property="og:image:type" content="image/jpeg">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta property="og:image:alt" content="Spoti — Seu som, em MP3. Spotify, Instagram, áudio e imagem.">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="Spoti — Seu som, em MP3">
+  <meta name="twitter:title" content="Spoti — Ferramentas de áudio, vídeo e imagem">
   <meta name="twitter:description" content="Ferramentas de áudio, vídeo e imagem para preparar e transformar suas mídias autorizadas.">
-  <meta name="twitter:image" content="https://spoti-five.vercel.app/assets/spoti-og.jpg">
+  <meta name="twitter:image" content="https://spoti.com.br/assets/spoti-og.jpg">
   <meta name="twitter:image:alt" content="Spoti — Seu som, em MP3. Spotify, Instagram, áudio e imagem.">
-  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" sizes="any">
   <link rel="preload" href="/assets/InstrumentSerif-Italic.ttf" as="font" type="font/ttf" crossorigin>
   <link rel="stylesheet" href="/spoti.css">
   <link rel="stylesheet" href="/chat.css">
   <link rel="stylesheet" href="/liquid-glass.css">
   <link rel="stylesheet" href="/context.css">
   <link rel="stylesheet" href="/studio.css">
+  <link rel="stylesheet" href="/production.css">
+  <script src="/privacy.js" defer></script>
   <script src="/studio.js" defer></script>
   <script src="/fluted.js" defer></script>
   <script src="/relief.js" defer></script>
@@ -179,7 +182,7 @@
     <div class="feedback"><div id="insta-status" role="status"></div><button type="button" id="insta-retry" class="retry-action" hidden>Tentar novamente</button></div>
   </div>
   <section id="insta-result" aria-labelledby="insta-title" hidden>
-    <h2 id="insta-title">Conteúdo preparado</h2><div class="insta-media-nav" id="insta-media-nav" hidden><button type="button" id="insta-prev" aria-label="Mídia anterior">←</button><span id="insta-media-index" aria-live="polite"></span><button type="button" id="insta-next" aria-label="Próxima mídia">→</button></div><img id="insta-image" alt="Foto da publicação" referrerpolicy="no-referrer" hidden>
+    <h2 id="insta-title">Conteúdo preparado</h2><div class="insta-media-nav" id="insta-media-nav" hidden><button type="button" id="insta-prev" aria-label="Mídia anterior">←</button><span id="insta-media-index" aria-live="polite"></span><button type="button" id="insta-next" aria-label="Próxima mídia">→</button></div><img id="insta-image" alt="Foto da publicação" decoding="async" referrerpolicy="no-referrer" hidden>
     <video id="insta-player" controls playsinline preload="metadata" aria-label="Reproduzir vídeo do Instagram" hidden></video>
     <div class="insta-actions">
     <a id="insta-download" class="download" download="spoti-instagram.mp4" target="_blank" rel="noopener noreferrer"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-4-4 4 4 4-4M5 16v4h14v-4"/></svg> Baixar vídeo</a>
@@ -249,7 +252,7 @@
   <form id="upscale-form" class="upscale-form">
     <span class="upscale-index">01 / IMAGEM DE ORIGEM</span>
     <div class="upscale-source-tabs" role="group" aria-label="Origem da imagem"><button id="upscale-source-file" type="button" aria-pressed="true" aria-controls="upscale-file-panel">Dispositivo</button><button id="upscale-source-url" type="button" aria-pressed="false" aria-controls="upscale-url-panel">Link</button></div>
-    <div id="upscale-file-panel" class="upscale-file-panel"><input id="upscale-file" type="file" accept="image/png,image/jpeg,image/webp" class="lab-file-input" aria-label="Selecionar imagem para ampliar"><label for="upscale-file" class="upscale-file-drop" id="upscale-drop"><img id="upscale-original" alt="" hidden><span><strong id="upscale-file-name">Selecionar imagem</strong><small id="upscale-file-info">PNG, JPG ou WebP · até 3 MB</small></span><span aria-hidden="true">Abrir ↗</span></label><p class="upscale-help">O arquivo será enviado à Vercel e ficará acessível por um link público temporário para a Okarun. Use apenas imagens autorizadas, sem conteúdo privado ou sensível. O servidor tenta excluir o arquivo após o processamento.</p></div>
+    <div id="upscale-file-panel" class="upscale-file-panel"><input id="upscale-file" type="file" accept="image/png,image/jpeg,image/webp" class="lab-file-input" aria-label="Selecionar imagem para ampliar"><label for="upscale-file" class="upscale-file-drop" id="upscale-drop"><img id="upscale-original" alt="Imagem original para ampliação" decoding="async" hidden><span><strong id="upscale-file-name">Selecionar imagem</strong><small id="upscale-file-info">PNG, JPG ou WebP · até 3 MB</small></span><span aria-hidden="true">Abrir ↗</span></label><p class="upscale-help">O arquivo será enviado à Vercel e ficará acessível por um link público temporário para a Okarun. Use apenas imagens autorizadas, sem conteúdo privado ou sensível. O servidor tenta excluir o arquivo após o processamento.</p></div>
     <div id="upscale-url-panel" class="upscale-file-panel" hidden><label for="upscale-url">Link público da imagem</label><input id="upscale-url" type="url" inputmode="url" maxlength="2000" autocomplete="off" spellcheck="false" placeholder="https://…/imagem.jpg" disabled><p class="upscale-help">Use um endereço HTTPS direto de uma imagem que você tenha autorização para processar.</p></div>
     <fieldset class="upscale-scales"><legend>02 / ESCALA</legend><label><input type="radio" name="upscale-scale" value="2" checked><span><strong>2×</strong><small>Dobrar dimensões</small></span></label><label><input type="radio" name="upscale-scale" value="4"><span><strong>4×</strong><small>Quadruplicar dimensões</small></span></label></fieldset>
     <p class="upscale-help">A escala é relativa à imagem original, não uma garantia de resolução 2K, 4K ou 8K.</p>
@@ -257,7 +260,7 @@
     <p id="upscale-status" role="status" aria-live="polite">Pronto para ampliar.</p>
   </form>
   <div class="upscale-preview"><div class="upscale-preview-head"><span class="upscale-index">03 / RESULTADO</span><span id="upscale-meta"></span></div>
-    <div class="upscale-stage"><div id="upscale-empty"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-7 7M10 20H4v-6m0 6 7-7"/><rect x="8" y="8" width="8" height="8" rx="1"/></svg><p>O resultado aparecerá aqui.</p></div><img id="upscale-image" alt="Imagem ampliada" referrerpolicy="no-referrer" hidden></div>
+    <div class="upscale-stage"><div id="upscale-empty"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-7 7M10 20H4v-6m0 6 7-7"/><rect x="8" y="8" width="8" height="8" rx="1"/></svg><p>O resultado aparecerá aqui.</p></div><img id="upscale-image" alt="Imagem ampliada" decoding="async" referrerpolicy="no-referrer" hidden></div>
     <div id="upscale-actions" class="lab-ai-actions" hidden><a id="upscale-download" class="upscale-link" download="spoti-upscale.png" target="_blank" rel="noopener noreferrer">Baixar imagem ↓</a><button id="upscale-edit" class="primary" type="button">Usar no Image Lab ↗</button></div>
   </div>
 </div>
@@ -279,8 +282,8 @@
 <div class="removebg-preview">
 <div class="upscale-preview-head"><span class="upscale-index">02 / PRÉVIA</span><span id="removebg-meta"></span></div>
 <div class="removebg-compare">
-<figure><figcaption>Original</figcaption><div class="removebg-stage"><p id="removebg-original-empty">Imagem original</p><img id="removebg-original" alt="Imagem original" referrerpolicy="no-referrer" hidden></div></figure>
-<figure><figcaption>Sem fundo</figcaption><div class="removebg-stage removebg-alpha"><p id="removebg-empty">Resultado PNG</p><img id="removebg-image" alt="Imagem com fundo removido" hidden></div></figure>
+<figure><figcaption>Original</figcaption><div class="removebg-stage"><p id="removebg-original-empty">Imagem original</p><img id="removebg-original" alt="Imagem original" decoding="async" referrerpolicy="no-referrer" hidden></div></figure>
+<figure><figcaption>Sem fundo</figcaption><div class="removebg-stage removebg-alpha"><p id="removebg-empty">Resultado PNG</p><img id="removebg-image" alt="Imagem com fundo removido" decoding="async" hidden></div></figure>
 </div>
 <div id="removebg-actions" class="lab-ai-actions" hidden><a id="removebg-download" class="upscale-link" download="spoti-removebg.png">Baixar PNG ↓</a><button id="removebg-edit" type="button" class="primary">Usar no Image Lab ↗</button></div>
 </div>
@@ -309,7 +312,7 @@
 <section id="tiktok-result" aria-labelledby="tiktok-title" hidden>
 <div class="tt-result-head"><h3 id="tiktok-title">Publicação preparada</h3><span id="tiktok-meta"></span></div>
 <div class="insta-media-nav" id="tiktok-nav" hidden><button type="button" id="tiktok-prev" aria-label="Mídia anterior">←</button><span id="tiktok-index" aria-live="polite"></span><button type="button" id="tiktok-next" aria-label="Próxima mídia">→</button></div>
-<div class="tt-preview"><video id="tiktok-player" controls playsinline preload="metadata" aria-label="Vídeo do TikTok" hidden></video><img id="tiktok-image" alt="Foto da publicação do TikTok" referrerpolicy="no-referrer" hidden><audio id="tiktok-audio" controls preload="none" aria-label="Áudio do TikTok" hidden></audio></div>
+<div class="tt-preview"><video id="tiktok-player" controls playsinline preload="metadata" aria-label="Vídeo do TikTok" hidden></video><img id="tiktok-image" alt="Foto da publicação do TikTok" decoding="async" referrerpolicy="no-referrer" hidden><audio id="tiktok-audio" controls preload="none" aria-label="Áudio do TikTok" hidden></audio></div>
 <div class="youtube-actions"><button type="button" id="tiktok-download" class="download">Baixar vídeo ↓</button><button type="button" id="tiktok-download-audio" class="download">Baixar áudio <small>MP3</small> ↓</button></div>
 <a id="tiktok-open" class="retry-action" target="_blank" rel="noopener noreferrer" hidden>Abrir arquivo ↗</a>
 </section>
@@ -385,6 +388,7 @@
   <footer class="foot shell">
     <details class="site-info"><summary><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5m0-9v.1"/></svg> Sobre o Spoti <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary><p>Spoti é um serviço independente, sem afiliação ao Spotify ou Instagram. Use apenas arquivos cujo download você tem autorização.</p></details>
     <a class="context-attribution" href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Clima: Open-Meteo</a>
+  <nav class="legal-links" aria-label="Informações legais"><a href="/privacidade.html">Privacidade</a><a href="/termos.html">Termos</a><button type="button" data-privacy-open>Preferências de privacidade</button></nav>
   </footer>
 </div>
 <aside id="ai-panel" popover="manual" aria-labelledby="ai-name">
