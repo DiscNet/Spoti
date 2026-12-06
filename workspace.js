@@ -3,12 +3,14 @@ const el=id=>document.getElementById(id),site=el('site-content'),main=el('univer
 const nav=window.SpotiNavigation;
 const buttons=[...document.querySelectorAll('[data-platform]')];
 let switching=false;
+const art=site.querySelector('#panel-spotify .art');
+if(art){main.after(art);art.hidden=true;}
 const get=id=>platforms[id];
 function report(text='',error=false){status.textContent=text;status.dataset.error=String(error);input.setAttribute('aria-invalid',String(error))}
 function sync(){
  const id=nav.current(),p=get(id),active=!!p;
  site.dataset.workspace=active?'downloads':id==='local-audio'?'audio':id.startsWith('image-')?'image':'video';
- main.hidden=!active;
+ main.hidden=!active;if(art)art.hidden=!active;
  for(const button of buttons)button.setAttribute('aria-pressed',String(button.dataset.platform===id));
  if(active){submit.disabled=el(p.submit).disabled;submit.textContent=submit.disabled?'Preparando…':'Preparar';if(!switching&&document.activeElement!==input)input.value=el(p.input).value||'';}
 }

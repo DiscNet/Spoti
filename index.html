@@ -34,6 +34,10 @@
   <link rel="stylesheet" href="/production.css">
   <link rel="stylesheet" href="/workspace.css">
   <script src="/privacy.js" defer></script>
+  <script src="/studio.js" defer></script>
+  <script src="/fluted.js" defer></script>
+  <script src="/relief.js" defer></script>
+  <script src="/liquid-glass.js" defer></script>
   <script src="/request.js" defer></script>
   <script src="/spoti.js" defer></script>
   <script src="/tools.js" defer></script>
@@ -51,6 +55,7 @@
   <script src="/chat-media.js" defer></script>
   <script src="/chat.js" defer></script>
   <script src="/assets/vendor/gsap-3.13.0.min.js" defer></script>
+  <script type="module" src="/assets/turntable.js"></script>
 </head>
 <body>
 <div class="site" id="site-content">
@@ -76,7 +81,7 @@
   </div>
   <main class="main shell">
 <section id="universal-download" class="universal-download" aria-labelledby="universal-title" hidden>
-  <div class="workspace-title"><h1 id="universal-title">Downloads</h1><p>Prepare mídia autorizada a partir de um link.</p></div>
+  <div class="workspace-title"><h1 id="universal-title">Downloads<span class="workspace-title-dot" aria-hidden="true">.</span></h1><p>Prepare mídia autorizada a partir de um link.</p></div>
   <form id="universal-form"><label for="universal-url">Link da mídia</label><div class="universal-input"><input type="url" id="universal-url" required maxlength="2048" inputmode="url" autocomplete="url" spellcheck="false" placeholder="https://…" aria-describedby="universal-status"><button type="button" id="universal-paste" aria-label="Colar link">Colar</button><button type="submit" class="primary" id="universal-submit">Preparar</button></div></form>
   <div class="platforms" role="group" aria-label="Plataformas compatíveis"><button type="button" data-platform="spotify" aria-pressed="true">Spotify</button><button type="button" data-platform="youtube" aria-pressed="false">YouTube</button><button type="button" data-platform="instagram" aria-pressed="false">Instagram</button><button type="button" data-platform="download-other" aria-pressed="false">TikTok</button></div>
   <p id="universal-status" role="status" aria-live="polite"></p><p class="workspace-notice"><a href="/termos.html">Use somente mídia própria ou autorizada.</a></p>
@@ -376,6 +381,7 @@
   <footer class="foot shell">
     <details class="site-info"><summary><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5m0-9v.1"/></svg> Sobre o Spoti <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary><p>Spoti é um serviço independente, sem afiliação ao Spotify ou Instagram. Use apenas arquivos cujo download você tem autorização.</p></details>
     
+  <div class="footer-motion"><button type="button" class="motion" id="motion"><span class="pause-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5v14m6-14v14"/></svg></span><span class="play-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m8 5 11 7-11 7z"/></svg></span><span id="motion-label">Pausar animação</span></button></div>
   <nav class="legal-links" aria-label="Informações legais"><a href="/privacidade.html">Privacidade</a><a href="/termos.html">Termos</a><button type="button" data-privacy-open>Preferências de privacidade</button></nav>
   </footer>
 </div>

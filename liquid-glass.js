@@ -12,7 +12,7 @@
   const chromium=/Chrome\/|Chromium\/|Edg\/|OPR\//.test(navigator.userAgent)&&!/CriOS\/|EdgiOS\//.test(navigator.userAgent);
   const optical=chromium&&CSS.supports('backdrop-filter','url("#spoti-glass-test")');
   const compact=matchMedia('(max-width: 720px), (pointer: coarse)');
-  const nodes=[...document.querySelectorAll('.category-tabs,.tool-tabs,.chat-launch,.form-row,.form-row .field,.lab-preview-switch,.lab-effects,#ai-form,.audio-action')];
+  const nodes=[...document.querySelectorAll('.category-tabs,.tool-tabs,.chat-launch,.universal-input,.form-row,.form-row .field,.lab-preview-switch,.lab-effects,#ai-form,.audio-action')];
   const svg=document.createElementNS(NS,'svg');
   svg.setAttribute('width','0');svg.setAttribute('height','0');svg.setAttribute('aria-hidden','true');
   Object.assign(svg.style,{position:'fixed',top:'0',left:'0',pointerEvents:'none',overflow:'hidden'});

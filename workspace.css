@@ -1,12 +1,11 @@
 /* Workspace system — restrained dark surfaces, one task at a time. */
-:root{--background:#0a0a0c;--surface:#121216;--ink:#f4f2f7;--muted:#c0bbc9;--subtle:#a6a1b0;--accent:#d5b6ff;--on-accent:#21172e;--outline:#524b60;--rule:#ffffff15;--control-radius:7px;--sans:Inter,Geist,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;--display:var(--sans)}
-.site.workspace-ready{--studio-topbar-height:64px;--fluted-height:0px;background:var(--background);min-height:100svh}
-.site.workspace-ready .ambient,.site.workspace-ready .art,.site.workspace-ready .studio-explore{display:none!important}
+.site.workspace-ready{min-height:100svh}
+.site.workspace-ready .studio-explore{display:none!important}
 .site.workspace-ready .studio-topbar{background:#121216;border-bottom:1px solid #ffffff14;min-height:64px}
 .site.workspace-ready .studio-topbar::after,.site.workspace-ready .studio-header::after{display:none}
 .site.workspace-ready .studio-header .studio-topbar .mast{display:grid;grid-template-columns:auto 1fr auto;gap:24px;align-items:center;min-height:64px;padding:8px 0;width:min(1152px,calc(100% - 32px))}
 .site.workspace-ready .mast .brand{font-size:24px;letter-spacing:-.055em;gap:6px}
-.site.workspace-ready .mast .brand-mark{display:none}
+
 .site.workspace-ready .mast .category-tabs{grid-area:auto;justify-self:center;margin:0;gap:4px;border:0;background:none;box-shadow:none;overflow:visible;padding:0}
 .site.workspace-ready .category-tab,.site.workspace-ready .tool-tab{min-height:44px;padding:8px 13px;border:0;border-radius:6px;color:var(--muted);font-size:14px;font-weight:550;text-shadow:none;white-space:nowrap;background:none;box-shadow:none}
 .site.workspace-ready .category-tab[aria-pressed=true],.site.workspace-ready .tool-tab[aria-selected=true]{background:#24212b;color:#f5efff;box-shadow:none}
@@ -94,3 +93,54 @@
 @media(max-width:780px){.site.workspace-ready .studio-header .studio-topbar .mast{grid-template-columns:1fr auto;gap:4px 12px;padding:8px 0}.site.workspace-ready .mast .category-tabs{grid-column:1/-1;grid-row:2;justify-self:start;width:100%;justify-content:space-between;gap:2px;overflow-x:auto}.site.workspace-ready .mast-actions{grid-column:2;grid-row:1}.site.workspace-ready :is(.lab-workspace,.vl-workspace,.cut-workspace){grid-template-columns:minmax(0,1fr);gap:16px}.site.workspace-ready :is(.lab-controls,.vl-inspector,.cut-controls){max-height:none;overflow:visible;overscroll-behavior:auto}.site.workspace-ready .lab-stage canvas{max-height:52svh}}
 @media(max-width:380px){.site.workspace-ready .category-tab{font-size:12px;padding-inline:8px}.universal-input{grid-template-columns:minmax(0,1fr) auto}.universal-input input{grid-column:1/-1}.universal-input button{width:100%}.platforms button{padding-inline:9px}.workspace-presets button:not(.workspace-procedural){font-size:11px}}
 @media(prefers-reduced-motion:reduce){.site.workspace-ready *{scroll-behavior:auto!important;animation-duration:.01ms!important;transition-duration:.01ms!important}}
+
+/* Restore Spoti's actual optical materials while retaining the focused workspace layout. */
+.site.workspace-ready{--studio-topbar-height:64px;--fluted-height:180px;background:transparent;isolation:isolate}
+.site.workspace-ready .ambient{display:block!important}
+.site.workspace-ready .studio-explore{display:none!important}
+.site.workspace-ready .art:not([hidden]){display:block!important}
+.site.workspace-ready .studio-topbar{background:#211b28;border-bottom:1px solid #d5b6ff18}
+.site.workspace-ready .studio-topbar::after,.site.workspace-ready .studio-header::after{display:block}
+.site.workspace-ready .mast .brand-mark{display:inline-flex;width:32px;height:32px;padding:5px}
+.site.workspace-ready .mast .brand{gap:8px}
+.site.workspace-ready .mast .category-tabs,.site.workspace-ready .tool-tabs{background:var(--glass-bg);border:1px solid var(--glass-rim);box-shadow:var(--glass-shadow);padding:3px;border-radius:12px}
+.site.workspace-ready .category-tab,.site.workspace-ready .tool-tab{border-radius:9px;color:var(--muted)}
+.site.workspace-ready .category-tab[aria-pressed=true],.site.workspace-ready .tool-tab[aria-selected=true]{background:#d5b6ff20;color:var(--ink);box-shadow:inset 0 1px 0 #ffffff30}
+.site.workspace-ready [data-glass-traveller]>button:is([aria-pressed=true],[aria-selected=true]){background:transparent;box-shadow:none}
+.site.workspace-ready .chat-launch{background:var(--glass-bg);border:1px solid var(--glass-rim);box-shadow:var(--glass-shadow);border-radius:12px}
+.site.workspace-ready .header-glass-content{padding-block:12px}
+.site.workspace-ready .studio-header .header-navigation .tool-shelf{justify-content:center}
+.site.workspace-ready .main h1{font-size:clamp(32px,5vw,48px);color:var(--ink);letter-spacing:-.045em}
+.site.workspace-ready #universal-title{font-size:clamp(38px,6vw,72px);line-height:1.02}
+.workspace-title-dot{color:var(--accent);text-shadow:0 0 26px #cda3ff66}
+.site.workspace-ready .universal-download{position:relative;z-index:1}
+.site.workspace-ready .universal-input{background:var(--glass-bg);border:1px solid var(--glass-rim);box-shadow:var(--glass-shadow);backdrop-filter:blur(14px) saturate(155%);-webkit-backdrop-filter:blur(14px) saturate(155%);border-radius:12px}
+.site.workspace-ready .universal-input[data-optical=ready]{backdrop-filter:blur(1px) saturate(155%) var(--glass-filter);-webkit-backdrop-filter:blur(1px) saturate(155%) var(--glass-filter)}
+.site.workspace-ready #universal-paste{background:#d5b6ff15;color:var(--ink)}
+.site.workspace-ready #universal-submit:not(:disabled){background:linear-gradient(150deg,#f2e4ff,#d5b6ff 48%,#b694e8);color:#251735;border:1px solid #f2dfff8c;box-shadow:inset 0 1px 0 #fff8,0 3px 9px #140b2440}
+.site.workspace-ready .platforms button{background:#2d2439a6;border-color:#d5b6ff23;color:#d1c6dd}
+.site.workspace-ready .platforms button[aria-pressed=true]{background:#d5b6ff26;border-color:#d5b6ff70;color:#f3e6ff}
+.site.workspace-ready .image-lab{--lab-line:#d5b6ff22;--lab-muted:#c2b9ca}
+.site.workspace-ready :is(.lab-controls,.vl-inspector,.cut-controls){background:linear-gradient(150deg,#30283cda,#211b29ed);border-color:#d5b6ff24}
+.site.workspace-ready :is(.lab-stage,.vl-stage,.cut-stage){background-color:#15111d;border-color:#d5b6ff20}
+.site.workspace-ready :is(.lab-source-switch,.lab-preview-switch,.lab-effects){background:var(--glass-bg);border-color:var(--glass-rim);box-shadow:var(--glass-shadow)}
+.site.workspace-ready .inspector-tabs{background:#18131f}
+.site.workspace-ready .inspector-tabs button[aria-pressed=true]{background:#d5b6ff24;color:#f5efff}
+.site.workspace-ready .workspace-presets button:not(.workspace-procedural){background:linear-gradient(155deg,#352b44,#241d2e);border-color:#d5b6ff25}
+.site.workspace-ready .workspace-presets button[aria-pressed=true]{border-color:#d5b6ff99}
+.site.workspace-ready .foot{border-color:#d5b6ff22}
+.footer-motion .motion{font-size:12px;color:var(--muted);gap:6px}
+.footer-motion .motion svg{width:16px;height:16px}
+.footer-motion .motion:disabled{opacity:.65}
+.site.workspace-ready[data-workspace=downloads] .main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.95fr);grid-template-rows:auto auto;column-gap:clamp(24px,5vw,64px);row-gap:0;align-content:center;align-items:center}
+.site.workspace-ready[data-workspace=downloads] .universal-download{grid-column:1;grid-row:1;width:100%;max-width:576px;margin:0}
+.site.workspace-ready[data-workspace=downloads] .main>.art{grid-column:2;grid-row:1 / span 2;width:100%;max-width:540px;justify-self:center;align-self:center}
+.site.workspace-ready[data-workspace=downloads] .main>:is(#panel-spotify,#panel-instagram,#panel-youtube,#panel-download-other){grid-column:1;grid-row:2;width:100%;max-width:576px;margin:12px 0 0;align-self:start}
+@media(max-width:780px){
+ .site.workspace-ready .mast .category-tabs{gap:2px;padding:3px;overflow-x:auto;max-width:100%}
+ .site.workspace-ready .mast .brand-mark{width:28px;height:28px}
+ .site.workspace-ready[data-workspace=downloads] .main{display:flex;gap:12px;align-items:stretch;justify-content:flex-start}
+ .site.workspace-ready[data-workspace=downloads] .universal-download,.site.workspace-ready[data-workspace=downloads] .main>:is(#panel-spotify,#panel-instagram,#panel-youtube,#panel-download-other){margin:0 auto}
+ .site.workspace-ready[data-workspace=downloads] .main>.art{order:3;width:min(94%,400px);margin:0 auto;align-self:center}
+}
+@media(prefers-reduced-transparency:reduce),(prefers-contrast:more),(forced-colors:active){.site.workspace-ready :is(.universal-input,.lab-controls,.vl-inspector,.cut-controls,.mast .category-tabs,.tool-tabs,.chat-launch){background:var(--surface);backdrop-filter:none;-webkit-backdrop-filter:none}}

@@ -189,8 +189,10 @@ function syncMotion() {
   const paused = prefersReducedMotion.matches || motionChoice === 'paused';
   document.documentElement.dataset.motion = paused ? 'paused' : 'playing';
   document.documentElement.classList.toggle('tab-hidden', document.hidden);
+  const control=el('motion');if(control){control.setAttribute('aria-pressed',String(paused));el('motion-label').textContent=paused?'Ativar animações':'Pausar animações';control.disabled=prefersReducedMotion.matches;control.title=prefersReducedMotion.matches?'Movimento reduzido nas preferências do dispositivo':'';}
   document.dispatchEvent(new Event('spoti:motion'));
 }
+el('motion')?.addEventListener('click',()=>{if(prefersReducedMotion.matches)return;motionChoice=document.documentElement.dataset.motion==='paused'?'playing':'paused';try{localStorage.setItem('spoti.motion',motionChoice)}catch{}syncMotion()});
 prefersReducedMotion.addEventListener('change', () => {
   motionChoice = null;
   try { localStorage.removeItem('spoti.motion'); } catch {}

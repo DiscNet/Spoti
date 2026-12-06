@@ -1,7 +1,7 @@
 (() => {
  'use strict';
  document.addEventListener('DOMContentLoaded',()=>{
-   const art=document.querySelector('#panel-spotify .art');
+   const art=document.querySelector('.art');
    if(art&&'IntersectionObserver' in window){
      const observer=new IntersectionObserver(([entry])=>{art.dataset.studioVisible=String(entry.isIntersecting)},{threshold:.08});
      observer.observe(art);
