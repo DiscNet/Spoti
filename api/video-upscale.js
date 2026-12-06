@@ -1,6 +1,25 @@
 import {lookup} from 'node:dns/promises';
 import {isIP} from 'node:net';
-import {createHmac,timingSafeEqual} from 'node:crypto';
+import {createHmac,timingSafeEqual,randomUUID} from 'node:crypto';
+import {issueSignedToken,presignUrl,head,del} from '@vercel/blob';
+const UPLOAD_LIMIT=25_000_000;
+const VIDEO_TYPES={'video/mp4':'mp4','video/webm':'webm','video/quicktime':'mov'};
+const TEMP_PATH=/^video-upscale-temp\/[0-9a-f-]{36}\.(?:mp4|webm|mov)$/;
+function signUpload(payload,key){
+ const encoded=Buffer.from(JSON.stringify(payload)).toString('base64url');
+ return encoded+'.'+createHmac('sha256',key).update('video-upload:'+encoded).digest('base64url');
+}
+function verifyUpload(value,key){
+ if(typeof value!=='string'||value.length>2000)return null;
+ try{const [p,s,...rest]=value.split('.');if(rest.length||!p||!s)return null;
+ const mac=createHmac('sha256',key).update('video-upload:'+p).digest(),given=Buffer.from(s,'base64url');
+ if(mac.length!==given.length||!timingSafeEqual(mac,given))return null;
+ const d=JSON.parse(Buffer.from(p,'base64url').toString());
+ if(!TEMP_PATH.test(d.path)||!Number.isSafeInteger(d.size)||d.size<1||d.size>UPLOAD_LIMIT||!Object.hasOwn(VIDEO_TYPES,d.type)||d.expires<Date.now())return null;
+ return d;
+ }catch{return null}
+}
+async function cleanup(path){if(path&&TEMP_PATH.test(path))try{await del(path,{abortSignal:AbortSignal.timeout(5000)})}catch(e){console.warn('Video upscale cleanup failed',{name:e?.name})}}
 const ORIGIN='https://api.okarunsystem.com.br',START='/api/ia/tohdvideo';
 const statusPath=p=>/^\/api\/ia\/tohdvideo(?:\/status|-status|_status|status)(?:\/[A-Za-z0-9_-]{1,128})?\/?$/i.test(p);
 function public4(address){
@@ -90,10 +109,30 @@ export default async function handler(req,res){
  if(req.headers['sec-fetch-site']==='cross-site')return res.status(403).json({error:'Origem não permitida.'});
  const key=process.env.OKARUN_API_KEY?.trim();if(!key)return res.status(503).json({error:'Upscale de vídeo não configurado.'});
  let body;try{body=typeof req.body==='string'?JSON.parse(req.body):req.body}catch{return res.status(400).json({error:'Solicitação inválida.'})}
- let endpoint,method,source,prior=null;
+ if(body?.action==='upload'){
+  if(!process.env.BLOB_READ_WRITE_TOKEN)return res.status(503).json({error:'Armazenamento de vídeo não configurado.'});
+  const type=body.type,size=body.size;
+  if(body.consent!==true||!Object.hasOwn(VIDEO_TYPES,type)||!Number.isSafeInteger(size)||size<1||size>UPLOAD_LIMIT)return res.status(400).json({error:'Use um vídeo autorizado MP4, WebM ou MOV de até 25 MB.'});
+  try{
+   const path='video-upscale-temp/'+randomUUID()+'.'+VIDEO_TYPES[type],validUntil=Date.now()+10*60*1000;
+   const token=await issueSignedToken({pathname:path,operations:['put'],allowedContentTypes:[type],maximumSizeInBytes:size,validUntil,token:process.env.BLOB_READ_WRITE_TOKEN,abortSignal:AbortSignal.timeout(10000)});
+   const {presignedUrl}=await presignUrl(token,{operation:'put',pathname:path,access:'public',validUntil,allowedContentTypes:[type],maximumSizeInBytes:size,addRandomSuffix:false,allowOverwrite:false,cacheControlMaxAge:60,ttlDays:1});
+   return res.json({uploadUrl:presignedUrl,uploadTicket:signUpload({path,type,size,expires:validUntil+5*60*1000},key)});
+  }catch(e){console.warn('Video upload preparation failed',{name:e?.name});return res.status(502).json({error:'Não foi possível preparar o envio do vídeo.'})}
+ }
+ let endpoint,method,source,prior=null,temporary=null;
  if(body?.ticket){
   prior=decodeTicket(body.ticket,key);if(!prior)return res.status(400).json({error:'Consulta expirada ou inválida.'});
-  endpoint=new URL(statusURL(prior.poll));method=prior.method;source=prior.source;
+  endpoint=new URL(statusURL(prior.poll));method=prior.method;source=prior.source;temporary=prior.temporary||null;
+ }else if(body?.uploadTicket){
+  const upload=verifyUpload(body.uploadTicket,key);if(!upload)return res.status(400).json({error:'Envio expirado ou inválido. Selecione o vídeo novamente.'});
+  try{
+   const info=await head(upload.path,{abortSignal:AbortSignal.timeout(8000)});
+   if(info.pathname!==upload.path||info.size!==upload.size||info.contentType!==upload.type||typeof info.url!=='string')throw Error('invalid upload');
+   const u=new URL(info.url);if(u.protocol!=='https:'||!u.hostname.endsWith('.public.blob.vercel-storage.com')||u.pathname!=='/'+upload.path)throw Error('invalid storage URL');
+   temporary=upload.path;source=u.href;
+   endpoint=new URL(START,ORIGIN);endpoint.searchParams.set('url',source);method='POST';
+  }catch(e){console.warn('Video upload validation failed',{name:e?.name});return res.status(400).json({error:'Não foi possível validar o vídeo enviado.'})}
  }else{
   if(typeof body?.url!=='string'||body.url.length>2048||!secretFree(body.url,key))return res.status(400).json({error:'Informe um link público de vídeo.'});
   source=await publicURL(body.url);if(!source)return res.status(400).json({error:'Informe um link HTTPS público de vídeo.'});
@@ -104,13 +143,13 @@ export default async function handler(req,res){
   const r=await fetch(endpoint,{method,headers:{Accept:'application/json'},redirect:'error',signal:AbortSignal.timeout(100000)});
   if(!r.ok){const status=r.status;await r.body?.cancel();console.warn('Okarun video upscale upstream',{status});return res.status(status===429?429:502).json({error:status===429?'Limite de requisições atingido.':'A Okarun não conseguiu processar esta solicitação.',upstreamStatus:status})}
   const data=await readJSON(r),out=inspectResponse(data,key,source);
-  if(out.state==='ready'){const url=await publicURL(out.url);if(url)return res.json({state:'ready',url});return res.status(502).json({error:'Link de vídeo retornado inválido.'})}
+  if(out.state==='ready'){const url=await publicURL(out.url);if(url){await cleanup(temporary);return res.json({state:'ready',url});}return res.status(502).json({error:'Link de vídeo retornado inválido.'})}
   if(out.state==='pending'||prior&&out.state==='unknown'){
    const poll=out.poll||prior?.poll,job=out.job||prior?.job||null;
-   const next=poll&&statusURL(poll)?ticket({poll,method:out.poll?out.method:prior.method,source,job},key):null;
+   const next=poll&&statusURL(poll)?ticket({poll,method:out.poll?out.method:prior.method,source,job,temporary},key):null;
    return res.status(202).json({state:'pending',job,ticket:next});
   }
-  if(out.state==='error')return res.status(502).json({error:'O serviço informou falha no processamento.'});
+  if(out.state==='error'){await cleanup(temporary);return res.status(502).json({error:'O serviço informou falha no processamento.'});}
   console.warn('Okarun video upscale unrecognized response',{fields:Object.keys(data||{}).filter(k=>/^[A-Za-z_][A-Za-z0-9_]{0,40}$/.test(k)).slice(0,20)});
   return res.status(502).json({error:'A resposta não contém vídeo nem identificação de processamento reconhecida.'});
  }catch(e){console.warn('Okarun video upscale failure',{name:e?.name});return res.status(502).json({error:e.name==='TimeoutError'?'O serviço demorou demais para responder. Não reenvie automaticamente.':'Não foi possível consultar a Okarun.'})}

@@ -472,3 +472,14 @@ html[data-motion=paused] .upscale-scales label span{transition:none}
 #video-upscale-download,#video-upscale-open{min-height:44px;display:inline-flex;align-items:center;padding:8px 12px;font-size:13px}
 #panel-video-upscale[hidden],#panel-video-upscale [hidden]{display:none!important}
 @container(max-width:760px){.video-upscale-workspace{grid-template-columns:minmax(0,1fr)}.video-upscale-stage{min-height:180px}}
+
+#video-upscale-file:focus-visible+#video-upscale-drop{outline:2px solid var(--focus);outline-offset:3px}
+#video-original{display:block;width:100%;max-height:260px;object-fit:contain;background:#17141d;border:1px solid var(--lab-line)}
+.video-upload-consent{display:flex;align-items:center;gap:9px;min-height:44px;color:var(--lab-muted);font-size:12px;line-height:1.45}
+.video-upload-consent input{flex:none;accent-color:var(--accent);width:18px;height:18px}
+.video-upload-progress{display:grid;gap:6px}
+.video-upload-progress label{display:flex;justify-content:space-between;font:11px/1.4 ui-monospace,monospace;color:var(--lab-muted)}
+.video-upload-progress progress{appearance:none;width:100%;height:4px;border:0;background:var(--lab-line);accent-color:var(--accent)}
+.video-upload-progress progress::-webkit-progress-bar{background:var(--lab-line)}
+.video-upload-progress progress::-webkit-progress-value{background:var(--accent)}
+.video-upload-progress progress::-moz-progress-bar{background:var(--accent)}

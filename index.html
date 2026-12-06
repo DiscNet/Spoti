@@ -315,17 +315,26 @@
 </section>
 </section>
 <section id="panel-video-upscale" class="image-lab video-upscale" role="tabpanel" aria-labelledby="tab-video-upscale" hidden>
-<header class="lab-heading"><div><span class="lab-kicker">SPOTI / VIDEO STUDIO</span><h1><span>Mais</span> <em>definição.</em></h1></div><p>Melhoria de vídeo por IA. Envie um link e acompanhe o processamento do arquivo.</p></header>
+<header class="lab-heading"><div><span class="lab-kicker">SPOTI / VIDEO STUDIO</span><h1><span>Mais</span> <em>definição.</em></h1></div><p>Melhoria de vídeo por IA. Selecione um vídeo do dispositivo ou envie um link e acompanhe o processamento.</p></header>
 <div class="upscale-workspace video-upscale-workspace">
 <div class="video-upscale-controls">
 <form id="video-upscale-form" class="upscale-form">
 <span class="upscale-index">01 / VÍDEO DE ORIGEM</span>
-<label for="video-upscale-url">Link público do vídeo</label>
-<input id="video-upscale-url" type="url" required maxlength="2048" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://youtu.be/…">
-<p class="upscale-help">Use um link HTTPS de vídeo próprio ou autorizado. A Okarun processará o conteúdo. A resolução final depende do serviço.</p>
+<div class="upscale-source-tabs" role="group" aria-label="Origem do vídeo"><button type="button" id="video-source-file" aria-pressed="true" aria-controls="video-file-panel">Dispositivo</button><button type="button" id="video-source-url" aria-pressed="false" aria-controls="video-url-panel">Link</button></div>
+<div id="video-file-panel" class="upscale-file-panel">
+<input id="video-upscale-file" class="lab-file-input" type="file" accept="video/mp4,video/webm,video/quicktime,.mp4,.webm,.mov" aria-label="Selecionar vídeo">
+<label for="video-upscale-file" id="video-upscale-drop" class="upscale-file-drop"><span class="removebg-upload-icon" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V3m-5 5 5-5 5 5M4 16v5h16v-5"/></svg></span><span><strong id="video-file-name">Selecionar ou arrastar vídeo</strong><small id="video-file-info">MP4, WebM ou MOV · até 25 MB</small></span><span aria-hidden="true">Abrir ↗</span></label>
+<video id="video-original" controls playsinline preload="metadata" aria-label="Vídeo original" hidden></video>
+<p class="upscale-help">O vídeo será armazenado temporariamente em um endereço público da Vercel e enviado à Okarun. Não envie vídeos privados, pessoais ou sensíveis.</p>
+<label class="video-upload-consent"><input type="checkbox" id="video-upload-consent" required> <span>Tenho autorização para processar este vídeo e concordo com o envio temporário.</span></label>
+<div id="video-upload-progress" class="video-upload-progress" hidden><label for="video-upload-meter">Enviando arquivo <span id="video-upload-percent">0%</span></label><progress id="video-upload-meter" max="100" value="0"></progress></div>
+</div>
+<div id="video-url-panel" class="upscale-file-panel" hidden><label for="video-upscale-url">Link público do vídeo</label>
+<input id="video-upscale-url" type="url" disabled maxlength="2048" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://youtu.be/…">
+<p class="upscale-help">Use um link HTTPS de vídeo próprio ou autorizado. A resolução final depende da Okarun.</p></div>
 <div class="upscale-submit-row"><button type="submit" class="primary" id="video-upscale-submit"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m10 9 5 3-5 3zM15 2h7v7M22 2l-4 4"/></svg><span>Melhorar vídeo</span></button><button type="button" id="video-upscale-cancel" class="retry-action" hidden>Parar acompanhamento</button></div>
 </form>
-<div class="video-upscale-status" role="status" aria-live="polite"><span class="upscale-index" id="video-upscale-phase">PRONTO</span><p id="video-upscale-message">Insira o link para iniciar.</p><span id="video-upscale-job" hidden></span><button type="button" id="video-upscale-check" class="retry-action" hidden>Consultar status</button></div>
+<div class="video-upscale-status" role="status" aria-live="polite"><span class="upscale-index" id="video-upscale-phase">PRONTO</span><p id="video-upscale-message">Selecione um vídeo ou informe um link.</p><span id="video-upscale-job" hidden></span><button type="button" id="video-upscale-check" class="retry-action" hidden>Consultar status</button></div>
 </div>
 <div class="upscale-preview">
 <div class="upscale-preview-head"><span class="upscale-index">02 / RESULTADO</span><span id="video-upscale-meta"></span></div>
