@@ -97,7 +97,7 @@ function startTurntable() {
   });
   if (motionEnabled() && performance.now() < 1500) {
     intro = gsap.timeline({defaults: {ease: 'power2.out',clearProps: 'opacity,transform'}});
-    intro.from(['#hero-title span','#hero-title em'],{y: 13,opacity: .7,duration: .55,stagger: .075},0)
+    intro.from('#hero-title span',{y: 13,opacity: .7,duration: .55,stagger: .075},0)
       .from(['.intro','#form'],{y: 8,opacity: .78,duration: .42,stagger: .07},.16)
       .from(art,{y: 12,opacity: .78,duration: .72},.08)
       .from('.studio-explore',{y:7,opacity:.7,duration:.44},.24);

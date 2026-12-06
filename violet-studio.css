@@ -1,0 +1,79 @@
+/* Violet Studio — approved reference: luminous optical glass, bold editorial type, live vinyl.
+   No raster screenshot is used as the interface. Existing media logic and motion are retained. */
+.site{--studio-topbar-height:56px;--header-gap:12px}
+.site .studio-topbar{background:#1a0e2b}
+.site .studio-topbar .mast{width:min(calc(100% - 2 * var(--gutter)),1120px)}
+.site .header-glass-content{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-height:clamp(164px,12vw,205px);padding:16px 0}
+.site .header-navigation{width:100%;display:flex;align-items:center;gap:8px}
+.site .header-navigation .category-tabs,.site .header-navigation .tool-tabs{--glass-tint:rgb(42 19 67 / .58);--glass-rim:rgb(230 204 255 / .32);background:var(--glass-bg)}
+.site .header-navigation .tool-shelf{min-width:0}
+.site .studio-header::after{background:#c19af433}
+.site .ambient .studio-fluted{background-color:#1b0b30}
+.site .studio-fluted-canvas{filter:brightness(1.58) saturate(1.53) contrast(1.12)}
+.site .studio-fluted::after{background:rgb(23 7 39 / .12)}
+.site:has(#panel-spotify:not([hidden])) .ambient{
+ background:radial-gradient(ellipse at 77% 47%,#6b2fa25c 0,transparent 37%),radial-gradient(ellipse at 72% 30%,#3c176d 0,transparent 49%),linear-gradient(125deg,#10091c 4%,#1a0b30 58%,#25103c);
+}
+.site:has(#panel-spotify:not([hidden])) .ambient::before{height:clamp(100px,17vw,230px);opacity:.32}
+.site:has(#panel-spotify:not([hidden])) .light{background:radial-gradient(ellipse at 77% 51%,#bb65fc42,transparent 39%),radial-gradient(ellipse at 26% 31%,#5d27ae20,transparent 48%);animation-duration:15s}
+.site:has(#panel-spotify:not([hidden])) .studio-relief{opacity:.57;mask-image:linear-gradient(to bottom,transparent 8%,#0009 34%,#000 72%);-webkit-mask-image:linear-gradient(to bottom,transparent 8%,#0009 34%,#000 72%)}
+.site:has(#panel-spotify:not([hidden])) .main{width:min(calc(100% - 2 * var(--gutter)),1120px);padding-block:clamp(44px,6.2vw,96px) 24px;align-items:start}
+#panel-spotify{grid-template-columns:minmax(0,1fr) minmax(0,1.08fr);column-gap:clamp(24px,4vw,56px);row-gap:22px}
+#panel-spotify .task{align-self:center;width:100%;max-width:570px}
+#hero-title{font-family:var(--sans);font-size:clamp(46px,5.2vw,87px);font-weight:750;line-height:.96;letter-spacing:-.054em;color:#f7eaff;text-shadow:0 1px 2px #160b2860}
+#hero-title span{display:block}
+#panel-spotify .intro{font-size:clamp(14px,1.2vw,18px);color:#d5c1e6;max-width:36ch;line-height:1.5;margin:22px 0 34px}
+#panel-spotify #form{width:min(100%,530px)}
+#panel-spotify #form label{color:#f4e8ff;font-size:14px;font-weight:600;margin-bottom:10px}
+#panel-spotify #form .form-row{--glass-tint:rgb(45 22 73 / .6);--glass-rim:#e0bcff43;border-radius:999px;box-shadow:inset 0 1px 0 #fff2,0 5px 18px #10062144}
+#panel-spotify #url{color:#f7eaff}
+#panel-spotify #url::placeholder{color:#bfa9d5}
+#panel-spotify #submit:not(:disabled){background:linear-gradient(145deg,#d68cff,#c165f2 55%,#b34fe8);color:#1d0c2a;box-shadow:inset 0 1px 0 #fff8,0 0 14px #b550ed50;border:1px solid #e9baff88}
+#panel-spotify #submit:hover:not(:disabled){background:linear-gradient(145deg,#e7afff,#cf7af7 60%,#b95be9)}
+#panel-spotify .art{width:100%;max-width:620px;aspect-ratio:1.16;align-self:center}
+#panel-spotify .studio-halo{inset:-8% -10% -8% -12%;background:radial-gradient(ellipse at 55% 43%,#d79aff88 0,#b75afc65 19%,#8136cc35 44%,transparent 70%);opacity:.93}
+#panel-spotify .studio-orbits{opacity:.25}
+#panel-spotify .art-ground{background:#140822a0;filter:blur(22px)}
+#panel-spotify .deck{inset:8% 2% 8% 4%;border:1px solid #e0acffb5;background:linear-gradient(120deg,#f1d0ff36,transparent 35%,#8e44d61a 70%,#d79aff60),linear-gradient(145deg,#8a62a8c7,#372247e8 38%,#402553e8 70%,#844cb1d9);box-shadow:inset 0 1px 1px #f8dfffaa,inset -1px -1px 2px #dda5ff88,0 2px #ae6ce4,0 4px #633a83,0 6px #352041,0 12px 18px #11051e95,0 0 38px #a550ee55}
+#panel-spotify .deck::after{background:linear-gradient(126deg,transparent 13%,#f4d9ff52 30%,transparent 48%,transparent 69%,#d48aff40 90%,transparent);mix-blend-mode:screen;opacity:.72}
+#panel-spotify .platter{background:repeating-conic-gradient(from 1deg,#eee0ff 0 .35deg,#9975b8 .4deg .85deg,#372049 1deg 1.35deg);box-shadow:0 0 0 2px #63407f,0 3px 5px #1c092f,0 0 18px #d8a1ff36}
+#panel-spotify .vinyl{border-color:#a66be2;background:#52228e;box-shadow:0 0 0 1px #9c57db,0 1px 5px #170727}
+#panel-spotify .record-surface{background:conic-gradient(from 15deg,#1f0c39a0,#dba0ff85 26deg,#49207960 54deg,#ab6efb65 110deg,#1c0a34b0 155deg,#df9dff99 210deg,#602aa765 250deg,#210d3ab0 310deg,#1f0c39a0),repeating-radial-gradient(circle,#f5d6ff25 0 1px,#13052625 1px 3px,transparent 3px 5px),url('/assets/vinyl.webp') center/cover;background-blend-mode:screen,overlay,normal}
+#panel-spotify .sleeve{background:conic-gradient(from 18deg,#f4d7ff,#b98bdc,#faf0ff,#8e65af,#f4d7ff);box-shadow:0 0 0 2px #cb92ed,0 0 0 4px #3d195e}
+#panel-spotify .sleeve img:first-child{opacity:.32;mix-blend-mode:multiply}
+#panel-spotify .sleeve:has(#deck-track-cover:not([hidden])) img:first-child{display:none}
+#panel-spotify .sleeve span{color:#35184f}
+#panel-spotify .deck-lamp{background:#f5d1ff;box-shadow:0 0 4px 2px #d587ff,0 0 17px 3px #ac55f5}
+#panel-spotify .maker{color:#e4baff;text-shadow:0 0 8px #d38aff45}
+#panel-spotify .studio-explore{margin-top:4px}
+#panel-spotify .studio-explore-heading h2{color:#d6c0eb}
+#panel-spotify .studio-link{padding-inline:10px}
+.studio-utilities{position:relative}
+.studio-utilities summary{cursor:pointer;min-height:44px;display:flex;align-items:center;color:var(--muted)}
+.studio-utility-panel{position:absolute;bottom:calc(100% + 8px);left:0;width:min(360px,85vw);background:#241830;border:1px solid #d5b6ff40;border-radius:12px;padding:14px;box-shadow:0 8px 35px #0e061f90;z-index:20}
+.studio-utility-panel .context-strip{display:flex;gap:14px;flex-wrap:wrap;padding:0 0 12px}
+.studio-utility-panel .header-actions{display:flex;flex-wrap:wrap;flex-direction:row;justify-content:flex-start;align-items:center;gap:8px}
+.studio-utility-panel .header-action,.studio-utility-panel .motion{min-height:44px;width:auto;padding:8px 10px;font-size:12px}
+.studio-utility-panel #motion-label,.studio-utility-panel #header-action-label{position:static;clip-path:none;width:auto;height:auto;overflow:visible;margin:0}
+.studio-utility-panel .header-action-short{display:none}
+.studio-utility-panel .header-action-feedback{text-align:left}
+@media(min-width:721px) and (max-width:1000px){#hero-title{font-size:clamp(39px,5.25vw,58px)}#panel-spotify{column-gap:24px}}
+@media(max-width:720px){
+ .site{--studio-topbar-height:56px}
+ .site .studio-topbar .mast{width:calc(100% - 32px)}
+ .site .header-glass-content{min-height:142px;padding:12px 0}
+ .site .header-navigation .category-tabs,.site .header-navigation .tool-tabs{max-width:100%;overflow-x:auto}
+ .site:has(#panel-spotify:not([hidden])) .main{width:calc(100% - 32px);padding-block:30px 16px}
+ #panel-spotify{grid-template-columns:minmax(0,1fr);row-gap:16px}
+ #panel-spotify .task{max-width:520px;margin-inline:auto}
+ #hero-title{font-size:clamp(36px,9.8vw,62px);letter-spacing:-.052em}
+ #panel-spotify .intro{font-size:14px;margin:16px 0 24px}
+ #panel-spotify #form{max-width:100%}
+ #panel-spotify #form label{font-size:13px;margin-bottom:8px}
+ #panel-spotify .art{width:min(92%,420px);aspect-ratio:1.28}
+ #panel-spotify .studio-halo{inset:-4% -4%}
+ #panel-spotify .studio-link{padding-inline:6px}
+ .studio-utility-panel{left:auto;right:0}
+}
+@media(max-width:359px){#panel-spotify #form .form-row{border-radius:10px}#hero-title{font-size:clamp(29px,10vw,36px)}}
+@media(prefers-reduced-transparency:reduce),(prefers-contrast:more),(forced-colors:active){.site .studio-fluted-canvas{filter:none}#panel-spotify .studio-halo{display:none}#panel-spotify #form .form-row{background:#30243e}}

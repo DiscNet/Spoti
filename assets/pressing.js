@@ -43,15 +43,17 @@ export function createPressing(holder) {
         float warp = noise(p*2.8) + .45*noise(p*6.0);
         float smoke = noise(vec2(p.x*3.8+warp*2.2,p.y*2.4-warp*1.9));
         float vein = pow(1.0-abs(sin(5.0*smoke+warp*3.4)),3.5);
-        vec3 ink = mix(vec3(.23,.15,.29),vec3(.46,.31,.54),smoke);
-        ink += vein * vec3(.068,.047,.078);
-        float beam = pow(abs(cos(theta-.92-lightShift)),7.0);
+        vec3 ink = mix(vec3(.13,.035,.27),vec3(.43,.13,.76),smoke);
+        ink += vein * vec3(.095,.044,.16);
+        float beam = pow(abs(cos(theta-.92-lightShift+r*.17)),12.0);
+        float softBeam = pow(abs(cos(theta-.92-lightShift)),3.0);
+        float rimLight = smoothstep(.90,.99,r)*pow(abs(cos(theta-1.8)),4.0);
         float groove = .5+.5*cos(r*650.0);
         float band = smoothstep(.009,.022,abs(fract(r*7.4-.22)-.5));
         float edge = smoothstep(.956,.989,r);
-        ink = ink * (.89+.12*groove) + beam*vec3(.31,.28,.32)*(.68+.32*groove);
+        ink = ink * (.84+.20*groove) + beam*vec3(.63,.36,.88)*(.62+.38*groove) + softBeam*vec3(.18,.07,.31) + rimLight*vec3(.19,.09,.26);
         ink *= .76 + .24*band;
-        ink = mix(ink,vec3(.32,.23,.38)+.23*abs(normalize(faceNormal).y),edge*.8);
+        ink = mix(ink,vec3(.37,.16,.53)+.33*abs(normalize(faceNormal).y),edge*.8);
         gl_FragColor = vec4(ink,1.0);
       }`
   });
