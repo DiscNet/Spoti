@@ -16,7 +16,7 @@ export function extractImages(payload,key=''){
   if(typeof raw!=='string'||(key&&raw.includes(key)))return;
   const url=pinImage(raw);if(!url)return;
   const id=new URL(url).pathname.split('/').at(-1).toLowerCase();if(seen.has(id))return;
-  seen.add(id);results.push({url,thumbnail:url.replace(/\/[^/]+\//,'/236x/')});
+  seen.add(id);const thumb=new URL(url);thumb.pathname=thumb.pathname.replace(/^\/[^/]+\//,'/236x/');results.push({url,thumbnail:thumb.href});
  }
  function walk(v,depth=0){
   if(!v||depth>8||results.length>=7)return;
@@ -59,7 +59,7 @@ export default async function handler(req,res){
  try{
   const endpoint=new URL('https://tokito-apis.com.br/api/pinterest');endpoint.searchParams.set('q',q);endpoint.searchParams.set('apikey',key);
   const response=await tokitoFetch(endpoint,'application/json',{timeoutMs:25000});
-  if(!response.ok){await response.body?.cancel();return res.status(502).json({error:response.status===429?'Limite de pesquisas atingido. Tente novamente depois.':'A pesquisa está indisponível no momento.'})}
+  if(!response.ok){const status=response.status,challenge=response.headers.get('cf-mitigated')==='challenge';console.warn('Tokito Pinterest upstream',{status,challenge});await response.body?.cancel();return res.status(502).json({error:status===429?'Limite de pesquisas atingido. Tente novamente depois.':status===401?'O serviço recusou a chave da pesquisa.':status===403?'O provedor da pesquisa recusou a solicitação.':'A pesquisa está indisponível no momento.',upstreamStatus:status})}
   let payload;try{payload=JSON.parse((await bounded(response,MAX_JSON)).toString('utf8'))}catch{return res.status(502).json({error:'A pesquisa retornou uma resposta inesperada.'})}
   if(payload?.success===false||payload?.status===false||payload?.error)return res.status(502).json({error:'A pesquisa não pôde ser concluída.'});
   const images=extractImages(payload,key);
