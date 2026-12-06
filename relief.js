@@ -117,9 +117,11 @@
    function moving(){return allowed()&&!reduced.matches&&!saveData&&document.documentElement.dataset.motion==='playing'}
    function schedule(){if(!frame)frame=requestAnimationFrame(render)}
    function measure(){
-     const r=pane.getBoundingClientRect(),cell=(site.clientWidth<=720?23:30)*1.12;
-     const width=Math.ceil(r.width),height=Math.ceil(r.height);
-     const top=Math.max(0,-r.top-2*cell),bottom=Math.min(height,window.innerHeight-r.top+2*cell);
+     const r=pane.getBoundingClientRect(),cell=(compact.matches?23:30)*1.12;
+     const scale=pane.offsetWidth?r.width/pane.offsetWidth:1;
+     const factor=scale||1;
+     const width=pane.clientWidth,height=pane.clientHeight;
+     const top=Math.max(0,-r.top/factor-2*cell),bottom=Math.min(height,(window.innerHeight-r.top)/factor+2*cell);
      if(!width||bottom<=top||r.right<=0||r.left>=window.innerWidth){geometry=null;return false}
      const g=windowGrid(width,height,top,bottom,cell);
      if(!g.rows){geometry=null;return false}
@@ -129,7 +131,7 @@
      if(canvas.width!==W||canvas.height!==H){canvas.width=W;canvas.height=H}
      canvas.style.width=w+'px';canvas.style.height=h+'px';canvas.style.transform='translateY('+g.start+'px)';
      ctx.setTransform(W/w,0,0,H/h,0,0);
-     geometry={...g,w,h,cell,left:r.left,top:r.top,pageHeight:height};
+     geometry={...g,w,h,cell,left:r.left,top:r.top,scale:factor,pageHeight:height};
      reconcile(g,cell,height);
      return true;
    }
@@ -198,7 +200,7 @@
      if(active){
        time+=dt/1000;
        if(desired){
-         const x=desired.x-geometry.left,y=desired.y-geometry.top;
+         const x=(desired.x-geometry.left)/geometry.scale,y=(desired.y-geometry.top)/geometry.scale;
          if(amount<.01){px=x;py=y}
          const a=1-Math.exp(-dt/82);px+=(x-px)*a;py+=(y-py)*a;
        }

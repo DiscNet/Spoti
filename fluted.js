@@ -104,9 +104,11 @@
    function allowed(){return !document.hidden&&!contrast.matches&&!transparency.matches&&!forced.matches}
    function moving(){return allowed()&&visible&&!saveData&&!reduced.matches&&document.documentElement.dataset.motion==='playing'}
    function syncBounds(){
-     const siteTop=site.getBoundingClientRect().top;
-     const height=Math.ceil(header.getBoundingClientRect().bottom-siteTop);
-     const barEnd=Math.ceil((topbar?.getBoundingClientRect().bottom??siteTop)-siteTop);
+     const bounds=site.getBoundingClientRect();
+     const siteTop=bounds.top;
+     const scale=site.offsetWidth?bounds.width/site.offsetWidth:1;
+     const height=Math.ceil((header.getBoundingClientRect().bottom-siteTop)/(scale||1));
+     const barEnd=Math.ceil(((topbar?.getBoundingClientRect().bottom??siteTop)-siteTop)/(scale||1));
      for(const [name,value] of [['--fluted-height',height],['--studio-topbar-end',barEnd]]){
        if(value>0&&site.style.getPropertyValue(name)!==value+'px')site.style.setProperty(name,value+'px');
      }
@@ -142,7 +144,7 @@
    if(!worker)pane.dataset.renderer='main';
    function resize(){
      const width=pane.clientWidth,h=pane.clientHeight;if(width<1||h<1||!profile)return false;
-     const mobile=width<=720,budget=mobile?30000:100000;
+     const mobile=matchMedia('(max-width:720px)').matches,budget=mobile?30000:100000;
      const ratio=Math.min(mobile?.85:1.1,800/width,200/h,Math.sqrt(budget/(width*h)));
      const W=Math.max(1,Math.floor(width*ratio)),H=Math.max(1,Math.floor(h*ratio));
      const key=[W,H,width].join(':');

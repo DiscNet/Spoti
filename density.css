@@ -1,0 +1,33 @@
+/* VimoBr — 78% presentation density. CSS zoom affects layout, unlike transform:scale().
+   Keep original breakpoints, natural scrolling, browser pinch zoom and physical touch sizes. */
+:root{--vimobr-density:.78}
+@supports(zoom: .78){
+  .site{zoom:var(--vimobr-density);min-height:calc(100svh / var(--vimobr-density))}
+  #ai-panel{zoom:var(--vimobr-density);height:calc(100dvh / var(--vimobr-density));max-height:calc(100dvh / var(--vimobr-density))}
+  @media(max-width:720px){
+    #ai-panel{width:100%;max-width:100%}
+    /* Maintain comfortable interactive hit areas even at the compact visual density. */
+    .category-tab,.tool-shelf .tool-tab,.mast .chat-launch,.studio-utility-panel button,
+    #panel-spotify #url,#panel-spotify #submit,#insta-url,#insta-submit,
+    #ai-panel .icon-button,#ai-panel .ai-toolbar button,#ai-send,
+    .lab-range input[type=range]{min-height:57px}
+    #ai-panel .icon-button{min-width:57px}
+    /* Avoid shrinking text entry below the mobile legibility/auto-zoom threshold. */
+    input:is([type=url],[type=text],[type=search],[type=email]),textarea,#ai-input{
+      font-size:max(16px,1em)
+    }
+    @supports(-webkit-touch-callout:none){
+      #url,#insta-url,#ai-input,input:is([type=url],[type=text],[type=search],[type=email]),textarea{font-size:21px}
+    }
+  }
+  @media(min-width:60.001rem){
+    body:has(#ai-panel:popover-open) .site{margin-right:var(--panel-width)}
+  }
+}
+/* Fallback: compact core type and spacing without applying a transformed viewport. */
+@supports not (zoom: .78){
+  html{font-size:78%}
+  .site:has(#panel-spotify:not([hidden])) .main{max-width:874px}
+  #hero-title{font-size:clamp(36px,4.056vw,68px)}
+  @media(max-width:720px){html{font-size:54.6%}#hero-title{font-size:clamp(29px,7.644vw,48px)}}
+}

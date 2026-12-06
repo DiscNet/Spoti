@@ -61,7 +61,7 @@
   function refresh(node){
     if(compact.matches||!optical||reduceTransparency.matches||contrast.matches){clear(node);return}
     const rect=node.getBoundingClientRect(),style=getComputedStyle(node);
-    const w=Math.round(rect.width),h=Math.round(rect.height);
+    const w=node.offsetWidth||Math.round(rect.width),h=node.offsetHeight||Math.round(rect.height);
     if(!optical||reduceTransparency.matches||contrast.matches||w<12||h<12||style.display==='none'||w*h>240000||
       (node.matches('.form-row')&&style.display==='grid')||
       (node.matches('.form-row .field')&&getComputedStyle(node.parentElement).display!=='grid')){clear(node);return}
