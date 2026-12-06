@@ -1,6 +1,7 @@
 import {load} from './image-tools.js';
 const el=id=>document.getElementById(id);
 const local=el('lab-local-source'),search=el('lab-search-source'),localTab=el('lab-source-local'),searchTab=el('lab-source-search'),form=el('lab-search-form'),query=el('lab-search-query'),submit=el('lab-search-submit'),status=el('lab-search-status'),count=el('lab-search-count'),results=el('lab-search-results');
+const ai=el('lab-ai-source'),aiTab=el('lab-source-ai');
 let searchController=null,importController=null,generation=0,selection=0,selected=null;
 const objectUrls=new Set();
 function clearResults(){results.replaceChildren();for(const url of objectUrls)URL.revokeObjectURL(url);objectUrls.clear();selected=null;}
@@ -8,13 +9,14 @@ function stopSearch(){searchController?.abort();generation++;submit.disabled=fal
 window.addEventListener('pagehide',e=>{if(!e.persisted){stopSearch();for(const url of objectUrls)URL.revokeObjectURL(url)}});
 function setSource(mode){
  const online=mode==='search';
- local.hidden=online;search.hidden=!online;
- localTab.setAttribute('aria-pressed',String(!online));searchTab.setAttribute('aria-pressed',String(online));
+ local.hidden=mode!=='local';search.hidden=!online;ai.hidden=mode!=='ai';
+ localTab.setAttribute('aria-pressed',String(mode==='local'));searchTab.setAttribute('aria-pressed',String(online));aiTab.setAttribute('aria-pressed',String(mode==='ai'));
  if(!online){stopSearch();importController?.abort();selection++;for(const b of results.querySelectorAll('button'))b.disabled=false;}
  document.dispatchEvent(new Event('spoti:image-source'));
 }
 localTab.addEventListener('click',()=>setSource('local'));
 searchTab.addEventListener('click',()=>{setSource('search');query.focus()});
+aiTab.addEventListener('click',()=>{setSource('ai');el('lab-ai-prompt').focus()});
 function report(message){status.textContent=message}
 function appendResult(item,i){
  count.hidden=false;count.textContent=(i+1)+' / 7';

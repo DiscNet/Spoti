@@ -12,6 +12,9 @@
     },
     "api/pinterest.js": {
       "maxDuration": 30
+    },
+    "api/imagine.js": {
+      "maxDuration": 120
     }
   },
   "headers": [

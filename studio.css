@@ -319,3 +319,32 @@ html[data-motion=playing]:not(.tab-hidden) .art[data-studio-visible=true] .deck:
  .lab-search-result span{padding:8px 5px 5px;font-size:10px}
  .image-lab #lab-search-submit{padding-inline:12px}
 }
+
+/* Imagine: a compact editorial creation workspace using the Image Lab surface. */
+.lab-ai-source{padding:18px 0 14px;min-width:0}
+.lab-ai-compose{display:grid;grid-template-columns:minmax(0,.72fr) minmax(0,1.28fr);gap:clamp(16px,3vw,42px);align-items:start}
+.lab-ai-intro{min-width:0;padding:3px 0}
+.lab-ai-kicker{font:10px/1.4 ui-monospace,monospace;color:var(--lab-muted);letter-spacing:.09em}
+.lab-ai-intro h2{font-size:clamp(22px,3vw,34px);line-height:1.08;letter-spacing:-.045em;margin:8px 0}
+.lab-ai-intro h2 em{font:italic 400 1.15em/1 var(--display);color:var(--accent)}
+.lab-ai-intro p{color:var(--lab-muted);font-size:13px;line-height:1.5;max-width:36ch;margin:0}
+.lab-ai-form{display:grid;gap:8px;min-width:0}
+.lab-ai-form label{font-size:12px;font-weight:600;color:var(--lab-muted)}
+#lab-ai-prompt{display:block;box-sizing:border-box;width:100%;min-width:0;min-height:112px;max-height:360px;resize:vertical;padding:12px 14px;border:1px solid #ffffff38;border-radius:3px;background:#211c29;color:var(--ink);font:16px/1.5 var(--sans)}
+#lab-ai-prompt::placeholder{color:#bdb3c6}
+.lab-ai-form-footer{display:flex;align-items:center;gap:8px}
+#lab-ai-count{margin-right:auto;font:11px/1.4 ui-monospace,monospace;color:var(--lab-muted)}
+#lab-ai-submit,#lab-ai-edit{display:inline-flex;gap:7px;align-items:center;justify-content:center;min-height:44px;padding:8px 14px;font-size:13px;border-radius:3px}
+#lab-ai-submit:disabled{opacity:.65}
+#lab-ai-cancel{min-height:44px;font-size:12px;color:var(--lab-muted)}
+#lab-ai-status{margin:12px 0 0;color:var(--lab-muted);font-size:12px;line-height:1.5}
+.lab-ai-result{margin:16px 0 0;border-top:1px solid var(--lab-line);padding-top:12px}
+.lab-ai-stage{display:grid;place-items:center;background:var(--lab-paper);border:1px solid var(--lab-line);padding:12px;min-height:120px}
+.lab-ai-stage img{display:block;max-width:100%;width:auto;height:auto;max-height:min(58svh,520px);object-fit:contain}
+.lab-ai-caption{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;padding-top:10px}
+.lab-ai-caption strong{display:block;font-size:14px}
+#lab-ai-meta{display:block;color:var(--lab-muted);font:11px/1.4 ui-monospace,monospace;margin-top:3px}
+.lab-ai-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+#lab-ai-download{display:inline-flex;align-items:center;min-height:44px;padding:8px 12px;border:1px solid var(--lab-line);border-radius:3px;color:var(--ink);text-decoration:none;font-size:12px}
+#lab-ai-download:hover{background:#ffffff0b}
+@media(max-width:720px){.lab-source-switch{flex-wrap:wrap;gap:4px 10px}.lab-source-switch button{font-size:12px;gap:5px}.lab-ai-compose{grid-template-columns:minmax(0,1fr);gap:14px}.lab-ai-source{padding:14px 0 10px}.lab-ai-caption{align-items:start}.lab-ai-actions{width:100%}.lab-ai-actions>*{flex:1;justify-content:center}}
