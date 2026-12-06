@@ -12,7 +12,7 @@ A integração precisa ser validada com um token real. Use apenas conteúdos aut
 - Se o navegador receber HTTP 403 sem JSON da função, consulte Firewall, Deployment Protection e logs do projeto Vercel.
 - Os logs da função incluem status de origem e região, sem registrar o token. O token continua exclusivamente em `TOKITO_API_KEY`.
 
-## VimoBr AI
+## Vimo AI
 Abra o painel lateral pelo ícone no cabeçalho. Cada conversa é salva no localStorage do navegador. Ao recarregar, um novo chat vazio é aberto quando o painel é acionado; o histórico anterior pode ser recuperado pelo botão de histórico. Não há sincronização entre dispositivos. O backend usa `TOKITO_API_KEY` e envia até 16 mensagens recentes (até 4500 caracteres) à rota Gemini Pro da Tokito. Não envie informações sensíveis. Para produção pública, configure limites de uso e controles de segurança adequados na Vercel e no fornecedor; esta integração não inclui autenticação nem moderação independente. Valide o formato real de resposta da API com seu token.
 
 ## Resiliência das rotas Tokito
@@ -41,7 +41,7 @@ Após preparar um vídeo, o botão Extrair áudio usa o MP4 recebido (ou busca o
 ### Política compartilhada de tentativas
 Spotify, Instagram e chat usam até duas requisições do navegador por operação para falhas transitórias, incluindo falhas durante leitura de respostas, JSON inválido e transferências incompletas. O servidor usa até três tentativas dentro do prazo para falhas transitórias da Tokito, inclusive interrupções de rede reconhecidas. Erros de entrada, limites, recusas explícitas de acesso e desafios não são repetidos automaticamente. Não se duplica a mensagem do usuário ou a criação de Blob durante reenvios. O carregamento permanece ativo.
 
-## Categorias e ações do VimoBr AI
+## Categorias e ações do Vimo AI
 Downloads reúne Spotify, Instagram e YouTube; Áudio contém o extrator MP3 local. O chat reconhece comandos diretos em português e propõe ações confirmadas pelo usuário, sem depender da API conversacional. Ações não são persistidas como executáveis e verificam o arquivo atual. O modelo recebe apenas estado booleano e aba atual, nunca o arquivo. Consulte AGENTS.md para diretrizes visuais.
 
 ## Downloads dentro do chat
@@ -82,3 +82,6 @@ Gerador local de fundos com campos cromáticos suaves, máscara em degraus, gran
 ## Pesquisa Pinterest no Image Lab
 
 A busca usa a rota GET `/api/pinterest` da Okarun com os parâmetros `text` e `apikey`. O backend do VimoBr usa `OKARUN_API_KEY`, nunca expõe o token no cliente e valida respostas JPEG, PNG e WebP (até 4 MB). O Image Lab mantém até sete resultados distintos: quando o provedor devolve uma única imagem por chamada, o cliente faz no máximo sete chamadas sequenciais, descartando duplicatas. O formato JSON de URLs diretas do Pinterest permanece compatível. Não há garantia de sete imagens se o provedor repetir resultados ou recusar solicitações.
+
+### Vimo AI — integração atual
+A rota de chat usa `OKARUN_API_KEY` e GET `/api/openai/gpt5`, com o prompt completo no parâmetro `text` (alternativamente `OKARUN_GPT5_PROMPT_FIELD=query` se o fornecedor exigir). A memória seleciona mensagens recentes e recupera até seis lembranças relevantes da própria conversa, respeitando o orçamento de URL. Histórico e preferência são locais, mantendo a chave de armazenamento antiga. Não há garantia de retenção externa nem confirmação independente do modelo. As descrições anteriores da integração Gemini são históricas.

@@ -1,11 +1,15 @@
+import {buildContext} from './chat-memory.js';
 (()=>{
 'use strict';
 const $=id=>document.getElementById(id), storageKey='spoti.ai.chats.v1';
 let chats=[],active=null,historyOpen=false,storageFailed=false;
+const memoryKey='spoti.ai.memory.enabled.v1',activeKey='spoti.ai.active.v1';
 const pending=new Map(),errors=new Map(),actionCards=new Map();
 const mediaCards=new Map();let mediaJob=false;
 const uid=()=>globalThis.crypto?.randomUUID?.()||Date.now().toString(36)+Math.random().toString(36).slice(2);
 try{const stored=JSON.parse(localStorage.getItem(storageKey)||'[]');if(Array.isArray(stored))chats=stored.filter(c=>c&&typeof c.id==='string'&&typeof c.title==='string'&&Array.isArray(c.messages)).map(c=>({...c,messages:c.messages.filter(m=>m&&['user','assistant'].includes(m.role)&&typeof m.content==='string')}));}catch{storageFailed=true;}
+try{const previous=localStorage.getItem(activeKey);if(chats.some(c=>c.id===previous))active=previous;$('ai-memory').checked=localStorage.getItem(memoryKey)!=='false';}catch{}
+$('ai-memory').addEventListener('change',()=>{try{localStorage.setItem(memoryKey,String($('ai-memory').checked))}catch{}});
 const current=()=>chats.find(c=>c.id===active);
 function save(){try{localStorage.setItem(storageKey,JSON.stringify(chats));storageFailed=false;}catch{storageFailed=true;}}
 function make(tag,cls,txt){const n=document.createElement(tag);if(cls)n.className=cls;if(txt!==undefined)n.textContent=txt;return n;}
@@ -145,11 +149,11 @@ sel.addEventListener('click',()=>{for(const p of $('ai-messages').querySelectorA
 del.addEventListener('click',()=>{if(!confirm('Excluir esta conversa do navegador?'))return;forgetChatMedia(c);chats=chats.filter(x=>x.id!==c.id);errors.delete(c.id);actionCards.delete(c.id);if(active===c.id)active=null;save();render();});row.append(sel,del);list.append(row);
 }}
 let renderedChat;
-function render(){const c=current(),box=$('ai-messages');
+function render(){const c=current(),box=$('ai-messages');try{if(active)localStorage.setItem(activeKey,active);else localStorage.removeItem(activeKey)}catch{}
 const previousTop=box.scrollTop;
 const follow=renderedChat!==active || box.scrollHeight-box.clientHeight-previousTop<80;
 renderedChat=active;
-box.replaceChildren();if(!c||!c.messages.length){const empty=make('div','ai-empty');const mark=$('ai-panel').querySelector('.brand-mark').cloneNode(true);mark.setAttribute('aria-hidden','true');empty.append(mark,make('strong','','Como posso ajudar?'));const suggestions=make('div','ai-suggestions');for(const prompt of ['Baixar um vídeo','Extrair áudio','Abrir Spotify']){const b=make('button','ai-suggestion',prompt);b.type='button';b.addEventListener('click',()=>{$('ai-input').value=prompt==='Baixar um vídeo'?'Baixa esse link pra mim ':prompt;$('ai-input').focus();if(prompt!=='Baixar um vídeo')$('ai-form').requestSubmit();});suggestions.append(b);}empty.append(suggestions);box.append(empty);}else{for(const m of c.messages){const node=make('div','ai-message '+m.role);if(m.role==='assistant')node.append(make('div','ai-role','VimoBr AI'));node.append(markdown(m.role==='assistant'?normalizeMarkdown(m.content):m.content));const media=mediaCards.get(m);if(media)node.append(mediaCard(media));const p=actionCards.get(c.id);if(p?.message===m){const row=make('div','ai-action-row'),b=make('button','ai-action-button',p.done?'Ação solicitada':p.action.label+' →');b.type='button';b.disabled=!!p.done;const note=make('div','ai-action-note',p.note||'');b.addEventListener('click',()=>{try{p.note=window.SpotiAgent.run(p.action,p.snapshot);p.done=true;if(matchMedia('(max-width: 60rem)').matches&&['navigate','prepare','extract'].includes(p.action.id))panel.hidePopover();}catch(error){p.note=error.message||'Ação indisponível.';}render();});row.append(b,note);node.append(row);}box.append(node);}if(pending.has(c.id)){const node=make('div','ai-message assistant');node.append(make('div','ai-role','VimoBr AI'),make('div','ai-media-pending',pending.get(c.id)));box.append(node);}}
+box.replaceChildren();if(!c||!c.messages.length){const empty=make('div','ai-empty');const mark=$('ai-panel').querySelector('.brand-mark').cloneNode(true);mark.setAttribute('aria-hidden','true');empty.append(mark,make('strong','','Como posso ajudar?'));const suggestions=make('div','ai-suggestions');for(const prompt of ['Baixar um vídeo','Extrair áudio','Abrir Spotify']){const b=make('button','ai-suggestion',prompt);b.type='button';b.addEventListener('click',()=>{$('ai-input').value=prompt==='Baixar um vídeo'?'Baixa esse link pra mim ':prompt;$('ai-input').focus();if(prompt!=='Baixar um vídeo')$('ai-form').requestSubmit();});suggestions.append(b);}empty.append(suggestions);box.append(empty);}else{for(const m of c.messages){const node=make('div','ai-message '+m.role);if(m.role==='assistant')node.append(make('div','ai-role','Vimo AI'));node.append(markdown(m.role==='assistant'?normalizeMarkdown(m.content):m.content));const media=mediaCards.get(m);if(media)node.append(mediaCard(media));const p=actionCards.get(c.id);if(p?.message===m){const row=make('div','ai-action-row'),b=make('button','ai-action-button',p.done?'Ação solicitada':p.action.label+' →');b.type='button';b.disabled=!!p.done;const note=make('div','ai-action-note',p.note||'');b.addEventListener('click',()=>{try{p.note=window.SpotiAgent.run(p.action,p.snapshot);p.done=true;if(matchMedia('(max-width: 60rem)').matches&&['navigate','prepare','extract'].includes(p.action.id))panel.hidePopover();}catch(error){p.note=error.message||'Ação indisponível.';}render();});row.append(b,note);node.append(row);}box.append(node);}if(pending.has(c.id)){const node=make('div','ai-message assistant');node.append(make('div','ai-role','Vimo AI'),make('div','ai-media-pending',pending.get(c.id)));box.append(node);}}
 const failure=c&&errors.get(c.id);
 $('ai-retry').hidden=!failure||failure.allowManualRetry===false;
 $('ai-send').disabled=mediaJob||!!(c&&pending.has(c.id));$('ai-feedback').textContent=[failure?.message,storageFailed?'O navegador não conseguiu salvar o histórico.':''].filter(Boolean).join(' ');renderHistory();box.scrollTop=follow?box.scrollHeight:previousTop;
@@ -164,7 +168,7 @@ function syncPanel() {
   if(modal)panel.setAttribute('aria-modal','true');
   else panel.removeAttribute('aria-modal');
   $('ai-toggle').setAttribute('aria-expanded',String(open));
-  $('ai-toggle').setAttribute('aria-label',open?'Fechar VimoBr AI':'Abrir VimoBr AI');
+  $('ai-toggle').setAttribute('aria-label',open?'Fechar Vimo AI':'Abrir Vimo AI');
   if(modal && !panel.contains(document.activeElement))$('ai-close').focus();
 }
 narrowPanel.addEventListener('change',syncPanel);
@@ -202,14 +206,8 @@ async function requestReply(chat) {
   pending.set(id, 'Pensando…');
   render();
   try {
-    const messages = [];
-    let size = 0;
-    for (const message of chat.messages.slice(-16).reverse()) {
-      if (size + message.content.length > 4500) break;
-      messages.unshift(message);
-      size += message.content.length;
-    }
-    const data = await postSpotiRequest('/api/chat', {messages,siteContext:window.SpotiAgent?.context()}, () => {
+    const {messages,memory}=buildContext(chat.messages,$('ai-memory').checked);
+    const data = await postSpotiRequest('/api/chat', {messages,memory,siteContext:window.SpotiAgent?.context()}, () => {
       pending.set(id, 'Pensando…');
       if (active === id) render();
     }, {consume: async response => {
