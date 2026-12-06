@@ -4,9 +4,9 @@
    const button=document.getElementById('header-primary'),label=document.getElementById('header-action-label'),icon=document.getElementById('header-action-icon'),feedback=document.getElementById('header-action-feedback');
    const motion=document.getElementById('motion');
    if(!button||!label||!icon||!feedback||!motion)return;
-   const actions=Object.freeze({spotify:{id:'url',kind:'link'},instagram:{id:'insta-url',kind:'link'},youtube:{id:'youtube-url',kind:'link'},'download-other':{id:'tiktok-url',kind:'link'},'video-upscale':{id:'video-upscale-url',kind:'link'},'local-audio':{id:'local-audio-file',kind:'file'},'image-lab':{id:'lab-file',kind:'file'},'image-generator':{id:'lab-ai-prompt',kind:'prompt'},'image-upscale':{id:'upscale-file',kind:'file'}});
+   const actions=Object.freeze({spotify:{id:'url',kind:'link'},instagram:{id:'insta-url',kind:'link'},youtube:{id:'youtube-url',kind:'link'},'download-other':{id:'tiktok-url',kind:'link'},'video-cut':{id:'video-cut-file',kind:'file'},'local-audio':{id:'local-audio-file',kind:'file'},'image-lab':{id:'lab-file',kind:'file'},'image-generator':{id:'lab-ai-prompt',kind:'prompt'},'image-upscale':{id:'upscale-file',kind:'file'}});
    const current=()=>window.SpotiNavigation?.current();
-   const getAction=()=>current()==='video-upscale'&&document.getElementById('video-source-file')?.getAttribute('aria-pressed')==='true'?{id:'video-upscale-file',kind:'file'}:actions[current()];
+   const getAction=()=>actions[current()];
    let serial=0,timer=0;
    function message(value){
      clearTimeout(timer);feedback.textContent=value;feedback.hidden=!value;
