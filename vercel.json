@@ -15,6 +15,9 @@
     },
     "api/imagine.js": {
       "maxDuration": 120
+    },
+    "api/upscale.js": {
+      "maxDuration": 120
     }
   },
   "headers": [
