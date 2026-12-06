@@ -1,3 +1,4 @@
+import nickHandler from '../lib/nick.js';
 import {guardRequest} from '../lib/request-guard.js';
 const providers=Object.freeze({spotify:{path:'/api/spotify/search',field:'query'},youtube:{path:'/youtube/pesquisar',field:'q'}});
 const text=v=>typeof v==='string'?v.trim().slice(0,240):'';
@@ -46,6 +47,7 @@ export function normalizeResults(platform,payload,key=''){
 }
 async function read(r){const max=1000000;if(Number(r.headers.get('content-length')||0)>max){await r.body?.cancel();throw Error('large')}const reader=r.body?.getReader();if(!reader)throw Error('empty');const chunks=[];let n=0;try{while(true){const {done,value}=await reader.read();if(done)break;n+=value.length;if(n>max){await reader.cancel();throw Error('large')}chunks.push(Buffer.from(value))}}finally{reader.releaseLock()}return JSON.parse(Buffer.concat(chunks,n).toString('utf8'))}
 export default async function handler(req,res){
+ if(req.method==='POST'){let payload;try{payload=typeof req.body==='string'?JSON.parse(req.body):req.body}catch{}if(payload?.action==='nick'){res.setHeader('Cache-Control','no-store');return nickHandler(req,res,payload)}}
  if(!guardRequest(req,res,'media-search'))return;
  res.setHeader('Cache-Control','no-store');res.setHeader('X-Content-Type-Options','nosniff');
  if(req.method!=='POST'){res.setHeader('Allow','POST');return res.status(405).json({error:'Método não permitido.'})}
