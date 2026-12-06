@@ -88,3 +88,7 @@ A rota de chat usa `OKARUN_API_KEY` e GET `/api/openai/gpt5`, com o prompt compl
 
 ### Seletor de modelos Vimo AI
 O catálogo público da Okarun (`/api/docs/routes`) documenta as oito rotas GET textuais listadas em `chat-models.js`. O modelo selecionado é salvo por conversa, sem reiniciar a memória. Copilot 2 utiliza o valor de exemplo `claude-3-5-sonnet` documentado pelo fornecedor. Os nomes identificam rotas, não garantem o modelo subjacente. A chave e a escolha da rota permanecem validadas no servidor. A disponibilidade real depende do fornecedor; outros endpoints com corpo POST não documentado não são habilitados.
+
+## Vimo Arcade — PlayStation 2
+
+The dedicated `/ps2/index.html` page uses the experimental Play! 0.77-13-gd44bfa18 web build. The static build verifies pinned SHA-256 digests, includes the upstream license, and serves the emulator locally with COOP/COEP only under `/ps2/`. Disc images are read in slices in the browser; no commercial games or external BIOS are bundled. Keyboard, virtual controls and standard Gamepad API are mapped to the core's digital inputs. Persistent memory cards are not implemented. `npm install` then `node scripts/build-site.mjs` generates `dist/`.
