@@ -105,8 +105,8 @@
    function moving(){return allowed()&&visible&&!saveData&&!reduced.matches&&document.documentElement.dataset.motion==='playing'}
    function syncBounds(){
      const siteTop=site.getBoundingClientRect().top;
+     const height=Math.ceil(header.getBoundingClientRect().bottom-siteTop);
      const barEnd=Math.ceil((topbar?.getBoundingClientRect().bottom??siteTop)-siteTop);
-     const height=Math.max(Math.ceil(header.getBoundingClientRect().bottom-siteTop),barEnd+(site.clientWidth<=720?66:96));
      for(const [name,value] of [['--fluted-height',height],['--studio-topbar-end',barEnd]]){
        if(value>0&&site.style.getPropertyValue(name)!==value+'px')site.style.setProperty(name,value+'px');
      }

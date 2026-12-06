@@ -186,13 +186,17 @@ const prefersReducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 let motionChoice;
 try { motionChoice = localStorage.getItem('spoti.motion'); } catch {}
 function syncMotion() {
-  const paused = prefersReducedMotion.matches || motionChoice === 'paused';
+  const paused = motionChoice ? motionChoice === 'paused' : prefersReducedMotion.matches;
   document.documentElement.dataset.motion = paused ? 'paused' : 'playing';
   document.documentElement.classList.toggle('tab-hidden', document.hidden);
-  const control=el('motion');if(control){control.setAttribute('aria-pressed',String(paused));el('motion-label').textContent=paused?'Ativar animações':'Pausar animações';control.disabled=prefersReducedMotion.matches;control.title=prefersReducedMotion.matches?'Movimento reduzido nas preferências do dispositivo':'';}
+  el('motion-label').textContent = paused ? 'Ativar animação' : 'Pausar animação';
   document.dispatchEvent(new Event('spoti:motion'));
 }
-el('motion')?.addEventListener('click',()=>{if(prefersReducedMotion.matches)return;motionChoice=document.documentElement.dataset.motion==='paused'?'playing':'paused';try{localStorage.setItem('spoti.motion',motionChoice)}catch{}syncMotion()});
+el('motion').addEventListener('click', () => {
+  motionChoice = document.documentElement.dataset.motion === 'paused' ? 'playing' : 'paused';
+  try { localStorage.setItem('spoti.motion', motionChoice); } catch {}
+  syncMotion();
+});
 prefersReducedMotion.addEventListener('change', () => {
   motionChoice = null;
   try { localStorage.removeItem('spoti.motion'); } catch {}
