@@ -1,0 +1,17 @@
+/* Keep search collapsed until requested; preserve the home composition. */
+.media-search{margin-top:14px;width:100%;min-width:0;border-top:1px solid var(--rule);padding-top:5px}
+.media-search summary{display:flex;align-items:center;gap:9px;min-height:44px;color:var(--accent);font-size:14px;font-weight:600;list-style:none;cursor:pointer}
+.media-search summary::-webkit-details-marker{display:none}.media-search summary::after{content:'+';margin-left:auto;font-size:20px;font-weight:400}.media-search[open] summary::after{content:'−'}
+.media-search-form label{display:block;margin:6px 0 8px;font-size:13px;color:var(--muted)}
+.media-search-input{display:flex;gap:8px;align-items:stretch}
+.media-search-input input{min-width:0;flex:1;border:1px solid var(--rule);background:var(--surface);color:var(--ink);padding:10px 12px;border-radius:8px;font:inherit;font-size:15px}
+.media-search-input .primary{min-height:44px;padding:10px 16px;border-radius:8px;flex:none}
+.media-search-feedback{display:flex;align-items:center;justify-content:space-between;gap:8px;color:var(--muted);font-size:13px}
+.media-search-feedback p{margin:12px 0}.media-search-feedback p:empty{display:none}.media-search-feedback button{color:var(--accent);min-height:44px}
+.media-search-results{max-height:350px;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
+.media-search-item{display:flex;gap:12px;align-items:center;padding:9px 2px;border-top:1px solid var(--rule);text-decoration:none;color:var(--ink);min-height:65px}
+.media-search-item:hover{background:#d5b6ff0b}.media-search-art{position:relative;display:grid;place-items:center;width:54px;aspect-ratio:1;border-radius:5px;overflow:hidden;background:#4c3168;color:var(--accent);flex:none}
+#youtube-search .media-search-art{width:88px;aspect-ratio:16/9}
+.media-search-art img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.media-search-copy{display:grid;gap:4px;flex:1;min-width:0}.media-search-copy strong{font-size:14px;line-height:1.35;overflow-wrap:anywhere}.media-search-copy small{font-size:12px;color:var(--muted);overflow-wrap:anywhere}.media-search-arrow{color:var(--accent);padding:6px}
+@media(max-width:720px){.media-search summary,.media-search-input .primary{min-height:57px}.media-search-input input{font-size:20px}.media-search-copy strong{font-size:17px}.media-search-copy small{font-size:15px}.media-search-results{max-height:420px}.media-search summary{font-size:17px}}

@@ -33,6 +33,9 @@
     },
     "api/chat-health.js": {
       "maxDuration": 15
+    },
+    "api/media-search.js": {
+      "maxDuration": 30
     }
   },
   "headers": [
