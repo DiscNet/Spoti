@@ -19,6 +19,7 @@ async function prepareTrack(url) {
   el('url').readOnly = true;
   el('status').textContent = 'Preparando áudio…';
   el('result').hidden = true;
+  el('track-details').open = false;
   trackDurationHint = '';
   el('track-cover').hidden = true;
   el('track-cover').removeAttribute('src');
@@ -46,6 +47,7 @@ async function prepareTrack(url) {
     if (prepared.blob) objectUrl = URL.createObjectURL(prepared.blob);
     const audio=prepared.blob?objectUrl:prepared.audio,title=prepared.title;
     el('title').textContent = title;
+    el('title').title = title;
     const artist = typeof prepared.artist === 'string' ? prepared.artist.trim() : '';
     el('track-artist').textContent = artist;
     el('track-artist').hidden = !artist;
@@ -53,6 +55,7 @@ async function prepareTrack(url) {
     el('track-album').textContent = album ? 'Álbum: ' + album : '';
     el('track-album').hidden = !album;
     renderTrackFacts(prepared);
+    el('track-details').hidden = !album && el('track-facts').hidden;
     if (typeof prepared.cover === 'string') {
       try { const image = new URL(prepared.cover); if (image.protocol === 'https:') { el('track-cover').src = image.href; } } catch {}
     }
