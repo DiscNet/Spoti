@@ -13,7 +13,9 @@ function activate(tab,focus=false){
   if(!active){for(const media of panel.querySelectorAll('audio,video'))media.pause();if(window.gsap){window.gsap.killTweensOf(panel);window.gsap.set(panel,{clearProps:'opacity,transform'});}}
  }
  if(previous!==tab&&window.gsap&&document.documentElement.dataset.motion==='playing'&&!document.hidden&&!matchMedia('(prefers-reduced-motion: reduce)').matches)
-  window.gsap.fromTo(el(tab.getAttribute('aria-controls')),{y:5,opacity:.64},{y:0,opacity:1,duration:.48,ease:'power3.out',overwrite:'auto',clearProps:'opacity,transform'});
+  {const home=tab.dataset.tool==='spotify',panel=el(tab.getAttribute('aria-controls'));
+   window.gsap.fromTo(panel,home?{y:5,opacity:.64}:{y:14,x:previous&&tabs.indexOf(tab)<tabs.indexOf(previous)?-8:8,scale:.994},home?{y:0,opacity:1,duration:.48,ease:'power3.out',overwrite:'auto',clearProps:'opacity,transform'}:{x:0,y:0,scale:1,duration:.56,ease:'power3.out',overwrite:'auto',clearProps:'transform'});}
+
  if(focus)tab.focus();document.dispatchEvent(new Event('spoti:tool'));
 }
 window.SpotiNavigation=Object.freeze({open:id=>{const t=tabs.find(t=>t.dataset.tool===id);if(!t)return false;activate(t);return true;},current:()=>activeTab?.dataset.tool});

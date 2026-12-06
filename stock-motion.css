@@ -1,0 +1,8 @@
+/* Editorial optical stocks: workspace only; the Spotify home keeps its original ambient. */
+.site .ambient .stock-motion{display:none;position:absolute;inset:0 0 auto;height:clamp(460px,82vh,880px);z-index:3;pointer-events:none;overflow:hidden;isolation:isolate}
+.site[data-stock-active="true"] .ambient .stock-motion{display:block}
+.site[data-stock-active="true"] .ambient .stock-motion canvas{display:block;width:100%;height:100%;opacity:.72;mask-image:linear-gradient(#000 0%,#000 52%,transparent 100%);-webkit-mask-image:linear-gradient(#000 0%,#000 52%,transparent 100%)}
+.site[data-stock-active="true"] .ambient .stock-motion::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(19,15,25,.52),rgba(19,15,25,.19) 53%,rgba(19,15,25,.36)),linear-gradient(180deg,rgba(19,15,25,.28),transparent 36%,rgba(19,15,25,.45));pointer-events:none}
+.site[data-stock-active="true"] .ambient .particles{display:none}
+@media(max-width:720px){.site .ambient .stock-motion{height:clamp(420px,73vh,660px)}.site[data-stock-active="true"] .ambient .stock-motion canvas{opacity:.62}}
+@media(prefers-contrast:more),(forced-colors:active),(prefers-reduced-transparency:reduce){.site[data-stock-active="true"] .ambient .stock-motion{display:none}}
