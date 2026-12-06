@@ -30,6 +30,9 @@
     },
     "api/shazam.js": {
       "maxDuration": 120
+    },
+    "api/chat-health.js": {
+      "maxDuration": 15
     }
   },
   "headers": [

@@ -15,7 +15,23 @@ const current=()=>chats.find(c=>c.id===active);
 const modelKey='spoti.ai.model.v1',modelSelect=$('ai-model');
 let preferredModel=DEFAULT_MODEL;
 try{preferredModel=safeModel(localStorage.getItem(modelKey))}catch{}
-modelSelect.replaceChildren(...MODELS.map(model=>{const option=document.createElement('option');option.value=model.id;option.textContent=model.label;return option}));
+const healthStates={available:{dot:'🟢',label:'Disponível'},unavailable:{dot:'🔴',label:'Indisponível'},degraded:{dot:'🟡',label:'Instável ou lento'},unknown:{dot:'⚪',label:'Sem dados'}};
+let modelHealth={},healthUpdated=0,healthPending=false,healthTimer=0;
+const statusOf=id=>healthStates[modelHealth[id]]||healthStates.unknown;
+function paintHealth(){
+ const selected=activeModel();for(const option of modelSelect.options){const m=getModel(option.value),s=statusOf(option.value);if(m)option.textContent=s.dot+' '+m.label+' — '+s.label}
+ modelSelect.value=selected;const s=statusOf(selected);$('ai-model-note').textContent=healthPending&&!healthUpdated?'Consultando disponibilidade…':s.label+' · status recente';
+ $('ai-model-note').title='Disponibilidade informada pelas últimas chamadas do serviço, não garantia de resposta.';
+}
+modelSelect.replaceChildren(...MODELS.map(model=>{const option=document.createElement('option');option.value=model.id;return option}));
+async function refreshHealth(){
+ if(healthPending||Date.now()-healthUpdated<60000||document.hidden)return;
+ healthPending=true;paintHealth();
+ try{const r=await fetch('/api/chat-health',{signal:AbortSignal.timeout(10000)});if(!r.ok)throw Error('unavailable');const d=await r.json();if(!d.models||!Number.isFinite(d.checkedAt)||Date.now()-d.checkedAt>180000)throw Error('stale');modelHealth=Object.fromEntries(MODELS.map(m=>[m.id,Object.hasOwn(healthStates,d.models[m.id])?d.models[m.id]:'unknown']));}
+ catch{modelHealth={}}
+ finally{healthUpdated=Date.now();healthPending=false;paintHealth()}
+}
+
 function activeModel(){return safeModel(current()?.model||preferredModel)}
 modelSelect.addEventListener('change',()=>{preferredModel=safeModel(modelSelect.value);const c=current();if(c){c.model=preferredModel;save()}try{localStorage.setItem(modelKey,preferredModel)}catch{}render()});
 
@@ -157,7 +173,7 @@ sel.addEventListener('click',()=>{for(const p of $('ai-messages').querySelectorA
 del.addEventListener('click',()=>{if(!confirm('Excluir esta conversa do navegador?'))return;forgetChatMedia(c);chats=chats.filter(x=>x.id!==c.id);errors.delete(c.id);actionCards.delete(c.id);if(active===c.id)active=null;save();render();});row.append(sel,del);list.append(row);
 }}
 let renderedChat;
-function render(){const c=current(),box=$('ai-messages');modelSelect.value=activeModel();modelSelect.disabled=!!(c&&pending.has(c.id))||mediaJob;try{if(active)localStorage.setItem(activeKey,active);else localStorage.removeItem(activeKey)}catch{}
+function render(){const c=current(),box=$('ai-messages');paintHealth();modelSelect.disabled=!!(c&&pending.has(c.id))||mediaJob;try{if(active)localStorage.setItem(activeKey,active);else localStorage.removeItem(activeKey)}catch{}
 const previousTop=box.scrollTop;
 const follow=renderedChat!==active || box.scrollHeight-box.clientHeight-previousTop<80;
 renderedChat=active;
@@ -180,12 +196,13 @@ function syncPanel() {
   if(modal && !panel.contains(document.activeElement))$('ai-close').focus();
 }
 narrowPanel.addEventListener('change',syncPanel);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&panel.matches(':popover-open'))refreshHealth()});
 panel.addEventListener('toggle', e=>{
   syncPanel();
   if(e.newState==='open'){
-    render();
+    render();refreshHealth();clearInterval(healthTimer);healthTimer=setInterval(refreshHealth,60000);
     $('ai-close').focus();
-  }else $('ai-toggle').focus();
+  }else{clearInterval(healthTimer);$('ai-toggle').focus();}
 });
 panel.addEventListener('keydown',e=>{
   if(e.key!=='Tab' || !panel.hasAttribute('aria-modal'))return;

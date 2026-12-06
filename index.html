@@ -420,7 +420,7 @@
     <button type="button" id="ai-new"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg> Novo chat</button>
     <button type="button" id="ai-history-toggle" aria-controls="ai-history" aria-expanded="false"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11a8 8 0 1 1 2 6M4 5v5h5m3-3v5l3 2"/></svg> Histórico</button>
   </div>
-  <div class="ai-model-row"><label for="ai-model">Modelo</label><div class="ai-model-control"><select id="ai-model" aria-describedby="ai-model-note" disabled><option value="gpt5">GPT-5</option></select><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></div><span id="ai-model-note" class="ai-model-note">via Okarun</span></div>
+  <div class="ai-model-row"><label for="ai-model">Modelo</label><div class="ai-model-control"><select id="ai-model" aria-describedby="ai-model-note" disabled><option value="gpt5">GPT-5</option></select><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></div><span id="ai-model-note" class="ai-model-note" role="status">Sem dados</span></div>
   <div id="ai-history" hidden><h3>Suas conversas</h3><div id="ai-history-list"></div></div>
   <div id="ai-messages" role="log" aria-live="polite" aria-relevant="additions"></div>
   <div id="ai-feedback" role="status"></div>
