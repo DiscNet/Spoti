@@ -1,0 +1,69 @@
+import {tokitoFetch} from '../lib/tokito.js';
+const MAX_IMAGE=4_000_000,MAX_JSON=1_500_000;
+const allowedTypes=new Set(['image/jpeg','image/png','image/webp']);
+export function pinImage(value){
+ if(typeof value!=='string'||value.length>1600)return null;
+ try{
+  const u=new URL(value);
+  if(u.protocol!=='https:'||u.hostname!=='i.pinimg.com'||u.port||u.username||u.password||!/^\/(?:originals|\d{2,4}x(?:\d{2,4})?)\/[a-f0-9]{2}\/[a-f0-9]{2}\/[a-f0-9]{2}\/[a-f0-9]{16,64}\.(?:jpg|jpeg|png|webp)$/i.test(u.pathname))return null;
+  return u.origin+u.pathname;
+ }catch{return null}
+}
+export function extractImages(payload,key=''){
+ if(payload?.success===false||payload?.status===false||payload?.error)return [];
+ const results=[],seen=new Set();
+ function add(raw){
+  if(typeof raw!=='string'||(key&&raw.includes(key)))return;
+  const url=pinImage(raw);if(!url)return;
+  const id=new URL(url).pathname.split('/').at(-1).toLowerCase();if(seen.has(id))return;
+  seen.add(id);results.push({url,thumbnail:url.replace(/\/[^/]+\//,'/236x/')});
+ }
+ function walk(v,depth=0){
+  if(!v||depth>8||results.length>=7)return;
+  if(typeof v==='string'){add(v);return;}
+  if(Array.isArray(v)){for(const item of v.slice(0,60)){walk(item,depth+1);if(results.length>=7)break;}return;}
+  if(typeof v!=='object')return;
+  // Prefer full-size source, then recognized image/result wrappers.
+  for(const k of ['original','originals','orig','image','image_url','imageUrl','image_link','imageLink','image_src','imageSrc','url','src','link','hd','large','images','thumbnail','thumb','result','results','data','items','pins','medias','response','urls','links']){
+   if(results.length>=7)break;walk(v[k],depth+1);
+  }
+  if(results.length<7)for(const [k,x] of Object.entries(v).slice(0,60)){if(results.length>=7)break;if(/^\d{2,4}x(?:\d{2,4})?$/.test(k)||/^https?:/.test(k))walk(x,depth+1);}
+ }
+ walk(payload);return results.slice(0,7);
+}
+async function bounded(response,limit){
+ const declared=Number(response.headers.get('content-length')||0);if(declared>limit){await response.body?.cancel();throw Error('TOO_LARGE')}
+ const reader=response.body?.getReader();if(!reader)throw Error('EMPTY');let size=0,parts=[];
+ try{for(;;){const {done,value}=await reader.read();if(done)break;size+=value.length;if(size>limit){await reader.cancel();throw Error('TOO_LARGE')}parts.push(Buffer.from(value));}}finally{reader.releaseLock()}
+ return Buffer.concat(parts,size);
+}
+function matchesType(b,type){
+ return type==='image/jpeg'?b.length>3&&b[0]===255&&b[1]===216&&b[2]===255:type==='image/png'?b.length>=8&&b.subarray(0,8).equals(Buffer.from([137,80,78,71,13,10,26,10])):type==='image/webp'?b.length>=12&&b.toString('ascii',0,4)==='RIFF'&&b.toString('ascii',8,12)==='WEBP':false;
+}
+export default async function handler(req,res){
+ res.setHeader('Cache-Control','no-store');res.setHeader('X-Content-Type-Options','nosniff');
+ if(req.method==='GET'){
+  const url=pinImage(req.query?.image);if(!url)return res.status(400).json({error:'Endereço de imagem inválido.'});
+  try{
+   const r=await fetch(url,{redirect:'error',signal:AbortSignal.timeout(12000),headers:{Accept:'image/jpeg,image/png,image/webp'}});
+   const type=(r.headers.get('content-type')||'').split(';')[0].toLowerCase();
+   if(!r.ok||!allowedTypes.has(type)){await r.body?.cancel();return res.status(502).json({error:'Imagem indisponível ou formato não suportado.'})}
+   const bytes=await bounded(r,MAX_IMAGE);if(!matchesType(bytes,type))return res.status(502).json({error:'Resposta de imagem inválida.'});
+   res.setHeader('Content-Type',type);res.setHeader('Content-Length',bytes.length);return res.status(200).send(bytes);
+  }catch(e){return res.status(502).json({error:e.message==='TOO_LARGE'?'Imagem acima de 4 MB. Escolha outra.':'Não foi possível carregar esta imagem.'})}
+ }
+ if(req.method!=='POST'){res.setHeader('Allow','GET, POST');return res.status(405).json({error:'Método inválido.'})}
+ const key=process.env.TOKITO_API_KEY?.trim();if(!key)return res.status(503).json({error:'Pesquisa de imagens não configurada.'});
+ let q;try{const body=typeof req.body==='string'?JSON.parse(req.body):req.body;q=typeof body?.q==='string'?body.q.trim():''}catch{return res.status(400).json({error:'Pesquisa inválida.'})}
+ if(q.length<2||q.length>100)return res.status(400).json({error:'Informe um termo de 2 a 100 caracteres.'});
+ try{
+  const endpoint=new URL('https://tokito-apis.com.br/api/pinterest');endpoint.searchParams.set('q',q);endpoint.searchParams.set('apikey',key);
+  const response=await tokitoFetch(endpoint,'application/json',{timeoutMs:25000});
+  if(!response.ok){await response.body?.cancel();return res.status(502).json({error:response.status===429?'Limite de pesquisas atingido. Tente novamente depois.':'A pesquisa está indisponível no momento.'})}
+  let payload;try{payload=JSON.parse((await bounded(response,MAX_JSON)).toString('utf8'))}catch{return res.status(502).json({error:'A pesquisa retornou uma resposta inesperada.'})}
+  if(payload?.success===false||payload?.status===false||payload?.error)return res.status(502).json({error:'A pesquisa não pôde ser concluída.'});
+  const images=extractImages(payload,key);
+  if(!images.length){const wrappers=[payload,payload?.result,payload?.results,payload?.data,payload?.images];if(!wrappers.some(v=>Array.isArray(v)&&v.length===0))console.warn('Pinterest response without supported image URLs',{shape:Array.isArray(payload)?'array':typeof payload,fields:payload&&typeof payload==='object'?Object.keys(payload).filter(k=>/^[a-zA-Z_][a-zA-Z0-9_]{0,40}$/.test(k)).slice(0,16):[]});}
+  return res.status(200).json({images});
+ }catch{return res.status(502).json({error:'Não foi possível conectar ao serviço de pesquisa.'})}
+}

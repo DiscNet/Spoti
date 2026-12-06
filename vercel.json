@@ -9,6 +9,9 @@
     },
     "api/instagram.js": {
       "maxDuration": 120
+    },
+    "api/pinterest.js": {
+      "maxDuration": 30
     }
   },
   "headers": [

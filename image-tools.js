@@ -125,11 +125,11 @@ function ascii(o){
 }
 function render(){if(!bitmap||loading)return;try{const o=controls();output=mode()==='ascii'?ascii(o):o.printMethod==='bayer'?pixelPrint(o):o.printMethod==='led'?ledMatrix(o):halftone(o);el('lab-meta').textContent=output.meta;status.textContent='Arte pronta.';view(false);}catch(e){output=null;status.textContent=e.message||'Não foi possível gerar a arte.';view(true);}sync();}
 function schedule(){clearTimeout(queued);if(!bitmap||loading)return;output=null;sync();status.textContent='Atualizando prévia…';queued=setTimeout(render,150);}
-async function load(file){
+export async function load(file){
  const token=++revision;clearTimeout(queued);loading=true;output=null;if(bitmap){bitmap.close();bitmap=null;}el('lab-meta').textContent='';el('lab-file-label').textContent='Selecionar imagem';sync();view(false);
  try{if(!file||!['image/png','image/jpeg','image/webp'].includes(file.type)||file.size>20000000)throw Error('Escolha PNG, JPG ou WebP de até 20 MB.');
- status.textContent='Abrindo imagem…';const b=await createImageBitmap(file);if(token!==revision){b.close();return;}if(b.width*b.height>32000000){b.close();throw Error('A imagem excede 32 megapixels.');}bitmap=b;const [w,h]=fit(b.width,b.height,1800);original.width=w;original.height=h;original.getContext('2d').drawImage(b,0,0,w,h);el('lab-file-label').textContent=file.name;loading=false;render();}
- catch(e){if(token!==revision)return;loading=false;status.textContent=e.message||'Não foi possível abrir a imagem.';sync();view(false);}
+ status.textContent='Abrindo imagem…';const b=await createImageBitmap(file);if(token!==revision){b.close();return false;}if(b.width*b.height>32000000){b.close();throw Error('A imagem excede 32 megapixels.');}bitmap=b;const [w,h]=fit(b.width,b.height,1800);original.width=w;original.height=h;original.getContext('2d').drawImage(b,0,0,w,h);el('lab-file-label').textContent=file.name;loading=false;render();return true;}
+ catch(e){if(token!==revision)return false;loading=false;status.textContent=e.message||'Não foi possível abrir a imagem.';sync();view(false);return false;}
 }
 function save(blob,name){const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);}
 form.addEventListener('submit',e=>{e.preventDefault();clearTimeout(queued);render();});fileInput.addEventListener('change',()=>{if(fileInput.files[0])load(fileInput.files[0]);});
