@@ -1,7 +1,7 @@
 import { tokitoFetch } from '../lib/tokito.js';
 
 const endpoint = 'https://api.okarunsystem.com.br/api/dl/spotify';
-const audioFields = ['download', 'downloadUrl', 'download_url', 'downloadLink', 'download_link', 'mp3', 'mp3Url', 'mp3_url', 'audio', 'audioUrl', 'audio_url', 'streamUrl', 'stream_url'];
+const audioFields = ['url_audio_mp3', 'download', 'downloadUrl', 'download_url', 'downloadLink', 'download_link', 'mp3', 'mp3Url', 'mp3_url', 'audio', 'audioUrl', 'audio_url', 'streamUrl', 'stream_url'];
 const containerFields = ['result', 'data', 'results', 'items', 'tracks', 'track', 'song', 'songs', 'downloads', 'files'];
 
 function safeAudio(value, key) {
@@ -33,7 +33,7 @@ export function normalizeSpotifyResponse(data, key) {
       for (const item of value.slice(0, 20)) queue.push({ value: item, title, depth: depth + 1 });
       continue;
     }
-    const name = [value.title, value.name, value.track?.name, value.track?.title, title]
+    const name = [value.name_music, value.title, value.name, value.track?.name, value.track?.title, title]
       .find(v => typeof v === 'string' && v.trim())?.slice(0, 180) || '';
     for (const field of audioFields) {
       const candidate = value[field];
