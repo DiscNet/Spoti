@@ -66,3 +66,6 @@ O pacote `@breezystack/lamejs@1.2.7` (LGPL-3.0) é copiado sem modificações pa
 
 ### Video Studio: Corte
 Edição local de duração, proporção e dimensões, com prévia Canvas e exportação MediaRecorder em tempo real (MP4 quando suportado, WebM caso contrário), incluindo áudio via Web Audio. Arquivos de até 100 MiB e trechos de até 5 minutos, dimensões pares e até 2.073.600 pixels. Não envia arquivos ao Blob ou à Okarun. Não é corte sem recodificação nem precisão garantida de quadro; mantenha a aba ativa. O antigo endpoint de upscale de vídeo foi removido.
+
+### Video Lab
+Editor local de efeitos: velocidade 0,5–2× com ajuste de tom, blur gaussiano, direcional e radial (zoom espacial, não fluxo óptico), ASCII sobreposto ou isolado com máscara de luz, saturação e tons quentes. Prévia Canvas até 640 px; exportação em tempo real 24 fps solicitados, até 720/1080 px no lado maior, áudio via Web Audio e MP4/WebM conforme suporte do navegador. Limites de 100 MiB na entrada e 5 minutos na saída. Não envia mídia a serviços externos.
