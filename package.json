@@ -11,7 +11,7 @@
     "@breezystack/lamejs": "1.2.7"
   },
   "scripts": {
-    "postinstall": "node scripts/prepare-mp3.mjs && node --test tests/mp3.test.mjs",
-    "test": "node --test tests/mp3.test.mjs"
+    "postinstall": "node scripts/prepare-mp3.mjs && npm test",
+    "test": "node --test tests/*.test.mjs"
   }
 }

@@ -529,3 +529,25 @@ html[data-motion=paused] #panel-spotify #result #download,html[data-motion=pause
 @container(max-width:340px){.youtube-actions{grid-template-columns:1fr}}
 @media(prefers-reduced-motion:reduce){.youtube-actions button{transition:none}}
 html[data-motion=paused] .youtube-actions button{transition:none}
+
+/* Download directory / TikTok: same editorial rules as the image tool directory. */
+.download-other{--lab-line:var(--rule);--lab-muted:var(--muted);width:min(100%,48rem);margin:auto;min-width:0;text-align:left}
+.download-other .lab-heading{margin-bottom:16px}
+.download-other .lab-heading h1{font-size:clamp(32px,6cqw,64px)}
+.tt-heading,.tt-result-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:12px}
+.tt-heading h2,.tt-result-head h3{margin:0;font-size:clamp(18px,2.6cqw,25px);overflow-wrap:anywhere}
+.tt-heading>span,#tiktok-meta{color:var(--muted);font:11px/1.4 ui-monospace,monospace}
+#tiktok-form label{display:block;margin-bottom:7px;font-size:13px;font-weight:600;color:var(--ink)}
+#tiktok-url{width:100%;min-width:0;min-height:44px;padding:8px 0;background:transparent;border:0;color:var(--ink);font-size:16px}
+#tiktok-url::placeholder{color:var(--subtle)}
+#tiktok-submit{min-height:44px;display:flex;align-items:center;justify-content:center;gap:8px;padding:8px 12px;white-space:nowrap}
+.tt-feedback{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+#tiktok-status{margin:0;color:var(--muted);font-size:13px;line-height:1.45;overflow-wrap:anywhere}
+#tiktok-cancel{min-height:44px}
+#tiktok-result{display:grid;gap:12px;margin-top:16px;border-block:1px solid var(--rule);padding:14px 0}
+.tt-result-head{margin:0}
+.tt-preview{display:grid;place-items:center;min-width:0}
+.tt-preview video,.tt-preview img{display:block;width:auto;max-width:100%;max-height:min(60svh,600px);object-fit:contain;background:#17141d;border-radius:3px}
+.tt-preview audio{width:100%}
+#panel-download-other [hidden],#panel-download-other[hidden]{display:none!important}
+@container(max-width:420px){.tt-result-head{align-items:start;flex-direction:column;gap:4px}}

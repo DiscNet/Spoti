@@ -4,7 +4,7 @@
    const button=document.getElementById('header-primary'),label=document.getElementById('header-action-label'),icon=document.getElementById('header-action-icon'),feedback=document.getElementById('header-action-feedback');
    const motion=document.getElementById('motion');
    if(!button||!label||!icon||!feedback||!motion)return;
-   const actions=Object.freeze({spotify:{id:'url',kind:'link'},instagram:{id:'insta-url',kind:'link'},youtube:{id:'youtube-url',kind:'link'},'local-audio':{id:'local-audio-file',kind:'file'},'image-lab':{id:'lab-file',kind:'file'},'image-generator':{id:'lab-ai-prompt',kind:'prompt'},'image-upscale':{id:'upscale-file',kind:'file'}});
+   const actions=Object.freeze({spotify:{id:'url',kind:'link'},instagram:{id:'insta-url',kind:'link'},youtube:{id:'youtube-url',kind:'link'},'download-other':{id:'tiktok-url',kind:'link'},'local-audio':{id:'local-audio-file',kind:'file'},'image-lab':{id:'lab-file',kind:'file'},'image-generator':{id:'lab-ai-prompt',kind:'prompt'},'image-upscale':{id:'upscale-file',kind:'file'}});
    const current=()=>window.SpotiNavigation?.current();
    let serial=0,timer=0;
    function message(value){
