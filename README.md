@@ -69,3 +69,6 @@ Edição local de duração, proporção e dimensões, com prévia Canvas e expo
 
 ### Video Lab
 Editor local de efeitos: velocidade 0,5–2× com ajuste de tom, blur gaussiano, direcional e radial (zoom espacial, não fluxo óptico), ASCII sobreposto ou isolado com máscara de luz, saturação e tons quentes. Prévia Canvas até 640 px; exportação em tempo real 24 fps solicitados, até 720/1080 px no lado maior, áudio via Web Audio e MP4/WebM conforme suporte do navegador. Limites de 100 MiB na entrada e 5 minutos na saída. Não envia mídia a serviços externos.
+
+### Image Lab: Glyph Matrix
+Matriz geométrica de seis símbolos de 7 × 7, escolhidos por luminância e intensidade cromática. Paleta espectral violeta/azul/ciano, cores originais ou monocromática; bloom em camadas, emissão residual, suavidade e separação RGB ajustáveis. Exportação PNG (efeitos ópticos raster), sem alterar os outros modos de impressão.

@@ -532,3 +532,11 @@ html[data-motion=paused] .upscale-scales label span{transition:none}
 @media(max-width:760px){.vl-workspace{grid-template-columns:minmax(0,1fr)}.vl-inspector{padding:12px}}
 @media(prefers-reduced-motion:reduce){.vl-bar button,.vl-presets button,.vl-reference{transition:none}}
 html[data-motion=paused] .vl-bar button,html[data-motion=paused] .vl-presets button,html[data-motion=paused] .vl-reference{transition:none}
+
+/* Glyph Matrix: compact optical glyph legend, no new UI surface. */
+.lab-icon-glyph{display:grid;place-items:center;color:var(--accent)}
+.lab-glyph-key{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));background:#080a12;border:1px solid #403852;padding:8px 3px;gap:2px;border-radius:2px}
+.lab-glyph-key span{font:18px/1.5 ui-monospace,monospace;text-align:center;color:#b2e9ff}
+.lab-glyph-key span:nth-child(1){color:#38445f}.lab-glyph-key span:nth-child(2){color:#6476ba}.lab-glyph-key span:nth-child(3){color:#a391ff}.lab-glyph-key span:nth-child(4){color:#a6bdff}.lab-glyph-key span:nth-child(5){color:#9df7ff}.lab-glyph-key span:nth-child(6){color:#fff}
+.lab-effects{grid-template-columns:repeat(auto-fit,minmax(78px,1fr))}
+#lab-matrix-controls[hidden],#lab-matrix-ink-wrap[hidden]{display:none!important}
