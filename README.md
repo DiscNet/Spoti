@@ -72,3 +72,6 @@ Editor local de efeitos: velocidade 0,5–2× com ajuste de tom, blur gaussiano,
 
 ### Image Lab: Glyph Matrix
 Matriz geométrica de seis símbolos de 7 × 7, escolhidos por luminância e intensidade cromática. Paleta espectral violeta/azul/ciano, cores originais ou monocromática; bloom em camadas, emissão residual, suavidade e separação RGB ajustáveis. Exportação PNG (efeitos ópticos raster), sem alterar os outros modos de impressão.
+
+### Image Lab: Data Mosaic
+Mosaico tonal com caracteres independentes (um ou dois por célula), contraste adaptativo, paleta abissal, original ou personalizada, bloom em camadas, dispersão, suavidade, atmosfera, ruído, scanlines e vinheta. Padrão determinístico com seed editável. Exportação PNG; processamento local. Reconstrução visual, não o algoritmo original da referência.

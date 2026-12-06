@@ -540,3 +540,13 @@ html[data-motion=paused] .vl-bar button,html[data-motion=paused] .vl-presets but
 .lab-glyph-key span:nth-child(1){color:#38445f}.lab-glyph-key span:nth-child(2){color:#6476ba}.lab-glyph-key span:nth-child(3){color:#a391ff}.lab-glyph-key span:nth-child(4){color:#a6bdff}.lab-glyph-key span:nth-child(5){color:#9df7ff}.lab-glyph-key span:nth-child(6){color:#fff}
 .lab-effects{grid-template-columns:repeat(auto-fit,minmax(78px,1fr))}
 #lab-matrix-controls[hidden],#lab-matrix-ink-wrap[hidden]{display:none!important}
+
+/* Data Mosaic: grouped controls for independent optical and type layers. */
+.lab-icon-data{display:grid;place-items:center;color:var(--accent)}
+.lab-data-group{border-top:1px solid var(--lab-line);min-width:0}
+.lab-data-group>summary{cursor:pointer;min-height:44px;display:flex;align-items:center;justify-content:space-between;color:var(--ink);font-size:13px;font-weight:600}
+.lab-data-group>summary::after{content:'+';font-size:16px;color:var(--lab-muted)}
+.lab-data-group[open]>summary::after{content:'−'}
+.lab-data-group>div{padding:4px 0 12px}
+#lab-data-controls[hidden],#lab-data-colors[hidden],#lab-data-ink-wrap[hidden]{display:none!important}
+#lab-data-chars{min-width:0;width:100%;box-sizing:border-box;min-height:44px;background:var(--lab-paper);color:var(--ink);border:1px solid var(--lab-line);padding:8px;font:16px monospace}

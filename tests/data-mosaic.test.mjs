@@ -1,0 +1,4 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';import {noise,tileTone,quantized,paletteColor} from '../data-mosaic.js';
+test('stable pattern with seed control',()=>{assert.equal(noise(3,4,17,1),noise(3,4,17,1));assert.notEqual(noise(3,4,17,1),noise(3,4,18,1));assert.ok(noise(0,0)>=0&&noise(0,0)<1)});
+test('tones and quantization',()=>{const o={contrast:1,brightness:0,gamma:1,cutoff:.12,gain:1.15};assert.equal(tileTone(0,0,0,o),0);assert.equal(tileTone(255,255,255,o),1);assert.equal(quantized(.52,5),.5)});
+test('ocean palette endpoints and custom palette',()=>{assert.deepEqual(paletteColor(0,[0,0,0],{palette:'ocean'}),[2,6,17]);assert.deepEqual(paletteColor(1,[255,255,255],{palette:'ocean'}),[238,250,255]);assert.deepEqual(paletteColor(1,[0,0,0],{palette:'custom',bg:'#000000',shadow:'#111111',mid:'#777777',light:'#ffffff'}),[255,255,255])});
