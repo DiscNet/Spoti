@@ -48,7 +48,7 @@ form.addEventListener('submit',async e=>{
   if(id!==serial||c.signal.aborted)return;
   if(!next&&!remote)throw Error('Resultado indisponível.');
   clear();blob=next;external=remote;
-  if(blob){objectUrl=URL.createObjectURL(blob);image.src=objectUrl;download.href=objectUrl;download.download='spoti-upscale.'+types[blob.type];download.textContent='Baixar imagem ↓';meta.textContent=dimensions.join(' × ')+' · '+scale+'× solicitado';}
+  if(blob){objectUrl=URL.createObjectURL(blob);image.src=objectUrl;download.href=objectUrl;download.download='vimobr-upscale.'+types[blob.type];download.textContent='Baixar imagem ↓';meta.textContent=dimensions.join(' × ')+' · '+scale+'× solicitado';}
   else{image.src=external;download.href=external;download.removeAttribute('download');download.textContent='Abrir imagem ↗';meta.textContent=scale+'× solicitado';}
   image.hidden=false;el('upscale-empty').hidden=true;actions.hidden=false;
   report(blob?'Imagem pronta. Baixe ou abra no editor.':'Imagem pronta por link externo. Se a prévia não carregar, abra o resultado. A edição depende da permissão do servidor.');
@@ -56,7 +56,7 @@ form.addEventListener('submit',async e=>{
  finally{if(id===serial){controller=null;busy(false)}}
 });
 image.addEventListener('error',()=>{if(external&&!blob){image.hidden=true;el('upscale-empty').hidden=false;report('O serviço retornou um link, mas a prévia não carregou. Tente abrir a imagem.')}});
-edit.addEventListener('click',async()=>{if(!blob||controller||importing)return;importing=true;busy(false);try{const ok=await load(new File([blob],'spoti-upscale.'+types[blob.type],{type:blob.type}));if(!ok)throw Error('Imagem incompatível com o editor.');report('Imagem aberta no editor.');window.SpotiNavigation?.open('image-lab');el('lab-source-local').click();document.querySelector('.lab-output')?.scrollIntoView({block:'start',behavior:'instant'});}catch(e){report(e.message||'Falha ao abrir imagem.')}finally{importing=false;busy(false)}});
+edit.addEventListener('click',async()=>{if(!blob||controller||importing)return;importing=true;busy(false);try{const ok=await load(new File([blob],'vimobr-upscale.'+types[blob.type],{type:blob.type}));if(!ok)throw Error('Imagem incompatível com o editor.');report('Imagem aberta no editor.');window.SpotiNavigation?.open('image-lab');el('lab-source-local').click();document.querySelector('.lab-output')?.scrollIntoView({block:'start',behavior:'instant'});}catch(e){report(e.message||'Falha ao abrir imagem.')}finally{importing=false;busy(false)}});
 window.addEventListener('pagehide',e=>{if(!e.persisted){stop();if(objectUrl)URL.revokeObjectURL(objectUrl);if(originalUrl)URL.revokeObjectURL(originalUrl)}});
 busy(false);
 

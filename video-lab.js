@@ -73,7 +73,7 @@ exportButton.addEventListener('click',async()=>{
    report('Exportando vídeo com efeitos. Mantenha a aba visível.');
   });
   if(c.signal.aborted||!blob.size)throw Error('Exportação cancelada ou vazia.');
-  resultURL=URL.createObjectURL(blob);resultPlayer.src=resultURL;el('vl-download').href=resultURL;const ext=blob.type==='video/mp4'?'mp4':'webm';el('vl-download').download='spoti-video-lab.'+ext;el('vl-result-info').textContent=target.width+' × '+target.height+' · '+ext.toUpperCase()+' · '+(blob.size/1048576).toFixed(1)+' MiB';result.hidden=false;report('Vídeo exportado. Confira o resultado e baixe o arquivo.');
+  resultURL=URL.createObjectURL(blob);resultPlayer.src=resultURL;el('vl-download').href=resultURL;const ext=blob.type==='video/mp4'?'mp4':'webm';el('vl-download').download='vimobr-video-lab.'+ext;el('vl-result-info').textContent=target.width+' × '+target.height+' · '+ext.toUpperCase()+' · '+(blob.size/1048576).toFixed(1)+' MiB';result.hidden=false;report('Vídeo exportado. Confira o resultado e baixe o arquivo.');
  }catch(e){report(e.message||'Não foi possível exportar.')}
  finally{clearInterval(interval);clearTimeout(watchdog);if(rec&&rec.state!=='inactive')rec.stop();if(video){video.pause();video.removeAttribute('src');video.load();video.remove()}stream?.getTracks().forEach(t=>t.stop());dest?.stream.getTracks().forEach(t=>t.stop());node?.disconnect();if(ac&&ac.state!=='closed')await ac.close().catch(()=>{});job=null;busy(false)}
 });

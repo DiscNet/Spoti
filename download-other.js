@@ -51,7 +51,7 @@ function save(blob,name){const href=URL.createObjectURL(blob),a=document.createE
 function fallback(url){if(safe(url)){open.href=url;open.hidden=false}}
 download.addEventListener('click',async()=>{
  if(job||!active())return;const item=active(),j=start('download');report('Preparando download…');
- try{const blob=await read(item.url,item.type,j);if(!live(j))return;save(blob,'spoti-tiktok-'+(index+1)+'.'+types[blob.type]);report('Download solicitado.')}
+ try{const blob=await read(item.url,item.type,j);if(!live(j))return;save(blob,'vimobr-tiktok-'+(index+1)+'.'+types[blob.type]);report('Download solicitado.')}
  catch(e){if(live(j)){report('Não foi possível baixar diretamente. Abra o arquivo para salvar.');fallback(item.url)}}finally{finish(j)}
 });
 downloadAudio.addEventListener('click',async()=>{
@@ -65,7 +65,7 @@ downloadAudio.addEventListener('click',async()=>{
    if(blob.type!=='audio/mpeg'){const {extractAudio}=await import('/audio-extract.js');report('Convertendo para MP3 no dispositivo…');blob=await extractAudio(blob);}
    if(!live(j))return;mp3=blob;
   }
-  save(mp3,'spoti-tiktok.mp3');report('Download MP3 solicitado.');
+  save(mp3,'vimobr-tiktok.mp3');report('Download MP3 solicitado.');
  }catch(e){if(live(j)){report(e.message||'Não foi possível preparar o áudio.');if(a.audio)fallback(a.audio)}}finally{finish(j)}
 });
 for(const node of [player,image,audio])node.addEventListener('error',()=>{if(asset&&!result.hidden&&!node.hidden){fallback(node===audio?asset.audio:active()?.url);if(!job)report('A prévia não carregou. O arquivo temporário pode ter expirado.')}})

@@ -51,7 +51,7 @@ function safeRemote(value){
  if(typeof value!=='string')throw Error('Link de mídia indisponível.');
  const u=new URL(value);if(u.protocol!=='https:'||u.username||u.password||u.port)throw Error('Link de mídia inválido.');return u.href;
 }
-function fileName(kind,format){return kind==='video'?'spoti-instagram.mp4':'spoti-audio.'+format;}
+function fileName(kind,format){return kind==='video'?'vimobr-instagram.mp4':'vimobr-audio.'+format;}
 function fileFormat(type){return /wav/i.test(type)?'wav':/ogg/i.test(type)?'ogg':/mp4|aac/i.test(type)?'m4a':'mp3';}
 function asset(data){
  const href=data.blob?URL.createObjectURL(data.blob):data.remote;

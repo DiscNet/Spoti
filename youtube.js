@@ -52,7 +52,7 @@ async function download(kind){
    }
   }
   if(!live(job))return;
-  save(blob,'spoti-youtube.'+ext(blob.type));report('Download solicitado.');
+  save(blob,'vimobr-youtube.'+ext(blob.type));report('Download solicitado.');
  }catch(e){if(live(job)){report(e.message||'Não foi possível baixar.');const link=kind==='audio'?a.audio:a.video;if(link){open.href=link;open.hidden=false;}}}
  finally{finish(job)}
 }

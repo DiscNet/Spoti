@@ -2,4 +2,4 @@ User-agent: *
 Allow: /
 Disallow: /api/
 Disallow: /404.html
-Sitemap: https://spoti.com.br/sitemap.xml
+Sitemap: https://www.vimobr.space/sitemap.xml

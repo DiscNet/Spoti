@@ -11,7 +11,7 @@ function plan(message,state=context()){
  const links=String(message).match(/https:\/\/[^\s<>"']+/g)||[];
  const recognized=links.map(x=>x.replace(/[),.;!?]+$/,'')).map(url=>({url,tool:platform(url)})).filter(x=>x.tool);
  if(recognized.length===1&&/^(?:(?:por favor|pode|voce pode|quero|eu quero)\s+)*(?:baixar|baixe|preparar|prepare|download)\b/.test(t)){
- const x=recognized[0];return {id:'prepare',tool:x.tool,url:x.url,label:x.tool==='spotify'?'Preparar faixa':'Preparar vídeo',reply:'Posso preparar esse link com a ferramenta do Spoti. Use apenas conteúdo que você tem autorização para baixar.'};}
+ const x=recognized[0];return {id:'prepare',tool:x.tool,url:x.url,label:x.tool==='spotify'?'Preparar faixa':'Preparar vídeo',reply:'Posso preparar esse link com a ferramenta do VimoBr. Use apenas conteúdo que você tem autorização para baixar.'};}
  if(/^(?:(?:por favor|pode|voce pode|quero|eu quero)\s+)*(?:extrair|extraia|separar|separe|tirar|tire|converter|converta)\b.*\b(audio|som|wav|mp3)\b/.test(t)&&!links.length){
  const local=/\b(arquivo local|meu arquivo|meu computador|meu celular)\b/.test(t)||!state.videoReady;
  const prefix=/\bmp3\b/.test(t)?'A extração atual gera WAV, não MP3. ':'';

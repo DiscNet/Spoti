@@ -43,6 +43,6 @@ form.addEventListener('submit',async e=>{
  }catch(e){if(id===serial&&e.name!=='AbortError')report(e.message||'Falha ao remover o fundo.')}
  finally{if(id===serial){controller=null;busy(false)}}
 });
-edit.addEventListener('click',async()=>{if(!blob||controller||importing)return;importing=true;busy(false);try{const ok=await load(new File([blob],'spoti-removebg.png',{type:'image/png'}));if(!ok)throw Error('Não foi possível abrir a imagem.');report('Imagem aberta no editor.');window.SpotiNavigation?.open('image-lab');el('lab-source-local').click();document.querySelector('.lab-output')?.scrollIntoView({block:'start',behavior:'instant'})}catch(e){report(e.message||'Falha ao abrir o PNG.')}finally{importing=false;busy(false)}});
+edit.addEventListener('click',async()=>{if(!blob||controller||importing)return;importing=true;busy(false);try{const ok=await load(new File([blob],'vimobr-removebg.png',{type:'image/png'}));if(!ok)throw Error('Não foi possível abrir a imagem.');report('Imagem aberta no editor.');window.SpotiNavigation?.open('image-lab');el('lab-source-local').click();document.querySelector('.lab-output')?.scrollIntoView({block:'start',behavior:'instant'})}catch(e){report(e.message||'Falha ao abrir o PNG.')}finally{importing=false;busy(false)}});
 window.addEventListener('pagehide',e=>{if(!e.persisted){stop();fileSerial++;clearOriginal();clearResult()}});
 busy(false);

@@ -30,7 +30,7 @@ form.addEventListener('submit',async e=>{
     if(w*h>32000000)throw Error('A imagem excede 32 megapixels.');
     if(id!==serial||current.signal.aborted)return;
     if(objectUrl)URL.revokeObjectURL(objectUrl);blob=next;objectUrl=URL.createObjectURL(blob);
-    preview.src=objectUrl;download.href=objectUrl;download.download='spoti-midjourney.'+types[blob.type];
+    preview.src=objectUrl;download.href=objectUrl;download.download='vimobr-midjourney.'+types[blob.type];
     el('lab-ai-meta').textContent=w+' × '+h+' · '+types[blob.type].toUpperCase();
     const source=r.headers.get('X-Spoti-Translation');let used='';try{used=decodeURIComponent(r.headers.get('X-Spoti-English-Prompt')||'')}catch{}
     el('lab-ai-english').textContent=used;el('lab-ai-translation').hidden=!used;el('lab-ai-translation').open=false;
@@ -40,7 +40,7 @@ form.addEventListener('submit',async e=>{
 });
 edit.addEventListener('click',async()=>{
   if(!blob||controller||importing)return;importing=true;busy(false);report('Abrindo no editor…');
-  try{const ok=await load(new File([blob],'spoti-midjourney.'+types[blob.type],{type:blob.type}));if(!ok)throw Error('Não foi possível abrir a imagem no editor.');report('Imagem carregada no editor.');window.SpotiNavigation?.open('image-lab');el('lab-source-local').click();document.querySelector('.lab-output')?.scrollIntoView({block:'start',behavior:'instant'});}
+  try{const ok=await load(new File([blob],'vimobr-midjourney.'+types[blob.type],{type:blob.type}));if(!ok)throw Error('Não foi possível abrir a imagem no editor.');report('Imagem carregada no editor.');window.SpotiNavigation?.open('image-lab');el('lab-source-local').click();document.querySelector('.lab-output')?.scrollIntoView({block:'start',behavior:'instant'});}
   catch(e){report(e.message||'Não foi possível abrir a imagem.')}finally{importing=false;busy(false)}
 });
 document.addEventListener('spoti:image-source',syncWorkspace);
