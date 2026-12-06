@@ -18,7 +18,7 @@ function render(){
 }
 function timeUI(){
  if(!loaded)return;const [a,b]=bounds(),d=source.duration;
- start.value=sr.value=String(a);end.value=er.value=String(b);
+ if(document.activeElement!==start)start.value=String(a);if(document.activeElement!==end)end.value=String(b);sr.value=String(a);er.value=String(b);
  el('cut-duration').textContent=clock(b-a)+' / '+clock(d);
  el('cut-selection').style.left=(100*a/d)+'%';el('cut-selection').style.width=(100*(b-a)/d)+'%';
  seek.value=String(source.currentTime);el('cut-clock').textContent=clock(source.currentTime);el('cut-playhead').style.left=(100*source.currentTime/d)+'%';
@@ -30,10 +30,11 @@ for(const event of ['seeked','loadeddata','timeupdate'])source.addEventListener(
 play.addEventListener('click',async()=>{if(job||!loaded)return;if(!source.paused){source.pause();return}const [a,b]=bounds();if(source.currentTime<a||source.currentTime>=b-.02)source.currentTime=a;try{await source.play()}catch{report('Não foi possível reproduzir o vídeo.')}});
 seek.addEventListener('input',()=>{source.pause();source.currentTime=Number(seek.value)});
 function setTrim(which,v,move=true){if(!loaded||job||!Number.isFinite(v))return;source.pause();let [a,b]=bounds();const gap=Math.min(.1,source.duration);if(which==='start')a=clamp(v,0,b-gap);else b=clamp(v,a+gap,source.duration);start.value=String(a);end.value=String(b);if(move)source.currentTime=which==='start'?a:b;timeUI();}
+for(const n of [start,end])n.addEventListener('focus',()=>source.pause());
 for(const [n,which] of [[start,'start'],[end,'end'],[sr,'start'],[er,'end']])n.addEventListener(n.type==='range'?'input':'change',()=>setTrim(which,Number(n.value)));
 el('cut-start-here').addEventListener('click',()=>setTrim('start',source.currentTime,false));el('cut-end-here').addEventListener('click',()=>setTrim('end',source.currentTime,false));
 el('cut-reset-time').addEventListener('click',()=>{source.pause();start.value='0';end.value=String(source.duration);source.currentTime=0;timeUI()});
-function setRatio(value){if(!original||value==='custom')return;const ratio=value==='original'?original.w/original.h:value.split(':').map(Number).reduce((a,b)=>a/b);const [w,h]=dimensions(1920,1920,ratio);width.value=String(w);height.value=String(h);render()}
+function setRatio(value){if(!original||value==='custom')return;const ratio=value==='original'?original.w/original.h:value.split(':').map(Number).reduce((a,b)=>a/b);const [w,h]=value==='original'?dimensions(original.w,original.h):dimensions(1920,1920,ratio);width.value=String(w);height.value=String(h);render()}
 for(const n of panel.querySelectorAll('[name=cut-ratio]'))n.addEventListener('change',()=>setRatio(n.value));
 for(const n of [width,height])n.addEventListener('change',()=>{panel.querySelector('[name=cut-ratio][value=custom]').checked=true;try{values();render()}catch(e){report(e.message)}});
 for(const id of ['cut-fit','cut-zoom','cut-x','cut-y'])el(id).addEventListener('input',render);

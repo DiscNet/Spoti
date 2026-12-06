@@ -13,7 +13,7 @@ export function geometry(sw,sh,dw,dh,mode='crop',zoom=1,x=.5,y=.5){
  const base=mode==='contain'?Math.min(dw/sw,dh/sh):Math.max(dw/sw,dh/sh);
  const factor=base*Math.max(1,Math.min(3,Number(zoom)||1));
  const w=sw*factor,h=sh*factor,clamp=n=>Math.max(0,Math.min(1,Number(n)||0));
- return {x:(dw-w)*(w>dw?clamp(x):.5),y:(dh-h)*(h>dh?clamp(y):.5),w,h};
+ return {x:((dw-w)*(w>dw?clamp(x):.5))||0,y:((dh-h)*(h>dh?clamp(y):.5))||0,w,h};
 }
 export function trimBounds(start,end,duration){
  if(![start,end,duration].every(Number.isFinite)||duration<=0)throw Error('Duração inválida.');
