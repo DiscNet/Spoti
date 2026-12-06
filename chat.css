@@ -101,3 +101,13 @@ video.ai-media-player{background:#0e0b12}
 .ai-media-open{color:var(--accent);text-decoration:underline}
 
 .ai-memory-toggle{display:flex;align-items:center;gap:8px;margin:10px 0;color:var(--ink);line-height:1.4;cursor:pointer}.ai-memory-toggle input{accent-color:var(--accent);width:20px;height:20px;flex:none}
+
+/* A compact model selector, independent of the history toolbar. */
+.ai-model-row{display:flex;align-items:center;gap:10px;padding:8px 1.25rem 12px;border-bottom:1px solid var(--rule);flex-wrap:wrap;flex:none;font-size:14px;color:var(--muted)}
+.ai-model-row label{font-weight:550}
+.ai-model-control{position:relative;display:flex;align-items:center;flex:1;min-width:0}
+.ai-model-control select{appearance:none;width:100%;min-width:0;min-height:44px;padding:8px 32px 8px 12px;background:var(--surface);color:var(--ink);border:1px solid var(--rule);border-radius:8px;font:inherit;font-weight:600;cursor:pointer}
+.ai-model-control select:disabled{opacity:.6;cursor:wait}
+.ai-model-control svg{position:absolute;right:10px;pointer-events:none;color:var(--accent)}
+.ai-model-note{font-size:11px;white-space:nowrap}
+@media(max-width:720px){.ai-model-row{padding:8px 16px 10px;font-size:16px}.ai-model-control select{min-height:57px}.ai-model-note{font-size:12px}}

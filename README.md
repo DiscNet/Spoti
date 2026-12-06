@@ -85,3 +85,6 @@ A busca usa a rota GET `/api/pinterest` da Okarun com os parâmetros `text` e `a
 
 ### Vimo AI — integração atual
 A rota de chat usa `OKARUN_API_KEY` e GET `/api/openai/gpt5`, com o prompt completo no parâmetro `text` (alternativamente `OKARUN_GPT5_PROMPT_FIELD=query` se o fornecedor exigir). A memória seleciona mensagens recentes e recupera até seis lembranças relevantes da própria conversa, respeitando o orçamento de URL. Histórico e preferência são locais, mantendo a chave de armazenamento antiga. Não há garantia de retenção externa nem confirmação independente do modelo. As descrições anteriores da integração Gemini são históricas.
+
+### Seletor de modelos Vimo AI
+O catálogo público da Okarun (`/api/docs/routes`) documenta as oito rotas GET textuais listadas em `chat-models.js`. O modelo selecionado é salvo por conversa, sem reiniciar a memória. Copilot 2 utiliza o valor de exemplo `claude-3-5-sonnet` documentado pelo fornecedor. Os nomes identificam rotas, não garantem o modelo subjacente. A chave e a escolha da rota permanecem validadas no servidor. A disponibilidade real depende do fornecedor; outros endpoints com corpo POST não documentado não são habilitados.
