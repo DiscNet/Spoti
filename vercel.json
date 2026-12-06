@@ -18,6 +18,9 @@
     },
     "api/upscale.js": {
       "maxDuration": 120
+    },
+    "api/removebg.js": {
+      "maxDuration": 120
     }
   },
   "headers": [

@@ -419,3 +419,34 @@ html[data-motion=paused] .upscale-scales label span{transition:none}
 .upscale-file-drop strong{font-size:14px;overflow-wrap:anywhere}
 .upscale-file-drop small,.upscale-file-drop>span:last-child{font-size:12px;color:var(--lab-muted)}
 #upscale-original{width:56px;height:56px;object-fit:contain;background:var(--lab-paper)}
+
+/* Other tools: compact expandable directory, consistent Image Lab material. */
+.other-tools{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:8px;border-block:1px solid var(--lab-line);padding:12px 0;margin-bottom:22px}
+.other-tools button{display:flex;align-items:center;gap:12px;text-align:left;min-height:68px;padding:10px 13px;color:var(--ink);background:#24202b;border:1px solid var(--lab-line);border-radius:3px;min-width:0}
+.other-tools button[aria-pressed=true]{border-color:var(--accent);background:#30263a}
+.other-tools button>svg{flex:none;color:var(--accent)}
+.other-tools button>span:nth-child(2){min-width:0;display:grid;gap:4px}
+.other-tools strong{font-size:14px;overflow-wrap:anywhere}
+.other-tools small{font-size:12px;color:var(--lab-muted)}
+.other-tool-arrow{margin-left:auto;color:var(--lab-muted)}
+.removebg-heading{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:12px}
+.removebg-heading h2{font-size:clamp(20px,2.8cqw,28px);letter-spacing:-.035em;margin:0;font-weight:650}
+.removebg-heading>span,#removebg-meta{font:11px/1.4 ui-monospace,monospace;color:var(--lab-muted)}
+#removebg-url{width:100%;min-width:0;min-height:44px;background:#211c29;color:var(--ink);border:1px solid #ffffff38;padding:10px 12px;font-size:16px;border-radius:3px}
+#removebg-url::placeholder{color:var(--lab-muted)}
+#removebg-file:focus-visible+#removebg-drop{outline:2px solid var(--focus);outline-offset:3px}
+.removebg-upload-icon{color:var(--accent);display:grid;place-items:center;width:44px;height:44px;border:1px solid var(--lab-line)}
+#removebg-submit,#removebg-edit{min-height:44px;padding:9px 14px;display:inline-flex;align-items:center;justify-content:center;gap:8px;font-size:13px;border-radius:3px}
+#removebg-cancel{min-height:44px;padding:8px;color:var(--muted);font-size:13px}
+#removebg-status{margin:0;color:var(--lab-muted);font-size:12px;line-height:1.5}
+.removebg-preview{min-width:0}
+.removebg-compare{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.removebg-compare figure{margin:0;min-width:0;display:grid;gap:7px}
+.removebg-compare figcaption{font-size:12px;color:var(--lab-muted)}
+.removebg-stage{display:grid;place-items:center;min-height:clamp(150px,23cqw,320px);background:var(--lab-paper);border:1px solid var(--lab-line);padding:8px;overflow:hidden}
+.removebg-stage p{margin:0;color:var(--lab-muted);font-size:12px;text-align:center}
+.removebg-stage img{display:block;max-width:100%;width:auto;height:auto;max-height:min(54svh,520px);object-fit:contain}
+.removebg-alpha{background-color:#25212c;background-image:conic-gradient(#34303b 25%,#25212c 0 50%,#34303b 0 75%,#25212c 0);background-size:20px 20px}
+#removebg-actions{margin-top:12px}
+@container(max-width:380px){.removebg-compare{grid-template-columns:minmax(0,1fr)}.removebg-stage{min-height:140px}}
+#panel-image-other [hidden]{display:none!important}
