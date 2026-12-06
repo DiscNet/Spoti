@@ -550,3 +550,10 @@ html[data-motion=paused] .vl-bar button,html[data-motion=paused] .vl-presets but
 .lab-data-group>div{padding:4px 0 12px}
 #lab-data-controls[hidden],#lab-data-colors[hidden],#lab-data-ink-wrap[hidden]{display:none!important}
 #lab-data-chars{min-width:0;width:100%;box-sizing:border-box;min-height:44px;background:var(--lab-paper);color:var(--ink);border:1px solid var(--lab-line);padding:8px;font:16px monospace}
+
+/* Pixel Gradient — same Image Lab inspector. */
+.lab-icon-pg{display:grid;place-items:center;color:var(--accent)}
+#lab-pg-controls[hidden],#lab-pg-procedural[hidden],#lab-pg-image-settings[hidden]{display:none!important}
+.pg-colors{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.pg-colors label{min-width:0;display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:12px}
+.pg-colors input{min-width:36px;min-height:44px}

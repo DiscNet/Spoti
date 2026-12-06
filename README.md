@@ -75,3 +75,6 @@ Matriz geométrica de seis símbolos de 7 × 7, escolhidos por luminância e int
 
 ### Image Lab: Data Mosaic
 Mosaico tonal com caracteres independentes (um ou dois por célula), contraste adaptativo, paleta abissal, original ou personalizada, bloom em camadas, dispersão, suavidade, atmosfera, ruído, scanlines e vinheta. Padrão determinístico com seed editável. Exportação PNG; processamento local. Reconstrução visual, não o algoritmo original da referência.
+
+### Image Lab: Pixel Gradient
+Gerador local de fundos com campos cromáticos suaves, máscara em degraus, granulação determinística e grade fina; opção de estilizar imagem importada, paleta editável, presets e PNG até 3600 px no lado maior. A referência visual orienta a técnica, não inclui sua tipografia ou arte original.
