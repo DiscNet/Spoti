@@ -2,18 +2,40 @@ import {load} from './image-tools.js';
 const el=id=>document.getElementById(id),form=el('upscale-form'),input=el('upscale-url'),submit=el('upscale-submit'),cancel=el('upscale-cancel'),status=el('upscale-status'),image=el('upscale-image'),actions=el('upscale-actions'),download=el('upscale-download'),edit=el('upscale-edit'),meta=el('upscale-meta');
 const types={'image/png':'png','image/jpeg':'jpg','image/webp':'webp'};
 let controller=null,serial=0,blob=null,objectUrl=null,importing=false,external=null;
+const fileInput=el('upscale-file'),original=el('upscale-original'),fileTab=el('upscale-source-file'),urlTab=el('upscale-source-url');
+let source='file',selected=null,originalUrl=null,fileSerial=0;
 function report(s){status.textContent=s}
-function busy(on){submit.disabled=on||importing;input.readOnly=on;cancel.hidden=!on;form.setAttribute('aria-busy',String(on));for(const radio of form.querySelectorAll('[name=upscale-scale]'))radio.disabled=on;submit.querySelector('span').textContent=on?'Melhorando…':'Melhorar imagem';edit.disabled=on||importing||!blob}
+function busy(on){submit.disabled=on||importing;input.readOnly=on;fileInput.disabled=on;fileTab.disabled=on;urlTab.disabled=on;cancel.hidden=!on;form.setAttribute('aria-busy',String(on));for(const radio of form.querySelectorAll('[name=upscale-scale]'))radio.disabled=on;submit.querySelector('span').textContent=on?'Melhorando…':'Melhorar imagem';edit.disabled=on||importing||!blob}
 function clear(){if(objectUrl)URL.revokeObjectURL(objectUrl);objectUrl=null;blob=null;external=null;image.hidden=true;image.removeAttribute('src');actions.hidden=true;el('upscale-empty').hidden=false;meta.textContent=''}
 function stop(){if(!controller)return;serial++;controller.abort();controller=null;busy(false);report('Solicitação cancelada nesta página. O serviço pode já ter recebido o pedido.')}
 async function inspect(file){if(!types[file.type]||!file.size||file.size>4000000)throw Error('Imagem inválida ou acima de 4 MB.');const b=await createImageBitmap(file);const w=b.width,h=b.height;b.close();if(w*h>64000000)throw Error('Imagem acima de 64 megapixels.');return [w,h]}
+function switchSource(mode){if(controller)return;source=mode;el('upscale-file-panel').hidden=mode!=='file';el('upscale-url-panel').hidden=mode!=='url';fileTab.setAttribute('aria-pressed',String(mode==='file'));urlTab.setAttribute('aria-pressed',String(mode==='url'));input.disabled=mode!=='url';input.required=mode==='url';fileInput.required=false;}
+fileTab.addEventListener('click',()=>switchSource('file'));urlTab.addEventListener('click',()=>switchSource('url'));
+async function chooseFile(file){
+ const version=++fileSerial;selected=null;if(originalUrl)URL.revokeObjectURL(originalUrl);originalUrl=null;original.hidden=true;original.removeAttribute('src');el('upscale-file-name').textContent='Selecionar imagem';el('upscale-file-info').textContent='PNG, JPG ou WebP · até 3 MB';
+ if(!file)return;
+ try{
+  if(!types[file.type]||file.size>3000000||!file.size)throw Error('Escolha PNG, JPG ou WebP de até 3 MB.');
+  const dimensions=await inspect(file);if(version!==fileSerial)return;
+  selected=file;originalUrl=URL.createObjectURL(file);original.src=originalUrl;original.hidden=false;
+  el('upscale-file-name').textContent=file.name;el('upscale-file-info').textContent=dimensions.join(' × ')+' · '+(file.size/1000000).toFixed(2)+' MB';report('Imagem selecionada. Escolha a escala.');
+ }catch(e){if(version===fileSerial)report(e.message||'Não foi possível abrir o arquivo.')}
+}
+fileInput.addEventListener('change',()=>chooseFile(fileInput.files[0]));
+const drop=el('upscale-drop');
+drop.addEventListener('dragover',e=>{e.preventDefault();if(!controller)drop.classList.add('is-dragging')});
+drop.addEventListener('dragleave',()=>drop.classList.remove('is-dragging'));
+drop.addEventListener('drop',e=>{e.preventDefault();drop.classList.remove('is-dragging');if(!controller){fileInput.value='';chooseFile(e.dataTransfer.files[0])}});
+function base64(file){return new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result).split(',')[1]);reader.onerror=()=>reject(Error('Não foi possível ler a imagem.'));reader.readAsDataURL(file)})}
 cancel.addEventListener('click',stop);
 form.addEventListener('submit',async e=>{
  e.preventDefault();if(controller||importing)return;
- const url=input.value.trim(),scale=Number(form.querySelector('[name=upscale-scale]:checked').value);
+ const url=input.value.trim(),scale=Number(form.querySelector('[name=upscale-scale]:checked').value),file=source==='file'?selected:null;
+ if(source==='file'&&!file){report('Selecione uma imagem do dispositivo.');return;}if(source==='url'&&!url){report('Informe um link público.');return;}
  const c=new AbortController(),id=++serial;controller=c;busy(true);report('Processando a imagem em '+scale+'×…');
  try{
-  const r=await fetch('/api/upscale',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({url,scale}),cache:'no-store',signal:c.signal});
+  const payload=file?{file:await base64(file),type:file.type,scale}:{url,scale};if(id!==serial||c.signal.aborted)return;
+  const r=await fetch('/api/upscale',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload),cache:'no-store',signal:c.signal});
   if(!r.ok){let data;try{data=await r.json()}catch{}throw Error(data?.error||'Falha no processamento.')}
   let next=null,remote=null,dimensions=null;
   const contentType=(r.headers.get('content-type')||'').split(';')[0];
@@ -35,5 +57,7 @@ form.addEventListener('submit',async e=>{
 });
 image.addEventListener('error',()=>{if(external&&!blob){image.hidden=true;el('upscale-empty').hidden=false;report('O serviço retornou um link, mas a prévia não carregou. Tente abrir a imagem.')}});
 edit.addEventListener('click',async()=>{if(!blob||controller||importing)return;importing=true;busy(false);try{const ok=await load(new File([blob],'spoti-upscale.'+types[blob.type],{type:blob.type}));if(!ok)throw Error('Imagem incompatível com o editor.');report('Imagem aberta no editor.');window.SpotiNavigation?.open('image-lab');el('lab-source-local').click();document.querySelector('.lab-output')?.scrollIntoView({block:'start',behavior:'instant'});}catch(e){report(e.message||'Falha ao abrir imagem.')}finally{importing=false;busy(false)}});
-window.addEventListener('pagehide',e=>{if(!e.persisted){stop();if(objectUrl)URL.revokeObjectURL(objectUrl)}});
+window.addEventListener('pagehide',e=>{if(!e.persisted){stop();if(objectUrl)URL.revokeObjectURL(objectUrl);if(originalUrl)URL.revokeObjectURL(originalUrl)}});
 busy(false);
+
+switchSource('file');

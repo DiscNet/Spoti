@@ -405,3 +405,17 @@ html[data-motion=playing]:not(.tab-hidden) .art[data-studio-visible=true] .deck:
 @container(max-width:760px){.upscale-workspace{grid-template-columns:minmax(0,1fr);gap:20px;padding:14px 0}.upscale-stage{min-height:180px}}
 @media(prefers-reduced-motion:reduce){.upscale-scales label span{transition:none}}
 html[data-motion=paused] .upscale-scales label span{transition:none}
+
+.upscale-source-tabs{display:flex;gap:18px;border-bottom:1px solid var(--lab-line)}
+.upscale-source-tabs button{min-height:44px;border-bottom:2px solid transparent;border-radius:0;padding:0 3px;color:var(--lab-muted);font-size:13px}
+.upscale-source-tabs button[aria-pressed=true]{color:var(--ink);border-color:var(--accent);font-weight:600}
+.upscale-file-panel{display:grid;gap:10px;min-width:0}
+.upscale-file-panel>label:not(.upscale-file-drop){font-size:13px;color:var(--ink);font-weight:600}
+.upscale-file-drop{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:12px;min-height:80px;padding:12px;background:#24202b;border:1px dashed #ffffff48;cursor:pointer;border-radius:3px}
+.upscale-file-drop:hover,.upscale-file-drop.is-dragging{border-color:var(--accent)}
+#upscale-file:focus-visible+.upscale-file-drop{outline:2px solid var(--focus);outline-offset:3px}
+.upscale-file-drop>span:nth-child(2){grid-column:2;display:grid;gap:4px;min-width:0}
+.upscale-file-drop:has(img[hidden])>span:nth-child(2){grid-column:1/3}
+.upscale-file-drop strong{font-size:14px;overflow-wrap:anywhere}
+.upscale-file-drop small,.upscale-file-drop>span:last-child{font-size:12px;color:var(--lab-muted)}
+#upscale-original{width:56px;height:56px;object-fit:contain;background:var(--lab-paper)}

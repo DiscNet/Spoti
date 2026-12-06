@@ -4,7 +4,7 @@
    const button=document.getElementById('header-primary'),label=document.getElementById('header-action-label'),icon=document.getElementById('header-action-icon'),feedback=document.getElementById('header-action-feedback');
    const motion=document.getElementById('motion');
    if(!button||!label||!icon||!feedback||!motion)return;
-   const actions=Object.freeze({spotify:{id:'url',kind:'link'},instagram:{id:'insta-url',kind:'link'},'local-audio':{id:'local-audio-file',kind:'file'},'image-lab':{id:'lab-file',kind:'file'},'image-generator':{id:'lab-ai-prompt',kind:'prompt'}});
+   const actions=Object.freeze({spotify:{id:'url',kind:'link'},instagram:{id:'insta-url',kind:'link'},'local-audio':{id:'local-audio-file',kind:'file'},'image-lab':{id:'lab-file',kind:'file'},'image-generator':{id:'lab-ai-prompt',kind:'prompt'},'image-upscale':{id:'upscale-file',kind:'file'}});
    const current=()=>window.SpotiNavigation?.current();
    let serial=0,timer=0;
    function message(value){
@@ -28,7 +28,7 @@
      message('');
      if(input.disabled||input.readOnly){message('Aguarde o processamento atual.');return;}
      if(action.kind==='prompt'||(tool==='image-lab'&&document.getElementById('lab-source-ai')?.getAttribute('aria-pressed')==='true')){document.getElementById('lab-ai-prompt')?.focus();return;}
-     if(action.kind==='file'){if(tool==='image-lab'&&!document.getElementById('lab-search-source')?.hidden){document.getElementById('lab-search-query')?.focus();return;}input.click();return;}
+     if(action.kind==='file'){if(tool==='image-upscale'){document.getElementById('upscale-source-file')?.click();input.click();return;}if(tool==='image-lab'&&!document.getElementById('lab-search-source')?.hidden){document.getElementById('lab-search-query')?.focus();return;}input.click();return;}
      const id=++serial;
      button.disabled=true;
      try{
