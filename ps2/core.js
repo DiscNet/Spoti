@@ -16,3 +16,5 @@ export class LocalDisc {
  if(!this.file||!Number.isSafeInteger(offset)||offset<0||!valid()){this.onError('Leitura de disco inválida.');finish();return}
  this.file.slice(offset,offset+size).arrayBuffer().then(data=>{if(!valid())throw Error('heap');const bytes=new Uint8Array(data);this.module.HEAPU8.set(bytes.subarray(0,size),dst);if(bytes.length<size)this.module.HEAPU8.fill(0,dst+bytes.length,end)}).catch(()=>{if(valid())this.module.HEAPU8.fill(0,dst,end);this.onError('Não foi possível ler um trecho do disco.')}).finally(finish)}
 }
+// Only the core's explicit boot messages confirm execution; loading and unrelated logs do not.
+export function bootEvent(line){const s=String(line);const error=s.match(/(?:^|\n)\s*Failed to start:\s*([^\n]+)/i);if(error)return {type:'failed',message:error[1].trim().slice(0,240)};if(/(?:^|\n)\s*Starting\.\.\.\s*(?:$|\n)/.test(s))return {type:'started'};return null}
