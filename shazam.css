@@ -1,0 +1,23 @@
+/* Audio recognition follows the existing VimoBr editorial workspace. */
+.shazam-tool .local-copy h1{margin-top:.8rem}
+.shazam-tool .local-copy .lab-kicker{color:var(--accent)}
+.shazam-workspace{max-width:36rem;min-width:0}
+.shazam-drop{min-height:145px;align-content:center;border-radius:12px;padding:1.5rem}
+.shazam-drop strong{max-width:100%;overflow-wrap:anywhere}
+.shazam-workspace input[type=file]:focus-visible+.shazam-drop{outline:2px solid var(--focus)}
+.shazam-settings{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:14px 0;color:var(--muted);font-size:14px}
+.shazam-settings input{width:90px;background:var(--surface);border:1px solid var(--outline);color:var(--ink);padding:10px;border-radius:7px;min-height:44px}
+.shazam-consent{display:flex;align-items:flex-start;gap:10px;color:var(--muted);font-size:13px;line-height:1.5;margin:16px 0}
+.shazam-consent input{flex:none;width:20px;height:20px;accent-color:var(--accent);margin-top:2px}
+.shazam-actions{display:flex;gap:8px}.shazam-actions .primary{flex:1;min-height:48px;justify-content:center;padding:10px}
+#shazam-status{color:var(--muted);font-size:14px;overflow-wrap:anywhere;min-height:1.5em}
+#shazam-result{padding:18px;border:1px solid var(--rule);background:var(--surface);border-radius:12px;margin-top:16px}
+.shazam-result-index{display:flex;justify-content:space-between;align-items:center;color:var(--muted);font-size:12px;margin-bottom:16px}
+.shazam-result-content{display:flex;align-items:center;gap:16px}
+.shazam-disc{width:66px;aspect-ratio:1;display:grid;place-items:center;flex:none;border-radius:50%;background:repeating-radial-gradient(circle,#6339a2 0 1px,#351d56 1px 4px);color:#f4deff}
+#shazam-title{font-size:clamp(19px,3cqw,28px);line-height:1.15;margin:0;overflow-wrap:anywhere}
+#shazam-artist{margin:6px 0 0;color:var(--muted);overflow-wrap:anywhere}
+.shazam-details{display:grid;grid-template-columns:auto minmax(0,1fr);gap:7px 14px;font-size:13px;margin:18px 0}
+.shazam-details dt{color:var(--muted)}.shazam-details dd{margin:0;overflow-wrap:anywhere}
+#shazam-listen{display:flex;justify-content:center;align-items:center;min-height:48px;padding:10px;text-decoration:none}
+@media(max-width:720px){.shazam-workspace{max-width:100%}.shazam-drop{min-height:150px}.shazam-actions .primary,#shazam-listen,.shazam-settings input{min-height:57px}.shazam-consent{font-size:15px}.shazam-consent input{width:26px;height:26px}#shazam-status{font-size:15px}.shazam-tool .local-copy h1{font-size:clamp(38px,10vw,60px)}}
