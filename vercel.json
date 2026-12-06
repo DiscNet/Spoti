@@ -27,6 +27,9 @@
     },
     "api/tiktok.js": {
       "maxDuration": 120
+    },
+    "api/video-upscale.js": {
+      "maxDuration": 120
     }
   },
   "headers": [
