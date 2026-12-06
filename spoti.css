@@ -395,10 +395,10 @@ h1 em { width: fit-content; max-width: 100%; font: italic 400 1.1em/1.04 var(--d
 #track-mute .mini-sound-muted,#track-mute[aria-pressed=true] .mini-sound-waves{display:none}
 #track-mute[aria-pressed=true] .mini-sound-muted{display:initial}
 .mini-track-download{background:#151019;padding:clamp(10px,2.8cqw,16px);border-top:1px solid #d5b6ff16}
-#panel-spotify #result #download{width:100%;border-radius:3px;min-height:46px;display:flex;align-items:center;justify-content:center;gap:10px;padding:8px 12px;font-size:clamp(.83rem,3.5cqw,1rem);background:#f1e7fb;color:#24152d;border:0;box-shadow:none;text-decoration:none;position:relative}
-#panel-spotify #result #download:hover{background:#d5b6ff}
+#panel-spotify #result #download{width:100%;border-radius:3px;min-height:46px;display:flex;align-items:center;justify-content:center;gap:10px;padding:8px 12px;font-size:clamp(.83rem,3.5cqw,1rem);background:rgb(241 231 251 / 20%);color:#f1e7fb;border:1px solid #f1e7fb;box-shadow:none;text-decoration:none;position:relative}
+#panel-spotify #result #download:hover{background:rgb(213 182 255 / 20%);border-color:#d5b6ff;color:#f1e7fb}
 #panel-spotify #result #download svg{width:20px;height:20px;flex:none}
-#panel-spotify #result #download small{font-size:.62rem;font-weight:650;letter-spacing:.08em;position:absolute;right:12px;color:#5e476f}
+#panel-spotify #result #download small{font-size:.62rem;font-weight:650;letter-spacing:.08em;position:absolute;right:12px;color:#f1e7fb}
 #panel-spotify #player[hidden]{display:none!important}
 @container (max-width:390px){.mini-track-header{grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:12px}.mini-track-transport{gap:0}.mini-track-transport button{width:44px;height:44px}.mini-track-transport #track-mute{display:none}.mini-track-transport #track-play{width:44px;height:44px}.mini-track-transport button svg{width:19px;height:19px}}
 @container (max-width:275px){.mini-track-header{grid-template-columns:minmax(0,1fr)}.mini-track-art{width:100%;max-width:180px;justify-self:center}.mini-track-transport #track-mute{display:grid}}
