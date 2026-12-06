@@ -95,7 +95,7 @@ async function extract(a,progress){
  const source=await loadAsset(a,progress);
  const {extractAudio}=await import('/audio-extract.js');
  const blob=await extractAudio(source);
- return asset({blob,kind:'audio',format:'wav',title:'Áudio extraído'});
+ return asset({blob,kind:'audio',format:'mp3',title:'Áudio extraído'});
 }
 window.SpotiChatMedia=Object.freeze({plan,prepare,extract,loadAsset,dispose,classify,readBlob});
 })();

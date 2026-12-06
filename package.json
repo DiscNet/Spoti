@@ -7,6 +7,11 @@
     "node": "22.x"
   },
   "dependencies": {
-    "@vercel/blob": "^2.0.0"
+    "@vercel/blob": "^2.0.0",
+    "@breezystack/lamejs": "1.2.7"
+  },
+  "scripts": {
+    "postinstall": "node scripts/prepare-mp3.mjs && node --test tests/mp3.test.mjs",
+    "test": "node --test tests/mp3.test.mjs"
   }
 }

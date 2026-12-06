@@ -131,7 +131,7 @@ async function runMedia(chat,action){
   else if(action.id==='extract'){output=await window.SpotiChatMedia.extract(action.source,t=>updateMediaProgress(chat,t));}
   if(!output)throw Error('Arquivo indisponível.');
   if(!chats.includes(chat))return;
-  const message={role:'assistant',content:output.kind==='video'?'Vídeo preparado. Você pode assistir e baixar aqui na conversa.':output.format==='wav'?'Áudio WAV pronto. '+(action.requestedMp3?'A extração atual oferece WAV, não MP3. ':'')+'Você pode ouvir e baixar aqui.':'Áudio preparado. Você pode ouvir e baixar aqui.'};
+  const message={role:'assistant',content:output.kind==='video'?'Vídeo preparado. Você pode assistir e baixar aqui na conversa.':output.format==='mp3'?'Áudio MP3 pronto. Você pode ouvir e baixar aqui.':'Áudio preparado. Você pode ouvir e baixar aqui.'};
   chat.messages.push(message);chat.updated=Date.now();storeMedia(chat,message,output);output=null;save();
  }catch(error){
   if(chats.includes(chat)){errors.set(id,error);const m={role:'assistant',content:'Não consegui preparar o arquivo: '+(error.message||'falha temporária.')};chat.messages.push(m);chat.updated=Date.now();save();}

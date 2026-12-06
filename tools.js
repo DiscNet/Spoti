@@ -121,7 +121,7 @@ extractButton.addEventListener('click',async()=>{
  const version=generation;
  if(audioUrl){audioResult.hidden=false;audioDownload.focus();return;}
  if(Number.isFinite(player.duration)&&player.duration>300){audioStatus.textContent='A extração local aceita vídeos de até 5 minutos.';return;}
- extractButton.disabled=true;extractButton.querySelector('span').textContent='Extraindo…';audioStatus.textContent='Extraindo áudio no navegador…';
+ extractButton.disabled=true;extractButton.querySelector('span').textContent='Extraindo…';audioStatus.textContent='Convertendo para MP3 no navegador…';
  try{
   const {extractAudio}=await import('/audio-extract.js');
   let source=videoBlob;
@@ -131,10 +131,10 @@ extractButton.addEventListener('click',async()=>{
    videoBlob=source;
   }
   if(version!==generation)return;
-  const wav=await extractAudio(source);
+  const mp3=await extractAudio(source);
   if(version!==generation)return;
-  audioUrl=URL.createObjectURL(wav);audioPlayer.src=audioUrl;audioDownload.href=audioUrl;audioResult.hidden=false;
-  audioStatus.textContent='Áudio pronto para ouvir e baixar.';
+  audioUrl=URL.createObjectURL(mp3);audioPlayer.src=audioUrl;audioDownload.href=audioUrl;audioResult.hidden=false;
+  audioStatus.textContent='MP3 pronto para ouvir e baixar.';
  }catch(error){if(version===generation)audioStatus.textContent=error.message||'Não foi possível extrair o áudio.';}
  finally{if(version===generation){extractButton.disabled=false;extractButton.querySelector('span').textContent=audioUrl?'Áudio extraído':'Extrair áudio';}}
 });
@@ -147,5 +147,5 @@ const localFile=el('local-audio-file'),localForm=el('local-audio-form'),localSub
 let localUrl=null,localBusy=false;
 function clearLocal(){localPlayer.pause();localPlayer.removeAttribute('src');localPlayer.load();localDownload.removeAttribute('href');localResult.hidden=true;if(localUrl){URL.revokeObjectURL(localUrl);localUrl=null;}}
 localFile.addEventListener('change',()=>{clearLocal();const f=localFile.files[0];el('local-file-name').textContent=f?f.name:'';localSubmit.disabled=!f||f.size>MAX_VIDEO_BYTES;localStatus.textContent=f&&f.size>MAX_VIDEO_BYTES?'O arquivo excede 100 MiB.':'';});
-localForm.addEventListener('submit',async e=>{e.preventDefault();const f=localFile.files[0];if(localBusy||!f||f.size>MAX_VIDEO_BYTES)return;clearLocal();localBusy=true;localSubmit.disabled=true;localFile.disabled=true;localForm.setAttribute('aria-busy','true');localStatus.textContent='Extraindo áudio no navegador…';try{const {extractAudio}=await import('/audio-extract.js');const wav=await extractAudio(f);localUrl=URL.createObjectURL(wav);localPlayer.src=localUrl;localDownload.href=localUrl;localResult.hidden=false;localStatus.textContent='Áudio pronto.';}catch(error){localStatus.textContent=error.message||'Não foi possível extrair o áudio.';}finally{localBusy=false;localFile.disabled=false;localSubmit.disabled=false;localForm.removeAttribute('aria-busy');}});
+localForm.addEventListener('submit',async e=>{e.preventDefault();const f=localFile.files[0];if(localBusy||!f||f.size>MAX_VIDEO_BYTES)return;clearLocal();localBusy=true;localSubmit.disabled=true;localFile.disabled=true;localForm.setAttribute('aria-busy','true');localStatus.textContent='Extraindo áudio no navegador…';try{const {extractAudio}=await import('/audio-extract.js');const mp3=await extractAudio(f);localUrl=URL.createObjectURL(mp3);localPlayer.src=localUrl;localDownload.href=localUrl;localResult.hidden=false;localStatus.textContent='Áudio pronto.';}catch(error){localStatus.textContent=error.message||'Não foi possível extrair o áudio.';}finally{localBusy=false;localFile.disabled=false;localSubmit.disabled=false;localForm.removeAttribute('aria-busy');}});
 })();

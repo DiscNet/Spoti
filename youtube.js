@@ -1,10 +1,10 @@
 const el=id=>document.getElementById(id),form=el('youtube-form'),input=el('youtube-url'),submit=el('youtube-submit'),status=el('youtube-status'),cancel=el('youtube-cancel'),result=el('youtube-result'),player=el('youtube-player'),videoButton=el('youtube-download-video'),audioButton=el('youtube-download-audio'),open=el('youtube-open');
 const MAX=100*1024*1024;
-let current=null,serial=0,asset=null,previewURL=null,wav=null;
+let current=null,serial=0,asset=null,previewURL=null,mp3=null;
 function report(s){status.textContent=s}
 function safeURL(raw){if(!raw)return null;const u=new URL(raw);if(u.protocol!=='https:'||u.username||u.password||u.port)throw Error('Link de mídia inválido.');return u.href}
 function sync(){submit.disabled=!!current;input.readOnly=!!current;cancel.hidden=!current;form.setAttribute('aria-busy',String(!!current));videoButton.disabled=!!current||!(asset?.video||asset?.blob);audioButton.disabled=!!current||!asset;el('youtube-submit-label').textContent=current?.kind==='prepare'?'Preparando…':'Preparar'}
-function reset(){asset=null;wav=null;result.hidden=true;player.pause();player.removeAttribute('src');player.load();if(previewURL)URL.revokeObjectURL(previewURL);previewURL=null;open.hidden=true;open.removeAttribute('href')}
+function reset(){asset=null;mp3=null;result.hidden=true;player.pause();player.removeAttribute('src');player.load();if(previewURL)URL.revokeObjectURL(previewURL);previewURL=null;open.hidden=true;open.removeAttribute('href')}
 function start(kind){const c=new AbortController();const job={kind,c,id:++serial};current=job;sync();return job}
 function live(job){return current===job&&!job.c.signal.aborted}
 function finish(job){if(current===job){current=null;sync()}}
@@ -18,7 +18,7 @@ async function readMedia(r,kind,job){
  try{for(;;){const {done,value}=await reader.read();if(done)break;count+=value.byteLength;if(count>MAX){await reader.cancel();throw Error('O arquivo excede 100 MiB.')}chunks.push(value);const now=Date.now();if(live(job)&&now-last>250){report('Recebendo '+(count/1048576).toFixed(1)+' MiB…');last=now}}if(!count)throw Error('Arquivo vazio.');return new Blob(chunks,{type})}catch(e){try{await reader.cancel()}catch{}throw e}finally{reader.releaseLock()}
 }
 function save(blob,name){const href=URL.createObjectURL(blob),a=document.createElement('a');a.href=href;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(href),60000)}
-function show(a){asset=a;result.hidden=false;el('youtube-title').textContent=a.title;el('youtube-meta').textContent=a.audio?'Vídeo e áudio disponíveis':a.duration?'Duração informada: '+Math.round(a.duration)+' s':'Vídeo preparado';el('youtube-audio-format').textContent=a.audio?'Original':'WAV';player.hidden=!(a.video||a.blob);if(a.blob){previewURL=URL.createObjectURL(a.blob);player.src=previewURL}else if(a.video)player.src=a.video;sync()}
+function show(a){asset=a;result.hidden=false;el('youtube-title').textContent=a.title;el('youtube-meta').textContent=a.audio?'Vídeo e áudio disponíveis':a.duration?'Duração informada: '+Math.round(a.duration)+' s':'Vídeo preparado';el('youtube-audio-format').textContent='MP3';player.hidden=!(a.video||a.blob);if(a.blob){previewURL=URL.createObjectURL(a.blob);player.src=previewURL}else if(a.video)player.src=a.video;sync()}
 cancel.addEventListener('click',stop);
 form.addEventListener('submit',async e=>{
  e.preventDefault();if(current)return;reset();const job=start('prepare');report('Preparando conteúdo do YouTube…');
@@ -38,13 +38,17 @@ async function download(kind){
  try{
   let blob;
   if(kind==='video'){blob=a.blob||await fetchMedia(a.video,'video',job);}
-  else if(a.audio){blob=await fetchMedia(a.audio,'audio',job);}
   else{
-   if(wav)blob=wav;
+   if(mp3)blob=mp3;
    else{
-    if((Number.isFinite(player.duration)&&player.duration>300)||(Number.isFinite(a.duration)&&a.duration>300))throw Error('A extração local aceita vídeos de até 5 minutos.');
-    const video=a.blob||await fetchMedia(a.video,'video',job);if(!live(job))return;
-    const {extractAudio}=await import('/audio-extract.js');report('Extraindo áudio WAV no dispositivo…');blob=await extractAudio(video);if(!live(job))return;wav=blob;
+    const source=a.audio?await fetchMedia(a.audio,'audio',job):a.blob||await fetchMedia(a.video,'video',job);
+    if(!live(job))return;
+    if(source.type==='audio/mpeg')blob=source;
+    else{
+     if((Number.isFinite(player.duration)&&player.duration>300)||(Number.isFinite(a.duration)&&a.duration>300))throw Error('A conversão local aceita áudios de até 5 minutos.');
+     const {extractAudio}=await import('/audio-extract.js');report('Convertendo para MP3 no dispositivo…');blob=await extractAudio(source);if(!live(job))return;
+    }
+    mp3=blob;
    }
   }
   if(!live(job))return;
