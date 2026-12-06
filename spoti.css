@@ -359,3 +359,35 @@ h1 em { width: fit-content; max-width: 100%; font: italic 400 1.1em/1.04 var(--d
 }}
 @container(max-width:29rem){.category-tab{padding-inline:.6rem;font-size:.82rem}}
 @container(max-width:24rem){.lab-preview-bar{gap:0}.lab-preview-title{flex-basis:100%}.lab-preview-switch{margin-left:auto}.lab-heading h1{font-size:2.55rem}.lab-effects button{font-size:.68rem}.lab-file-action{padding-inline:.15rem}.lab-source{gap:.4rem}}
+
+/* Spotify mini player — independent of native audio chrome and other tools. */
+#panel-spotify #result{padding:14px 16px 10px;border-radius:10px;background:linear-gradient(155deg,rgba(43,36,53,.97),rgba(28,24,34,.98));border:1px solid rgba(213,182,255,.18);box-shadow:0 8px 26px #100b181f}
+.mini-track-header{display:grid;grid-template-columns:48px minmax(0,1fr) auto;align-items:center;gap:12px}
+.mini-track-art{width:48px;height:48px;border-radius:6px;display:grid;place-items:center;color:#e1c9ff;background:linear-gradient(145deg,#59436c,#30243d);border:1px solid #d5b6ff30}
+.mini-track-art svg{width:27px;height:27px}
+.mini-track-info{min-width:0}
+.mini-track-eyebrow{display:block;color:var(--muted);font-size:.62rem;letter-spacing:.11em;font-weight:650;line-height:1.2;margin-bottom:5px}
+#result .mini-track-info #title{font-size:1rem;line-height:1.25;letter-spacing:-.015em;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+#track-artist{margin:4px 0 0;font-size:.78rem;line-height:1.3;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#panel-spotify #result #download{border-radius:6px;min-height:44px;display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:0 12px;font-size:.77rem;white-space:nowrap;background:#d5b6ff;color:#23172e;border:1px solid #ecd9ff70;box-shadow:none}
+#panel-spotify #result #download:hover{background:#e5ccff}
+#panel-spotify #result #download svg{width:17px;height:17px;flex:none}
+.mini-track-controls{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;gap:10px;align-items:center;margin-top:13px;padding-top:8px;border-top:1px solid #d5b6ff1f}
+.mini-track-controls button{width:44px;height:44px;display:grid;place-items:center;border:0;border-radius:6px;color:#e9d8ff;background:transparent}
+.mini-track-controls button:hover{background:#d5b6ff14}
+.mini-track-controls button:disabled{opacity:.4;cursor:default}
+.mini-track-controls button span{display:grid;place-items:center}
+#track-play{background:#d5b6ff16;color:#e8d6ff}
+#track-play:hover:not(:disabled){background:#d5b6ff29}
+.mini-track-timeline{min-width:0}
+#track-seek{--track-progress:0%;appearance:none;-webkit-appearance:none;display:block;width:100%;height:26px;margin:0;background:transparent;cursor:pointer;touch-action:pan-y}
+#track-seek:disabled{cursor:default;opacity:.5}
+#track-seek::-webkit-slider-runnable-track{height:3px;background:linear-gradient(to right,#d5b6ff 0 var(--track-progress),#d5b6ff30 var(--track-progress) 100%);border-radius:2px}
+#track-seek::-moz-range-track{height:3px;background:linear-gradient(to right,#d5b6ff 0 var(--track-progress),#d5b6ff30 var(--track-progress) 100%);border-radius:2px}
+#track-seek::-webkit-slider-thumb{appearance:none;-webkit-appearance:none;width:12px;height:12px;border-radius:50%;background:#e2ccff;margin-top:-4.5px;border:0}
+#track-seek::-moz-range-thumb{width:12px;height:12px;border-radius:50%;background:#e2ccff;border:0}
+.mini-track-times{display:flex;justify-content:space-between;font-size:.67rem;line-height:1.1;color:var(--muted);font-variant-numeric:tabular-nums}
+#track-mute .mini-sound-muted,#track-mute[aria-pressed=true] .mini-sound-waves{display:none}
+#track-mute[aria-pressed=true] .mini-sound-muted{display:initial}
+#panel-spotify #player[hidden]{display:none!important}
+@media(max-width:420px){#panel-spotify #result{padding:12px 11px 9px}.mini-track-header{grid-template-columns:40px minmax(0,1fr) auto;gap:8px}.mini-track-art{width:40px;height:40px}.mini-track-art svg{width:23px;height:23px}#panel-spotify #result #download{padding:0 8px;font-size:.7rem;gap:4px}.mini-track-controls{gap:7px}.mini-track-eyebrow{font-size:.57rem}}

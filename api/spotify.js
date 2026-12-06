@@ -117,7 +117,11 @@ export default async function handler(req, res) {
       console.warn('Okarun Spotify response not recognized', { fields: Object.keys(data && typeof data === 'object' ? data : {}).slice(0, 30) });
       return res.status(502).json({ error: 'A resposta da Okarun não contém um link de áudio reconhecido.', source: 'okarun' });
     }
-    return res.json(normalized);
+    const artistValue = data?.author ?? data?.artist ?? data?.data?.author ?? data?.result?.author;
+    const artist = typeof artistValue === 'string' ? artistValue.trim().slice(0, 180) : undefined;
+    const durationValue = data?.time ?? data?.data?.time ?? data?.result?.time;
+    const durationLabel = typeof durationValue === 'string' && /^\d{1,3}:\d{2}(?::\d{2})?$/.test(durationValue.trim()) ? durationValue.trim() : undefined;
+    return res.json({ ...normalized, artist, durationLabel });
   } catch (err) {
     console.warn('Okarun Spotify connection failed', { name: err?.name, region: process.env.VERCEL_REGION || 'local' });
     return res.status(502).json({ error: err?.name === 'TimeoutError' ? 'A Okarun demorou demais para responder.' : 'Não foi possível conectar à Okarun.', source: 'okarun' });
