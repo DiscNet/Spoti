@@ -186,17 +186,11 @@ const prefersReducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 let motionChoice;
 try { motionChoice = localStorage.getItem('spoti.motion'); } catch {}
 function syncMotion() {
-  const paused = motionChoice ? motionChoice === 'paused' : prefersReducedMotion.matches;
+  const paused = prefersReducedMotion.matches || motionChoice === 'paused';
   document.documentElement.dataset.motion = paused ? 'paused' : 'playing';
   document.documentElement.classList.toggle('tab-hidden', document.hidden);
-  el('motion-label').textContent = paused ? 'Ativar animação' : 'Pausar animação';
   document.dispatchEvent(new Event('spoti:motion'));
 }
-el('motion').addEventListener('click', () => {
-  motionChoice = document.documentElement.dataset.motion === 'paused' ? 'playing' : 'paused';
-  try { localStorage.setItem('spoti.motion', motionChoice); } catch {}
-  syncMotion();
-});
 prefersReducedMotion.addEventListener('change', () => {
   motionChoice = null;
   try { localStorage.removeItem('spoti.motion'); } catch {}

@@ -1,0 +1,3 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {detectPlatform} from '../workspace-routing.js';
+test('recognizes supported HTTPS media hosts',()=>{for(const [url,id] of [['https://open.spotify.com/track/abc','spotify'],['https://youtu.be/abc','youtube'],['https://www.instagram.com/reel/abc','instagram'],['https://vt.tiktok.com/abc','download-other']])assert.equal(detectPlatform(url),id)});
+test('rejects deceptive hosts and non-HTTPS URLs',()=>{for(const url of ['https://youtube.com.example.org/watch?v=x','https://youtube.com@evil.test/a','http://youtu.be/a','https://youtu.be:444/a','https://instagram.com/','not a url'])assert.equal(detectPlatform(url),null)});
