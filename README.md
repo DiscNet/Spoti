@@ -78,3 +78,7 @@ Mosaico tonal com caracteres independentes (um ou dois por célula), contraste a
 
 ### Image Lab: Pixel Gradient
 Gerador local de fundos com campos cromáticos suaves, máscara em degraus, granulação determinística e grade fina; opção de estilizar imagem importada, paleta editável, presets e PNG até 3600 px no lado maior. A referência visual orienta a técnica, não inclui sua tipografia ou arte original.
+
+## Pesquisa Pinterest no Image Lab
+
+A busca usa a rota GET `/api/pinterest` da Okarun com os parâmetros `text` e `apikey`. O backend do VimoBr usa `OKARUN_API_KEY`, nunca expõe o token no cliente e valida respostas JPEG, PNG e WebP (até 4 MB). O Image Lab mantém até sete resultados distintos: quando o provedor devolve uma única imagem por chamada, o cliente faz no máximo sete chamadas sequenciais, descartando duplicatas. O formato JSON de URLs diretas do Pinterest permanece compatível. Não há garantia de sete imagens se o provedor repetir resultados ou recusar solicitações.

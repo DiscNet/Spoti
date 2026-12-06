@@ -1,5 +1,4 @@
 import {guardRequest} from '../lib/request-guard.js';
-import {tokitoFetch} from '../lib/tokito.js';
 const MAX_IMAGE=4_000_000,MAX_JSON=1_500_000;
 const allowedTypes=new Set(['image/jpeg','image/png','image/webp']);
 export function pinImage(value){
@@ -8,7 +7,6 @@ export function pinImage(value){
   const u=new URL(value);
   if(u.protocol!=='https:'||u.port||u.username||u.password)return null;
   if(u.hostname==='i.pinimg.com'&&/^\/(?:originals|\d{2,4}x(?:\d{2,4})?)\/[a-f0-9]{2}\/[a-f0-9]{2}\/[a-f0-9]{2}\/[a-f0-9]{16,64}\.(?:jpg|jpeg|png|webp)$/i.test(u.pathname))return u.origin+u.pathname;
-  if(u.hostname==='tokito-apis.com.br'&&/^\/uploads\/(?:[a-zA-Z0-9_-]+\/)*[a-zA-Z0-9_-][a-zA-Z0-9_.-]{0,220}$/.test(u.pathname))return u.origin+u.pathname;
   return null;
  }catch{return null}
 }
@@ -57,13 +55,13 @@ export default async function handler(req,res){
   }catch(e){return res.status(502).json({error:e.message==='TOO_LARGE'?'Imagem acima de 4 MB. Escolha outra.':'Não foi possível carregar esta imagem.'})}
  }
  if(req.method!=='POST'){res.setHeader('Allow','GET, POST');return res.status(405).json({error:'Método inválido.'})}
- const key=process.env.TOKITO_API_KEY?.trim();if(!key)return res.status(503).json({error:'Pesquisa de imagens não configurada.'});
+ const key=process.env.OKARUN_API_KEY?.trim();if(!key)return res.status(503).json({error:'Pesquisa de imagens não configurada.'});
  let q;try{const body=typeof req.body==='string'?JSON.parse(req.body):req.body;q=typeof body?.q==='string'?body.q.trim():''}catch{return res.status(400).json({error:'Pesquisa inválida.'})}
  if(q.length<2||q.length>100)return res.status(400).json({error:'Informe um termo de 2 a 100 caracteres.'});
  try{
-  const endpoint=new URL('https://tokito-apis.com.br/api/pinterest');endpoint.searchParams.set('q',q);endpoint.searchParams.set('apikey',key);
-  const response=await tokitoFetch(endpoint,'application/json, image/jpeg, image/png, image/webp, application/octet-stream;q=0.8',{timeoutMs:25000});
-  if(!response.ok){const status=response.status,challenge=response.headers.get('cf-mitigated')==='challenge';console.warn('Tokito Pinterest upstream',{status,challenge});await response.body?.cancel();return res.status(502).json({error:status===429?'Limite de pesquisas atingido. Tente novamente depois.':status===401?'O serviço recusou a chave da pesquisa.':status===403?'O provedor da pesquisa recusou a solicitação.':'A pesquisa está indisponível no momento.',upstreamStatus:status})}
+  const endpoint=new URL('https://api.okarunsystem.com.br/api/pinterest');endpoint.searchParams.set('text',q);endpoint.searchParams.set('apikey',key);
+  const response=await fetch(endpoint,{method:'GET',redirect:'error',signal:AbortSignal.timeout(25000),headers:{'User-Agent':'Mozilla/5.0',Accept:'image/jpeg,image/png,image/webp,application/json,application/octet-stream;q=0.8'}});
+  if(!response.ok){const status=response.status,challenge=response.headers.get('cf-mitigated')==='challenge';console.warn('Okarun Pinterest upstream',{status,challenge});await response.body?.cancel();return res.status(502).json({error:status===429?'Limite de pesquisas atingido. Tente novamente depois.':status===401?'O serviço recusou a chave da pesquisa.':status===403?'O provedor da pesquisa recusou a solicitação.':'A pesquisa está indisponível no momento.',upstreamStatus:status})}
   // The documentation may display a file response as a JSON envelope even when the
   // HTTP body itself is an image. Accept both forms, with a strict byte budget.
   const declared=(response.headers.get('content-type')||'').split(';')[0].trim().toLowerCase();
@@ -72,7 +70,7 @@ export default async function handler(req,res){
   if(imageType&&(allowedTypes.has(declared)||declared==='application/octet-stream'||!declared)){
    res.setHeader('Content-Type',imageType);res.setHeader('Content-Length',bytes.length);return res.status(200).send(bytes);
   }
-  let payload;try{if(bytes.length>MAX_JSON)throw Error('TOO_LARGE');payload=JSON.parse(bytes.toString('utf8'))}catch{return res.status(502).json({error:'A Tokito retornou conteúdo que não é JSON nem uma imagem compatível.'})}
+  let payload;try{if(bytes.length>MAX_JSON)throw Error('TOO_LARGE');payload=JSON.parse(bytes.toString('utf8'))}catch{return res.status(502).json({error:'A Okarun retornou conteúdo que não é JSON nem uma imagem compatível.'})}
   if(payload?.success===false||payload?.status===false||payload?.error)return res.status(502).json({error:'A pesquisa não pôde ser concluída.'});
   const images=extractImages(payload,key);
   if(!images.length){const wrappers=[payload,payload?.result,payload?.results,payload?.data,payload?.images];if(!wrappers.some(v=>Array.isArray(v)&&v.length===0))console.warn('Pinterest response without supported image URLs',{shape:Array.isArray(payload)?'array':typeof payload,fields:payload&&typeof payload==='object'?Object.keys(payload).filter(k=>/^[a-zA-Z_][a-zA-Z0-9_]{0,40}$/.test(k)).slice(0,16):[]});}
