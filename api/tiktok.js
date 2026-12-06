@@ -1,3 +1,4 @@
+import {guardRequest} from '../lib/request-guard.js';
 const ORIGIN='https://api.okarunsystem.com.br';
 export function tiktokUrl(raw){
  if(typeof raw!=='string'||raw.length>2048)throw Error('invalid');
@@ -54,6 +55,7 @@ export function normalizeTikTok(data,key='',requested='media'){
  return visual.length||audio?{title:title||'Publicação do TikTok',items:visual,audio}:null;
 }
 export default async function handler(req,res){
+ if(!guardRequest(req,res,'tiktok'))return;
  res.setHeader('Cache-Control','no-store');res.setHeader('X-Content-Type-Options','nosniff');
  if(req.method!=='POST'){res.setHeader('Allow','POST');return res.status(405).json({error:'Método inválido.'})}
  if(req.headers['sec-fetch-site']==='cross-site')return res.status(403).json({error:'Origem não permitida.'});

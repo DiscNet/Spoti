@@ -1,3 +1,4 @@
+import {guardRequest} from '../lib/request-guard.js';
 import { tokitoFetch } from '../lib/tokito.js';
 
 const endpoint = 'https://api.okarunsystem.com.br/api/dl/spotify';
@@ -118,6 +119,7 @@ async function fetchTrackMetadata(url, key) {
 }
 
 export default async function handler(req, res) {
+ if(!guardRequest(req,res,'spotify'))return;
   res.setHeader('Cache-Control', 'no-store');
   if (req.method !== 'POST') return res.status(405).json({ error: 'Método inválido.' });
   const key = process.env.OKARUN_API_KEY?.trim();

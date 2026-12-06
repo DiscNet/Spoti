@@ -1,3 +1,4 @@
+import {guardRequest} from '../lib/request-guard.js';
 import {put,del} from '@vercel/blob';
 import {randomUUID} from 'node:crypto';
 import {lookup} from 'node:dns/promises';
@@ -44,6 +45,7 @@ function candidates(data){
   walk(data);return [...new Set(results)].slice(0,8)
 }
 export default async function handler(req,res){
+ if(!guardRequest(req,res,'upscale'))return;
   res.setHeader('Cache-Control','no-store');res.setHeader('X-Content-Type-Options','nosniff');
   if(req.method!=='POST'){res.setHeader('Allow','POST');return res.status(405).json({error:'Método inválido.'})}
   if(req.headers['sec-fetch-site']==='cross-site')return res.status(403).json({error:'Origem não permitida.'});

@@ -1,5 +1,7 @@
+import {guardRequest} from '../lib/request-guard.js';
 import { tokitoFetch } from '../lib/tokito.js';
 export default async function handler(req,res){
+ if(!guardRequest(req,res,'chat'))return;
 res.setHeader('Cache-Control','no-store');
 if(req.method!=='POST'){res.setHeader('Allow','POST');return res.status(405).json({error:'Método não permitido.'});}
 const key=process.env.TOKITO_API_KEY?.trim();if(!key)return res.status(503).json({error:'Token da Tokito não configurado.'});

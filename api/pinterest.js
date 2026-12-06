@@ -1,3 +1,4 @@
+import {guardRequest} from '../lib/request-guard.js';
 import {tokitoFetch} from '../lib/tokito.js';
 const MAX_IMAGE=4_000_000,MAX_JSON=1_500_000;
 const allowedTypes=new Set(['image/jpeg','image/png','image/webp']);
@@ -43,6 +44,7 @@ function matchesType(b,type){
  return type==='image/jpeg'?b.length>3&&b[0]===255&&b[1]===216&&b[2]===255:type==='image/png'?b.length>=8&&b.subarray(0,8).equals(Buffer.from([137,80,78,71,13,10,26,10])):type==='image/webp'?b.length>=12&&b.toString('ascii',0,4)==='RIFF'&&b.toString('ascii',8,12)==='WEBP':false;
 }
 export default async function handler(req,res){
+ if(!guardRequest(req,res,'pinterest'))return;
  res.setHeader('Cache-Control','no-store');res.setHeader('X-Content-Type-Options','nosniff');
  if(req.method==='GET'){
   const url=pinImage(req.query?.image);if(!url)return res.status(400).json({error:'Endereço de imagem inválido.'});

@@ -1,3 +1,4 @@
+import {guardRequest} from '../lib/request-guard.js';
 const MAX_IMAGE=4_000_000;
 export function imageMime(bytes) {
   if(bytes.length>=8&&bytes.subarray(0,8).equals(Buffer.from([137,80,78,71,13,10,26,10])))return 'image/png';
@@ -52,6 +53,7 @@ export async function translatePrompt(prompt,fetcher=fetch){
 }
 
 export default async function handler(req,res){
+ if(!guardRequest(req,res,'imagine'))return;
   res.setHeader('Cache-Control','no-store');res.setHeader('X-Content-Type-Options','nosniff');
   if(req.method!=='POST'){res.setHeader('Allow','POST');return res.status(405).json({error:'Método inválido.'})}
   if(req.headers['sec-fetch-site']==='cross-site')return res.status(403).json({error:'Origem não permitida.'});

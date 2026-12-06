@@ -1,3 +1,4 @@
+import {guardRequest} from '../lib/request-guard.js';
 export function instagramUrl(value){
  const u=new URL(value);
  if(u.protocol!=='https:'||!['www.instagram.com','instagram.com','m.instagram.com'].includes(u.hostname)||u.username||u.password||u.port)throw Error('invalid host');
@@ -38,6 +39,7 @@ export function normalizeInstagram(data,key){
  return {title,items,total:items.length,expiresIn:Number.isFinite(expiry)&&expiry>0?Math.min(expiry,86400):null,...(video?{video}:{})};
 }
 export default async function handler(req,res){
+ if(!guardRequest(req,res,'instagram'))return;
  res.setHeader('Cache-Control','no-store');res.setHeader('X-Content-Type-Options','nosniff');
  if(req.method!=='POST'){res.setHeader('Allow','POST');return res.status(405).json({error:'Método inválido.'})}
  if(req.headers['sec-fetch-site']==='cross-site')return res.status(403).json({error:'Origem não permitida.'});
