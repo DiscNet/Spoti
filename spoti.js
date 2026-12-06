@@ -187,3 +187,52 @@ prefersReducedMotion.addEventListener('change', () => {
 });
 document.addEventListener('visibilitychange', syncMotion);
 syncMotion();
+
+/* Keep the press visible for quick taps without delaying or intercepting downloads. */
+{
+  const downloadButton = el('download');
+  const minPress = 450;
+  let pointer = null, pressedAt = 0, releaseTimer;
+  function beginPress() {
+    clearTimeout(releaseTimer);
+    if (!downloadButton.classList.contains('download-pressed')) pressedAt = performance.now();
+    downloadButton.classList.add('download-pressed');
+  }
+  function releasePress(immediate = false) {
+    clearTimeout(releaseTimer);
+    const remaining = immediate ? 0 : Math.max(0, minPress - (performance.now() - pressedAt));
+    releaseTimer = setTimeout(() => {
+      if (pointer === null) downloadButton.classList.remove('download-pressed');
+    }, remaining);
+  }
+  downloadButton.addEventListener('pointerdown', event => {
+    if (!event.isPrimary || event.button !== 0) return;
+    pointer = event.pointerId;
+    beginPress();
+  });
+  window.addEventListener('pointerup', event => {
+    if (pointer !== event.pointerId) return;
+    pointer = null;
+    releasePress();
+  });
+  window.addEventListener('pointercancel', event => {
+    if (pointer !== event.pointerId) return;
+    pointer = null;
+    releasePress(true);
+  });
+  downloadButton.addEventListener('click', () => {
+    beginPress();
+    if (pointer === null) releasePress();
+  });
+  window.addEventListener('blur', () => {
+    pointer = null;
+    releasePress();
+  });
+  document.addEventListener('spoti:track', () => {
+    if (document.documentElement.dataset.track !== 'ready') {
+      pointer = null;
+      clearTimeout(releaseTimer);
+      downloadButton.classList.remove('download-pressed');
+    }
+  });
+}

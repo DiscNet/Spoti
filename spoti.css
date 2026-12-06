@@ -434,3 +434,32 @@ h1 em { width: fit-content; max-width: 100%; font: italic 400 1.1em/1.04 var(--d
 @container(max-width:330px){#result .mini-track-header{grid-template-columns:minmax(0,27cqw) minmax(0,1fr);gap:9px;padding:10px}#result .mini-track-transport{gap:0}.mini-track-source span{display:none}.mini-track-source{min-width:44px}}
 @container(max-width:45rem){#panel-spotify>.art{grid-column:1;grid-row:auto}#panel-spotify #result{grid-column:1;grid-row:2;width:100%;max-width:620px}#panel-spotify:has(#result:not([hidden]))>.art{grid-row:3}#panel-spotify:has(#result:not([hidden]))>.studio-explore{grid-row:4}}
 @media(max-width:720px){#panel-spotify>.art{grid-column:1;grid-row:auto}#panel-spotify #result{grid-column:1;grid-row:2;width:100%;max-width:620px}#panel-spotify:has(#result:not([hidden]))>.art{grid-row:3}#panel-spotify:has(#result:not([hidden]))>.studio-explore{grid-row:4}}
+
+/* Spotify download: continuous press/release transition, no abrupt hover or touch flash. */
+#panel-spotify #result #download{
+  -webkit-tap-highlight-color:transparent;
+  transform:scale(1);
+  transition:background-color 680ms cubic-bezier(.22,1,.36,1) 65ms,
+    color 480ms cubic-bezier(.22,1,.36,1) 45ms,
+    border-color 680ms cubic-bezier(.22,1,.36,1) 65ms,
+    box-shadow 850ms cubic-bezier(.22,1,.36,1) 65ms,
+    transform 720ms cubic-bezier(.22,1,.36,1) 25ms;
+}
+#panel-spotify #result #download small{color:inherit;transition:color 480ms cubic-bezier(.22,1,.36,1) 45ms}
+#panel-spotify #result #download:hover{background:rgb(241 231 251 / 20%);border-color:#f1e7fb}
+#panel-spotify #result #download:is(.download-pressed,:active){
+  background:#fff;
+  color:#25142e;
+  border-color:#fff;
+  box-shadow:0 0 8px rgb(255 255 255 / 50%),0 0 22px rgb(230 200 255 / 38%),inset 0 0 7px rgb(255 255 255 / 65%);
+  transform:scale(.985);
+  transition:background-color 360ms cubic-bezier(.25,.65,.25,1) 24ms,
+    color 290ms cubic-bezier(.25,.65,.25,1) 24ms,
+    border-color 360ms cubic-bezier(.25,.65,.25,1) 24ms,
+    box-shadow 440ms cubic-bezier(.25,.65,.25,1) 24ms,
+    transform 340ms cubic-bezier(.25,.65,.25,1) 10ms;
+}
+@media(prefers-reduced-motion:reduce){
+  #panel-spotify #result #download,#panel-spotify #result #download:is(.download-pressed,:active),#panel-spotify #result #download small{transition:none;transform:none}
+}
+html[data-motion=paused] #panel-spotify #result #download,html[data-motion=paused] #panel-spotify #result #download:is(.download-pressed,:active),html[data-motion=paused] #panel-spotify #result #download small{transition:none;transform:none}
