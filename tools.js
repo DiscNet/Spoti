@@ -22,6 +22,7 @@ tabs.forEach(tab=>{tab.addEventListener('click',()=>activate(tab));tab.addEventL
 document.addEventListener('spoti:motion',()=>{if(document.documentElement.dataset.motion!=='playing'&&window.gsap){for(const t of tabs){const p=el(t.getAttribute('aria-controls'));window.gsap.killTweensOf(p);window.gsap.set(p,{clearProps:'opacity,transform'});}}});
 const form=el('insta-form'),input=el('insta-url'),submit=el('insta-submit'),status=el('insta-status'),retry=el('insta-retry'),result=el('insta-result'),player=el('insta-player'),download=el('insta-download');
 let objectUrl=null,failedUrl=null,downloading=false,videoBlob=null,audioUrl=null,generation=0;
+const photo=el('insta-image'),nav=el('insta-media-nav');let items=[],index=0,active=null,previewFallback=false;
 const extractButton=el('insta-extract'),audioResult=el('insta-audio-result'),audioPlayer=el('insta-audio-player'),audioDownload=el('insta-audio-download'),audioStatus=el('insta-audio-status');
 function resetAudio(){generation++;audioPlayer.pause();audioPlayer.removeAttribute('src');audioPlayer.load();audioDownload.removeAttribute('href');audioResult.hidden=true;audioStatus.textContent='';extractButton.disabled=false;extractButton.querySelector('span').textContent='Extrair áudio';if(audioUrl){URL.revokeObjectURL(audioUrl);audioUrl=null;}videoBlob=null;}
 const MAX_VIDEO_BYTES=100*1024*1024;
@@ -47,54 +48,76 @@ async function receiveVideo(response,onProgress){
  finally{reader.releaseLock();}
 }
 
+function safeMedia(raw){if(typeof raw!=='string')return null;try{const u=new URL(raw);return u.protocol==='https:'&&!u.username&&!u.password&&!u.port?u.href:null}catch{return null}}
+function showMedia(i){
+ if(!items[i])return;
+ resetAudio();index=i;active=items[i];previewFallback=false;
+ player.pause();player.removeAttribute('src');player.load();photo.removeAttribute('src');
+ player.hidden=active.type!=='video';photo.hidden=active.type!=='image';extractButton.hidden=active.type!=='video';
+ el('insta-title').textContent=(items.length>1?'Carrossel · ':'')+(active.type==='video'?'Vídeo':'Imagem');
+ nav.hidden=items.length<2;el('insta-media-index').textContent=(i+1)+' / '+items.length;el('insta-prev').disabled=i===0;el('insta-next').disabled=i===items.length-1;
+ download.href=active.url;download.download=active.name||'spoti-instagram';download.lastChild.textContent=active.type==='video'?' Baixar vídeo':' Baixar imagem';
+ el('insta-open').href=active.alternative||active.url;el('insta-open').textContent='Abrir mídia ↗';el('insta-open').hidden=true;
+ if(active.type==='video')player.src=active.url;else photo.src=active.url;
+ status.textContent=items.length>1?items.length+' mídias disponíveis. Navegue para baixar cada arquivo.':active.type==='video'?'Vídeo pronto.':'Imagem pronta.';
+}
+function previewError(){
+ if(result.hidden||!active)return;
+ const node=active.type==='video'?player:photo;
+ if(node.hidden)return;
+ if(!previewFallback&&active.alternative&&active.alternative!==active.url){previewFallback=true;node.src=active.alternative;download.href=active.alternative;return;}
+ el('insta-open').hidden=false;status.textContent='A prévia não carregou. Abra a mídia pelo link alternativo ou prepare novamente.';
+}
+el('insta-prev').addEventListener('click',()=>showMedia(index-1));el('insta-next').addEventListener('click',()=>showMedia(index+1));photo.addEventListener('error',previewError);
 async function prepare(url){
  if(submit.disabled)return;
- resetAudio();
- failedUrl=null;retry.hidden=true;submit.disabled=true;input.readOnly=true;input.removeAttribute('aria-invalid');form.setAttribute('aria-busy','true');el('insta-submit-label').textContent='Preparando…';status.textContent='Preparando vídeo…';
- result.hidden=true;el('insta-open').hidden=true;el('insta-open').removeAttribute('href');player.pause();player.removeAttribute('src');player.load();download.removeAttribute('href');
+ result.hidden=true;active=null;items=[];resetAudio();
+ failedUrl=null;retry.hidden=true;submit.disabled=true;input.readOnly=true;input.removeAttribute('aria-invalid');form.setAttribute('aria-busy','true');el('insta-submit-label').textContent='Preparando…';status.textContent='Preparando conteúdo…';
+ el('insta-open').hidden=true;el('insta-open').removeAttribute('href');player.pause();player.removeAttribute('src');player.load();photo.removeAttribute('src');download.removeAttribute('href');
  if(objectUrl){URL.revokeObjectURL(objectUrl);objectUrl=null;}
  try{
-  const prepared=await postSpotiRequest('/api/instagram',{url},()=>{status.textContent='Preparando vídeo…';},{timeoutMs:125000,consume:async response=>{
-   if((response.headers.get('Content-Type')||'').toLowerCase().startsWith('video/mp4')){
-    status.textContent='Recebendo vídeo…';
-    const blob=await receiveVideo(response,(bytes,total)=>{status.textContent=total?'Recebendo vídeo… '+Math.min(100,Math.floor(bytes/total*100))+'%':'Recebendo vídeo… '+(bytes/1048576).toFixed(1)+' MiB';});
-    return {blob,title:'Vídeo preparado'};
-   }
-   const data=await response.json();if(typeof data?.video!=='string')throw Object.assign(Error('Vídeo indisponível.'),{retryable:true});
-   const u=new URL(data.video);if(u.protocol!=='https:'||u.username||u.password)throw Error('Link de vídeo inválido.');
-   return {video:u.href,title:typeof data.title==='string'&&data.title.trim()?data.title:'Vídeo preparado'};
+  const prepared=await postSpotiRequest('/api/instagram',{url},()=>{status.textContent='Preparando conteúdo…';},{timeoutMs:115000,consume:async response=>{
+    const data=await response.json();const list=Array.isArray(data.items)?data.items:[];
+    const valid=list.filter(x=>['video','image'].includes(x.type)&&safeMedia(x.url)).map(x=>({...x,url:safeMedia(x.url),alternative:safeMedia(x.alternative)}));
+    if(!valid.length)throw Error('Nenhuma mídia disponível.');
+    return valid;
   }});
-  if(prepared.blob){videoBlob=prepared.blob;objectUrl=URL.createObjectURL(videoBlob);}
-  const video=prepared.blob?objectUrl:prepared.video,title=prepared.title;
-  el('insta-title').textContent=title;player.src=video;download.href=video;el('insta-open').href=video;result.hidden=false;status.textContent='Vídeo pronto.';
+  items=prepared;result.hidden=false;showMedia(0);
  }catch(error){
-  status.textContent=error.name==='TimeoutError'?'O serviço demorou demais para responder.':error instanceof TypeError?'A conexão foi interrompida durante a transferência. Tente novamente.':error.message||'Não foi possível preparar o vídeo.';
+  status.textContent=error.name==='TimeoutError'?'O serviço demorou demais para responder.':error instanceof TypeError?'A conexão foi interrompida. Tente novamente.':error.message||'Não foi possível preparar o conteúdo.';
   if(error.allowManualRetry===false){if(error.invalid)input.setAttribute('aria-invalid','true');}else{failedUrl=url;retry.hidden=false;}
- }finally{input.readOnly=false;submit.disabled=false;el('insta-submit-label').textContent='Preparar vídeo';form.removeAttribute('aria-busy');}
+ }finally{input.readOnly=false;submit.disabled=false;el('insta-submit-label').textContent='Preparar mídia';form.removeAttribute('aria-busy');}
 }
 form.addEventListener('submit',e=>{e.preventDefault();prepare(input.value.trim());});
 retry.addEventListener('click',()=>{if(failedUrl)prepare(failedUrl);});
 input.addEventListener('input',()=>{input.removeAttribute('aria-invalid');failedUrl=null;retry.hidden=true;status.textContent='';});
+async function receiveMedia(item,onProgress=()=>{}){
+ for(const url of [...new Set([item.url,item.alternative].filter(Boolean))]){
+  try{
+   const r=await fetch(url,{credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(45000)});
+   const type=(r.headers.get('content-type')||'').split(';')[0].toLowerCase();
+   if(!r.ok||!(item.type==='video'?type==='video/mp4':/^image\/(?:jpeg|png|webp|heic|heif|avif|gif)$/.test(type))){await r.body?.cancel();continue;}
+   if(item.type==='video')return {blob:await receiveVideo(r,onProgress),ext:'mp4'};
+   const limit=20*1024*1024;if(Number(r.headers.get('content-length')||0)>limit){await r.body?.cancel();throw Error('Imagem acima de 20 MiB.')}
+   const reader=r.body?.getReader();if(!reader)continue;let size=0;const parts=[];
+   try{for(;;){const {done,value}=await reader.read();if(done)break;size+=value.byteLength;if(size>limit){await reader.cancel();throw Error('Imagem acima de 20 MiB.')}parts.push(value)}}finally{reader.releaseLock()}
+   if(!size)continue;return {blob:new Blob(parts,{type}),ext:type==='image/jpeg'?'jpg':type.split('/')[1]};
+  }catch{}
+ }
+ throw Error('O servidor não permite o download direto no navegador. Abra a mídia para salvar.');
+}
 download.addEventListener('click',async e=>{
- const href=download.getAttribute('href');
- if(!href||href.startsWith('blob:'))return;
- e.preventDefault();if(downloading)return;downloading=true;download.setAttribute('aria-busy','true');
- const original=download.lastChild;const previous=original?.textContent;if(original?.nodeType===3)original.textContent=' Baixando…';
- let temporary;
+ if(!active)return;e.preventDefault();if(downloading)return;downloading=true;download.setAttribute('aria-busy','true');
+ const item=active,version=generation;let temporary;
  try{
-  // Use only the public media URL supplied by the service, with ordinary browser CORS.
-  const r=await fetch(href,{credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(30000)});
-  if(!r.ok||!/^video\/mp4(?:;|$)/i.test(r.headers.get('Content-Type')||''))throw Error('Download direto indisponível.');
-  const blob=await receiveVideo(r,()=>{});temporary=URL.createObjectURL(blob);const a=document.createElement('a');a.href=temporary;a.download='spoti-instagram.mp4';document.body.append(a);a.click();a.remove();
-  const saved=temporary;setTimeout(()=>URL.revokeObjectURL(saved),60000);temporary=null;
-  if(download.getAttribute('href')===href)status.textContent='Download solicitado.';
- }catch{
-  if(temporary)URL.revokeObjectURL(temporary);
-  if(download.getAttribute('href')===href){status.textContent='O servidor não permite baixar diretamente. Use “Abrir vídeo” e salve pelo navegador, se disponível.';el('insta-open').hidden=false;}
- }finally{downloading=false;download.removeAttribute('aria-busy');if(original?.nodeType===3)original.textContent=previous;}
+  const out=await receiveMedia(item);if(version!==generation)return;
+  temporary=URL.createObjectURL(out.blob);const a=document.createElement('a');a.href=temporary;a.download=(item.name||'spoti-instagram').replace(/\.[a-z0-9]{1,8}$/i,'')+'.'+out.ext;document.body.append(a);a.click();a.remove();
+  const saved=temporary;setTimeout(()=>URL.revokeObjectURL(saved),60000);temporary=null;status.textContent='Download solicitado.';
+ }catch(e){if(version===generation){status.textContent=e.message;el('insta-open').hidden=false;}}
+ finally{if(temporary)URL.revokeObjectURL(temporary);downloading=false;download.removeAttribute('aria-busy');}
 });
 extractButton.addEventListener('click',async()=>{
- if(extractButton.disabled||result.hidden)return;
+ if(extractButton.disabled||result.hidden||active?.type!=='video')return;
  const version=generation;
  if(audioUrl){audioResult.hidden=false;audioDownload.focus();return;}
  if(Number.isFinite(player.duration)&&player.duration>300){audioStatus.textContent='A extração local aceita vídeos de até 5 minutos.';return;}
@@ -103,12 +126,7 @@ extractButton.addEventListener('click',async()=>{
   const {extractAudio}=await import('/audio-extract.js');
   let source=videoBlob;
   if(!source){
-   const href=download.getAttribute('href');
-   if(!href||!href.startsWith('https://'))throw Error('Vídeo indisponível.');
-   let response;
-   try{response=await fetch(href,{credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(45000)});}catch{throw Error('O servidor do vídeo não permite a leitura direta do arquivo para extrair o áudio.');}
-   if(!response.ok||!/^video\/mp4(?:;|$)/i.test(response.headers.get('Content-Type')||''))throw Error('O arquivo de vídeo não está disponível para extração.');
-   source=await receiveVideo(response,()=>{});
+   source=(await receiveMedia(active)).blob;
    if(version!==generation)return;
    videoBlob=source;
   }
@@ -123,7 +141,7 @@ extractButton.addEventListener('click',async()=>{
 audioPlayer.addEventListener('play',()=>player.pause());
 player.addEventListener('play',()=>audioPlayer.pause());
 
-player.addEventListener('error',()=>{if(!result.hidden)status.textContent='Não foi possível reproduzir o vídeo neste navegador. O link pode ter expirado.';});
+player.addEventListener('error',()=>{if(active?.type==='video')previewError()});
 
 const localFile=el('local-audio-file'),localForm=el('local-audio-form'),localSubmit=el('local-audio-submit'),localStatus=el('local-audio-status'),localResult=el('local-audio-result'),localPlayer=el('local-audio-player'),localDownload=el('local-audio-download');
 let localUrl=null,localBusy=false;

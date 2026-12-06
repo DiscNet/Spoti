@@ -69,20 +69,25 @@ async function prepare(action,progress){
    const blob=await readBlob(response,kind,(bytes,total)=>progress(total?'Recebendo '+Math.min(100,Math.floor(bytes/total*100))+'%…':'Recebendo '+(bytes/1048576).toFixed(1)+' MiB…'));
    return {blob,kind,format:kind==='video'?'mp4':fileFormat(type),title:kind==='video'?'Vídeo do Instagram':'Áudio do Spotify'};
   }
-  const data=await response.json(),value=kind==='video'?data?.video:data?.audio;
+  const data=await response.json();if(kind==='video'&&Array.isArray(data.items)&&(data.items.length!==1||data.items[0]?.type!=='video'))throw Error('Para fotos e carrosséis, abra Downloads → Instagram, onde você pode visualizar e baixar cada mídia.');const value=kind==='video'?data?.video:data?.audio;
   if(typeof value!=='string')throw Object.assign(Error('O fornecedor não retornou o arquivo.'),{retryable:true});
-  return {remote:safeRemote(value),kind,format:kind==='video'?'mp4':'mp3',title:typeof data.title==='string'?data.title.slice(0,180):kind==='video'?'Vídeo do Instagram':'Áudio do Spotify'};
+  return {remote:safeRemote(value),alternative:kind==='video'&&data.items?.[0]?.alternative?safeRemote(data.items[0].alternative):null,kind,format:kind==='video'?'mp4':'mp3',title:typeof data.title==='string'?data.title.slice(0,180):kind==='video'?'Vídeo do Instagram':'Áudio do Spotify'};
  }});
  return asset(out);
 }
 async function loadAsset(a,progress=()=>{}){
  if(a.disposed)throw Error('Este arquivo não está mais disponível.');
  if(a.blob)return a.blob;
- let response;
- try{response=await fetch(a.remote,{credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(45000)});}catch{throw Error('O servidor do arquivo não permite leitura direta pelo navegador.');}
- const type=response.headers.get('content-type')||'';
- if(!response.ok||!(a.kind==='video'?/^video\/mp4(?:;|$)/i.test(type):/^audio\//i.test(type)))throw Error('O arquivo remoto não está disponível para download direto.');
- return readBlob(response,a.kind,(bytes,total)=>progress(total?'Recebendo '+Math.min(100,Math.floor(bytes/total*100))+'%…':'Recebendo '+(bytes/1048576).toFixed(1)+' MiB…'));
+ for(const url of [...new Set([a.remote,a.alternative].filter(Boolean))]){
+  try{
+   const response=await fetch(url,{credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(45000)});
+   const type=response.headers.get('content-type')||'';
+   if(!response.ok||!(a.kind==='video'?/^video\/mp4(?:;|$)/i.test(type):/^audio\//i.test(type))){await response.body?.cancel();continue;}
+   return await readBlob(response,a.kind,(bytes,total)=>progress(total?'Recebendo '+Math.min(100,Math.floor(bytes/total*100))+'%…':'Recebendo '+(bytes/1048576).toFixed(1)+' MiB…'));
+  }catch{}
+ }
+ throw Error('O servidor do arquivo não permite leitura direta pelo navegador.');
+
 }
 async function extract(a,progress){
  if(a.kind!=='video')throw Error('Selecione um vídeo preparado.');
