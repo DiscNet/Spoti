@@ -94,3 +94,6 @@ O catálogo público da Okarun (`/api/docs/routes`) documenta as oito rotas GET 
 The dedicated `/ps2/index.html` page uses the experimental Play! 0.77-13-gd44bfa18 web build. The static build verifies pinned SHA-256 digests, includes the upstream license, and serves the emulator locally with COOP/COEP only under `/ps2/`. Disc images are read in slices in the browser; no commercial games or external BIOS are bundled. Keyboard, virtual controls and standard Gamepad API are mapped to the core's digital inputs. Persistent memory cards are not implemented. `npm install` then `node scripts/build-site.mjs` generates `dist/`.
 
 PSP: shared isolated console page `/ps2/index.html?console=psp` uses EmulatorJS 4.2.3 PPSSPP with threads. ISO9660 root detection routes PSP_GAME + UMD_DATA.BIN to PSP, SYSTEM.CNF to PS2. Compressed images use preferred console. PSP memory limit 2 GiB; core assets loaded from official CDN. No game images uploaded. Switch engine after boot by restarting.
+
+## Jelly Arena
+Original browser menu and basic local physics playground at `/jelly/index.html`. No Bopl Battle code or assets are used. Supports local setup, settings, keyboard, touch, and standard gamepad mappings. This is not a port of the original game; no online service or combat system.

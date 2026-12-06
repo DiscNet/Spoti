@@ -1,0 +1,5 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {COLORS,settings,nextColor,step,separate} from '../jelly/logic.js';
+test('Jelly settings clamp saved preferences',()=>{assert.deepEqual(settings({volume:400,sound:false,reduce:true}),{volume:100,sound:false,reduce:true});assert.equal(settings({volume:'bad'}).volume,65)});
+test('player colors rotate and stay distinct',()=>{assert.equal(nextColor(0,1,1),2);assert.equal(nextColor(0,-1,1),COLORS.length-1)});
+test('arena movement, jump and floor',()=>{const b={x:100,y:170,r:30,vx:0,vy:0,grounded:true};step(b,{right:true,jump:true},.016,500,200);assert.ok(b.x>100&&b.y<170);for(let i=0;i<180;i++)step(b,{},.016,500,200);assert.equal(b.y,170);assert.equal(b.grounded,true)});
+test('arena resolves overlapping bodies',()=>{const a={x:100,y:100,r:30,vx:0,vy:0},b={x:130,y:100,r:30,vx:0,vy:0};separate(a,b,500);assert.equal(b.x-a.x,60)});
