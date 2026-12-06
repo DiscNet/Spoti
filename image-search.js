@@ -9,7 +9,7 @@ function stopSearch(){searchController?.abort();generation++;submit.disabled=fal
 window.addEventListener('pagehide',e=>{if(!e.persisted){stopSearch();for(const url of objectUrls)URL.revokeObjectURL(url)}});
 function setSource(mode){
  const online=mode==='search';
- local.hidden=mode!=='local';search.hidden=!online;ai.hidden=mode!=='ai';
+ local.hidden=mode!=='local';search.hidden=!online;if(window.SpotiNavigation?.current()!=='image-generator')ai.hidden=mode!=='ai';
  localTab.setAttribute('aria-pressed',String(mode==='local'));searchTab.setAttribute('aria-pressed',String(online));aiTab.setAttribute('aria-pressed',String(mode==='ai'));
  if(!online){stopSearch();importController?.abort();selection++;for(const b of results.querySelectorAll('button'))b.disabled=false;}
  document.dispatchEvent(new Event('spoti:image-source'));

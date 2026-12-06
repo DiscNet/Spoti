@@ -348,3 +348,25 @@ html[data-motion=playing]:not(.tab-hidden) .art[data-studio-visible=true] .deck:
 #lab-ai-download{display:inline-flex;align-items:center;min-height:44px;padding:8px 12px;border:1px solid var(--lab-line);border-radius:3px;color:var(--ink);text-decoration:none;font-size:12px}
 #lab-ai-download:hover{background:#ffffff0b}
 @media(max-width:720px){.lab-source-switch{flex-wrap:wrap;gap:4px 10px}.lab-source-switch button{font-size:12px;gap:5px}.lab-ai-compose{grid-template-columns:minmax(0,1fr);gap:14px}.lab-ai-source{padding:14px 0 10px}.lab-ai-caption{align-items:start}.lab-ai-actions{width:100%}.lab-ai-actions>*{flex:1;justify-content:center}}
+
+/* Standalone generator, same workspace/state as the Image Lab source. */
+.lab-ai-empty-stage{display:none}
+.lab-ai-translation{margin-top:12px;border-top:1px solid var(--lab-line);font-size:12px;color:var(--lab-muted)}
+.lab-ai-translation summary{min-height:44px;display:flex;align-items:center;cursor:pointer;color:var(--accent)}
+.lab-ai-translation p{margin:0 0 12px;overflow-wrap:anywhere;white-space:pre-wrap}
+#panel-image-generator .lab-ai-source{display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);grid-template-areas:"compose preview" "status preview";align-items:start;align-content:start;column-gap:clamp(20px,4cqw,60px);row-gap:10px;border-block:1px solid var(--lab-line);padding:24px 0}
+#panel-image-generator .lab-ai-compose{grid-area:compose;display:grid;grid-template-columns:minmax(0,1fr);gap:20px}
+#panel-image-generator .lab-ai-intro h2{font-size:clamp(24px,3cqw,36px)}
+#panel-image-generator .lab-ai-intro p{max-width:44ch}
+#panel-image-generator #lab-ai-prompt{min-height:180px}
+#panel-image-generator #lab-ai-status{grid-area:status;margin:0}
+#panel-image-generator .lab-ai-result{grid-area:preview;margin:0;padding:0;border:0;min-width:0}
+#panel-image-generator .lab-ai-empty-stage{grid-area:preview;min-height:clamp(230px,32cqw,420px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px;background:#17141d;border:1px solid var(--lab-line);color:var(--lab-muted);text-align:center;padding:24px}
+#panel-image-generator .lab-ai-source:has(#lab-ai-result:not([hidden])) .lab-ai-empty-stage{display:none}
+.lab-ai-empty-mark{color:var(--accent);padding:14px;border:1px solid var(--lab-line);margin-bottom:8px}
+.lab-ai-empty-mark svg{width:30px;height:30px}
+.lab-ai-empty-stage span{font:10px/1.5 ui-monospace,monospace;letter-spacing:.1em}
+.lab-ai-empty-stage p{margin:0;max-width:28ch;font-size:13px}
+#panel-image-generator .lab-ai-stage{min-height:180px}
+#panel-image-generator .lab-ai-stage img{max-height:min(65svh,720px)}
+@container(max-width:760px){#panel-image-generator .lab-ai-source{grid-template-columns:minmax(0,1fr);grid-template-areas:"compose" "status" "preview";row-gap:14px;padding:16px 0}#panel-image-generator .lab-ai-compose{gap:12px}#panel-image-generator #lab-ai-prompt{min-height:132px}#panel-image-generator .lab-ai-empty-stage{min-height:160px}}
