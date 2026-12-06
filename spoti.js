@@ -23,6 +23,8 @@ async function prepareTrack(url) {
   trackDurationHint = '';
   el('track-cover').hidden = true;
   el('track-cover').removeAttribute('src');
+  el('deck-track-cover').hidden = true;
+  el('deck-track-cover').removeAttribute('src');
   el('track-play').disabled = true;
   el('player').pause();
   el('player').removeAttribute('src');
@@ -129,6 +131,9 @@ function formatTrackTime(seconds) {
 }
 function syncTrackPlayer() {
   const playing = !trackAudio.paused && !trackAudio.ended;
+  const playback = trackAudio.ended ? 'ended' : playing ? 'playing' : trackAudio.currentTime > 0 ? 'paused' : 'ready';
+  el('result').dataset.playback = playback;
+  el('track-state-label').textContent = {ended:'Concluído',playing:'Reproduzindo',paused:'Pausado',ready:'Pronto'}[playback];
   trackPlay.setAttribute('aria-label', playing ? 'Pausar' : 'Reproduzir');
   trackPlay.querySelector('.mini-play-icon').hidden = playing;
   trackPlay.querySelector('.mini-pause-icon').hidden = !playing;
@@ -155,7 +160,16 @@ trackSeek.addEventListener('input', () => {
   if (Number.isFinite(trackAudio.duration) && trackAudio.duration > 0) trackAudio.currentTime = Number(trackSeek.value) / 1000 * trackAudio.duration;
   syncTrackPlayer();
 });
-el('track-cover').addEventListener('load', () => { if (el('track-cover').hasAttribute('src')) el('track-cover').hidden = false; });
+el('track-cover').addEventListener('load', () => {
+  const cover = el('track-cover');
+  if (!cover.hasAttribute('src')) return;
+  cover.hidden = false;
+  el('deck-track-cover').src = cover.currentSrc || cover.src;
+});
+el('deck-track-cover').addEventListener('load', () => {
+  if (el('deck-track-cover').hasAttribute('src')) el('deck-track-cover').hidden = false;
+});
+el('deck-track-cover').addEventListener('error', () => { el('deck-track-cover').hidden = true; });
 el('track-cover').addEventListener('error', () => { el('track-cover').hidden = true; });
 function skipTrack(seconds) {
   if (Number.isFinite(trackAudio.duration) && trackAudio.duration > 0) trackAudio.currentTime = Math.max(0, Math.min(trackAudio.duration, trackAudio.currentTime + seconds));
