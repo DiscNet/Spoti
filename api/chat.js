@@ -1,3 +1,4 @@
+import healthHandler from '../lib/chat-health.js';
 import {getModel,DEFAULT_MODEL} from '../chat-models.js';
 import {guardRequest} from '../lib/request-guard.js';
 const MAX_URL=10000,MAX_REPLY=20000;
@@ -38,9 +39,10 @@ async function readBounded(r){
  return Buffer.concat(chunks,size).toString('utf8');
 }
 export default async function handler(req,res){
+ if(req.method==='GET')return healthHandler(req,res);
  if(!guardRequest(req,res,'chat'))return;
  res.setHeader('Cache-Control','no-store');
- if(req.method!=='POST'){res.setHeader('Allow','POST');return res.status(405).json({error:'Método não permitido.'})}
+ if(req.method!=='POST'){res.setHeader('Allow','GET, POST');return res.status(405).json({error:'Método não permitido.'})}
  const key=process.env.OKARUN_API_KEY?.trim();if(!key)return res.status(503).json({error:'IA não configurada.',retryable:false});
  let url;try{url=makeEndpoint(key,typeof req.body==='string'?JSON.parse(req.body):req.body,process.env.OKARUN_GPT5_PROMPT_FIELD?.trim()||'text')}catch(e){return res.status(e.message==='CONFIG'?503:400).json({error:e.message==='TOO_LONG'?'Mensagem muito longa para a API. Reduza o texto.':e.message==='CONFIG'?'Campo de prompt não configurado.':e.message==='MODEL'?'Modelo não disponível.':'Mensagem ou contexto inválido.',retryable:false})}
  try{
