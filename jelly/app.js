@@ -217,7 +217,7 @@ function apply(){document.body.classList.toggle('reduced',prefs.reduce);$('volum
 function tone(freq=440){if(!prefs.sound||!prefs.volume)return;try{audio??=new AudioContext();audio.resume().catch(()=>{});const o=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime;o.type='sine';o.frequency.setValueAtTime(freq,t);o.frequency.exponentialRampToValueAtTime(freq*.8,t+.09);g.gain.setValueAtTime(.045*prefs.volume/100,t);g.gain.exponentialRampToValueAtTime(.001,t+.12);o.connect(g).connect(audio.destination);o.start(t);o.stop(t+.13)}catch{}}
 function avatars(){choices.forEach((n,i)=>{const c=COLORS[n];$('p'+(i+1)+'-name').textContent=c.name;$('avatar'+(i+1)).innerHTML='<svg viewBox="0 0 110 85" aria-hidden="true"><path d="M8 64Q0 45 19 19Q39 -1 65 5Q99 12 103 49Q109 72 85 78Q45 90 8 64Z" fill="'+c.color+'" stroke="#231a34" stroke-width="4"/><ellipse cx="38" cy="39" rx="5" ry="8" fill="#2b2140"/><ellipse cx="73" cy="39" rx="5" ry="8" fill="#2b2140"/><path d="M49 55q7 8 14 0" stroke="#2b2140" stroke-width="3" fill="none" stroke-linecap="round"/></svg>'})}
 function show(id){if(!['home','setup','settings','controls','arena'].includes(id))return;if(id==='home'&&screen==='setup'){deviceSeats.fill(null);notifyRoster()}screen=id;simAccumulator=0;last=performance.now();keys.clear();cancelMouseAbility();jumpPrev=[false,false];for(const s of document.querySelectorAll('.screen')){s.hidden=s.id!==id;s.classList.toggle('active',s.id===id)}$('footer-hint').textContent=id==='arena'?'MOUSE ESQ.: HABILIDADE 1 · Q / P: ARCO · ESC VOLTAR':'↑ ↓ SELECIONAR · ENTER CONFIRMAR';if(id==='arena')spawn();else requestAnimationFrame(()=>document.querySelector('#'+id+' button:not([disabled])')?.focus({preventScroll:true}));tone(520)}
-function spawn(){simAccumulator=0;bowShots=[];bowBursts=[];mapGeometry=selectedMap==='level6'?makeMap(width,height):null;const r=mapGeometry?mapGeometry.scale*BOPL_PHYSICS.radius:Math.max(9,Math.min(26,height*.028,width*.035));bodies=choices.map((n,i)=>({x:width*(i?.67:.33),y:floor()-r,vx:0,vy:0,selfVx:0,selfVy:0,externalVx:0,externalVy:0,r,grounded:true,seat:i,color:window.jellyPlayerColor?.(i)||document.querySelector('.j-slot[data-seat="'+i+'"]')?.dataset.jSelectedColor||COLORS[n].color,spriteAtlas:window.jellyPlayerAtlas?.(i)||null,spriteSource:window.jellyLocalBoplAtlas||null,facing:1,animState:'idle',animClock:0,trail:[],trailX:null,trailGrounded:true,platformId:null,trailPlatform:null,loadout:window.jellyPlayerLoadout?.(i)||[null,null,null],team:window.jellyPlayerTeam?.(i)||{id:i,color:COLORS[n].color},bowEquipped:!!window.jellyBowEquipped?.(i),bowPhase:'idle',bowClock:0,bowHeld:false,bowPendingRelease:false,bowLockedCharge:0,bowAim:0,bowCooldown:0,rocketPhase:'idle',rocketClock:0,rocketCooldown:0,rocketHeld:false,rocket:null}));if(mapGeometry)for(const b of bodies)resetOnIsland(b,mapGeometry);const label=$('arena-map-name');if(label)label.textContent=mapGeometry?'ILHAS VERDES · LEVEL 6':'ÁREA DE TESTE'}function floor(){return height*(matchMedia('(pointer:coarse)').matches?.72:.79)}
+function spawn(){simAccumulator=0;bowShots=[];bowBursts=[];mapGeometry=selectedMap==='level6'?makeMap(width,height):null;const r=mapGeometry?mapGeometry.scale*BOPL_PHYSICS.radius:Math.max(9,Math.min(26,height*.028,width*.035));bodies=choices.map((n,i)=>({x:width*(i?.67:.33),y:floor()-r,vx:0,vy:0,selfVx:0,selfVy:0,externalVx:0,externalVy:0,r,grounded:true,seat:i,color:window.jellyPlayerColor?.(i)||document.querySelector('.j-slot[data-seat="'+i+'"]')?.dataset.jSelectedColor||COLORS[n].color,spriteAtlas:window.jellyPlayerAtlas?.(i)||null,spriteSource:window.jellyLocalBoplAtlas||null,facing:1,animState:'idle',animClock:0,trail:[],trailX:null,trailGrounded:true,platformId:null,trailPlatform:null,loadout:window.jellyPlayerLoadout?.(i)||[null,null,null],team:window.jellyPlayerTeam?.(i)||{id:i,color:COLORS[n].color},bowEquipped:!!window.jellyBowEquipped?.(i),bowPhase:'idle',bowClock:0,bowHeld:false,bowPendingRelease:false,bowLockedCharge:0,bowAim:0,bowCooldown:0,rocketPhase:'idle',rocketClock:0,rocketCooldown:0,rocketHeld:false,rocketClip:'idle',rocketClipClock:0,rocket:null}));if(mapGeometry)for(const b of bodies)resetOnIsland(b,mapGeometry);const label=$('arena-map-name');if(label)label.textContent=mapGeometry?'ILHAS VERDES · LEVEL 6':'ÁREA DE TESTE'}function floor(){return height*(matchMedia('(pointer:coarse)').matches?.72:.79)}
 document.addEventListener('click',e=>{const mapButton=e.target.closest('[data-j-map]');if(mapButton){if(mapButton.dataset.jMap==='level6'&&!(window.jellyMapTextures?.long&&window.jellyMapTextures?.small)){window.jellyLoadHostedMap?.();return}selectedMap=mapButton.dataset.jMap==='level6'?'level6':'training';for(const b of document.querySelectorAll('[data-j-map]'))b.setAttribute('aria-pressed',String(b.dataset.jMap===selectedMap));tone(620);return}const el=e.target.closest('[data-go],[data-color]');if(!el)return;if(el.dataset.go)show(el.dataset.go);else{const i=Number(el.dataset.color);choices[i]=nextColor(choices[i],Number(el.dataset.dir),choices[1-i]);avatars();tone(620)}});
 $('start').addEventListener('click',()=>show('arena'));$('volume').addEventListener('input',e=>{prefs.volume=Number(e.target.value);apply()});$('volume').addEventListener('change',()=>tone());$('sound').addEventListener('change',e=>{prefs.sound=e.target.checked;apply();tone()});$('reduce').addEventListener('change',e=>{prefs.reduce=e.target.checked;apply()});$('defaults').addEventListener('click',()=>{prefs={...DEFAULTS};apply();tone()});$('full').addEventListener('click',async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch{$('footer-hint').textContent='TELA CHEIA INDISPONÍVEL'}});document.addEventListener('fullscreenchange',()=>{$('full').setAttribute('aria-label',document.fullscreenElement?'Sair da tela cheia':'Alternar tela cheia')});
 function nav(delta){const list=[...document.querySelectorAll('#'+screen+' button:not([disabled]),#'+screen+' a[href],#'+screen+' input')].filter(el=>!el.closest('[hidden]')&&el.getClientRects().length);if(!list.length)return;const i=list.indexOf(document.activeElement);list[(i+delta+list.length)%list.length]?.focus()}
@@ -338,26 +338,43 @@ function spriteContact(atlas,clip){
 }
 // Arcade-only bow ability: original 17-frame transformation and separate
 // cartoon projectile. Timings and hit behavior are Jelly's experimental rules.
-// RemoteRocket asset 2089: enter 0,1,2 and enterToIdle 3,4,5
-// each six ticks; idle 6; right 7,8; left 11,12; reverse transition 9/10.
-// Ability prefab 1420/component 2381: cooldown 4 seconds.
-// Flight is intentionally a simplified, non-realistic arcade adaptation.
+// RemoteRocket AnimationData (sharedassets0.assets object 2089).
+// Frame IDs and durations were verified against the serialized asset.
+// Motion remains a fictional screen-space arcade implementation.
 const ROCKET_TIMING=Object.freeze({cooldown:4,enterTicks:18,settleTicks:18,steerTicks:6,spriteTicks:5,timeout:6});
+const ROCKET_CLIPS=Object.freeze({
+ enter:[0,1,2],enterToIdle:[3,4,5],idle:[6],
+ idleToRight:[7,8],right:[8],rightToIdle:[7,9],
+ idleToLeft:[11,12],left:[12],leftToIdle:[11,10]
+});
 function rocketActive(b){return b.rocketPhase==='enter'||b.rocketPhase==='fly'}
+function setRocketClip(b,name){b.rocketClip=name;b.rocketClipClock=0}
 function rocketCastFrame(b){
- const tick=Math.floor(b.rocketClock*60+1e-7);
- if(b.rocketPhase==='enter')return Math.min(2,Math.floor(tick/6));
- if(tick<18)return 3+Math.min(2,Math.floor(tick/6));
- return b.rocket?.turn===1?8:b.rocket?.turn===-1?12:6
+ const frames=ROCKET_CLIPS[b.rocketClip]||ROCKET_CLIPS.idle;
+ return frames[Math.min(frames.length-1,Math.floor((b.rocketClipClock||0)*60/6+1e-7))]
 }
-function finishRocket(b){b.rocket=null;b.rocketPhase='idle';b.rocketClock=0;b.rocketCooldown=ROCKET_TIMING.cooldown}
+function stepRocketAnimation(b,dt,side){
+ b.rocketClipClock=(b.rocketClipClock||0)+dt;
+ const clip=b.rocketClip,done=b.rocketClipClock+1e-9>=(ROCKET_CLIPS[clip]?.length||1)*6/60;
+ if(clip==='enterToIdle'){if(done)setRocketClip(b,'idle');return}
+ if(clip==='idle'){if(side>0)setRocketClip(b,'idleToRight');else if(side<0)setRocketClip(b,'idleToLeft');return}
+ if(clip==='idleToRight'){if(done)setRocketClip(b,'right');return}
+ if(clip==='idleToLeft'){if(done)setRocketClip(b,'left');return}
+ if(clip==='right'){if(side!==1)setRocketClip(b,'rightToIdle');return}
+ if(clip==='left'){if(side!==-1)setRocketClip(b,'leftToIdle');return}
+ if((clip==='rightToIdle'||clip==='leftToIdle')&&done)setRocketClip(b,'idle')
+}
+function finishRocket(b){
+ if(!rocketActive(b))return;
+ b.rocket=null;b.rocketPhase='idle';b.rocketClock=0;b.rocketClipClock=0;b.rocketClip='idle';b.rocketCooldown=ROCKET_TIMING.cooldown;
+}
 function arcadeRocketFrame(p){const frame=Math.floor(p.age*60/ROCKET_TIMING.spriteTicks)%6;return p.turn===1?5-frame:frame}
 function stepRocketObject(p,dt,input,map,w,h,ground){
  const x=Number(!!input.right)-Number(!!input.left),y=Number(!!input.down)-Number(!!input.up);
  const d=input.rocketDirection||((x||y)?{x,y}:null);
  p.turn=0;
  if(d&&Math.hypot(d.x,d.y)>.2){p.turn=Math.sign(d.x);const mag=Math.hypot(d.x,d.y);p.dx=d.x/mag;p.dy=d.y/mag}
- // Screen-space arcade travel, not a rocket propulsion or guidance model.
+ // Unchanged screen-space arcade travel.
  const distance=Math.min(w,h)*.28*dt;
  p.x+=p.dx*distance;p.y+=p.dy*distance;p.age+=dt;
  if(p.age>=ROCKET_TIMING.timeout||p.x<0||p.x>w||p.y<0||p.y>(map?.water??ground))return false;
@@ -368,14 +385,19 @@ function updateRocket(b,held,input,dt,map,w,h,ground){
  b.rocketCooldown=Math.max(0,(b.rocketCooldown||0)-dt);
  const pressed=held&&!b.rocketHeld;b.rocketHeld=held;
  if(pressed&&b.rocketPhase==='idle'&&!b.rocketCooldown&&b.loadout?.includes(24)&&b.bowPhase==='idle'&&window.jellyBoplAirClips?.rocket){
-  b.rocketPhase='enter';b.rocketClock=0;clearMotion(b)
+  b.rocketPhase='enter';b.rocketClock=0;setRocketClip(b,'enter');
+  // Do not erase external forces or gravity when changing the input mode.
+  ensureMotion(b);b.selfVx=b.selfVy=0;syncMotion(b)
  }
+ // Release returns control to the character; no second press is required.
+ if(rocketActive(b)&&!held){finishRocket(b);return}
  if(b.rocketPhase==='enter'){
-  b.rocketClock+=dt;
-  if(b.rocketClock+1e-9>=ROCKET_TIMING.enterTicks/60){b.rocketPhase='fly';b.rocketClock=0;b.rocket={x:b.x,y:b.y-b.r*2.4,dx:0,dy:-1,age:0,turn:0}}
+  b.rocketClock+=dt;b.rocketClipClock+=dt;
+  if(b.rocketClock+1e-9>=ROCKET_TIMING.enterTicks/60){b.rocketPhase='fly';b.rocketClock=0;setRocketClip(b,'enterToIdle');b.rocket={x:b.x,y:b.y-b.r*2.4,dx:0,dy:-1,age:0,turn:0}}
  }else if(b.rocketPhase==='fly'){
   b.rocketClock+=dt;
-  if(pressed||!stepRocketObject(b.rocket,dt,input,map,w,h,ground))finishRocket(b)
+  if(!stepRocketObject(b.rocket,dt,input,map,w,h,ground)){finishRocket(b);return}
+  stepRocketAnimation(b,dt,b.rocket.turn)
  }
 }
 function drawRocketCast(b){
@@ -505,6 +527,7 @@ function simulateArena(dt,gamepads){const f=floor();bodies.forEach((b,i)=>{const
  const localSlots=[pressed(secondary?'KeyP':'KeyQ')||first,pressed(secondary?'KeyO':'KeyE'),pressed(secondary?'KeyL':'KeyR')];
  const slotButtons=localSlots.map((v,j)=>v||!!p.slots?.[j]);
  const pointer=gamepads[i]?(p.direction?{x:b.x+p.direction.x*100,y:b.y+p.direction.y*100}:null):keyboard?mouseAim:null;
+ // Input reference for the virtual ability is independent of the character's movement.
  const rocketDirection=p.direction||null;
  updateRocket(b,hasActiveSlot(b.loadout,slotButtons,24),{...input,rocketDirection},dt,mapGeometry,width,height,f);
  updateBow(b,input,hasActiveSlot(b.loadout,slotButtons,16),dt,pointer);
