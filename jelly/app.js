@@ -387,7 +387,7 @@ function stepRocketAnimation(b,dt,side){
 }
 function finishRocket(b,showEffect=false){
  if(!rocketActive(b))return;
- if(showEffect&&b.rocket&&window.jellyBoplAirClips?.rocketFx){const p=b.rocket;rocketEffects.push({x:p.x,y:p.y,age:0,size:b.r*6})}
+ if(showEffect&&b.rocket&&window.jellyBoplAirClips?.rocketFx){const p=b.rocket;rocketEffects.push({x:p.x,y:p.y,age:0,size:b.r*10})}
  b.rocket=null;b.rocketPhase='idle';b.rocketClock=0;b.rocketClipClock=0;b.rocketClip='idle';b.rocketCooldown=ROCKET_TIMING.cooldown;
 }
 // Source: RemoteRocket AnimationData #2089, rocketL and rocketR.
@@ -449,13 +449,13 @@ function detachRocketVisual(b){
 function stepReleasedRocketVisuals(dt,w,h,map,ground){
  for(let i=releasedRockets.length-1;i>=0;i--){
   const p=releasedRockets[i];p.releaseAge+=dt;p.age+=dt;
-  const progress=Math.min(1,p.releaseAge/.45);
+  const t=Math.min(1,p.releaseAge/.14),progress=t*(2-t);
   const distance=Math.min(w,h)*.28*dt*(1+progress*.5);
   p.x+=p.dx*distance;p.y+=p.dy*distance;
   advanceRocketVisual(p,dt,0);
   // The effect is cosmetic: use existing arena scenery and screen bounds.
   const contact=rocketSceneOverlap(p,map,ground);
-  if(contact&&window.jellyBoplAirClips?.rocketFx)rocketEffects.push({x:p.x,y:p.y,age:0,size:p.r*6});
+  if(contact&&window.jellyBoplAirClips?.rocketFx)rocketEffects.push({x:p.x,y:p.y,age:0,size:p.r*10});
   const margin=p.r*3;
   if(contact||p.x<-margin||p.x>w+margin||p.y<-margin||p.y>h+margin)releasedRockets.splice(i,1)
  }
@@ -519,7 +519,7 @@ function drawRocketObjects(){
  for(const b of [...bodies,...releasedRockets.map(p=>({rocket:p,seat:p.seat,color:p.color,r:p.r}))]){const p=b.rocket;if(!p)continue;const atlas=window.jellyPlayerAtlas?.(b.seat,'rocket');if(!atlas)continue;
  const frame=arcadeRocketFrame(p),scale=mapGeometry?mapGeometry.scale/60:b.r*2.35/130,fw=150,fh=123;
  ctx.save();const v=visualPosition(p);ctx.translate(v.x,v.y);ctx.rotate(visualSpriteAngle(p));const flame=window.jellyBoplAirClips?.rocketFlame;
- if(flame){const k=Math.floor(p.age*18)%11,stretch=p.releaseAge===undefined?.7:1.05+.35*Math.min(1,p.releaseAge/.45),ww=236*scale*.7,hh=230*scale*stretch;ctx.save();ctx.translate(0,fh*scale*.39);ctx.rotate(Math.PI);ctx.drawImage(flame,(k%4)*236,Math.floor(k/4)*230,236,230,-ww/2,-hh,ww,hh);ctx.restore()}
+ if(flame){const k=Math.floor(p.age*18)%11,stretch=p.releaseAge===undefined?.7:1.15+.5*Math.min(1,p.releaseAge/.14),ww=236*scale*.7,hh=230*scale*stretch;ctx.save();ctx.translate(0,fh*scale*.39);ctx.rotate(Math.PI);ctx.drawImage(flame,(k%4)*236,Math.floor(k/4)*230,236,230,-ww/2,-hh,ww,hh);ctx.restore()}
  ctx.drawImage(atlas,(frame%3)*fw,Math.floor(frame/3)*fh,fw,fh,-fw*scale/2,-fh*scale/2,fw*scale,fh*scale);
  ctx.restore()}
 }
