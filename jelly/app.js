@@ -1,5 +1,5 @@
 import {COLORS,DEFAULTS,settings,nextColor} from './logic.js';
-const $=id=>document.getElementById(id),canvas=$('world'),ctx=canvas.getContext('2d'),keys=new Set(),choices=[0,1];let screen='home',prefs;try{prefs=settings(JSON.parse(localStorage.getItem('vimo:jelly:settings')))}catch{prefs={...DEFAULTS}}let width=innerWidth,height=innerHeight,bodies=[],last=performance.now(),audio=null,padPrevious=[],jumpPrev=[false,false];let bowShots=[],bowBursts=[];let mouseAim=null,mouseAbilityHeld=false,mouseAbilityTap=false;const SIM_DT=1/60;let simAccumulator=0;
+const $=id=>document.getElementById(id),canvas=$('world'),ctx=canvas.getContext('2d'),keys=new Set(),choices=[0,1];let screen='home',prefs;try{prefs=settings(JSON.parse(localStorage.getItem('vimo:jelly:settings')))}catch{prefs={...DEFAULTS}}let width=innerWidth,height=innerHeight,bodies=[],last=performance.now(),audio=null,jumpPrev=[false,false];let bowShots=[],bowBursts=[];let mouseAim=null,mouseAbilityHeld=false,mouseAbilityTap=false;const SIM_DT=1/60;let simAccumulator=0;
 function consumeSimulationTime(accumulator,elapsed,simulate){accumulator+=Math.max(0,Math.min(.25,elapsed));let count=0;while(accumulator+1e-9>=SIM_DT&&count<15){simulate(SIM_DT);accumulator-=SIM_DT;count++}return Math.max(0,accumulator)}
 // Original Unity source: sharedassets0.assets, BowTransform 2188,
 // AnimationData 2079; Assembly-CSharp.dll BowTransform.Shoot, Loading,
@@ -223,9 +223,67 @@ $('start').addEventListener('click',()=>show('arena'));$('volume').addEventListe
 function nav(delta){const list=[...document.querySelectorAll('#'+screen+' button:not([disabled]),#'+screen+' a[href],#'+screen+' input')].filter(el=>!el.closest('[hidden]')&&el.getClientRects().length);if(!list.length)return;const i=list.indexOf(document.activeElement);list[(i+delta+list.length)%list.length]?.focus()}
 function back(){show(screen==='arena'?'setup':'home')}
 addEventListener('keydown',e=>{if(e.code==='Escape'&&screen!=='home'){e.preventDefault();back();return}if(screen==='arena'){if(['KeyA','KeyD','KeyW','KeyS','ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Space','Enter','Numpad0','KeyQ','KeyP'].includes(e.code)){e.preventDefault();keys.add(e.code)}return}if(e.target instanceof HTMLInputElement)return;if(e.code==='ArrowDown'||e.code==='ArrowUp'){e.preventDefault();nav(e.code==='ArrowDown'?1:-1)}});addEventListener('keyup',e=>keys.delete(e.code));addEventListener('blur',()=>keys.clear());document.addEventListener('visibilitychange',()=>{if(document.hidden)keys.clear()});for(const btn of document.querySelectorAll('[data-key]')){btn.addEventListener('pointerdown',e=>{e.preventDefault();btn.setPointerCapture(e.pointerId);keys.add(btn.dataset.key)});for(const event of ['pointerup','pointercancel','lostpointercapture'])btn.addEventListener(event,()=>keys.delete(btn.dataset.key))}
-function pads(){try{return [...(navigator.getGamepads?.()||[])].filter(p=>p?.connected&&p.mapping==='standard').slice(0,2)}catch{return[]}}
-function padInput(p){return p?{left:p.axes[0]<-.35||p.buttons[14]?.pressed,right:p.axes[0]>.35||p.buttons[15]?.pressed,up:p.axes[1]<-.35||p.buttons[12]?.pressed,down:p.axes[1]>.35||p.buttons[13]?.pressed,jump:!!p.buttons[0]?.pressed,bow:!!p.buttons[2]?.pressed}:{}}
-function menuPad(p){const state=[!!(p?.buttons[12]?.pressed||p?.axes[1]<-.65),!!(p?.buttons[13]?.pressed||p?.axes[1]>.65),!!p?.buttons[0]?.pressed,!!p?.buttons[1]?.pressed];state.forEach((v,i)=>{if(v&&!padPrevious[i]){if(i===0)nav(-1);if(i===1)nav(1);if(i===2)document.activeElement?.click();if(i===3&&screen!=='home')back()}});padPrevious=state}
+// Gamepad API standard layout: PlayStation Cross/Square/Triangle/Circle
+// correspond to A/X/Y/B. Assignment is stable even after another pad disconnects.
+const padSeats=[null,null],padMenuState=new Map(),padArenaState=new Map();
+function assignPads(connected,slots){
+ const usable=connected.filter(p=>p?.connected&&p.mapping==='standard');
+ for(let i=0;i<slots.length;i++)if(slots[i]!==null&&!usable.some(p=>p.index===slots[i]))slots[i]=null;
+ for(const p of usable){if(slots.includes(p.index))continue;const free=slots.indexOf(null);if(free>=0)slots[free]=p.index}
+ return slots.map(index=>usable.find(p=>p.index===index)||null)
+}
+function padName(p){const id=p?.id||'';return /054c|dualshock|wireless controller|playstation/i.test(id)?'DualShock / PlayStation':/xbox|xinput|045e/i.test(id)?'Xbox':'Controle padrão'}
+function padButton(p,i){return !!p?.buttons?.[i]?.pressed}
+function stick(p,start,dead=.24){const x=Number(p?.axes?.[start])||0,y=Number(p?.axes?.[start+1])||0;return Math.hypot(x,y)>=dead?{x,y}:null}
+function padInput(p){
+ if(!p)return {};
+ const leftStick=stick(p,0),rightStick=stick(p,2);
+ const x=leftStick?.x||0,y=leftStick?.y||0;
+ return {left:x<-.28||padButton(p,14),right:x>.28||padButton(p,15),up:y<-.28||padButton(p,12),down:y>.28||padButton(p,13),jump:padButton(p,0),slots:[padButton(p,2),padButton(p,3),padButton(p,1)],direction:rightStick||leftStick}
+}
+function hasActiveSlot(slots,buttons,id){return Array.isArray(slots)&&Array.isArray(buttons)&&slots.some((v,i)=>v===id&&buttons[i])}
+let padStatusKey='';
+function pads(){
+ let all=[];try{all=[...(navigator.getGamepads?.()||[])].filter(p=>p?.connected)}catch{}
+ const previous=[...padSeats],assigned=assignPads(all,padSeats);
+ for(let i=0;i<padSeats.length;i++)if(previous[i]!==null&&previous[i]!==padSeats[i]){
+  padMenuState.delete(previous[i]);padArenaState.delete(previous[i]);
+  const b=bodies[i];if(b&&b.bowPhase==='draw'){b.bowPhase='idle';b.bowClock=0;b.bowHeld=false;b.bowPendingRelease=false}
+ }
+ const message=assigned.some(Boolean)?assigned.map((p,i)=>p?'J'+(i+1)+': '+padName(p):null).filter(Boolean).join(' · '):all.length?'Controle detectado sem mapeamento padrão.':'Conecte o controle e pressione um botão.';
+ if(message!==padStatusKey){padStatusKey=message;for(const node of document.querySelectorAll('[data-pad-status]'))node.textContent=message}
+ return assigned
+}
+function visibleMenuItems(){
+ const popup=screen==='setup'?document.querySelector('.j-ability-popup:not([hidden])'):null;
+ return [...(popup||document.getElementById(screen)).querySelectorAll('button:not([disabled]),a[href],input:not([type="file"]):not([disabled])')].filter(el=>!el.closest('[hidden]')&&el.getClientRects().length)
+}
+function movePadFocus(dx,dy){
+ const items=visibleMenuItems(),current=document.activeElement;
+ if(!items.length)return;if(!items.includes(current)){items[0].focus();return}
+ const r=current.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;
+ let best=null,score=Infinity;
+ for(const el of items){if(el===current)continue;const q=el.getBoundingClientRect(),x=q.left+q.width/2-cx,y=q.top+q.height/2-cy,forward=x*dx+y*dy,side=Math.abs(x*dy-y*dx);if(forward<=2)continue;const cost=forward+side*2.5;if(cost<score){best=el;score=cost}}
+ best?.focus()
+}
+function padBack(){
+ const popup=screen==='setup'?document.querySelector('.j-ability-popup:not([hidden])'):null;
+ if(popup){popup.querySelector('.j-popup-close')?.click();return}
+ if(screen!=='home')back()
+}
+function menuPad(p){
+ if(!p)return;
+ const v=padInput(p),state=[!!v.up,!!v.down,!!v.left,!!v.right,!!v.jump,padButton(p,1),padButton(p,9)];
+ const prev=padMenuState.get(p.index)||[];
+ padMenuState.set(p.index,state);
+ for(let i=0;i<4;i++)if(state[i]&&!prev[i]){const dir=[[0,-1],[0,1],[-1,0],[1,0]][i];movePadFocus(...dir);break}
+ if(state[4]&&!prev[4]){const items=visibleMenuItems();if(items.includes(document.activeElement))document.activeElement.click();else items[0]?.focus()}
+ if((state[5]&&!prev[5])||(state[6]&&!prev[6]))padBack()
+}
+function arenaPadBack(gamepads){
+ for(const p of gamepads){if(!p)continue;const pressed=padButton(p,9),previous=padArenaState.get(p.index)||false;padArenaState.set(p.index,pressed);if(pressed&&!previous){back();return true}}
+ return false
+}
 function blob(x,y,r,color,squash=1){ctx.save();ctx.translate(x,y);ctx.scale(1/squash,squash);ctx.beginPath();ctx.moveTo(-r,r*.55);ctx.bezierCurveTo(-r*1.3,-r*.3,-r*.7,-r*1.04,0,-r);ctx.bezierCurveTo(r*.8,-r*1.05,r*1.18,-r*.12,r,r*.55);ctx.bezierCurveTo(r*.72,r*1.05,-r*.72,r*1.05,-r,r*.55);ctx.closePath();ctx.fillStyle=color;ctx.fill();ctx.lineWidth=Math.max(2,r*.045);ctx.strokeStyle='#241b36';ctx.stroke();ctx.fillStyle='#292037';for(const e of [-.3,.3]){ctx.beginPath();ctx.ellipse(e*r,-.15*r,.075*r,.12*r,0,0,Math.PI*2);ctx.fill()}ctx.beginPath();ctx.arc(0,r*.19,r*.13,0,Math.PI);ctx.strokeStyle='#292037';ctx.lineWidth=Math.max(2,r*.034);ctx.lineCap='round';ctx.stroke();ctx.restore()}
 // Slime residue: independently colored surface stamps, inspired by the original
 // sprite-based slimeTrail objects. Distances and lifetimes are tuned for Jelly.
@@ -379,5 +437,5 @@ function advanceAnimation(body,dt,wasGrounded){
  else next=Math.abs(surfaceMotion)>18?'run':'idle';
  if(next!==body.animState){body.animState=next;body.animClock=0}else body.animClock+=dt;
 }
-function simulateArena(dt,gamepads){const f=floor();bodies.forEach((b,i)=>{const p=padInput(gamepads[i]),jump=keys.has(i?'Enter':'Space')||(i&&keys.has('Numpad0'))||p.jump||(!mapGeometry&&keys.has(i?'ArrowUp':'KeyW'));const wasGrounded=b.grounded;const input={left:keys.has(i?'ArrowLeft':'KeyA')||p.left,right:keys.has(i?'ArrowRight':'KeyD')||p.right,up:keys.has(i?'ArrowUp':'KeyW')||p.up,down:keys.has(i?'ArrowDown':'KeyS')||p.down,jump:jump&&!jumpPrev[i]};const mouseFirst=i===0&&b.loadout?.[0]===16&&!gamepads[i]&&(mouseAbilityHeld||mouseAbilityTap);updateBow(b,input,keys.has(i?'KeyP':'KeyQ')||p.bow||mouseFirst,dt,!gamepads[i]?mouseAim:null);const respawned=mapGeometry?stepIsland(b,input,dt,mapGeometry,width):(stepTraining(b,input,dt,width,f),false);if(!respawned){finishBowMovementOnLanding(b,wasGrounded);advanceAnimation(b,dt,wasGrounded);updateTrail(b,dt,wasGrounded,prefs.reduce||matchMedia('(prefers-reduced-motion: reduce)').matches)}else{b.bowPhase='idle';b.bowClock=0;b.bowPendingRelease=false;}jumpPrev[i]=!!jump});mouseAbilityTap=false;updateBowShots(dt);}
-function loop(now){const elapsed=(now-last)/1000;last=now;const gamepads=pads();if(screen==='arena'){simAccumulator=consumeSimulationTime(simAccumulator,elapsed,dt=>simulateArena(dt,gamepads))}else{simAccumulator=0;menuPad(gamepads[0])}draw(now);requestAnimationFrame(loop)}apply();avatars();requestAnimationFrame(loop);
+function simulateArena(dt,gamepads){const f=floor();bodies.forEach((b,i)=>{const p=padInput(gamepads[i]),jump=keys.has(i?'Enter':'Space')||(i&&keys.has('Numpad0'))||p.jump||(!mapGeometry&&keys.has(i?'ArrowUp':'KeyW'));const wasGrounded=b.grounded;const input={left:keys.has(i?'ArrowLeft':'KeyA')||p.left,right:keys.has(i?'ArrowRight':'KeyD')||p.right,up:keys.has(i?'ArrowUp':'KeyW')||p.up,down:keys.has(i?'ArrowDown':'KeyS')||p.down,jump:jump&&!jumpPrev[i]};const mouseFirst=i===0&&b.loadout?.[0]===16&&!gamepads[i]&&(mouseAbilityHeld||mouseAbilityTap);updateBow(b,input,keys.has(i?'KeyP':'KeyQ')||hasActiveSlot(b.loadout,p.slots,16)||mouseFirst,dt,gamepads[i]?(p.direction?{x:b.x+p.direction.x*100,y:b.y+p.direction.y*100}:null):mouseAim);const respawned=mapGeometry?stepIsland(b,input,dt,mapGeometry,width):(stepTraining(b,input,dt,width,f),false);if(!respawned){finishBowMovementOnLanding(b,wasGrounded);advanceAnimation(b,dt,wasGrounded);updateTrail(b,dt,wasGrounded,prefs.reduce||matchMedia('(prefers-reduced-motion: reduce)').matches)}else{b.bowPhase='idle';b.bowClock=0;b.bowPendingRelease=false;}jumpPrev[i]=!!jump});mouseAbilityTap=false;updateBowShots(dt);}
+function loop(now){const elapsed=(now-last)/1000;last=now;const gamepads=pads();if(screen==='arena'){if(!arenaPadBack(gamepads))simAccumulator=consumeSimulationTime(simAccumulator,elapsed,dt=>simulateArena(dt,gamepads))}else{simAccumulator=0;for(const p of gamepads){if(p)menuPad(p);if(screen==='arena')break}}draw(now);requestAnimationFrame(loop)}apply();avatars();requestAnimationFrame(loop);
