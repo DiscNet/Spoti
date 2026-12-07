@@ -4,13 +4,16 @@ const $=id=>document.getElementById(id),canvas=$('world'),ctx=canvas.getContext(
 // Visible texture bounds and sprite pixels-per-unit read from the original Sprite records.
 // Capsule collision is a web approximation of the original contour.
 const LEVEL6=Object.freeze([
- {x:-.79,y:-8.66,length:1971/45.770896911621094,thickness:410/45.770896911621094,angle:0},
- {x:25.8,y:-13.63,length:751/64,thickness:346/64,angle:-1.577},
- {x:-27.53,y:-13.95,length:751/64,thickness:346/64,angle:-1.599},
- {x:-.43,y:9.96,length:751/64,thickness:346/64,angle:-.008},
- {x:-13.89,y:2.95,length:751/64,thickness:346/64,angle:-.008},
- {x:12.58,y:2.95,length:751/64,thickness:346/64,angle:-.008}
+ {x:-.79,y:-8.66,length:2*(17.02+4.4),thickness:2*4.4,angle:0},
+ {x:25.8,y:-13.63,length:2*(3.16+2.65),thickness:2*2.65,angle:-1.577},
+ {x:-27.53,y:-13.95,length:2*(3.16+2.65),thickness:2*2.65,angle:-1.599},
+ {x:-.43,y:9.96,length:2*(3.16+2.65),thickness:2*2.65,angle:-.008},
+ {x:-13.89,y:2.95,length:2*(3.16+2.65),thickness:2*2.65,angle:-.008},
+ {x:12.58,y:2.95,length:2*(3.16+2.65),thickness:2*2.65,angle:-.008}
 ]);
+// PlayerPhysics on GameObject Player, sharedassets0.assets object 2185.
+// Fixed-point values decoded as signed Q32.32. Time conversion assumes 60 simulation ticks/sec.
+const BOPL_PHYSICS=Object.freeze({maxSpeed:19,jumpStrength:45,accel:180,radius:.76,gravityPerTick:1.7,maxFallSpeed:45,gravityModifier:1,jumpExtraXStrength:.6,jumpKeptMomentum:1,jumpNormalScaleFactor:1,extraJumpTeleportMultiplier:.01,airAccel:3,ticks:60});
 let selectedMap='training',mapGeometry=null;
 function makeMap(w,h){
  // Unity level6 Main Camera: position y=8, orthographicSize=30. Fit the original 16:9 safe area on narrow displays.
@@ -48,22 +51,38 @@ function nearestSurface(p,r,x,y){
  return {...surfaceAt(p,r,u),gap:dist-R}
 }
 function attachSurface(b,p,q){b.x=q.x;b.y=q.y;b.nx=q.nx;b.ny=q.ny;b.surfaceU=q.u;b.platformId=p.id;b.grounded=true}
-function resetOnIsland(b,map){const p=map.platforms[b.seat===0?4:5];attachSurface(b,p,surfaceAt(p,b.r,p.half));b.vx=b.vy=b.surfaceSpeed=0;b.detachId=null;b.detachTime=0;b.animState='idle';b.animClock=0;b.trailX=null;b.trailPlatform=null;b.trailPos=null}
-function surfaceInput(input,nx,ny){const x=Number(!!input.right)-Number(!!input.left),y=Number(!!input.down)-Number(!!input.up);const len=Math.hypot(x,y)||1;const projection=(-ny*x+nx*y)/len;return Math.abs(projection)<.12?0:Math.sign(projection)}
+function resetOnIsland(b,map){const p=map.platforms[b.seat===0?4:5];attachSurface(b,p,surfaceAt(p,b.r,p.half));b.vx=b.vy=b.surfaceSpeed=0;b.detachId=null;b.detachTime=0;b.surfaceInputKey='';b.surfaceDirection=0;b.animState='idle';b.animClock=0;b.trailX=null;b.trailPlatform=null;b.trailPos=null}
+// Resolve screen direction onto the tangent on press/change, then keep the
+// same perimeter direction through a corner, including a perpendicular tangent.
+function surfaceInput(b,input,nx,ny){const x=Number(!!input.right)-Number(!!input.left),y=Number(!!input.down)-Number(!!input.up),key=x+','+y;
+ if(!x&&!y){b.surfaceInputKey='';b.surfaceDirection=0;return 0}
+ if(b.surfaceInputKey!==key||!b.surfaceDirection){
+  const projection=(-ny*x+nx*y)/Math.hypot(x,y);
+  if(Math.abs(projection)>.05)b.surfaceDirection=Math.sign(projection);
+  else if(Math.abs(b.surfaceSpeed||0)>.5)b.surfaceDirection=Math.sign(b.surfaceSpeed);
+  else b.surfaceDirection=0;
+  b.surfaceInputKey=key
+ }return b.surfaceDirection
+}
+function approach(v,target,amount){return v+Math.max(-amount,Math.min(amount,target-v))}
+function jumpVelocity(q,tangentSpeed,scale){
+ const k=BOPL_PHYSICS,up=Math.max(0,Math.min(1,(1-q.ny)/k.jumpNormalScaleFactor));
+ return {vx:-q.ny*tangentSpeed*k.jumpKeptMomentum+q.nx*k.jumpExtraXStrength*k.jumpStrength*scale,vy:q.nx*tangentSpeed*k.jumpKeptMomentum-up*k.jumpStrength*scale}
+}
 function stepIsland(b,input,dt,map,w){
- const axis=Number(!!input.right)-Number(!!input.left),speed=245*map.scale/12,jumpSpeed=460*map.scale/12,gravity=1080*map.scale/12;b.detachTime=Math.max(0,(b.detachTime||0)-dt);
+ const axis=Number(!!input.right)-Number(!!input.left),k=BOPL_PHYSICS,speed=k.maxSpeed*map.scale,gravity=k.gravityPerTick*k.gravityModifier*map.scale;b.detachTime=Math.max(0,(b.detachTime||0)-dt);
  const p=b.grounded?map.platforms.find(v=>v.id===b.platformId):null;
- if(p){const q=surfaceAt(p,b.r,b.surfaceU);const direction=surfaceInput(input,q.nx,q.ny),target=direction*speed;b.surfaceSpeed=(b.surfaceSpeed||0)+(target-(b.surfaceSpeed||0))*Math.min(1,dt*20);if(!direction&&Math.abs(b.surfaceSpeed)<3)b.surfaceSpeed=0;
+ if(p){const q=surfaceAt(p,b.r,b.surfaceU);const direction=surfaceInput(b,input,q.nx,q.ny),target=direction*speed;b.surfaceSpeed=approach(b.surfaceSpeed||0,target,k.accel*map.scale*dt);
  if(!input.jump){const next=surfaceAt(p,b.r,b.surfaceU+b.surfaceSpeed*dt);attachSurface(b,p,next);b.vx=-next.ny*b.surfaceSpeed;b.vy=next.nx*b.surfaceSpeed;if(direction)b.facing=direction;if(b.y+b.r>=map.water+Math.max(b.r,10)){resetOnIsland(b,map);return true}return false}
- b.detachId=p.id;b.detachTime=.18;b.grounded=false;b.platformId=null;b.vx=-q.ny*b.surfaceSpeed+q.nx*jumpSpeed;b.vy=q.nx*b.surfaceSpeed+q.ny*jumpSpeed;
+ b.detachId=p.id;b.detachTime=.10;b.grounded=false;b.platformId=null;const v=jumpVelocity(q,b.surfaceSpeed,map.scale);b.vx=v.vx;b.vy=v.vy;b.x+=q.nx*.02*map.scale;b.y+=q.ny*.02*map.scale;b.surfaceInputKey='';b.surfaceDirection=0;
  }
- // Keep the original Jelly gravity and jump speed; wall jumps follow the normal.
- if(!p&&axis)b.vx+=(axis*speed-b.vx)*Math.min(1,dt*5);b.vy+=gravity*dt;
+ // The original AddGravityFactor and AirealMovement apply per-tick damping.
+ if(!p){const damping=k.airAccel/(k.maxSpeed+k.airAccel);b.vx+=(axis*k.airAccel*map.scale-b.vx*damping)*Math.min(1,k.ticks*dt)}b.vy+=(gravity-b.vy*k.gravityPerTick/k.maxFallSpeed)*k.ticks*dt;
  const ox=b.x,oy=b.y,dx=b.vx*dt,dy=b.vy*dt,steps=Math.max(1,Math.ceil(Math.hypot(dx,dy)/Math.max(2,b.r*.3)));
  b.grounded=false;b.platformId=null;
  for(let i=1;i<=steps;i++){b.x=ox+dx*i/steps;b.y=oy+dy*i/steps;let best=null,hit=null;
  for(const candidate of map.platforms){if(candidate.id===b.detachId&&b.detachTime>0)continue;const q=nearestSurface(candidate,b.r,b.x,b.y);if(q.gap<=0&&(!best||q.gap<best.gap)){best=q;hit=candidate}}
- if(hit){b.surfaceSpeed=b.vx*(-best.ny)+b.vy*best.nx;attachSurface(b,hit,best);b.vx=-best.ny*b.surfaceSpeed;b.vy=best.nx*b.surfaceSpeed;break}}
+ if(hit){b.surfaceSpeed=Math.max(-speed,Math.min(speed,b.vx*(-best.ny)+b.vy*best.nx));b.surfaceInputKey='';b.surfaceDirection=0;attachSurface(b,hit,best);b.vx=-best.ny*b.surfaceSpeed;b.vy=best.nx*b.surfaceSpeed;break}}
  if(!b.grounded){b.nx=0;b.ny=-1;b.x=Math.max(b.r,Math.min(w-b.r,b.x))}
  if(b.y+b.r>=map.water+Math.max(b.r,10)){resetOnIsland(b,map);return true}return false
 }
@@ -73,7 +92,7 @@ function drawIsland(map,time){
  const t=prefs.reduce?0:time*.00012;
  const skyTexture=window.jellyMapTextures?.sky;if(skyTexture){const scale=Math.max(width/skyTexture.width,map.water/skyTexture.height),dw=skyTexture.width*scale,dh=skyTexture.height*scale;ctx.drawImage(skyTexture,(width-dw)/2,(map.water-dh)/2,dw,dh)}else for(let i=0;i<7;i++){const x=((width*(i*.23+.06)+t*width*.07)%(width*1.2))-width*.1,y=height*(.18+(i%3)*.085),r=map.scale*(3.8+(i%3));ctx.fillStyle='#f5fcffb8';ctx.beginPath();ctx.ellipse(x,y,r*1.9,r*.48,0,0,Math.PI*2);ctx.ellipse(x-r*.8,y-r*.24,r*.75,r*.57,0,0,Math.PI*2);ctx.ellipse(x+r*.3,y-r*.35,r*.85,r*.66,0,0,Math.PI*2);ctx.fill()}
  ctx.fillStyle='#87bfca';ctx.beginPath();ctx.moveTo(0,map.water);for(let x=0;x<=width+20;x+=20)ctx.lineTo(x,map.water-map.scale*(2.8+Math.sin(x/width*12)*1.9+Math.cos(x/width*22)*.8));ctx.lineTo(width,map.water);ctx.closePath();ctx.fill();
- for(const p of map.platforms){const tex=window.jellyMapTextures?.[p.id===0?'long':'small'];if(!tex)continue;ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.angle);const bounds=p.id===0?{w:2048,h:462,cx:1025.5,cy:232,vw:1971,vh:410}:{w:939,h:594,cx:470.5,cy:297,vw:751,vh:346};const sx=(p.half*2+p.rad*2)/bounds.vw,sy=(2*p.rad)/bounds.vh;ctx.drawImage(tex,-bounds.cx*sx,-bounds.cy*sy,bounds.w*sx,bounds.h*sy);ctx.restore()}
+ for(const p of map.platforms){const tex=window.jellyMapTextures?.[p.id===0?'long':'small'];if(!tex)continue;ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.angle);const bounds=p.id===0?{w:2048,h:462,cx:1025.5,cy:232,vw:1971,vh:410}:{w:939,h:594,cx:470.5,cy:297,vw:751,vh:346};const sx=map.scale/(p.id===0?45.770896911621094:64),sy=sx;ctx.drawImage(tex,-bounds.cx*sx,-bounds.cy*sy,bounds.w*sx,bounds.h*sy);ctx.restore()}
  const water=ctx.createLinearGradient(0,map.water,0,height);water.addColorStop(0,'#44b9da');water.addColorStop(1,'#1a779e');ctx.fillStyle=water;ctx.fillRect(0,map.water,width,height-map.water);ctx.strokeStyle='#d0f5f7';ctx.lineWidth=2;ctx.beginPath();for(let x=0;x<=width;x+=8){const y=map.water+Math.sin(x/32+t*12)*2;x===0?ctx.moveTo(x,y):ctx.lineTo(x,y)}ctx.stroke();
 }
 
@@ -82,7 +101,7 @@ function apply(){document.body.classList.toggle('reduced',prefs.reduce);$('volum
 function tone(freq=440){if(!prefs.sound||!prefs.volume)return;try{audio??=new AudioContext();audio.resume().catch(()=>{});const o=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime;o.type='sine';o.frequency.setValueAtTime(freq,t);o.frequency.exponentialRampToValueAtTime(freq*.8,t+.09);g.gain.setValueAtTime(.045*prefs.volume/100,t);g.gain.exponentialRampToValueAtTime(.001,t+.12);o.connect(g).connect(audio.destination);o.start(t);o.stop(t+.13)}catch{}}
 function avatars(){choices.forEach((n,i)=>{const c=COLORS[n];$('p'+(i+1)+'-name').textContent=c.name;$('avatar'+(i+1)).innerHTML='<svg viewBox="0 0 110 85" aria-hidden="true"><path d="M8 64Q0 45 19 19Q39 -1 65 5Q99 12 103 49Q109 72 85 78Q45 90 8 64Z" fill="'+c.color+'" stroke="#231a34" stroke-width="4"/><ellipse cx="38" cy="39" rx="5" ry="8" fill="#2b2140"/><ellipse cx="73" cy="39" rx="5" ry="8" fill="#2b2140"/><path d="M49 55q7 8 14 0" stroke="#2b2140" stroke-width="3" fill="none" stroke-linecap="round"/></svg>'})}
 function show(id){if(!['home','setup','settings','controls','arena'].includes(id))return;screen=id;keys.clear();jumpPrev=[false,false];for(const s of document.querySelectorAll('.screen')){s.hidden=s.id!==id;s.classList.toggle('active',s.id===id)}$('footer-hint').textContent=id==='arena'?'WASD + ESPAÇO / SETAS + ENTER · ESC VOLTAR':'↑ ↓ SELECIONAR · ENTER CONFIRMAR';if(id==='arena')spawn();else requestAnimationFrame(()=>document.querySelector('#'+id+' button:not([disabled])')?.focus({preventScroll:true}));tone(520)}
-function spawn(){mapGeometry=selectedMap==='level6'?makeMap(width,height):null;const r=mapGeometry?mapGeometry.scale*1.15:Math.max(9,Math.min(26,height*.028,width*.035));bodies=choices.map((n,i)=>({x:width*(i?.67:.33),y:floor()-r,vx:0,vy:0,r,grounded:true,seat:i,color:window.jellyPlayerColor?.(i)||document.querySelector('.j-slot[data-seat="'+i+'"]')?.dataset.jSelectedColor||COLORS[n].color,spriteAtlas:window.jellyPlayerAtlas?.(i)||null,spriteSource:window.jellyLocalBoplAtlas||null,facing:1,animState:'idle',animClock:0,trail:[],trailX:null,trailGrounded:true,platformId:null,trailPlatform:null}));if(mapGeometry)for(const b of bodies)resetOnIsland(b,mapGeometry);const label=$('arena-map-name');if(label)label.textContent=mapGeometry?'ILHAS VERDES · LEVEL 6':'ÁREA DE TESTE'}function floor(){return height*(matchMedia('(pointer:coarse)').matches?.72:.79)}
+function spawn(){mapGeometry=selectedMap==='level6'?makeMap(width,height):null;const r=mapGeometry?mapGeometry.scale*BOPL_PHYSICS.radius:Math.max(9,Math.min(26,height*.028,width*.035));bodies=choices.map((n,i)=>({x:width*(i?.67:.33),y:floor()-r,vx:0,vy:0,r,grounded:true,seat:i,color:window.jellyPlayerColor?.(i)||document.querySelector('.j-slot[data-seat="'+i+'"]')?.dataset.jSelectedColor||COLORS[n].color,spriteAtlas:window.jellyPlayerAtlas?.(i)||null,spriteSource:window.jellyLocalBoplAtlas||null,facing:1,animState:'idle',animClock:0,trail:[],trailX:null,trailGrounded:true,platformId:null,trailPlatform:null}));if(mapGeometry)for(const b of bodies)resetOnIsland(b,mapGeometry);const label=$('arena-map-name');if(label)label.textContent=mapGeometry?'ILHAS VERDES · LEVEL 6':'ÁREA DE TESTE'}function floor(){return height*(matchMedia('(pointer:coarse)').matches?.72:.79)}
 document.addEventListener('click',e=>{const mapButton=e.target.closest('[data-j-map]');if(mapButton){if(mapButton.dataset.jMap==='level6'&&!(window.jellyMapTextures?.long&&window.jellyMapTextures?.small)){document.getElementById('j-map-files')?.click();return}selectedMap=mapButton.dataset.jMap==='level6'?'level6':'training';for(const b of document.querySelectorAll('[data-j-map]'))b.setAttribute('aria-pressed',String(b.dataset.jMap===selectedMap));tone(620);return}const el=e.target.closest('[data-go],[data-color]');if(!el)return;if(el.dataset.go)show(el.dataset.go);else{const i=Number(el.dataset.color);choices[i]=nextColor(choices[i],Number(el.dataset.dir),choices[1-i]);avatars();tone(620)}});
 $('start').addEventListener('click',()=>show('arena'));$('volume').addEventListener('input',e=>{prefs.volume=Number(e.target.value);apply()});$('volume').addEventListener('change',()=>tone());$('sound').addEventListener('change',e=>{prefs.sound=e.target.checked;apply();tone()});$('reduce').addEventListener('change',e=>{prefs.reduce=e.target.checked;apply()});$('defaults').addEventListener('click',()=>{prefs={...DEFAULTS};apply();tone()});$('full').addEventListener('click',async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch{$('footer-hint').textContent='TELA CHEIA INDISPONÍVEL'}});document.addEventListener('fullscreenchange',()=>{$('full').setAttribute('aria-label',document.fullscreenElement?'Sair da tela cheia':'Alternar tela cheia')});
 function nav(delta){const list=[...document.querySelectorAll('#'+screen+' button:not([disabled]),#'+screen+' a[href],#'+screen+' input')];const i=list.indexOf(document.activeElement);list[(i+delta+list.length)%list.length]?.focus()}
@@ -124,7 +143,16 @@ function drawTrail(b,f){
  ctx.globalAlpha=.76*fade;if(mapGeometry){ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.angle||0);ctx.drawImage(tex,-w/2,-h*.19,w,h);ctx.restore();continue}const platform=mapGeometry?.platforms.find(v=>v.id===p.platformId),surface=platform?platformTop(platform,p.x):f;if(Number.isFinite(surface)&&(!mapGeometry||surface<mapGeometry.water))ctx.drawImage(tex,p.x-w/2,surface-h*.19,w,h);
  }ctx.restore();
 }
-function draw(time){ctx.clearRect(0,0,width,height);ctx.fillStyle='#25213a';ctx.fillRect(0,0,width,height);const mobile=width<650,play=screen==='arena',t=prefs.reduce?0:time*.001;ctx.save();ctx.globalAlpha=.28;for(let i=0;i<8;i++){ctx.beginPath();ctx.arc(width*.8,height*.48,Math.max(width,height)*(.13+i*.09),0,Math.PI*2);ctx.strokeStyle=i%2?'#8d74bc':'#6e5b9c';ctx.lineWidth=1;ctx.stroke()}ctx.restore();if(play){const f=floor();if(mapGeometry)drawIsland(mapGeometry,time);else{ctx.fillStyle='#3e2e58';ctx.fillRect(0,f,width,height-f);ctx.fillStyle='#c7afea';ctx.fillRect(0,f,width,5)}for(const b of bodies)drawTrail(b,f);for(const b of bodies){const source=window.jellyLocalBoplAtlas||null;if(source!==b.spriteSource||(!b.spriteAtlas&&source)){b.spriteSource=source;b.spriteAtlas=window.jellyPlayerAtlas?.(b.seat)||null}const reduced=prefs.reduce||matchMedia('(prefers-reduced-motion: reduce)').matches;let clip=animationFrame(b,reduced),atlas=clip.name==='idle'?b.spriteAtlas:window.jellyPlayerAtlas?.(b.seat,clip.name);if(!atlas&&clip.name==='fall'){clip={name:'air',fw:230,fh:320,cols:5,frame:16,anchor:234};atlas=window.jellyPlayerAtlas?.(b.seat,'air')}if(!atlas){clip=animationFrame({...b,animState:'idle'},reduced);atlas=b.spriteAtlas}if(atlas){const {fw,fh,cols,frame,anchor}=clip,scale=b.r*2.35/130,dw=fw*scale,dh=fh*scale;ctx.save();ctx.translate(b.x,b.y);if(mapGeometry&&b.grounded)ctx.rotate(Math.atan2(b.nx,-b.ny));ctx.translate(0,b.r);if(b.facing<0)ctx.scale(-1,1);ctx.drawImage(atlas,(frame%cols)*fw,Math.floor(frame/cols)*fh,fw,fh,-dw/2,-anchor*scale,dw,dh);ctx.restore()}else blob(b.x,b.y,b.r,b.color,1+Math.min(.1,Math.abs(b.vy)/4000))}return}const x=mobile?width*.86:width*.76,y=mobile?height*.79:height*.62,r=mobile?width*.14:Math.min(width*.115,height*.22);ctx.globalAlpha=mobile?.45:1;ctx.fillStyle='#1d172a';ctx.beginPath();ctx.ellipse(x-r*.45,y+r*.8,r*2,r*.23,0,0,Math.PI*2);ctx.fill();blob(x-r*.9,y+Math.sin(t*1.4)*r*.05,r,'#bd9bfa',1+Math.sin(t*1.6)*.04);blob(x+r*.45,y+r*.2+Math.sin(t*1.8+2)*r*.06,r*.86,'#f8cd89',1+Math.sin(t*1.2+1)*.05);ctx.globalAlpha=1}
+const spriteContactCache=new WeakMap();
+function spriteContact(atlas,clip){
+ let cache=spriteContactCache.get(atlas);if(!cache){cache=new Map();spriteContactCache.set(atlas,cache)}
+ const key=clip.name+':'+clip.frame;if(cache.has(key))return cache.get(key);
+ let bottom=clip.anchor;
+ try{const {fw,fh,cols,frame}=clip,c=document.createElement('canvas');c.width=fw;c.height=fh;const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(atlas,(frame%cols)*fw,Math.floor(frame/cols)*fh,fw,fh,0,0,fw,fh);const d=g.getImageData(0,0,fw,fh).data;
+ for(let y=fh-1;y>=0;y--){let opaque=0;for(let x=0;x<fw;x++)if(d[(y*fw+x)*4+3]>128)opaque++;if(opaque>=3){bottom=y+1;break}}
+ }catch{}cache.set(key,bottom);return bottom
+}
+function draw(time){ctx.clearRect(0,0,width,height);ctx.fillStyle='#25213a';ctx.fillRect(0,0,width,height);const mobile=width<650,play=screen==='arena',t=prefs.reduce?0:time*.001;ctx.save();ctx.globalAlpha=.28;for(let i=0;i<8;i++){ctx.beginPath();ctx.arc(width*.8,height*.48,Math.max(width,height)*(.13+i*.09),0,Math.PI*2);ctx.strokeStyle=i%2?'#8d74bc':'#6e5b9c';ctx.lineWidth=1;ctx.stroke()}ctx.restore();if(play){const f=floor();if(mapGeometry)drawIsland(mapGeometry,time);else{ctx.fillStyle='#3e2e58';ctx.fillRect(0,f,width,height-f);ctx.fillStyle='#c7afea';ctx.fillRect(0,f,width,5)}for(const b of bodies)drawTrail(b,f);for(const b of bodies){const source=window.jellyLocalBoplAtlas||null;if(source!==b.spriteSource||(!b.spriteAtlas&&source)){b.spriteSource=source;b.spriteAtlas=window.jellyPlayerAtlas?.(b.seat)||null}const reduced=prefs.reduce||matchMedia('(prefers-reduced-motion: reduce)').matches;let clip=animationFrame(b,reduced),atlas=clip.name==='idle'?b.spriteAtlas:window.jellyPlayerAtlas?.(b.seat,clip.name);if(!atlas&&clip.name==='fall'){clip={name:'air',fw:230,fh:320,cols:5,frame:16,anchor:234};atlas=window.jellyPlayerAtlas?.(b.seat,'air')}if(!atlas){clip=animationFrame({...b,animState:'idle'},reduced);atlas=b.spriteAtlas}if(atlas){const {fw,fh,cols,frame,anchor}=clip,scale=mapGeometry?mapGeometry.scale/(clip.name==='run'?55:60):b.r*2.35/130,dw=fw*scale,dh=fh*scale,contact=b.grounded?spriteContact(atlas,clip):anchor;ctx.save();ctx.translate(b.x,b.y);if(mapGeometry&&b.grounded)ctx.rotate(Math.atan2(b.nx,-b.ny));ctx.translate(0,b.r+(b.grounded?Math.min(1.5,scale*5):0));if(b.facing<0)ctx.scale(-1,1);ctx.drawImage(atlas,(frame%cols)*fw,Math.floor(frame/cols)*fh,fw,fh,-dw/2,-contact*scale,dw,dh);ctx.restore()}else blob(b.x,b.y,b.r,b.color,1+Math.min(.1,Math.abs(b.vy)/4000))}return}const x=mobile?width*.86:width*.76,y=mobile?height*.79:height*.62,r=mobile?width*.14:Math.min(width*.115,height*.22);ctx.globalAlpha=mobile?.45:1;ctx.fillStyle='#1d172a';ctx.beginPath();ctx.ellipse(x-r*.45,y+r*.8,r*2,r*.23,0,0,Math.PI*2);ctx.fill();blob(x-r*.9,y+Math.sin(t*1.4)*r*.05,r,'#bd9bfa',1+Math.sin(t*1.6)*.04);blob(x+r*.45,y+r*.2+Math.sin(t*1.8+2)*r*.06,r*.86,'#f8cd89',1+Math.sin(t*1.2+1)*.05);ctx.globalAlpha=1}
 function animationFrame(body,reduced=false){
  const t=reduced?0:Math.max(0,body.animClock);
  switch(body.animState){
