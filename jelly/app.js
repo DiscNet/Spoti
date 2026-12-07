@@ -1,5 +1,6 @@
-import {COLORS,DEFAULTS,settings,nextColor,step} from './logic.js';
-const $=id=>document.getElementById(id),canvas=$('world'),ctx=canvas.getContext('2d'),keys=new Set(),choices=[0,1];let screen='home',prefs;try{prefs=settings(JSON.parse(localStorage.getItem('vimo:jelly:settings')))}catch{prefs={...DEFAULTS}}let width=innerWidth,height=innerHeight,bodies=[],last=performance.now(),audio=null,padPrevious=[],jumpPrev=[false,false];let bowShots=[],bowBursts=[];let mouseAim=null,mouseAbilityHeld=false,mouseAbilityTap=false;
+import {COLORS,DEFAULTS,settings,nextColor} from './logic.js';
+const $=id=>document.getElementById(id),canvas=$('world'),ctx=canvas.getContext('2d'),keys=new Set(),choices=[0,1];let screen='home',prefs;try{prefs=settings(JSON.parse(localStorage.getItem('vimo:jelly:settings')))}catch{prefs={...DEFAULTS}}let width=innerWidth,height=innerHeight,bodies=[],last=performance.now(),audio=null,padPrevious=[],jumpPrev=[false,false];let bowShots=[],bowBursts=[];let mouseAim=null,mouseAbilityHeld=false,mouseAbilityTap=false;const SIM_DT=1/60;let simAccumulator=0;
+function consumeSimulationTime(accumulator,elapsed,simulate){accumulator+=Math.max(0,Math.min(.25,elapsed));let count=0;while(accumulator+1e-9>=SIM_DT&&count<15){simulate(SIM_DT);accumulator-=SIM_DT;count++}return Math.max(0,accumulator)}
 // Original Unity source: sharedassets0.assets, BowTransform 2188,
 // AnimationData 2079; Assembly-CSharp.dll BowTransform.Shoot, Loading,
 // FinishedLoading and SpriteAnimator.getNumberOfPassedSprites.
@@ -88,7 +89,7 @@ function nearestSurface(p,r,x,y){
  return {...surfaceAt(p,r,u),gap:dist-R}
 }
 function attachSurface(b,p,q){b.x=q.x;b.y=q.y;b.nx=q.nx;b.ny=q.ny;b.surfaceU=q.u;b.platformId=p.id;b.grounded=true}
-function resetOnIsland(b,map){const p=map.platforms[b.seat===0?4:5];attachSurface(b,p,surfaceAt(p,b.r,p.half));b.vx=b.vy=b.surfaceSpeed=0;b.detachId=null;b.detachTime=0;b.surfaceInputKey='';b.surfaceDirection=0;b.animState='idle';b.animClock=0;b.trailX=null;b.trailPlatform=null;b.trailPos=null}
+function resetOnIsland(b,map){const p=map.platforms[b.seat===0?4:5];attachSurface(b,p,surfaceAt(p,b.r,p.half));clearMotion(b);b.surfaceSpeed=0;b.detachId=null;b.detachTime=0;b.surfaceInputKey='';b.surfaceDirection=0;b.animState='idle';b.animClock=0;b.trailX=null;b.trailPlatform=null;b.trailPos=null}
 // Resolve screen direction onto the tangent on press/change, then keep the
 // same perimeter direction through a corner, including a perpendicular tangent.
 function surfaceInput(b,input,nx,ny){const x=Number(!!input.right)-Number(!!input.left),y=Number(!!input.down)-Number(!!input.up),key=x+','+y;
@@ -106,48 +107,60 @@ function jumpVelocity(q,tangentSpeed,scale){
  const k=BOPL_PHYSICS,up=Math.max(0,Math.min(1,(1-q.ny)/k.jumpNormalScaleFactor));
  return {vx:-q.ny*tangentSpeed*k.jumpKeptMomentum+q.nx*k.jumpExtraXStrength*k.jumpStrength*scale,vy:q.nx*tangentSpeed*k.jumpKeptMomentum-up*k.jumpStrength*scale}
 }
-// Movement-only port of BowTransform.OnEnterAbility and UpdateSim.
-// DLL constants: airborne entry velocity * 0.1, gravity_modifier = 0.03.
-// sharedassets0.assets object 2188: maxSlowMoSpeed = 9, airealControlBlend = 0.5.
-// Jelly represents self/external velocity together, so this is an adaptation.
+// Character movement adaptation. Own motion and external effects are
+// separate channels; vx/vy are the derived world velocity used by rendering.
+// The original Unity fixed-point solver and detachment predicates are not ported.
 const BOW_MOTION=Object.freeze({entryMomentum:.1,gravityModifier:.03,maxSlowMoSpeed:9,airControlBlend:.5});
+function ensureMotion(b){if(!Number.isFinite(b.selfVx)){b.selfVx=b.vx||0;b.selfVy=0;b.externalVx=0;b.externalVy=b.vy||0}}
+function syncMotion(b){b.vx=b.selfVx+b.externalVx;b.vy=b.selfVy+b.externalVy}
+function clearMotion(b){b.selfVx=b.selfVy=b.externalVx=b.externalVy=0;syncMotion(b)}
+function setSurfaceMotion(b,q,own,external=0){b.selfVx=-q.ny*own;b.selfVy=q.nx*own;b.externalVx=-q.ny*external;b.externalVy=q.nx*external;b.surfaceSpeed=own+external;syncMotion(b)}
 function beginBowMotion(b){
- if(!b.grounded){b.vx*=BOW_MOTION.entryMomentum;b.vy*=BOW_MOTION.entryMomentum}
+ ensureMotion(b);
+ if(!b.grounded){b.selfVx*=BOW_MOTION.entryMomentum;b.selfVy*=BOW_MOTION.entryMomentum;b.externalVx*=BOW_MOTION.entryMomentum;b.externalVy*=BOW_MOTION.entryMomentum;syncMotion(b)}
  b.surfaceDirection=0;b.surfaceInputKey='';
 }
 function bowAirMovement(b,axis,dt,scale){
+ ensureMotion(b);
  const k=BOPL_PHYSICS,m=BOW_MOTION,active=b.bowPhase!=='idle',drawing=b.bowPhase==='draw',ticks=k.ticks*dt;
  const gravityScale=active?m.gravityModifier:k.gravityModifier;
- b.vy+=(k.gravityPerTick*scale-b.vy*k.gravityPerTick/k.maxFallSpeed)*gravityScale*ticks;
+ b.externalVy+=(k.gravityPerTick*scale-(b.selfVy+b.externalVy)*k.gravityPerTick/k.maxFallSpeed)*gravityScale*ticks;
  const damping=k.airAccel/(k.maxSpeed+k.airAccel);
- if(!drawing)b.vx+=(axis*k.airAccel*scale-b.vx*damping)*Math.min(1,ticks)*(active?m.airControlBlend:1);
- if(active){const max=(drawing?m.maxSlowMoSpeed:k.maxSpeed)*scale,mag=Math.hypot(b.vx,b.vy);if(mag>max){b.vx*=max/mag;b.vy*=max/mag}}
+ if(!drawing)b.selfVx+=(axis*k.airAccel*scale-b.selfVx*damping)*Math.min(1,ticks)*(active?m.airControlBlend:1);
+ if(active){const max=(drawing?m.maxSlowMoSpeed:k.maxSpeed)*scale,mag=Math.hypot(b.selfVx,b.selfVy);if(mag>max){b.selfVx*=max/mag;b.selfVy*=max/mag}}
+ syncMotion(b)
 }
 function finishBowMovementOnLanding(b,wasGrounded){
  if(!wasGrounded&&b.grounded&&b.bowPhase==='release'){b.bowPhase='idle';b.bowClock=0;b.bowPendingRelease=false}
 }
-function stepBowTraining(b,input,dt,w,ground){
- const scale=b.r/BOPL_PHYSICS.radius,axis=Number(!!input.right)-Number(!!input.left);
- if(b.grounded){
-  b.vx=approach(b.vx,0,BOPL_PHYSICS.accel*scale*dt);b.vy=0;b.x=Math.max(b.r,Math.min(w-b.r,b.x+b.vx*dt));b.y=ground-b.r;return
+function stepTraining(b,input,dt,w,ground){
+ ensureMotion(b);
+ const scale=b.r/BOPL_PHYSICS.radius,axis=Number(!!input.right)-Number(!!input.left),active=b.bowPhase!=='idle';
+ if(active){
+  if(b.grounded){b.selfVx=approach(b.selfVx,0,BOPL_PHYSICS.accel*scale*dt);b.selfVy=0;b.externalVy=0}
+  else bowAirMovement(b,axis,dt,scale)
+ }else{
+  b.selfVx+=(axis*245-b.selfVx)*Math.min(1,dt*12);
+  if(input.jump&&b.grounded){b.externalVy=-460;b.grounded=false}
+  b.externalVy+=1080*dt;
  }
- bowAirMovement(b,axis,dt,scale);b.x=Math.max(b.r,Math.min(w-b.r,b.x+b.vx*dt));b.y+=b.vy*dt;
- if(b.y+b.r>=ground){b.y=ground-b.r;b.vy=0;b.grounded=true}
+ syncMotion(b);b.x=Math.max(b.r,Math.min(w-b.r,b.x+b.vx*dt));b.y+=b.vy*dt;
+ if(b.y+b.r>=ground){b.y=ground-b.r;b.selfVy=b.externalVy=0;b.grounded=true;syncMotion(b)}else b.grounded=false
 }
 function stepIsland(b,input,dt,map,w){
- const axis=Number(!!input.right)-Number(!!input.left),k=BOPL_PHYSICS,speed=k.maxSpeed*map.scale,active=b.bowPhase!=='idle';b.detachTime=Math.max(0,(b.detachTime||0)-dt);
+ ensureMotion(b);const axis=Number(!!input.right)-Number(!!input.left),k=BOPL_PHYSICS,speed=k.maxSpeed*map.scale,active=b.bowPhase!=='idle';b.detachTime=Math.max(0,(b.detachTime||0)-dt);
  const p=b.grounded?map.platforms.find(v=>v.id===b.platformId):null;
- if(p){const q=surfaceAt(p,b.r,b.surfaceU);const direction=surfaceInput(b,active?{}:input,q.nx,q.ny),target=direction*speed;b.surfaceSpeed=approach(b.surfaceSpeed||0,target,k.accel*map.scale*dt);
- if(active||!input.jump){const next=surfaceAt(p,b.r,b.surfaceU+b.surfaceSpeed*dt);attachSurface(b,p,next);b.vx=-next.ny*b.surfaceSpeed;b.vy=next.nx*b.surfaceSpeed;if(direction)b.facing=direction;if(b.y+b.r>=map.water+Math.max(b.r,10)){resetOnIsland(b,map);return true}return false}
- b.detachId=p.id;b.detachTime=.10;b.grounded=false;b.platformId=null;const v=jumpVelocity(q,b.surfaceSpeed,map.scale);b.vx=v.vx;b.vy=v.vy;b.x+=q.nx*.02*map.scale;b.y+=q.ny*.02*map.scale;b.surfaceInputKey='';b.surfaceDirection=0;
+ if(p){const q=surfaceAt(p,b.r,b.surfaceU);const direction=surfaceInput(b,active?{}:input,q.nx,q.ny),target=direction*speed;const own=approach(-q.ny*b.selfVx+q.nx*b.selfVy,target,k.accel*map.scale*dt),external=-q.ny*b.externalVx+q.nx*b.externalVy;b.surfaceSpeed=own+external;
+ if(active||!input.jump){const next=surfaceAt(p,b.r,b.surfaceU+b.surfaceSpeed*dt);attachSurface(b,p,next);setSurfaceMotion(b,next,own,external);if(direction)b.facing=direction;if(b.y+b.r>=map.water+Math.max(b.r,10)){resetOnIsland(b,map);return true}return false}
+ b.detachId=p.id;b.detachTime=.10;b.grounded=false;b.platformId=null;const v=jumpVelocity(q,own,map.scale);b.selfVx=-q.ny*own*k.jumpKeptMomentum;b.selfVy=q.nx*own*k.jumpKeptMomentum;b.externalVx=v.vx-b.selfVx-q.ny*external;b.externalVy=v.vy-b.selfVy+q.nx*external;syncMotion(b);b.x+=q.nx*.02*map.scale;b.y+=q.ny*.02*map.scale;b.surfaceInputKey='';b.surfaceDirection=0;
  }
  // The original AddGravityFactor and AirealMovement apply per-tick damping.
- if(!p)bowAirMovement(b,axis,dt,map.scale);else b.vy+=(k.gravityPerTick*k.gravityModifier*map.scale-b.vy*k.gravityPerTick/k.maxFallSpeed)*k.ticks*dt;
+ if(!p)bowAirMovement(b,axis,dt,map.scale);else {b.externalVy+=(k.gravityPerTick*k.gravityModifier*map.scale-b.vy*k.gravityPerTick/k.maxFallSpeed)*k.ticks*dt;syncMotion(b)}
  const ox=b.x,oy=b.y,dx=b.vx*dt,dy=b.vy*dt,steps=Math.max(1,Math.ceil(Math.hypot(dx,dy)/Math.max(2,b.r*.3)));
  b.grounded=false;b.platformId=null;
  for(let i=1;i<=steps;i++){b.x=ox+dx*i/steps;b.y=oy+dy*i/steps;let best=null,hit=null;
  for(const candidate of map.platforms){if(candidate.id===b.detachId&&b.detachTime>0)continue;const q=nearestSurface(candidate,b.r,b.x,b.y);if(q.gap<=0&&(!best||q.gap<best.gap)){best=q;hit=candidate}}
- if(hit){b.surfaceSpeed=Math.max(-speed,Math.min(speed,b.vx*(-best.ny)+b.vy*best.nx));b.surfaceInputKey='';b.surfaceDirection=0;attachSurface(b,hit,best);b.vx=-best.ny*b.surfaceSpeed;b.vy=best.nx*b.surfaceSpeed;break}}
+ if(hit){const own=Math.max(-speed,Math.min(speed,-best.ny*b.selfVx+best.nx*b.selfVy)),external=-best.ny*b.externalVx+best.nx*b.externalVy;b.surfaceInputKey='';b.surfaceDirection=0;attachSurface(b,hit,best);setSurfaceMotion(b,best,own,external);break}}
  if(!b.grounded){b.nx=0;b.ny=-1;b.x=Math.max(b.r,Math.min(w-b.r,b.x))}
  if(b.y+b.r>=map.water+Math.max(b.r,10)){resetOnIsland(b,map);return true}return false
 }
@@ -198,8 +211,8 @@ function size(){width=innerWidth;height=innerHeight;const dpr=Math.min(devicePix
 function apply(){document.body.classList.toggle('reduced',prefs.reduce);$('volume').value=prefs.volume;$('volume-value').textContent=prefs.volume+'%';$('sound').checked=prefs.sound;$('reduce').checked=prefs.reduce;try{localStorage.setItem('vimo:jelly:settings',JSON.stringify(prefs))}catch{}}
 function tone(freq=440){if(!prefs.sound||!prefs.volume)return;try{audio??=new AudioContext();audio.resume().catch(()=>{});const o=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime;o.type='sine';o.frequency.setValueAtTime(freq,t);o.frequency.exponentialRampToValueAtTime(freq*.8,t+.09);g.gain.setValueAtTime(.045*prefs.volume/100,t);g.gain.exponentialRampToValueAtTime(.001,t+.12);o.connect(g).connect(audio.destination);o.start(t);o.stop(t+.13)}catch{}}
 function avatars(){choices.forEach((n,i)=>{const c=COLORS[n];$('p'+(i+1)+'-name').textContent=c.name;$('avatar'+(i+1)).innerHTML='<svg viewBox="0 0 110 85" aria-hidden="true"><path d="M8 64Q0 45 19 19Q39 -1 65 5Q99 12 103 49Q109 72 85 78Q45 90 8 64Z" fill="'+c.color+'" stroke="#231a34" stroke-width="4"/><ellipse cx="38" cy="39" rx="5" ry="8" fill="#2b2140"/><ellipse cx="73" cy="39" rx="5" ry="8" fill="#2b2140"/><path d="M49 55q7 8 14 0" stroke="#2b2140" stroke-width="3" fill="none" stroke-linecap="round"/></svg>'})}
-function show(id){if(!['home','setup','settings','controls','arena'].includes(id))return;screen=id;keys.clear();cancelMouseAbility();jumpPrev=[false,false];for(const s of document.querySelectorAll('.screen')){s.hidden=s.id!==id;s.classList.toggle('active',s.id===id)}$('footer-hint').textContent=id==='arena'?'MOUSE ESQ.: HABILIDADE 1 · Q / P: ARCO · ESC VOLTAR':'↑ ↓ SELECIONAR · ENTER CONFIRMAR';if(id==='arena')spawn();else requestAnimationFrame(()=>document.querySelector('#'+id+' button:not([disabled])')?.focus({preventScroll:true}));tone(520)}
-function spawn(){bowShots=[];bowBursts=[];mapGeometry=selectedMap==='level6'?makeMap(width,height):null;const r=mapGeometry?mapGeometry.scale*BOPL_PHYSICS.radius:Math.max(9,Math.min(26,height*.028,width*.035));bodies=choices.map((n,i)=>({x:width*(i?.67:.33),y:floor()-r,vx:0,vy:0,r,grounded:true,seat:i,color:window.jellyPlayerColor?.(i)||document.querySelector('.j-slot[data-seat="'+i+'"]')?.dataset.jSelectedColor||COLORS[n].color,spriteAtlas:window.jellyPlayerAtlas?.(i)||null,spriteSource:window.jellyLocalBoplAtlas||null,facing:1,animState:'idle',animClock:0,trail:[],trailX:null,trailGrounded:true,platformId:null,trailPlatform:null,loadout:window.jellyPlayerLoadout?.(i)||[null,null,null],team:window.jellyPlayerTeam?.(i)||{id:i,color:COLORS[n].color},bowEquipped:!!window.jellyBowEquipped?.(i),bowPhase:'idle',bowClock:0,bowHeld:false,bowPendingRelease:false,bowLockedCharge:0,bowAim:0,bowCooldown:0}));if(mapGeometry)for(const b of bodies)resetOnIsland(b,mapGeometry);const label=$('arena-map-name');if(label)label.textContent=mapGeometry?'ILHAS VERDES · LEVEL 6':'ÁREA DE TESTE'}function floor(){return height*(matchMedia('(pointer:coarse)').matches?.72:.79)}
+function show(id){if(!['home','setup','settings','controls','arena'].includes(id))return;screen=id;simAccumulator=0;last=performance.now();keys.clear();cancelMouseAbility();jumpPrev=[false,false];for(const s of document.querySelectorAll('.screen')){s.hidden=s.id!==id;s.classList.toggle('active',s.id===id)}$('footer-hint').textContent=id==='arena'?'MOUSE ESQ.: HABILIDADE 1 · Q / P: ARCO · ESC VOLTAR':'↑ ↓ SELECIONAR · ENTER CONFIRMAR';if(id==='arena')spawn();else requestAnimationFrame(()=>document.querySelector('#'+id+' button:not([disabled])')?.focus({preventScroll:true}));tone(520)}
+function spawn(){simAccumulator=0;bowShots=[];bowBursts=[];mapGeometry=selectedMap==='level6'?makeMap(width,height):null;const r=mapGeometry?mapGeometry.scale*BOPL_PHYSICS.radius:Math.max(9,Math.min(26,height*.028,width*.035));bodies=choices.map((n,i)=>({x:width*(i?.67:.33),y:floor()-r,vx:0,vy:0,selfVx:0,selfVy:0,externalVx:0,externalVy:0,r,grounded:true,seat:i,color:window.jellyPlayerColor?.(i)||document.querySelector('.j-slot[data-seat="'+i+'"]')?.dataset.jSelectedColor||COLORS[n].color,spriteAtlas:window.jellyPlayerAtlas?.(i)||null,spriteSource:window.jellyLocalBoplAtlas||null,facing:1,animState:'idle',animClock:0,trail:[],trailX:null,trailGrounded:true,platformId:null,trailPlatform:null,loadout:window.jellyPlayerLoadout?.(i)||[null,null,null],team:window.jellyPlayerTeam?.(i)||{id:i,color:COLORS[n].color},bowEquipped:!!window.jellyBowEquipped?.(i),bowPhase:'idle',bowClock:0,bowHeld:false,bowPendingRelease:false,bowLockedCharge:0,bowAim:0,bowCooldown:0}));if(mapGeometry)for(const b of bodies)resetOnIsland(b,mapGeometry);const label=$('arena-map-name');if(label)label.textContent=mapGeometry?'ILHAS VERDES · LEVEL 6':'ÁREA DE TESTE'}function floor(){return height*(matchMedia('(pointer:coarse)').matches?.72:.79)}
 document.addEventListener('click',e=>{const mapButton=e.target.closest('[data-j-map]');if(mapButton){if(mapButton.dataset.jMap==='level6'&&!(window.jellyMapTextures?.long&&window.jellyMapTextures?.small)){window.jellyLoadHostedMap?.();return}selectedMap=mapButton.dataset.jMap==='level6'?'level6':'training';for(const b of document.querySelectorAll('[data-j-map]'))b.setAttribute('aria-pressed',String(b.dataset.jMap===selectedMap));tone(620);return}const el=e.target.closest('[data-go],[data-color]');if(!el)return;if(el.dataset.go)show(el.dataset.go);else{const i=Number(el.dataset.color);choices[i]=nextColor(choices[i],Number(el.dataset.dir),choices[1-i]);avatars();tone(620)}});
 $('start').addEventListener('click',()=>show('arena'));$('volume').addEventListener('input',e=>{prefs.volume=Number(e.target.value);apply()});$('volume').addEventListener('change',()=>tone());$('sound').addEventListener('change',e=>{prefs.sound=e.target.checked;apply();tone()});$('reduce').addEventListener('change',e=>{prefs.reduce=e.target.checked;apply()});$('defaults').addEventListener('click',()=>{prefs={...DEFAULTS};apply();tone()});$('full').addEventListener('click',async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch{$('footer-hint').textContent='TELA CHEIA INDISPONÍVEL'}});document.addEventListener('fullscreenchange',()=>{$('full').setAttribute('aria-label',document.fullscreenElement?'Sair da tela cheia':'Alternar tela cheia')});
 function nav(delta){const list=[...document.querySelectorAll('#'+screen+' button:not([disabled]),#'+screen+' a[href],#'+screen+' input')].filter(el=>!el.closest('[hidden]')&&el.getClientRects().length);if(!list.length)return;const i=list.indexOf(document.activeElement);list[(i+delta+list.length)%list.length]?.focus()}
@@ -303,7 +316,7 @@ function updateBowShots(dt){
   if(result==='flying'||result==='stuck')continue;
   if(result!=='outside'){
    const hit=result;bowBursts.push({x:hit.x,y:hit.y,color:hit.color,age:0,r:hit.r});
-   if(mapGeometry)resetOnIsland(hit,mapGeometry);else{hit.x=width*(hit.seat?.67:.33);hit.y=floor()-hit.r;hit.vx=hit.vy=0;hit.grounded=true;hit.animState='idle';hit.animClock=0}
+   if(mapGeometry)resetOnIsland(hit,mapGeometry);else{hit.x=width*(hit.seat?.67:.33);hit.y=floor()-hit.r;clearMotion(hit);hit.grounded=true;hit.animState='idle';hit.animClock=0}
    hit.bowPhase='idle'
   }
   bowShots.splice(i,1)
@@ -361,4 +374,5 @@ function advanceAnimation(body,dt,wasGrounded){
  else next=Math.abs(surfaceMotion)>18?'run':'idle';
  if(next!==body.animState){body.animState=next;body.animClock=0}else body.animClock+=dt;
 }
-function loop(now){const dt=Math.min(.033,(now-last)/1000);last=now;const gamepads=pads();if(screen==='arena'){const f=floor();bodies.forEach((b,i)=>{const p=padInput(gamepads[i]),jump=keys.has(i?'Enter':'Space')||(i&&keys.has('Numpad0'))||p.jump||(!mapGeometry&&keys.has(i?'ArrowUp':'KeyW'));const wasGrounded=b.grounded;const input={left:keys.has(i?'ArrowLeft':'KeyA')||p.left,right:keys.has(i?'ArrowRight':'KeyD')||p.right,up:keys.has(i?'ArrowUp':'KeyW')||p.up,down:keys.has(i?'ArrowDown':'KeyS')||p.down,jump:jump&&!jumpPrev[i]};const mouseFirst=i===0&&b.loadout?.[0]===16&&!gamepads[i]&&(mouseAbilityHeld||mouseAbilityTap);updateBow(b,input,keys.has(i?'KeyP':'KeyQ')||p.bow||mouseFirst,dt,!gamepads[i]?mouseAim:null);const respawned=mapGeometry?stepIsland(b,input,dt,mapGeometry,width):(b.bowPhase!=='idle'?stepBowTraining(b,input,dt,width,f):step(b,input,dt,width,f),false);if(!respawned){finishBowMovementOnLanding(b,wasGrounded);advanceAnimation(b,dt,wasGrounded);updateTrail(b,dt,wasGrounded,prefs.reduce||matchMedia('(prefers-reduced-motion: reduce)').matches)}else{b.bowPhase='idle';b.bowClock=0;b.bowPendingRelease=false;}jumpPrev[i]=!!jump});mouseAbilityTap=false;updateBowShots(dt);}else menuPad(gamepads[0]);draw(now);requestAnimationFrame(loop)}apply();avatars();requestAnimationFrame(loop);
+function simulateArena(dt,gamepads){const f=floor();bodies.forEach((b,i)=>{const p=padInput(gamepads[i]),jump=keys.has(i?'Enter':'Space')||(i&&keys.has('Numpad0'))||p.jump||(!mapGeometry&&keys.has(i?'ArrowUp':'KeyW'));const wasGrounded=b.grounded;const input={left:keys.has(i?'ArrowLeft':'KeyA')||p.left,right:keys.has(i?'ArrowRight':'KeyD')||p.right,up:keys.has(i?'ArrowUp':'KeyW')||p.up,down:keys.has(i?'ArrowDown':'KeyS')||p.down,jump:jump&&!jumpPrev[i]};const mouseFirst=i===0&&b.loadout?.[0]===16&&!gamepads[i]&&(mouseAbilityHeld||mouseAbilityTap);updateBow(b,input,keys.has(i?'KeyP':'KeyQ')||p.bow||mouseFirst,dt,!gamepads[i]?mouseAim:null);const respawned=mapGeometry?stepIsland(b,input,dt,mapGeometry,width):(stepTraining(b,input,dt,width,f),false);if(!respawned){finishBowMovementOnLanding(b,wasGrounded);advanceAnimation(b,dt,wasGrounded);updateTrail(b,dt,wasGrounded,prefs.reduce||matchMedia('(prefers-reduced-motion: reduce)').matches)}else{b.bowPhase='idle';b.bowClock=0;b.bowPendingRelease=false;}jumpPrev[i]=!!jump});mouseAbilityTap=false;updateBowShots(dt);}
+function loop(now){const elapsed=(now-last)/1000;last=now;const gamepads=pads();if(screen==='arena'){simAccumulator=consumeSimulationTime(simAccumulator,elapsed,dt=>simulateArena(dt,gamepads))}else{simAccumulator=0;menuPad(gamepads[0])}draw(now);requestAnimationFrame(loop)}apply();avatars();requestAnimationFrame(loop);
