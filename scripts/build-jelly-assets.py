@@ -124,6 +124,8 @@ ui.save(menu/"charSelect_Components.png",optimize=True)
 for name,box in {
     "panel-outline":(0,0,458,1086),"panel-fill":(464,0,906,1086),
     "join-outline":(914,664,1366,1075),"join-fill":(1390,665,1840,1075),
+    "team":(914,108,1184,254),"team-fill":(914,108,1184,254),
+    "controller-hints":(912,380,987,546),"slot-one":(912,380,987,434),"slot-two":(912,434,987,490),"slot-three":(912,490,987,546),
     "ring":(1016,382,1186,552),"confirm":(1654,304,1754,406),
     "close":(1759,303,1860,405),"arrow":(1706,562,1828,648)
 }.items():
