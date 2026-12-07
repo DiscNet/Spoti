@@ -249,9 +249,45 @@ for(const [key,file,w,h] of roundArt){
 }
 const ROUND_DEATH_TICKS=[1,...Array(18).fill(4)],ROUND_WATER_TICKS=Array(23).fill(6);
 function roundFrame(age,ticks){let t=Math.floor(age*60+1e-7);for(let i=0;i<ticks.length;i++){if(t<ticks[i])return i;t-=ticks[i]}return -1}
-function resetRoundPresentation(){roundFx=[];roundEnding=null;if(roundPanel)roundPanel.hidden=true}
-function eliminateRoundPlayer(b,water=false){
+// Corner portrait: web adaptation of the original camera-corner concept.
+// Retain the avatar's last animation pose, not a new injury illustration.
+let eliminationCorner=null;
+function getEliminationCorner(){
+ if(eliminationCorner)return eliminationCorner;
+ const style=document.createElement('style');style.textContent=`
+ .j-elimination-corner{position:fixed;right:clamp(12px,2vw,30px);bottom:clamp(14px,3vh,32px);z-index:70;display:flex;flex-direction:column;align-items:flex-end;gap:7px;pointer-events:none}
+ .j-elimination-corner:empty{display:none}.j-elimination-card{display:flex;align-items:center;gap:7px;color:#f4edff;filter:drop-shadow(0 3px 3px #1b112d99);animation:j-corner-enter .24s ease-out both}
+ .j-elimination-card canvas{width:clamp(52px,8vw,104px);height:clamp(52px,8vw,104px);object-fit:contain}
+ .j-elimination-card .j-elimination-text{text-align:right;display:grid;gap:2px;font-weight:800;font-size:12px}.j-elimination-card small{font-weight:600;opacity:.8;font-size:10px}
+ .j-elimination-card img{width:23px;height:23px;object-fit:contain}
+ @keyframes j-corner-enter{from{opacity:0;transform:translateY(14px) scale(.9)}to{opacity:1;transform:none}}
+ @media(pointer:coarse){.j-elimination-corner{bottom:clamp(90px,21vh,165px)}}
+ @media(prefers-reduced-motion:reduce){.j-elimination-card{animation:none!important}}
+ `;document.head.append(style);
+ eliminationCorner=document.createElement('aside');eliminationCorner.className='j-elimination-corner';eliminationCorner.setAttribute('aria-live','polite');$('arena').append(eliminationCorner);return eliminationCorner
+}
+function captureEliminationPose(b){
+ let clip=animationFrame(b,prefs.reduce),rotation=b.grounded&&mapGeometry?Math.atan2(b.nx||0,-(b.ny??-1)):0;
+ if(rocketActive(b)){clip={name:'rocketCast',fw:236,fh:226,cols:4,frame:rocketCastFrame(b)}}
+ else if(b.bowPhase!=='idle'){clip={name:'bow',fw:470,fh:507,cols:6,frame:b.bowPhase==='draw'?bowSpriteFrame(b.bowClock):bowReleaseFrame(b.bowClock,b.bowReleaseGround)};rotation=(b.bowAim||0)+Math.PI/2}
+ let atlas=window.jellyPlayerAtlas?.(b.seat,clip.name);
+ if(!atlas){clip={name:'idle',fw:189,fh:130,cols:4,frame:0};atlas=window.jellyPlayerAtlas?.(b.seat,'idle')||b.spriteAtlas}
+ const c=document.createElement('canvas');c.width=c.height=192;const g=c.getContext('2d');
+ if(atlas){const scale=132/Math.max(clip.fw,clip.fh);g.translate(96,96);g.rotate(rotation);if(b.facing<0)g.scale(-1,1);g.drawImage(atlas,clip.frame%clip.cols*clip.fw,Math.floor(clip.frame/clip.cols)*clip.fh,clip.fw,clip.fh,-clip.fw*scale/2,-clip.fh*scale/2,clip.fw*scale,clip.fh*scale)}
+ else{g.fillStyle=b.color||'#a78bfa';g.beginPath();g.ellipse(96,103,54,47,0,0,Math.PI*2);g.fill()}
+ return c
+}
+function showEliminationPortrait(b,cause){
+ const corner=getEliminationCorner(),card=document.createElement('div');card.className='j-elimination-card';card.dataset.seat=String(b.seat);
+ const labels={water:'Água',arrow:'Flecha',rocket:'Explosão',other:'Eliminado'};
+ const label=labels[cause]||labels.other,text=document.createElement('div');text.className='j-elimination-text';const player=document.createElement('span'),detail=document.createElement('small');player.textContent='JOGADOR '+(b.seat+1);player.style.color=b.color;detail.textContent=label;text.append(player,detail);card.append(text,captureEliminationPose(b));
+ const icon=cause==='arrow'?16:cause==='rocket'?24:null;if(icon!==null){const im=document.createElement('img');im.src='./assets/menu/ability-'+icon+'.png';im.alt='';card.append(im)}
+ if(prefs.reduce)card.style.animation='none';corner.append(card)
+}
+function resetRoundPresentation(){roundFx=[];roundEnding=null;if(roundPanel)roundPanel.hidden=true;if(eliminationCorner)eliminationCorner.replaceChildren()}
+function eliminateRoundPlayer(b,water=false,cause=water?'water':'other'){
  if(b.eliminated||roundEnding?.shown)return;
+ showEliminationPortrait(b,cause);
  b.eliminated=true;roundFx.push({seat:b.seat,x:b.x,y:water&&mapGeometry?mapGeometry.water:b.y,r:b.r,water,age:0,color:b.color});
  clearMotion(b);b.trail=[];b.bowPhase='idle';b.bowPendingRelease=false;if(rocketActive(b))finishRocket(b,false);
 }
@@ -572,7 +608,7 @@ function updateRocket(b,held,input,dt,map,w,h,ground){
 function spawnRocketSceneEffect(p,r){rocketEffects.push({x:p.x,y:p.y,age:0,size:r*15,pendingRound:true})}
 function resolveRocketRoundEvents(){
  for(const e of rocketEffects){if(!e.pendingRound)continue;e.pendingRound=false;
-  for(const b of bodies){if(!b.eliminated&&Math.hypot(b.x-e.x,b.y-e.y)<=e.size/2+b.r)eliminateRoundPlayer(b,false)}
+  for(const b of bodies){if(!b.eliminated&&Math.hypot(b.x-e.x,b.y-e.y)<=e.size/2+b.r)eliminateRoundPlayer(b,false,'rocket')}
  }
 }
 function sceneShakeOffset(effects,reduced){
@@ -664,7 +700,7 @@ function updateBowShots(dt){
   if(result==='flying'||result==='stuck')continue;
   if(result!=='outside'){
    const hit=result;bowBursts.push({x:hit.x,y:hit.y,color:hit.color,age:0,r:hit.r});
-   eliminateRoundPlayer(hit,false);
+   eliminateRoundPlayer(hit,false,'arrow');
    hit.bowPhase='idle';if(rocketActive(hit))finishRocket(hit)
   }
   bowShots.splice(i,1)
