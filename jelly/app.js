@@ -1,14 +1,15 @@
 import {COLORS,DEFAULTS,settings,nextColor,step} from './logic.js';
 const $=id=>document.getElementById(id),canvas=$('world'),ctx=canvas.getContext('2d'),keys=new Set(),choices=[0,1];let screen='home',prefs;try{prefs=settings(JSON.parse(localStorage.getItem('vimo:jelly:settings')))}catch{prefs={...DEFAULTS}}let width=innerWidth,height=innerHeight,bodies=[],last=performance.now(),audio=null,padPrevious=[],jumpPrev=[false,false];
 // Scene level6: six platform centers/rotations recovered from Unity Transform records.
-// Capsule dimensions and artwork are adapted to the Jelly renderer.
+// Visible texture bounds and sprite pixels-per-unit read from the original Sprite records.
+// Capsule collision is a web approximation of the original contour.
 const LEVEL6=Object.freeze([
- {x:-.79,y:-8.66,length:40,thickness:6.5,angle:0},
- {x:25.8,y:-13.63,length:15,thickness:6.5,angle:-1.577},
- {x:-27.53,y:-13.95,length:15,thickness:6.5,angle:-1.599},
- {x:-.43,y:9.96,length:15,thickness:6.5,angle:-.008},
- {x:-13.89,y:2.95,length:15,thickness:6.5,angle:-.008},
- {x:12.58,y:2.95,length:15,thickness:6.5,angle:-.008}
+ {x:-.79,y:-8.66,length:1971/45.770896911621094,thickness:410/45.770896911621094,angle:0},
+ {x:25.8,y:-13.63,length:751/64,thickness:346/64,angle:-1.577},
+ {x:-27.53,y:-13.95,length:751/64,thickness:346/64,angle:-1.599},
+ {x:-.43,y:9.96,length:751/64,thickness:346/64,angle:-.008},
+ {x:-13.89,y:2.95,length:751/64,thickness:346/64,angle:-.008},
+ {x:12.58,y:2.95,length:751/64,thickness:346/64,angle:-.008}
 ]);
 let selectedMap='training',mapGeometry=null;
 function makeMap(w,h){
@@ -51,7 +52,7 @@ function stepIsland(b,input,dt,map,w){
  const axis=Number(!!input.right)-Number(!!input.left);b.detachTime=Math.max(0,(b.detachTime||0)-dt);
  const p=b.grounded?map.platforms.find(v=>v.id===b.platformId):null;
  if(p){const q=surfaceAt(p,b.r,b.surfaceU);b.surfaceSpeed=(b.surfaceSpeed||0)+(axis*245-(b.surfaceSpeed||0))*Math.min(1,dt*12);
- if(!input.jump){const next=surfaceAt(p,b.r,b.surfaceU+b.surfaceSpeed*dt);attachSurface(b,p,next);b.vx=-next.ny*b.surfaceSpeed;b.vy=next.nx*b.surfaceSpeed;if(axis)b.facing=axis;if(b.y>map.water+b.r){resetOnIsland(b,map);return true}return false}
+ if(!input.jump){const next=surfaceAt(p,b.r,b.surfaceU+b.surfaceSpeed*dt);attachSurface(b,p,next);b.vx=-next.ny*b.surfaceSpeed;b.vy=next.nx*b.surfaceSpeed;if(axis)b.facing=axis;if(b.y+b.r>=map.water+Math.max(b.r,10)){resetOnIsland(b,map);return true}return false}
  b.detachId=p.id;b.detachTime=.18;b.grounded=false;b.platformId=null;b.vx=-q.ny*b.surfaceSpeed+q.nx*460;b.vy=q.nx*b.surfaceSpeed+q.ny*460;
  }
  // Keep the original Jelly gravity and jump speed; wall jumps follow the normal.
@@ -68,7 +69,7 @@ function capsulePath(g,p){g.beginPath();g.moveTo(p.ax,p.ay);g.lineTo(p.bx,p.by)}
 function drawIsland(map,time){
  const sky=ctx.createLinearGradient(0,0,0,map.water);sky.addColorStop(0,'#75c5ed');sky.addColorStop(1,'#d8f4fa');ctx.fillStyle=sky;ctx.fillRect(0,0,width,height);
  const t=prefs.reduce?0:time*.00012;
- for(let i=0;i<7;i++){const x=((width*(i*.23+.06)+t*width*.07)%(width*1.2))-width*.1,y=height*(.18+(i%3)*.085),r=map.scale*(3.8+(i%3));ctx.fillStyle='#f5fcffb8';ctx.beginPath();ctx.ellipse(x,y,r*1.9,r*.48,0,0,Math.PI*2);ctx.ellipse(x-r*.8,y-r*.24,r*.75,r*.57,0,0,Math.PI*2);ctx.ellipse(x+r*.3,y-r*.35,r*.85,r*.66,0,0,Math.PI*2);ctx.fill()}
+ const skyTexture=window.jellyMapTextures?.sky;if(skyTexture){const scale=Math.max(width/skyTexture.width,map.water/skyTexture.height),dw=skyTexture.width*scale,dh=skyTexture.height*scale;ctx.drawImage(skyTexture,(width-dw)/2,(map.water-dh)/2,dw,dh)}else for(let i=0;i<7;i++){const x=((width*(i*.23+.06)+t*width*.07)%(width*1.2))-width*.1,y=height*(.18+(i%3)*.085),r=map.scale*(3.8+(i%3));ctx.fillStyle='#f5fcffb8';ctx.beginPath();ctx.ellipse(x,y,r*1.9,r*.48,0,0,Math.PI*2);ctx.ellipse(x-r*.8,y-r*.24,r*.75,r*.57,0,0,Math.PI*2);ctx.ellipse(x+r*.3,y-r*.35,r*.85,r*.66,0,0,Math.PI*2);ctx.fill()}
  ctx.fillStyle='#87bfca';ctx.beginPath();ctx.moveTo(0,map.water);for(let x=0;x<=width+20;x+=20)ctx.lineTo(x,map.water-map.scale*(2.8+Math.sin(x/width*12)*1.9+Math.cos(x/width*22)*.8));ctx.lineTo(width,map.water);ctx.closePath();ctx.fill();
  for(const p of map.platforms){const tex=window.jellyMapTextures?.[p.id===0?'long':'small'];if(!tex)continue;ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.angle);const bounds=p.id===0?{w:2048,h:462,cx:1025.5,cy:232,vw:1971,vh:410}:{w:939,h:594,cx:470.5,cy:297,vw:751,vh:346};const sx=(p.half*2+p.rad*2)/bounds.vw,sy=(2*p.rad)/bounds.vh;ctx.drawImage(tex,-bounds.cx*sx,-bounds.cy*sy,bounds.w*sx,bounds.h*sy);ctx.restore()}
  const water=ctx.createLinearGradient(0,map.water,0,height);water.addColorStop(0,'#44b9da');water.addColorStop(1,'#1a779e');ctx.fillStyle=water;ctx.fillRect(0,map.water,width,height-map.water);ctx.strokeStyle='#d0f5f7';ctx.lineWidth=2;ctx.beginPath();for(let x=0;x<=width;x+=8){const y=map.water+Math.sin(x/32+t*12)*2;x===0?ctx.moveTo(x,y):ctx.lineTo(x,y)}ctx.stroke();
