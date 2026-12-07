@@ -368,7 +368,7 @@ const ROCKET_CLIPS=Object.freeze({
  idleToRight:[7,8],right:[8],rightToIdle:[7,9],
  idleToLeft:[11,12],left:[12],leftToIdle:[11,10]
 });
-function rocketActive(b){return b.rocketPhase==='enter'||b.rocketPhase==='fly'}
+function rocketActive(b){return b.rocketPhase==='enter'||b.rocketPhase==='fly'||b.rocketPhase==='return'}
 function setRocketClip(b,name){b.rocketClip=name;b.rocketClipClock=0}
 function rocketCastFrame(b){
  const frames=ROCKET_CLIPS[b.rocketClip]||ROCKET_CLIPS.idle;
@@ -438,8 +438,16 @@ function updateRocket(b,held,input,dt,map,w,h,ground){
   // Do not erase external forces or gravity when changing the input mode.
   ensureMotion(b);b.selfVx=b.selfVy=0;syncMotion(b)
  }
- // Release returns control to the character; no second press is required.
- if(rocketActive(b)&&!held){finishRocket(b,true);return}
+ // SparkShot.OldUpdate: request the idle clip and call Finish afterward.
+ // Button release is not a collision or an explosion event.
+ if(b.rocketPhase==='return'){
+  b.rocketClock+=dt;b.rocketClipClock+=dt;
+  if(b.rocketClock+1e-9>=6/60)finishRocket(b,false);
+  return
+ }
+ if(rocketActive(b)&&!held){
+  b.rocket=null;b.rocketPhase='return';b.rocketClock=0;setRocketClip(b,'idle');return
+ }
  if(b.rocketPhase==='enter'){
   b.rocketClock+=dt;b.rocketClipClock+=dt;
   if(b.rocketClock+1e-9>=ROCKET_TIMING.enterTicks/60){b.rocketPhase='fly';b.rocketClock=0;setRocketClip(b,'enterToIdle');b.rocket={x:b.x,y:b.y-b.r*2.4,dx:0,dy:-1,goalX:0,goalY:-1,spriteAngle:0,age:0,turn:0,visualClip:'left',visualFrame:0,visualClock:0}}
