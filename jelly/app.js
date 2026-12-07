@@ -3,7 +3,7 @@ const $=id=>document.getElementById(id),canvas=$('world'),ctx=canvas.getContext(
 // Visual interpolation only. Physics and inputs retain the fixed 60 Hz step.
 // This is a web rendering technique, not a port of Unity SyncTransform.
 let previousVisuals=new WeakMap(),visualAlpha=1;
-function visualSnapshot(entity){previousVisuals.set(entity,{x:entity.x,y:entity.y,epoch:entity.visualEpoch||0})}
+function visualSnapshot(entity){previousVisuals.set(entity,{x:entity.x,y:entity.y,epoch:entity.visualEpoch||0,spriteAngle:entity.spriteAngle})}
 function resetVisual(entity){entity.visualEpoch=(entity.visualEpoch||0)+1;previousVisuals.delete(entity)}
 function captureVisuals(){
  for(const b of bodies){visualSnapshot(b);if(b.rocket)visualSnapshot(b.rocket)}
@@ -14,6 +14,12 @@ function visualPosition(entity,alpha=visualAlpha){
  if(!p||p.epoch!==(entity.visualEpoch||0)||!Number.isFinite(p.x)||!Number.isFinite(p.y))return {x:entity.x,y:entity.y};
  const t=Math.max(0,Math.min(1,alpha));
  return {x:p.x+(entity.x-p.x)*t,y:p.y+(entity.y-p.y)*t}
+}
+function visualSpriteAngle(entity,alpha=visualAlpha){
+ const angle=entity.spriteAngle??0,p=previousVisuals.get(entity);
+ if(!p||p.epoch!==(entity.visualEpoch||0)||!Number.isFinite(p.spriteAngle))return angle;
+ const difference=Math.atan2(Math.sin(angle-p.spriteAngle),Math.cos(angle-p.spriteAngle));
+ return p.spriteAngle+difference*Math.max(0,Math.min(1,alpha))
 }
 function consumeSimulationTime(accumulator,elapsed,simulate){accumulator+=Math.max(0,Math.min(.25,elapsed));let count=0;while(accumulator+1e-9>=SIM_DT&&count<15){simulate(SIM_DT);accumulator-=SIM_DT;count++}return Math.max(0,accumulator)}
 // Original Unity source: sharedassets0.assets, BowTransform 2188,
@@ -384,12 +390,20 @@ function finishRocket(b){
  b.rocket=null;b.rocketPhase='idle';b.rocketClock=0;b.rocketClipClock=0;b.rocketClip='idle';b.rocketCooldown=ROCKET_TIMING.cooldown;
 }
 function arcadeRocketFrame(p){const frame=Math.floor(p.age*60/ROCKET_TIMING.spriteTicks)%6;return p.turn===1?5-frame:frame}
+// Cartoon movement easing in screen space, not a physical propulsion model.
+function easeArcadeMovement(p,dt,d){
+ if(d&&Math.hypot(d.x,d.y)>.2){
+  const magnitude=Math.hypot(d.x,d.y);p.goalX=d.x/magnitude;p.goalY=d.y/magnitude;
+ }else if(!Number.isFinite(p.goalX)){p.goalX=p.dx;p.goalY=p.dy}
+ const blend=1-Math.exp(-dt*9);
+ p.dx+=(p.goalX-p.dx)*blend;p.dy+=(p.goalY-p.dy)*blend;
+ if(Math.hypot(p.dx,p.dy)>.06)p.spriteAngle=Math.atan2(p.dy,p.dx)+Math.PI/2;
+}
 function stepRocketObject(p,dt,input,map,w,h,ground){
  const x=Number(!!input.right)-Number(!!input.left),y=Number(!!input.down)-Number(!!input.up);
  const d=input.rocketDirection||((x||y)?{x,y}:null);
- p.turn=0;
- if(d&&Math.hypot(d.x,d.y)>.2){p.turn=Math.sign(d.x);const mag=Math.hypot(d.x,d.y);p.dx=d.x/mag;p.dy=d.y/mag}
- // Unchanged screen-space arcade travel.
+ p.turn=d&&Math.abs(d.x)>.2?Math.sign(d.x):0;
+ easeArcadeMovement(p,dt,d);
  const distance=Math.min(w,h)*.28*dt;
  p.x+=p.dx*distance;p.y+=p.dy*distance;p.age+=dt;
  if(p.age>=ROCKET_TIMING.timeout||p.x<0||p.x>w||p.y<0||p.y>(map?.water??ground))return false;
@@ -408,7 +422,7 @@ function updateRocket(b,held,input,dt,map,w,h,ground){
  if(rocketActive(b)&&!held){finishRocket(b);return}
  if(b.rocketPhase==='enter'){
   b.rocketClock+=dt;b.rocketClipClock+=dt;
-  if(b.rocketClock+1e-9>=ROCKET_TIMING.enterTicks/60){b.rocketPhase='fly';b.rocketClock=0;setRocketClip(b,'enterToIdle');b.rocket={x:b.x,y:b.y-b.r*2.4,dx:0,dy:-1,age:0,turn:0}}
+  if(b.rocketClock+1e-9>=ROCKET_TIMING.enterTicks/60){b.rocketPhase='fly';b.rocketClock=0;setRocketClip(b,'enterToIdle');b.rocket={x:b.x,y:b.y-b.r*2.4,dx:0,dy:-1,goalX:0,goalY:-1,spriteAngle:0,age:0,turn:0}}
  }else if(b.rocketPhase==='fly'){
   b.rocketClock+=dt;
   if(!stepRocketObject(b.rocket,dt,input,map,w,h,ground)){finishRocket(b);return}
@@ -424,7 +438,7 @@ function drawRocketCast(b){
 function drawRocketObjects(){
  for(const b of bodies){const p=b.rocket;if(!p)continue;const atlas=window.jellyPlayerAtlas?.(b.seat,'rocket');if(!atlas)continue;
  const frame=arcadeRocketFrame(p),scale=mapGeometry?mapGeometry.scale/60:b.r*2.35/130,fw=150,fh=123;
- ctx.save();const v=visualPosition(p);ctx.translate(v.x,v.y);ctx.rotate(Math.atan2(p.dy,p.dx)+Math.PI/2);ctx.drawImage(atlas,(frame%3)*fw,Math.floor(frame/3)*fh,fw,fh,-fw*scale/2,-fh*scale/2,fw*scale,fh*scale);
+ ctx.save();const v=visualPosition(p);ctx.translate(v.x,v.y);ctx.rotate(visualSpriteAngle(p));ctx.drawImage(atlas,(frame%3)*fw,Math.floor(frame/3)*fh,fw,fh,-fw*scale/2,-fh*scale/2,fw*scale,fh*scale);
  if(!prefs.reduce){ctx.globalAlpha=.5;ctx.fillStyle=b.color;for(let j=0;j<3;j++){ctx.beginPath();ctx.arc(Math.sin(p.age*20+j)*3,fh*scale*.5+j*5,Math.max(1,4-j),0,Math.PI*2);ctx.fill()}}
  ctx.restore()}
 }
