@@ -141,4 +141,6 @@ print("Jelly remote rocket resources ready",flush=True)
 print("Jelly menu and bow resources ready",flush=True)
 # MineExplosion AnimationData 2086, referenced by the Missile prefab.
 atlas("rocket-fx",0x01666a00,2048,2048,409,399,5,[(0,1649),(409,1649),(818,1649),(1227,1649),(1636,1649),(0,1252),(409,1250),(818,1250),(1227,1250),(1636,1250),(0,851),(409,851),(818,851),(1227,851),(1636,851)])
+# RocketEngineFire2, Texture2D 139, original Sprite rectangles.
+atlas("rocket-flame",0x04a9ed80,1024,1024,236,230,4,[(0,793),(236,793),(472,793),(708,793),(0,562),(236,562),(472,562),(708,562),(0,332),(236,331),(472,331)])
 print("Jelly textures ready",flush=True)
