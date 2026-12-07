@@ -136,6 +136,8 @@ function finishBowMovementOnLanding(b,wasGrounded){
 function stepTraining(b,input,dt,w,ground){
  ensureMotion(b);
  const scale=b.r/BOPL_PHYSICS.radius,axis=Number(!!input.right)-Number(!!input.left),active=b.bowPhase!=='idle';
+ if(b.grounded&&b.externalVy< -1e-6)b.grounded=false;
+ if(b.grounded)b.externalVx=approach(b.externalVx,0,BOPL_PHYSICS.accel*scale*dt);
  if(active){
   if(b.grounded){b.selfVx=approach(b.selfVx,0,BOPL_PHYSICS.accel*scale*dt);b.selfVy=0;b.externalVy=0}
   else bowAirMovement(b,axis,dt,scale)
@@ -149,8 +151,11 @@ function stepTraining(b,input,dt,w,ground){
 }
 function stepIsland(b,input,dt,map,w){
  ensureMotion(b);const axis=Number(!!input.right)-Number(!!input.left),k=BOPL_PHYSICS,speed=k.maxSpeed*map.scale,active=b.bowPhase!=='idle';b.detachTime=Math.max(0,(b.detachTime||0)-dt);
- const p=b.grounded?map.platforms.find(v=>v.id===b.platformId):null;
- if(p){const q=surfaceAt(p,b.r,b.surfaceU);const direction=surfaceInput(b,active?{}:input,q.nx,q.ny),target=direction*speed;const own=approach(-q.ny*b.selfVx+q.nx*b.selfVy,target,k.accel*map.scale*dt),external=-q.ny*b.externalVx+q.nx*b.externalVy;b.surfaceSpeed=own+external;
+ let p=b.grounded?map.platforms.find(v=>v.id===b.platformId):null;
+ if(p){const contact=surfaceAt(p,b.r,b.surfaceU);const outward=b.externalVx*contact.nx+b.externalVy*contact.ny;
+ // Web contact rule, not a recovered Unity predicate.
+ if(outward>1e-6){b.detachId=p.id;b.detachTime=.10;b.grounded=false;b.platformId=null;b.x+=contact.nx*.02*map.scale;b.y+=contact.ny*.02*map.scale;b.surfaceDirection=0;b.surfaceInputKey='';p=null}}
+ if(p){const q=surfaceAt(p,b.r,b.surfaceU);const direction=surfaceInput(b,active?{}:input,q.nx,q.ny),target=direction*speed;const own=approach(-q.ny*b.selfVx+q.nx*b.selfVy,target,k.accel*map.scale*dt),external=approach(-q.ny*b.externalVx+q.nx*b.externalVy,0,k.accel*map.scale*dt);b.surfaceSpeed=own+external;
  if(active||!input.jump){const next=surfaceAt(p,b.r,b.surfaceU+b.surfaceSpeed*dt);attachSurface(b,p,next);setSurfaceMotion(b,next,own,external);if(direction)b.facing=direction;if(b.y+b.r>=map.water+Math.max(b.r,10)){resetOnIsland(b,map);return true}return false}
  b.detachId=p.id;b.detachTime=.10;b.grounded=false;b.platformId=null;const v=jumpVelocity(q,own,map.scale);b.selfVx=-q.ny*own*k.jumpKeptMomentum;b.selfVy=q.nx*own*k.jumpKeptMomentum;b.externalVx=v.vx-b.selfVx-q.ny*external;b.externalVy=v.vy-b.selfVy+q.nx*external;syncMotion(b);b.x+=q.nx*.02*map.scale;b.y+=q.ny*.02*map.scale;b.surfaceInputKey='';b.surfaceDirection=0;
  }
