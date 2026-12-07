@@ -107,4 +107,30 @@ raw_texture("small",0,0x0ac37d80,939,594,"RGBA")
 raw_texture("long",6,0,2048,462,"RGBA")
 raw_texture("sky",5,0xe65380,4096,2048,"RGB")
 compressed(5,0xc65380,1024,1024,False).save(OUT/"waves.png",optimize=True)
+# Original character selection artwork. Export the atlas and its actual sprite
+# rectangles, not painted replacements. UI Alpha8 is the Unity material mask.
+menu = OUT/"menu"
+menu.mkdir(exist_ok=True)
+icons = compressed(0,0x039db810,2048,2048)
+icons.save(menu/"AbilityIconsSheet.png",optimize=True)
+for i in [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,21,22,23,24,25,26,27,29,30,31,32,33,34,36]:
+    x,y = (i%6)*340,(i//6)*292
+    icons.crop((x,y,x+340,y+292)).save(menu/f"ability-{i}.png",optimize=True)
+mask=Image.frombytes("L",(1869,1086),read_slice(0,0x082c1740,1869*1086)).transpose(Image.Transpose.FLIP_TOP_BOTTOM)
+ui=Image.new("RGBA",mask.size,"white")
+ui.putalpha(mask)
+ui.save(menu/"charSelect_Components.png",optimize=True)
+# Alpha-mask regions from the original sheet (top-left pixel coordinates).
+for name,box in {
+    "panel-outline":(0,0,458,1086),"panel-fill":(464,0,906,1086),
+    "join-outline":(914,664,1366,1075),"join-fill":(1390,665,1840,1075),
+    "ring":(1016,382,1186,552),"confirm":(1654,304,1754,406),
+    "close":(1759,303,1860,405),"arrow":(1706,562,1828,648)
+}.items():
+    ui.crop(box).save(menu/(name+".png"),optimize=True)
+compressed(0,0x0366eb30,2500,1436).save(menu/"Clouds.png",optimize=True)
+compressed(0,0x0551e600,2500,1436).save(menu/"CloudsWithBG.png",optimize=True)
+# BowTransform sprites 0..16 are the transformation; sprite 17 is the projectile.
+atlas("bow",0x0b0ff320,4096,2048,470,507,6,grid(4096,2048,470,507,8,18))
+print("Jelly menu and bow resources ready",flush=True)
 print("Jelly textures ready",flush=True)
