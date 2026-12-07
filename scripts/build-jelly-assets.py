@@ -1,0 +1,110 @@
+"""Extract Jelly's required Unity texture slices during the Vercel build.
+No original game archives are copied into the public output.
+Optional JELLY_SOURCE_DIR points to a local copy for offline verification.
+"""
+import io
+import os
+import re
+import struct
+import sys
+import time
+from pathlib import Path
+from urllib.request import Request, urlopen
+from PIL import Image
+
+BASE = "https://xr0nlqlj681ojctr.public.blob.vercel-storage.com/"
+SIZES = {0: 209362416, 5: 40260480, 6: 5043840}
+LOCAL = os.environ.get("JELLY_SOURCE_DIR")
+OUT = Path(sys.argv[1] if len(sys.argv) > 1 else "dist/jelly/assets")
+OUT.mkdir(parents=True, exist_ok=True)
+
+def read_slice(number, offset, length):
+    name = f"sharedassets{number}.assets.resS"
+    size = SIZES[number]
+    if offset < 0 or length <= 0 or offset + length > size:
+        raise ValueError("Invalid texture slice")
+    if LOCAL:
+        path = Path(LOCAL) / name
+        if path.stat().st_size != size:
+            raise ValueError(f"Unexpected source size: {name}")
+        with path.open("rb") as src:
+            src.seek(offset)
+            raw = src.read(length)
+    else:
+        last = None
+        for attempt in range(3):
+            try:
+                req = Request(BASE + name, headers={"Range": f"bytes={offset}-{offset+length-1}", "Accept-Encoding":"identity"})
+                with urlopen(req, timeout=60) as src:
+                    expected = f"bytes {offset}-{offset+length-1}/{size}"
+                    if src.status == 206 and src.headers.get("Content-Range","") == expected:
+                        raw = src.read(length+1)
+                    elif src.status == 200 and src.headers.get("Content-Length") == str(size):
+                        # Only at build time: bounded streaming fallback if a CDN ignores Range.
+                        left = offset
+                        while left:
+                            chunk = src.read(min(left, 1024*1024))
+                            if not chunk:
+                                raise IOError("Truncated source")
+                            left -= len(chunk)
+                        raw = src.read(length)
+                    else:
+                        raise IOError(f"Unexpected Blob response {src.status}: {src.headers.get('Content-Range')}")
+                if len(raw) != length:
+                    raise IOError("Truncated texture")
+                break
+            except Exception as exc:
+                last = exc
+                if attempt == 2:
+                    raise RuntimeError(f"Could not read {name}: {last}") from exc
+                time.sleep(1+attempt)
+    if len(raw) != length:
+        raise IOError("Incorrect texture slice length")
+    return raw
+
+def compressed(number, offset, w, h, bc7=True):
+    raw = read_slice(number, offset, w*h)
+    fourcc = b"DX10" if bc7 else b"DXT5"
+    header = struct.pack("<7I11I",124,0x81007,h,w,len(raw),0,1,*([0]*11))
+    header += struct.pack("<II4s5I",32,4,fourcc,0,0,0,0,0)
+    header += struct.pack("<5I",0x1000,0,0,0,0)
+    if bc7:
+        header += struct.pack("<5I",98,3,0,1,0)
+    return Image.open(io.BytesIO(b"DDS "+header+raw)).convert("RGBA").transpose(Image.Transpose.FLIP_TOP_BOTTOM)
+
+def atlas(name, offset, w, h, fw, fh, cols, coords):
+    src = compressed(0,offset,w,h)
+    rows = (len(coords)+cols-1)//cols
+    result = Image.new("RGBA",(fw*cols,fh*rows))
+    for i,(x,y) in enumerate(coords):
+        if min(x,y)<0 or x+fw>w or y+fh>h:
+            raise ValueError(f"Invalid {name} frame {i}")
+        frame = src.crop((x,h-y-fh,x+fw,h-y))
+        if frame.getchannel("A").getbbox() is None:
+            raise ValueError(f"Empty {name} frame {i}")
+        result.paste(frame,(i%cols*fw,i//cols*fh))
+    result.save(OUT/(name+".png"), optimize=True)
+    print("Jelly:",name,result.size,flush=True)
+
+def grid(w,h,fw,fh,cols,count):
+    return [(i%cols*fw,h-(i//cols+1)*fh) for i in range(count)]
+
+def raw_texture(name,number,offset,w,h,mode):
+    raw=read_slice(number,offset,w*h*len(mode))
+    im=Image.frombytes(mode,(w,h),raw).transpose(Image.Transpose.FLIP_TOP_BOTTOM)
+    if name=="sky":
+        im.save(OUT/"sky.webp",lossless=True,method=4)
+    else:
+        im.save(OUT/(name+".png"),optimize=True)
+    print("Jelly:",name,im.size,flush=True)
+
+atlas("idle",0x09e5fe00,1024,512,189,130,4,[(0,382),(190,382),(378,382),(567,382),(756,382),(0,252),(189,252),(378,252),(567,252),(756,252),(0,122),(189,122)])
+atlas("run",0x031c4060,1024,512,292,128,3,[(0,384),(292,384),(584,384),(0,256),(292,256),(584,256),(0,128)])
+atlas("air",0x09685c20,2048,1024,230,320,5,grid(2048,1024,230,320,8,17))
+atlas("fall",0x0af0d9b0,1024,1024,230,320,4,grid(1024,1024,230,320,4,11))
+atlas("land",0x09a85c60,1024,1024,377,132,3,grid(1024,1024,377,132,2,6))
+raw_texture("small",0,0x0ac37d80,939,594,"RGBA")
+raw_texture("long",6,0,2048,462,"RGBA")
+raw_texture("sky",5,0xe65380,4096,2048,"RGB")
+compressed(5,0xc65380,1024,1024,False).save(OUT/"waves.png",optimize=True)
+print("Jelly textures ready",flush=True)
