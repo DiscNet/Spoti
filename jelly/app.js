@@ -30,7 +30,7 @@ function cancelMouseAbility(){
 }
 addEventListener('pointerdown',e=>{
  if(screen!=='arena'||e.pointerType!=='mouse'||e.button!==0||e.target.closest('button,a,input,select,textarea,[role="button"]'))return;
- if(bodies[0]?.loadout?.[0]!==16)return;
+ const seat=deviceSeats.indexOf('keyboard');if(seat<0||bodies[seat]?.loadout?.[0]!==16)return;
  mouseAim=canvasPointer(e.clientX,e.clientY,canvas.getBoundingClientRect(),width,height);
  mouseAbilityHeld=true;mouseAbilityTap=true;e.preventDefault()
 });
@@ -216,22 +216,23 @@ function size(){width=innerWidth;height=innerHeight;const dpr=Math.min(devicePix
 function apply(){document.body.classList.toggle('reduced',prefs.reduce);$('volume').value=prefs.volume;$('volume-value').textContent=prefs.volume+'%';$('sound').checked=prefs.sound;$('reduce').checked=prefs.reduce;try{localStorage.setItem('vimo:jelly:settings',JSON.stringify(prefs))}catch{}}
 function tone(freq=440){if(!prefs.sound||!prefs.volume)return;try{audio??=new AudioContext();audio.resume().catch(()=>{});const o=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime;o.type='sine';o.frequency.setValueAtTime(freq,t);o.frequency.exponentialRampToValueAtTime(freq*.8,t+.09);g.gain.setValueAtTime(.045*prefs.volume/100,t);g.gain.exponentialRampToValueAtTime(.001,t+.12);o.connect(g).connect(audio.destination);o.start(t);o.stop(t+.13)}catch{}}
 function avatars(){choices.forEach((n,i)=>{const c=COLORS[n];$('p'+(i+1)+'-name').textContent=c.name;$('avatar'+(i+1)).innerHTML='<svg viewBox="0 0 110 85" aria-hidden="true"><path d="M8 64Q0 45 19 19Q39 -1 65 5Q99 12 103 49Q109 72 85 78Q45 90 8 64Z" fill="'+c.color+'" stroke="#231a34" stroke-width="4"/><ellipse cx="38" cy="39" rx="5" ry="8" fill="#2b2140"/><ellipse cx="73" cy="39" rx="5" ry="8" fill="#2b2140"/><path d="M49 55q7 8 14 0" stroke="#2b2140" stroke-width="3" fill="none" stroke-linecap="round"/></svg>'})}
-function show(id){if(!['home','setup','settings','controls','arena'].includes(id))return;screen=id;simAccumulator=0;last=performance.now();keys.clear();cancelMouseAbility();jumpPrev=[false,false];for(const s of document.querySelectorAll('.screen')){s.hidden=s.id!==id;s.classList.toggle('active',s.id===id)}$('footer-hint').textContent=id==='arena'?'MOUSE ESQ.: HABILIDADE 1 · Q / P: ARCO · ESC VOLTAR':'↑ ↓ SELECIONAR · ENTER CONFIRMAR';if(id==='arena')spawn();else requestAnimationFrame(()=>document.querySelector('#'+id+' button:not([disabled])')?.focus({preventScroll:true}));tone(520)}
+function show(id){if(!['home','setup','settings','controls','arena'].includes(id))return;if(id==='home'&&screen==='setup'){deviceSeats.fill(null);notifyRoster()}screen=id;simAccumulator=0;last=performance.now();keys.clear();cancelMouseAbility();jumpPrev=[false,false];for(const s of document.querySelectorAll('.screen')){s.hidden=s.id!==id;s.classList.toggle('active',s.id===id)}$('footer-hint').textContent=id==='arena'?'MOUSE ESQ.: HABILIDADE 1 · Q / P: ARCO · ESC VOLTAR':'↑ ↓ SELECIONAR · ENTER CONFIRMAR';if(id==='arena')spawn();else requestAnimationFrame(()=>document.querySelector('#'+id+' button:not([disabled])')?.focus({preventScroll:true}));tone(520)}
 function spawn(){simAccumulator=0;bowShots=[];bowBursts=[];mapGeometry=selectedMap==='level6'?makeMap(width,height):null;const r=mapGeometry?mapGeometry.scale*BOPL_PHYSICS.radius:Math.max(9,Math.min(26,height*.028,width*.035));bodies=choices.map((n,i)=>({x:width*(i?.67:.33),y:floor()-r,vx:0,vy:0,selfVx:0,selfVy:0,externalVx:0,externalVy:0,r,grounded:true,seat:i,color:window.jellyPlayerColor?.(i)||document.querySelector('.j-slot[data-seat="'+i+'"]')?.dataset.jSelectedColor||COLORS[n].color,spriteAtlas:window.jellyPlayerAtlas?.(i)||null,spriteSource:window.jellyLocalBoplAtlas||null,facing:1,animState:'idle',animClock:0,trail:[],trailX:null,trailGrounded:true,platformId:null,trailPlatform:null,loadout:window.jellyPlayerLoadout?.(i)||[null,null,null],team:window.jellyPlayerTeam?.(i)||{id:i,color:COLORS[n].color},bowEquipped:!!window.jellyBowEquipped?.(i),bowPhase:'idle',bowClock:0,bowHeld:false,bowPendingRelease:false,bowLockedCharge:0,bowAim:0,bowCooldown:0}));if(mapGeometry)for(const b of bodies)resetOnIsland(b,mapGeometry);const label=$('arena-map-name');if(label)label.textContent=mapGeometry?'ILHAS VERDES · LEVEL 6':'ÁREA DE TESTE'}function floor(){return height*(matchMedia('(pointer:coarse)').matches?.72:.79)}
 document.addEventListener('click',e=>{const mapButton=e.target.closest('[data-j-map]');if(mapButton){if(mapButton.dataset.jMap==='level6'&&!(window.jellyMapTextures?.long&&window.jellyMapTextures?.small)){window.jellyLoadHostedMap?.();return}selectedMap=mapButton.dataset.jMap==='level6'?'level6':'training';for(const b of document.querySelectorAll('[data-j-map]'))b.setAttribute('aria-pressed',String(b.dataset.jMap===selectedMap));tone(620);return}const el=e.target.closest('[data-go],[data-color]');if(!el)return;if(el.dataset.go)show(el.dataset.go);else{const i=Number(el.dataset.color);choices[i]=nextColor(choices[i],Number(el.dataset.dir),choices[1-i]);avatars();tone(620)}});
 $('start').addEventListener('click',()=>show('arena'));$('volume').addEventListener('input',e=>{prefs.volume=Number(e.target.value);apply()});$('volume').addEventListener('change',()=>tone());$('sound').addEventListener('change',e=>{prefs.sound=e.target.checked;apply();tone()});$('reduce').addEventListener('change',e=>{prefs.reduce=e.target.checked;apply()});$('defaults').addEventListener('click',()=>{prefs={...DEFAULTS};apply();tone()});$('full').addEventListener('click',async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch{$('footer-hint').textContent='TELA CHEIA INDISPONÍVEL'}});document.addEventListener('fullscreenchange',()=>{$('full').setAttribute('aria-label',document.fullscreenElement?'Sair da tela cheia':'Alternar tela cheia')});
 function nav(delta){const list=[...document.querySelectorAll('#'+screen+' button:not([disabled]),#'+screen+' a[href],#'+screen+' input')].filter(el=>!el.closest('[hidden]')&&el.getClientRects().length);if(!list.length)return;const i=list.indexOf(document.activeElement);list[(i+delta+list.length)%list.length]?.focus()}
 function back(){show(screen==='arena'?'setup':'home')}
-addEventListener('keydown',e=>{if(e.code==='Escape'&&screen!=='home'){e.preventDefault();back();return}if(screen==='arena'){if(['KeyA','KeyD','KeyW','KeyS','ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Space','Enter','Numpad0','KeyQ','KeyP'].includes(e.code)){e.preventDefault();keys.add(e.code)}return}if(e.target instanceof HTMLInputElement)return;if(e.code==='ArrowDown'||e.code==='ArrowUp'){e.preventDefault();nav(e.code==='ArrowDown'?1:-1)}});addEventListener('keyup',e=>keys.delete(e.code));addEventListener('blur',()=>keys.clear());document.addEventListener('visibilitychange',()=>{if(document.hidden)keys.clear()});for(const btn of document.querySelectorAll('[data-key]')){btn.addEventListener('pointerdown',e=>{e.preventDefault();btn.setPointerCapture(e.pointerId);keys.add(btn.dataset.key)});for(const event of ['pointerup','pointercancel','lostpointercapture'])btn.addEventListener(event,()=>keys.delete(btn.dataset.key))}
+addEventListener('keydown',e=>{if(screen==='setup'&&!deviceSeats.includes('keyboard')&&e.code!=='Escape'&&!e.repeat&&!['Tab','ShiftLeft','ShiftRight','ControlLeft','ControlRight','AltLeft','AltRight','MetaLeft','MetaRight'].includes(e.code)&&!(e.target instanceof HTMLInputElement)&&joinDevice('keyboard')>=0){e.preventDefault();return}if(e.code==='Escape'&&screen!=='home'){e.preventDefault();back();return}if(screen==='arena'){if(['KeyA','KeyD','KeyW','KeyS','ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Space','Enter','Numpad0','KeyQ','KeyP'].includes(e.code)){e.preventDefault();keys.add(e.code)}return}if(e.target instanceof HTMLInputElement)return;if(e.code==='ArrowDown'||e.code==='ArrowUp'){e.preventDefault();nav(e.code==='ArrowDown'?1:-1)}});addEventListener('keyup',e=>keys.delete(e.code));addEventListener('blur',()=>keys.clear());document.addEventListener('visibilitychange',()=>{if(document.hidden)keys.clear()});for(const btn of document.querySelectorAll('[data-key]')){btn.addEventListener('pointerdown',e=>{e.preventDefault();btn.setPointerCapture(e.pointerId);keys.add(btn.dataset.key)});for(const event of ['pointerup','pointercancel','lostpointercapture'])btn.addEventListener(event,()=>keys.delete(btn.dataset.key))}
 // Gamepad API standard layout: PlayStation Cross/Square/Triangle/Circle
 // correspond to A/X/Y/B. Assignment is stable even after another pad disconnects.
-const padSeats=[null,null],padMenuState=new Map(),padArenaState=new Map();
-function assignPads(connected,slots){
- const usable=connected.filter(p=>p?.connected&&p.mapping==='standard');
- for(let i=0;i<slots.length;i++)if(slots[i]!==null&&!usable.some(p=>p.index===slots[i]))slots[i]=null;
- for(const p of usable){if(slots.includes(p.index))continue;const free=slots.indexOf(null);if(free>=0)slots[free]=p.index}
- return slots.map(index=>usable.find(p=>p.index===index)||null)
-}
+const deviceSeats=[null,null],padMenuState=new Map(),padArenaState=new Map(),padJoinEdges=new Map();let connectedPads=[];
+function claimDevice(slots,id){if(slots.includes(id))return -1;const seat=slots.indexOf(null);if(seat>=0)slots[seat]=id;return seat}
+function releaseDevice(slots,seat){if(seat<0||seat>=slots.length||slots[seat]===null)return false;slots[seat]=null;return true}
+function notifyRoster(){window.jellyLobbyUpdate?.([...deviceSeats]);padStatusKey=''}
+function joinDevice(id){if(screen!=='setup')return -1;const seat=claimDevice(deviceSeats,id);if(seat>=0){notifyRoster();document.querySelector('.j-slot[data-seat="'+seat+'"] .j-card button:not([disabled])')?.focus();tone(620)}return seat}
+function leaveDevice(seat){if(screen!=='setup')return false;if(releaseDevice(deviceSeats,seat)){notifyRoster();return true}return false}
+window.jellyJoinDevice=joinDevice;window.jellyLeaveDevice=leaveDevice;window.jellyDeviceRoster=()=>[...deviceSeats];
+function assignPads(connected,slots){return slots.map(id=>typeof id==='string'&&id.startsWith('pad:')?connected.find(p=>p?.connected&&p.mapping==='standard'&&'pad:'+p.index===id)||null:null)}
 function padName(p){const id=p?.id||'';return /054c|dualshock|wireless controller|playstation/i.test(id)?'DualShock / PlayStation':/xbox|xinput|045e/i.test(id)?'Xbox':'Controle padrão'}
 function padButton(p,i){return !!p?.buttons?.[i]?.pressed}
 function stick(p,start,dead=.24){const x=Number(p?.axes?.[start])||0,y=Number(p?.axes?.[start+1])||0;return Math.hypot(x,y)>=dead?{x,y}:null}
@@ -245,21 +246,27 @@ function hasActiveSlot(slots,buttons,id){return Array.isArray(slots)&&Array.isAr
 let padStatusKey='';
 function pads(){
  let all=[];try{all=[...(navigator.getGamepads?.()||[])].filter(p=>p?.connected)}catch{}
- const previous=[...padSeats],assigned=assignPads(all,padSeats);
- for(let i=0;i<padSeats.length;i++)if(previous[i]!==null&&previous[i]!==padSeats[i]){
-  padMenuState.delete(previous[i]);padArenaState.delete(previous[i]);
-  const b=bodies[i];if(b&&b.bowPhase==='draw'){b.bowPhase='idle';b.bowClock=0;b.bowHeld=false;b.bowPendingRelease=false}
- }
- const message=assigned.some(Boolean)?assigned.map((p,i)=>p?'J'+(i+1)+': '+padName(p):null).filter(Boolean).join(' · '):all.length?'Controle detectado sem mapeamento padrão.':'Conecte o controle e pressione um botão.';
+ connectedPads=all.filter(p=>p.mapping==='standard');
+ if(screen==='setup'){let changed=false;for(let i=0;i<deviceSeats.length;i++){const id=deviceSeats[i];if(id?.startsWith('pad:')&&!connectedPads.some(p=>'pad:'+p.index===id)){releaseDevice(deviceSeats,i);changed=true}}if(changed)notifyRoster()}
+ const assigned=assignPads(connectedPads,deviceSeats);
+ const message=deviceSeats.some(Boolean)?deviceSeats.map((id,i)=>id?'J'+(i+1)+': '+(id==='keyboard'?'Teclado e mouse':id.startsWith('touch:')?'Toque':assigned[i]?padName(assigned[i]):'Controle desconectado'):null).filter(Boolean).join(' · '):'Clique para entrar ou pressione X / OPTIONS no controle.';
  if(message!==padStatusKey){padStatusKey=message;for(const node of document.querySelectorAll('[data-pad-status]'))node.textContent=message}
  return assigned
 }
-function visibleMenuItems(){
- const popup=screen==='setup'?document.querySelector('.j-ability-popup:not([hidden])'):null;
- return [...(popup||document.getElementById(screen)).querySelectorAll('button:not([disabled]),a[href],input:not([type="file"]):not([disabled])')].filter(el=>!el.closest('[hidden]')&&el.getClientRects().length)
+function pollJoinInputs(){
+ const present=new Set(connectedPads.map(p=>p.index));for(const id of padJoinEdges.keys())if(!present.has(id))padJoinEdges.delete(id);
+ const joinedNow=new Set();
+ for(const p of connectedPads){const pressed=padButton(p,0)||padButton(p,9),previous=padJoinEdges.get(p.index)||false;padJoinEdges.set(p.index,pressed);
+ if(screen==='setup'&&pressed&&!previous&&!deviceSeats.includes('pad:'+p.index)&&joinDevice('pad:'+p.index)>=0){joinedNow.add(p.index);padMenuState.set(p.index,[false,false,false,false,padButton(p,0),false,padButton(p,9)])}}
+ return joinedNow
 }
-function movePadFocus(dx,dy){
- const items=visibleMenuItems(),current=document.activeElement;
+function visibleMenuItems(seat=null){
+ const panel=screen==='setup'&&seat!==null?document.querySelector('.j-slot[data-seat="'+seat+'"]'):null;
+ const popup=screen==='setup'?(panel||document).querySelector('.j-ability-popup:not([hidden])'):null;
+ return [...(popup||panel||document.getElementById(screen)).querySelectorAll('button:not([disabled]),a[href],input:not([type="file"]):not([disabled])')].filter(el=>!el.closest('[hidden]')&&el.getClientRects().length)
+}
+function movePadFocus(dx,dy,seat=null){
+ const items=visibleMenuItems(seat),current=document.activeElement;
  if(!items.length)return;if(!items.includes(current)){items[0].focus();return}
  const r=current.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;
  let best=null,score=Infinity;
@@ -273,11 +280,14 @@ function padBack(){
 }
 function menuPad(p){
  if(!p)return;
+ const seat=screen==='setup'?deviceSeats.indexOf('pad:'+p.index):null;if(seat===-1)return;
  const v=padInput(p),state=[!!v.up,!!v.down,!!v.left,!!v.right,!!v.jump,padButton(p,1),padButton(p,9)];
  const prev=padMenuState.get(p.index)||[];
  padMenuState.set(p.index,state);
- for(let i=0;i<4;i++)if(state[i]&&!prev[i]){const dir=[[0,-1],[0,1],[-1,0],[1,0]][i];movePadFocus(...dir);break}
- if(state[4]&&!prev[4]){const items=visibleMenuItems();if(items.includes(document.activeElement))document.activeElement.click();else items[0]?.focus()}
+ for(let i=0;i<4;i++)if(state[i]&&!prev[i]){const dir=[[0,-1],[0,1],[-1,0],[1,0]][i];movePadFocus(...dir,seat);break}
+ if(state[4]&&!prev[4]){const items=visibleMenuItems(seat);if(items.includes(document.activeElement))document.activeElement.click();else items[0]?.focus()}
+ if(state[6]&&!prev[6]&&screen==='setup'){const start=$('start');if(start&&!start.hidden&&!start.disabled)start.click();return}
+ if(state[5]&&!prev[5]&&screen==='setup'){const panel=document.querySelector('.j-slot[data-seat="'+seat+'"]'),popup=panel?.querySelector('.j-ability-popup:not([hidden])');if(popup)popup.querySelector('.j-popup-close')?.click();else if(panel?.querySelector('.j-ready')?.getAttribute('aria-pressed')==='true')panel.querySelector('.j-ready').click();else leaveDevice(seat);return}
  if((state[5]&&!prev[5])||(state[6]&&!prev[6]))padBack()
 }
 function arenaPadBack(gamepads){
@@ -437,5 +447,5 @@ function advanceAnimation(body,dt,wasGrounded){
  else next=Math.abs(surfaceMotion)>18?'run':'idle';
  if(next!==body.animState){body.animState=next;body.animClock=0}else body.animClock+=dt;
 }
-function simulateArena(dt,gamepads){const f=floor();bodies.forEach((b,i)=>{const p=padInput(gamepads[i]),jump=keys.has(i?'Enter':'Space')||(i&&keys.has('Numpad0'))||p.jump||(!mapGeometry&&keys.has(i?'ArrowUp':'KeyW'));const wasGrounded=b.grounded;const input={left:keys.has(i?'ArrowLeft':'KeyA')||p.left,right:keys.has(i?'ArrowRight':'KeyD')||p.right,up:keys.has(i?'ArrowUp':'KeyW')||p.up,down:keys.has(i?'ArrowDown':'KeyS')||p.down,jump:jump&&!jumpPrev[i]};const mouseFirst=i===0&&b.loadout?.[0]===16&&!gamepads[i]&&(mouseAbilityHeld||mouseAbilityTap);updateBow(b,input,keys.has(i?'KeyP':'KeyQ')||hasActiveSlot(b.loadout,p.slots,16)||mouseFirst,dt,gamepads[i]?(p.direction?{x:b.x+p.direction.x*100,y:b.y+p.direction.y*100}:null):mouseAim);const respawned=mapGeometry?stepIsland(b,input,dt,mapGeometry,width):(stepTraining(b,input,dt,width,f),false);if(!respawned){finishBowMovementOnLanding(b,wasGrounded);advanceAnimation(b,dt,wasGrounded);updateTrail(b,dt,wasGrounded,prefs.reduce||matchMedia('(prefers-reduced-motion: reduce)').matches)}else{b.bowPhase='idle';b.bowClock=0;b.bowPendingRelease=false;}jumpPrev[i]=!!jump});mouseAbilityTap=false;updateBowShots(dt);}
-function loop(now){const elapsed=(now-last)/1000;last=now;const gamepads=pads();if(screen==='arena'){if(!arenaPadBack(gamepads))simAccumulator=consumeSimulationTime(simAccumulator,elapsed,dt=>simulateArena(dt,gamepads))}else{simAccumulator=0;for(const p of gamepads){if(p)menuPad(p);if(screen==='arena')break}}draw(now);requestAnimationFrame(loop)}apply();avatars();requestAnimationFrame(loop);
+function simulateArena(dt,gamepads){const f=floor();bodies.forEach((b,i)=>{const id=deviceSeats[i],keyboard=id==='keyboard',touch=id?.startsWith('touch:'),secondary=touch&&id==='touch:1',local=keyboard||touch,pressed=code=>local&&keys.has(code),p=padInput(gamepads[i]),jump=pressed(secondary?'Enter':'Space')||p.jump||(!mapGeometry&&pressed(secondary?'ArrowUp':'KeyW'));const wasGrounded=b.grounded;const input={left:pressed(secondary?'ArrowLeft':'KeyA')||p.left,right:pressed(secondary?'ArrowRight':'KeyD')||p.right,up:pressed(secondary?'ArrowUp':'KeyW')||p.up,down:pressed(secondary?'ArrowDown':'KeyS')||p.down,jump:jump&&!jumpPrev[i]};const mouseFirst=keyboard&&b.loadout?.[0]===16&&(mouseAbilityHeld||mouseAbilityTap);updateBow(b,input,pressed(secondary?'KeyP':'KeyQ')||hasActiveSlot(b.loadout,p.slots,16)||mouseFirst,dt,gamepads[i]?(p.direction?{x:b.x+p.direction.x*100,y:b.y+p.direction.y*100}:null):keyboard?mouseAim:null);const respawned=mapGeometry?stepIsland(b,input,dt,mapGeometry,width):(stepTraining(b,input,dt,width,f),false);if(!respawned){finishBowMovementOnLanding(b,wasGrounded);advanceAnimation(b,dt,wasGrounded);updateTrail(b,dt,wasGrounded,prefs.reduce||matchMedia('(prefers-reduced-motion: reduce)').matches)}else{b.bowPhase='idle';b.bowClock=0;b.bowPendingRelease=false;}jumpPrev[i]=!!jump});mouseAbilityTap=false;updateBowShots(dt);}
+function loop(now){const elapsed=(now-last)/1000;last=now;const gamepads=pads(),joinedNow=pollJoinInputs();if(screen==='arena'){if(!arenaPadBack(gamepads))simAccumulator=consumeSimulationTime(simAccumulator,elapsed,dt=>simulateArena(dt,gamepads))}else{simAccumulator=0;for(const p of connectedPads){if(!joinedNow.has(p.index))menuPad(p);if(screen==='arena')break}}draw(now);requestAnimationFrame(loop)}apply();avatars();requestAnimationFrame(loop);
