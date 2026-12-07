@@ -1,5 +1,5 @@
 import {COLORS,DEFAULTS,settings,nextColor} from './logic.js';
-const $=id=>document.getElementById(id),canvas=$('world'),ctx=canvas.getContext('2d'),keys=new Set(),choices=[0,1];let screen='home',prefs;try{prefs=settings(JSON.parse(localStorage.getItem('vimo:jelly:settings')))}catch{prefs={...DEFAULTS}}let width=innerWidth,height=innerHeight,bodies=[],last=performance.now(),audio=null,jumpPrev=[false,false];let bowShots=[],bowBursts=[],rocketEffects=[];let mouseAim=null,mouseAbilityHeld=false,mouseAbilityTap=false;const SIM_DT=1/60;let simAccumulator=0;
+const $=id=>document.getElementById(id),canvas=$('world'),ctx=canvas.getContext('2d'),keys=new Set(),choices=[0,1];let screen='home',prefs;try{prefs=settings(JSON.parse(localStorage.getItem('vimo:jelly:settings')))}catch{prefs={...DEFAULTS}}let width=innerWidth,height=innerHeight,bodies=[],last=performance.now(),audio=null,jumpPrev=[false,false];let bowShots=[],bowBursts=[],rocketEffects=[],releasedRockets=[];let mouseAim=null,mouseAbilityHeld=false,mouseAbilityTap=false;const SIM_DT=1/60;let simAccumulator=0;
 // Visual interpolation only. Physics and inputs retain the fixed 60 Hz step.
 // This is a web rendering technique, not a port of Unity SyncTransform.
 let previousVisuals=new WeakMap(),visualAlpha=1;
@@ -7,7 +7,7 @@ function visualSnapshot(entity){previousVisuals.set(entity,{x:entity.x,y:entity.
 function resetVisual(entity){entity.visualEpoch=(entity.visualEpoch||0)+1;previousVisuals.delete(entity)}
 function captureVisuals(){
  for(const b of bodies){visualSnapshot(b);if(b.rocket)visualSnapshot(b.rocket)}
- for(const p of bowShots)visualSnapshot(p)
+ for(const p of bowShots)visualSnapshot(p);for(const p of releasedRockets)visualSnapshot(p)
 }
 function visualPosition(entity,alpha=visualAlpha){
  const p=previousVisuals.get(entity);
@@ -238,7 +238,7 @@ function apply(){document.body.classList.toggle('reduced',prefs.reduce);$('volum
 function tone(freq=440){if(!prefs.sound||!prefs.volume)return;try{audio??=new AudioContext();audio.resume().catch(()=>{});const o=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime;o.type='sine';o.frequency.setValueAtTime(freq,t);o.frequency.exponentialRampToValueAtTime(freq*.8,t+.09);g.gain.setValueAtTime(.045*prefs.volume/100,t);g.gain.exponentialRampToValueAtTime(.001,t+.12);o.connect(g).connect(audio.destination);o.start(t);o.stop(t+.13)}catch{}}
 function avatars(){choices.forEach((n,i)=>{const c=COLORS[n];$('p'+(i+1)+'-name').textContent=c.name;$('avatar'+(i+1)).innerHTML='<svg viewBox="0 0 110 85" aria-hidden="true"><path d="M8 64Q0 45 19 19Q39 -1 65 5Q99 12 103 49Q109 72 85 78Q45 90 8 64Z" fill="'+c.color+'" stroke="#231a34" stroke-width="4"/><ellipse cx="38" cy="39" rx="5" ry="8" fill="#2b2140"/><ellipse cx="73" cy="39" rx="5" ry="8" fill="#2b2140"/><path d="M49 55q7 8 14 0" stroke="#2b2140" stroke-width="3" fill="none" stroke-linecap="round"/></svg>'})}
 function show(id){if(!['home','setup','settings','controls','arena'].includes(id))return;if(id==='home'&&screen==='setup'){deviceSeats.fill(null);notifyRoster()}screen=id;simAccumulator=0;last=performance.now();keys.clear();cancelMouseAbility();jumpPrev=[false,false];for(const s of document.querySelectorAll('.screen')){s.hidden=s.id!==id;s.classList.toggle('active',s.id===id)}$('footer-hint').textContent=id==='arena'?'MOUSE ESQ.: HABILIDADE 1 · Q / P: ARCO · ESC VOLTAR':'↑ ↓ SELECIONAR · ENTER CONFIRMAR';if(id==='arena')spawn();else requestAnimationFrame(()=>document.querySelector('#'+id+' button:not([disabled])')?.focus({preventScroll:true}));tone(520)}
-function spawn(){simAccumulator=0;previousVisuals=new WeakMap();visualAlpha=1;bowShots=[];bowBursts=[];rocketEffects=[];mapGeometry=selectedMap==='level6'?makeMap(width,height):null;const r=mapGeometry?mapGeometry.scale*BOPL_PHYSICS.radius:Math.max(9,Math.min(26,height*.028,width*.035));bodies=choices.map((n,i)=>({x:width*(i?.67:.33),y:floor()-r,vx:0,vy:0,selfVx:0,selfVy:0,externalVx:0,externalVy:0,r,grounded:true,seat:i,color:window.jellyPlayerColor?.(i)||document.querySelector('.j-slot[data-seat="'+i+'"]')?.dataset.jSelectedColor||COLORS[n].color,spriteAtlas:window.jellyPlayerAtlas?.(i)||null,spriteSource:window.jellyLocalBoplAtlas||null,facing:1,animState:'idle',animClock:0,trail:[],trailX:null,trailGrounded:true,platformId:null,trailPlatform:null,loadout:window.jellyPlayerLoadout?.(i)||[null,null,null],team:window.jellyPlayerTeam?.(i)||{id:i,color:COLORS[n].color},bowEquipped:!!window.jellyBowEquipped?.(i),bowPhase:'idle',bowClock:0,bowHeld:false,bowPendingRelease:false,bowLockedCharge:0,bowAim:0,bowCooldown:0,rocketPhase:'idle',rocketClock:0,rocketCooldown:0,rocketHeld:false,rocketClip:'idle',rocketClipClock:0,rocket:null}));if(mapGeometry)for(const b of bodies)resetOnIsland(b,mapGeometry);const label=$('arena-map-name');if(label)label.textContent=mapGeometry?'ILHAS VERDES · LEVEL 6':'ÁREA DE TESTE'}function floor(){return height*(matchMedia('(pointer:coarse)').matches?.72:.79)}
+function spawn(){simAccumulator=0;previousVisuals=new WeakMap();visualAlpha=1;bowShots=[];bowBursts=[];rocketEffects=[];releasedRockets=[];mapGeometry=selectedMap==='level6'?makeMap(width,height):null;const r=mapGeometry?mapGeometry.scale*BOPL_PHYSICS.radius:Math.max(9,Math.min(26,height*.028,width*.035));bodies=choices.map((n,i)=>({x:width*(i?.67:.33),y:floor()-r,vx:0,vy:0,selfVx:0,selfVy:0,externalVx:0,externalVy:0,r,grounded:true,seat:i,color:window.jellyPlayerColor?.(i)||document.querySelector('.j-slot[data-seat="'+i+'"]')?.dataset.jSelectedColor||COLORS[n].color,spriteAtlas:window.jellyPlayerAtlas?.(i)||null,spriteSource:window.jellyLocalBoplAtlas||null,facing:1,animState:'idle',animClock:0,trail:[],trailX:null,trailGrounded:true,platformId:null,trailPlatform:null,loadout:window.jellyPlayerLoadout?.(i)||[null,null,null],team:window.jellyPlayerTeam?.(i)||{id:i,color:COLORS[n].color},bowEquipped:!!window.jellyBowEquipped?.(i),bowPhase:'idle',bowClock:0,bowHeld:false,bowPendingRelease:false,bowLockedCharge:0,bowAim:0,bowCooldown:0,rocketPhase:'idle',rocketClock:0,rocketCooldown:0,rocketHeld:false,rocketClip:'idle',rocketClipClock:0,rocket:null}));if(mapGeometry)for(const b of bodies)resetOnIsland(b,mapGeometry);const label=$('arena-map-name');if(label)label.textContent=mapGeometry?'ILHAS VERDES · LEVEL 6':'ÁREA DE TESTE'}function floor(){return height*(matchMedia('(pointer:coarse)').matches?.72:.79)}
 document.addEventListener('click',e=>{const mapButton=e.target.closest('[data-j-map]');if(mapButton){if(mapButton.dataset.jMap==='level6'&&!(window.jellyMapTextures?.long&&window.jellyMapTextures?.small)){window.jellyLoadHostedMap?.();return}selectedMap=mapButton.dataset.jMap==='level6'?'level6':'training';for(const b of document.querySelectorAll('[data-j-map]'))b.setAttribute('aria-pressed',String(b.dataset.jMap===selectedMap));tone(620);return}const el=e.target.closest('[data-go],[data-color]');if(!el)return;if(el.dataset.go)show(el.dataset.go);else{const i=Number(el.dataset.color);choices[i]=nextColor(choices[i],Number(el.dataset.dir),choices[1-i]);avatars();tone(620)}});
 $('start').addEventListener('click',()=>show('arena'));$('volume').addEventListener('input',e=>{prefs.volume=Number(e.target.value);apply()});$('volume').addEventListener('change',()=>tone());$('sound').addEventListener('change',e=>{prefs.sound=e.target.checked;apply();tone()});$('reduce').addEventListener('change',e=>{prefs.reduce=e.target.checked;apply()});$('defaults').addEventListener('click',()=>{prefs={...DEFAULTS};apply();tone()});$('full').addEventListener('click',async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch{$('footer-hint').textContent='TELA CHEIA INDISPONÍVEL'}});document.addEventListener('fullscreenchange',()=>{$('full').setAttribute('aria-label',document.fullscreenElement?'Sair da tela cheia':'Alternar tela cheia')});
 function nav(delta){const list=[...document.querySelectorAll('#'+screen+' button:not([disabled]),#'+screen+' a[href],#'+screen+' input')].filter(el=>!el.closest('[hidden]')&&el.getClientRects().length);if(!list.length)return;const i=list.indexOf(document.activeElement);list[(i+delta+list.length)%list.length]?.focus()}
@@ -430,6 +430,24 @@ function stepRocketObject(p,dt,input,map,w,h,ground){
  if(map?.platforms.some(v=>nearestSurface(v,0,p.x,p.y).gap<=0))return false;
  return true
 }
+// Separate the character's release animation from the existing arcade object.
+// Departure motion and flame are artistic screen-space effects, not Unity
+// physical constants. Released sprites accept no input and have no hit logic.
+function detachRocketVisual(b){
+ const p=b.rocket;if(!p)return;
+ p.seat=b.seat;p.color=b.color;p.r=b.r;p.releaseAge=0;
+ releasedRockets.push(p);b.rocket=null;
+}
+function stepReleasedRocketVisuals(dt,w,h){
+ for(let i=releasedRockets.length-1;i>=0;i--){
+  const p=releasedRockets[i];p.releaseAge+=dt;p.age+=dt;
+  const progress=Math.min(1,p.releaseAge/.45);
+  const distance=Math.min(w,h)*.28*dt*(1+progress*.5);
+  p.x+=p.dx*distance;p.y+=p.dy*distance;
+  advanceRocketVisual(p,dt,0);
+  if(p.releaseAge>=.9||p.x<0||p.x>w||p.y<0||p.y>h)releasedRockets.splice(i,1)
+ }
+}
 function updateRocket(b,held,input,dt,map,w,h,ground){
  b.rocketCooldown=Math.max(0,(b.rocketCooldown||0)-dt);
  const pressed=held&&!b.rocketHeld;b.rocketHeld=held;
@@ -446,7 +464,7 @@ function updateRocket(b,held,input,dt,map,w,h,ground){
   return
  }
  if(rocketActive(b)&&!held){
-  b.rocket=null;b.rocketPhase='return';b.rocketClock=0;setRocketClip(b,'idle');return
+  detachRocketVisual(b);b.rocketPhase='return';b.rocketClock=0;setRocketClip(b,'idle');return
  }
  if(b.rocketPhase==='enter'){
   b.rocketClock+=dt;b.rocketClipClock+=dt;
@@ -478,10 +496,10 @@ function drawRocketCast(b){
  ctx.save();const v=visualPosition(b);ctx.translate(v.x,v.y+b.r);ctx.drawImage(atlas,(frame%4)*fw,Math.floor(frame/4)*fh,fw,fh,-fw*scale/2,-fh*scale,fw*scale,fh*scale);ctx.restore();return true
 }
 function drawRocketObjects(){
- for(const b of bodies){const p=b.rocket;if(!p)continue;const atlas=window.jellyPlayerAtlas?.(b.seat,'rocket');if(!atlas)continue;
+ for(const b of [...bodies,...releasedRockets.map(p=>({rocket:p,seat:p.seat,color:p.color,r:p.r}))]){const p=b.rocket;if(!p)continue;const atlas=window.jellyPlayerAtlas?.(b.seat,'rocket');if(!atlas)continue;
  const frame=arcadeRocketFrame(p),scale=mapGeometry?mapGeometry.scale/60:b.r*2.35/130,fw=150,fh=123;
  ctx.save();const v=visualPosition(p);ctx.translate(v.x,v.y);ctx.rotate(visualSpriteAngle(p));ctx.drawImage(atlas,(frame%3)*fw,Math.floor(frame/3)*fh,fw,fh,-fw*scale/2,-fh*scale/2,fw*scale,fh*scale);
- if(!prefs.reduce){ctx.globalAlpha=.5;ctx.fillStyle=b.color;for(let j=0;j<3;j++){ctx.beginPath();ctx.arc(Math.sin(p.age*20+j)*3,fh*scale*.5+j*5,Math.max(1,4-j),0,Math.PI*2);ctx.fill()}}
+ if(!prefs.reduce){ctx.globalAlpha=.5;ctx.fillStyle=b.color;for(let j=0;j<3;j++){ctx.beginPath();ctx.arc(Math.sin(p.age*20+j)*3,fh*scale*.5+j*5*(1+Math.min(1,(p.releaseAge||0)*3)*.5),Math.max(1,4-j),0,Math.PI*2);ctx.fill()}}
  ctx.restore()}
 }
 function updateBow(b,input,held,dt,pointer=null){
@@ -594,7 +612,7 @@ function advanceAnimation(body,dt,wasGrounded){
  else next=Math.abs(surfaceMotion)>18?'run':'idle';
  if(next!==body.animState){body.animState=next;body.animClock=0}else body.animClock+=dt;
 }
-function simulateArena(dt,gamepads){for(const p of rocketEffects)p.age+=dt;rocketEffects=rocketEffects.filter(p=>rocketFxFrame(p.age)>=0);captureVisuals();const f=floor();bodies.forEach((b,i)=>{const id=deviceSeats[i],keyboard=id==='keyboard',touch=id?.startsWith('touch:'),secondary=touch&&id==='touch:1',local=keyboard||touch,pressed=code=>local&&keys.has(code),p=padInput(gamepads[i]),jump=pressed(secondary?'Enter':'Space')||p.jump||(!mapGeometry&&pressed(secondary?'ArrowUp':'KeyW'));const wasGrounded=b.grounded;const input={left:pressed(secondary?'ArrowLeft':'KeyA')||p.left,right:pressed(secondary?'ArrowRight':'KeyD')||p.right,up:pressed(secondary?'ArrowUp':'KeyW')||p.up,down:pressed(secondary?'ArrowDown':'KeyS')||p.down,jump:jump&&!jumpPrev[i]};const first=keyboard&&(mouseAbilityHeld||mouseAbilityTap);
+function simulateArena(dt,gamepads){for(const p of rocketEffects)p.age+=dt;rocketEffects=rocketEffects.filter(p=>rocketFxFrame(p.age)>=0);captureVisuals();stepReleasedRocketVisuals(dt,width,height);const f=floor();bodies.forEach((b,i)=>{const id=deviceSeats[i],keyboard=id==='keyboard',touch=id?.startsWith('touch:'),secondary=touch&&id==='touch:1',local=keyboard||touch,pressed=code=>local&&keys.has(code),p=padInput(gamepads[i]),jump=pressed(secondary?'Enter':'Space')||p.jump||(!mapGeometry&&pressed(secondary?'ArrowUp':'KeyW'));const wasGrounded=b.grounded;const input={left:pressed(secondary?'ArrowLeft':'KeyA')||p.left,right:pressed(secondary?'ArrowRight':'KeyD')||p.right,up:pressed(secondary?'ArrowUp':'KeyW')||p.up,down:pressed(secondary?'ArrowDown':'KeyS')||p.down,jump:jump&&!jumpPrev[i]};const first=keyboard&&(mouseAbilityHeld||mouseAbilityTap);
  const localSlots=[pressed(secondary?'KeyP':'KeyQ')||first,pressed(secondary?'KeyO':'KeyE'),pressed(secondary?'KeyL':'KeyR')];
  const slotButtons=localSlots.map((v,j)=>v||!!p.slots?.[j]);
  const pointer=gamepads[i]?(p.direction?{x:b.x+p.direction.x*100,y:b.y+p.direction.y*100}:null):keyboard?mouseAim:null;
