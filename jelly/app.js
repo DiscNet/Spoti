@@ -450,7 +450,8 @@ function stepReleasedRocketVisuals(dt,w,h,map,ground){
  for(let i=releasedRockets.length-1;i>=0;i--){
   const p=releasedRockets[i];p.releaseAge+=dt;p.age+=dt;
   const t=Math.min(1,p.releaseAge/.14),progress=t*(2-t);
-  const distance=Math.min(w,h)*.28*dt*(1+progress*.5);
+  // Arcade presentation tuning, not a recovered Unity constant.
+  const distance=Math.min(w,h)*.28*dt*(1+progress*1.4);
   p.x+=p.dx*distance;p.y+=p.dy*distance;
   advanceRocketVisual(p,dt,0);
   // The effect is cosmetic: use existing arena scenery and screen bounds.
