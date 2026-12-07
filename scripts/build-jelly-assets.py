@@ -134,5 +134,9 @@ compressed(0,0x0366eb30,2500,1436).save(menu/"Clouds.png",optimize=True)
 compressed(0,0x0551e600,2500,1436).save(menu/"CloudsWithBG.png",optimize=True)
 # BowTransform sprites 0..16 are the transformation; sprite 17 is the projectile.
 atlas("bow",0x0b0ff320,4096,2048,470,507,6,grid(4096,2048,470,507,8,18))
+# RemoteRocket animation asset 2089 and sprite rectangles from the supplied archive.
+atlas("rocket-cast",0x01ea6600,1024,1024,236,226,4,grid(1024,1024,236,226,4,13))
+atlas("rocket",0x0aa27f10,512,256,150,123,3,[(0,133),(150,133),(300,133),(0,10),(150,10),(300,10)])
+print("Jelly remote rocket resources ready",flush=True)
 print("Jelly menu and bow resources ready",flush=True)
 print("Jelly textures ready",flush=True)
