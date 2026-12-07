@@ -362,7 +362,7 @@ function spriteContact(atlas,clip){
 // RemoteRocket AnimationData (sharedassets0.assets object 2089).
 // Frame IDs and durations were verified against the serialized asset.
 // Motion remains a fictional screen-space arcade implementation.
-const ROCKET_TIMING=Object.freeze({cooldown:4,enterTicks:18,settleTicks:18,steerTicks:6,spriteTicks:5,timeout:6});
+const ROCKET_TIMING=Object.freeze({cooldown:4,enterTicks:18,settleTicks:18,steerTicks:6,spriteTicks:5});
 const ROCKET_CLIPS=Object.freeze({
  enter:[0,1,2],enterToIdle:[3,4,5],idle:[6],
  idleToRight:[7,8],right:[8],rightToIdle:[7,9],
@@ -387,7 +387,7 @@ function stepRocketAnimation(b,dt,side){
 }
 function finishRocket(b,showEffect=false){
  if(!rocketActive(b))return;
- if(showEffect&&b.rocket&&window.jellyBoplAirClips?.rocketFx){const p=b.rocket;rocketEffects.push({x:p.x,y:p.y,age:0,size:b.r*10})}
+ if(showEffect&&b.rocket)spawnRocketSceneEffect(b.rocket,b.r);
  b.rocket=null;b.rocketPhase='idle';b.rocketClock=0;b.rocketClipClock=0;b.rocketClip='idle';b.rocketCooldown=ROCKET_TIMING.cooldown;
 }
 // Source: RemoteRocket AnimationData #2089, rocketL and rocketR.
@@ -432,9 +432,9 @@ function stepRocketObject(p,dt,input,map,w,h,ground){
  easeArcadeMovement(p,dt,d);
  const distance=Math.min(w,h)*.28*dt;
  p.x+=p.dx*distance;p.y+=p.dy*distance;p.age+=dt;
- if(p.age>=ROCKET_TIMING.timeout||p.x<0||p.x>w||p.y<0||p.y>(map?.water??ground))return false;
- if(rocketSceneOverlap(p,map,ground))return false;
- return true
+ if(rocketSceneOverlap(p,map,ground))return 'scene';
+ if(p.x<0||p.x>w||p.y<0||p.y>h)return 'outside';
+ return 'visible'
 }
 // A detached arcade sprite has a separate lifecycle from the character.
 // Keep the existing artistic departure easing; do not expire it mid-screen.
@@ -456,7 +456,7 @@ function stepReleasedRocketVisuals(dt,w,h,map,ground){
   advanceRocketVisual(p,dt,0);
   // The effect is cosmetic: use existing arena scenery and screen bounds.
   const contact=rocketSceneOverlap(p,map,ground);
-  if(contact&&window.jellyBoplAirClips?.rocketFx)rocketEffects.push({x:p.x,y:p.y,age:0,size:p.r*10});
+  if(contact)spawnRocketSceneEffect(p,p.r);
   const margin=p.r*3;
   if(contact||p.x<-margin||p.x>w+margin||p.y<-margin||p.y>h+margin)releasedRockets.splice(i,1)
  }
@@ -485,12 +485,20 @@ function updateRocket(b,held,input,dt,map,w,h,ground){
   if(b.rocketClock+1e-9>=ROCKET_TIMING.enterTicks/60){b.rocketPhase='fly';b.rocketClock=0;setRocketClip(b,'enterToIdle');b.rocket={x:b.x,y:b.y-b.r*2.4,r:b.r,dx:0,dy:-1,goalX:0,goalY:-1,spriteAngle:0,age:0,turn:0,visualClip:'left',visualFrame:0,visualClock:0}}
  }else if(b.rocketPhase==='fly'){
   b.rocketClock+=dt;
-  if(!stepRocketObject(b.rocket,dt,input,map,w,h,ground)){finishRocket(b,true);return}
+  const result=stepRocketObject(b.rocket,dt,input,map,w,h,ground);
+  if(result!=='visible'){finishRocket(b,result==='scene');return}
   stepRocketAnimation(b,dt,b.rocket.turn)
  }
 }
 // Original visual-only MineExplosion animation, object 2086.
 // These effects have no collision geometry and never affect gameplay.
+// Visual scale and camera shake are web presentation choices, not recovered Unity constants.
+function spawnRocketSceneEffect(p,r){rocketEffects.push({x:p.x,y:p.y,age:0,size:r*15})}
+function sceneShakeOffset(effects,reduced){
+ if(reduced)return {x:0,y:0};
+ let x=0,y=0;for(const e of effects){const t=e.age/.23;if(t>=1||t<0)continue;const a=4*(1-t)*(1-t);x+=Math.sin(t*38)*a;y+=Math.sin(t*47+1)*a*.7}
+ return {x:Math.max(-5,Math.min(5,x)),y:Math.max(-4,Math.min(4,y))}
+}
 const ROCKET_FX_TICKS=Object.freeze([2,2,6,6,6,6,6,6,6,6,6,6,6,6,6]);
 const ROCKET_FX_DURATION=ROCKET_FX_TICKS.reduce((a,b)=>a+b,0);
 function rocketFxFrame(age){
@@ -614,7 +622,7 @@ function drawAbilityHud(b){
   ctx.restore()
  }
 }
-function draw(time){ctx.clearRect(0,0,width,height);ctx.fillStyle='#25213a';ctx.fillRect(0,0,width,height);const mobile=width<650,play=screen==='arena',t=prefs.reduce?0:time*.001;ctx.save();ctx.globalAlpha=.28;for(let i=0;i<8;i++){ctx.beginPath();ctx.arc(width*.8,height*.48,Math.max(width,height)*(.13+i*.09),0,Math.PI*2);ctx.strokeStyle=i%2?'#8d74bc':'#6e5b9c';ctx.lineWidth=1;ctx.stroke()}ctx.restore();if(play){const f=floor();if(mapGeometry)drawIsland(mapGeometry,time);else{ctx.fillStyle='#3e2e58';ctx.fillRect(0,f,width,height-f);ctx.fillStyle='#c7afea';ctx.fillRect(0,f,width,5)}for(const b of bodies)drawTrail(b,f);for(const b of bodies){const visual=visualPosition(b);if(drawRocketCast(b)||drawBow(b))continue;const source=window.jellyLocalBoplAtlas||null;if(source!==b.spriteSource||(!b.spriteAtlas&&source)){b.spriteSource=source;b.spriteAtlas=window.jellyPlayerAtlas?.(b.seat)||null}const reduced=prefs.reduce||matchMedia('(prefers-reduced-motion: reduce)').matches;let clip=animationFrame(b,reduced),atlas=clip.name==='idle'?b.spriteAtlas:window.jellyPlayerAtlas?.(b.seat,clip.name);if(!atlas&&clip.name==='fall'){clip={name:'air',fw:230,fh:320,cols:5,frame:16,anchor:234};atlas=window.jellyPlayerAtlas?.(b.seat,'air')}if(!atlas){clip=animationFrame({...b,animState:'idle'},reduced);atlas=b.spriteAtlas}if(atlas){const {fw,fh,cols,frame,anchor}=clip,scale=mapGeometry?mapGeometry.scale/(clip.name==='run'?55:60):b.r*2.35/130,dw=fw*scale,dh=fh*scale,contact=b.grounded?spriteContact(atlas,clip):anchor;ctx.save();ctx.translate(visual.x,visual.y);if(mapGeometry&&b.grounded)ctx.rotate(Math.atan2(b.nx,-b.ny));ctx.translate(0,b.r+(b.grounded?Math.min(1.5,scale*5):0));if(b.facing<0)ctx.scale(-1,1);ctx.drawImage(atlas,(frame%cols)*fw,Math.floor(frame/cols)*fh,fw,fh,-dw/2,-contact*scale,dw,dh);ctx.restore()}else blob(visual.x,visual.y,b.r,b.color,1+Math.min(.1,Math.abs(b.vy)/4000))}drawBowShots();drawRocketObjects();drawRocketEffects();if(mapGeometry)drawReflectiveWater(mapGeometry,time);for(const b of bodies)drawAbilityHud(b);return}const x=mobile?width*.86:width*.76,y=mobile?height*.79:height*.62,r=mobile?width*.14:Math.min(width*.115,height*.22);ctx.globalAlpha=mobile?.45:1;ctx.fillStyle='#1d172a';ctx.beginPath();ctx.ellipse(x-r*.45,y+r*.8,r*2,r*.23,0,0,Math.PI*2);ctx.fill();blob(x-r*.9,y+Math.sin(t*1.4)*r*.05,r,'#bd9bfa',1+Math.sin(t*1.6)*.04);blob(x+r*.45,y+r*.2+Math.sin(t*1.8+2)*r*.06,r*.86,'#f8cd89',1+Math.sin(t*1.2+1)*.05);ctx.globalAlpha=1}
+function draw(time){ctx.clearRect(0,0,width,height);ctx.fillStyle='#25213a';ctx.fillRect(0,0,width,height);const mobile=width<650,play=screen==='arena',t=prefs.reduce?0:time*.001;ctx.save();ctx.globalAlpha=.28;for(let i=0;i<8;i++){ctx.beginPath();ctx.arc(width*.8,height*.48,Math.max(width,height)*(.13+i*.09),0,Math.PI*2);ctx.strokeStyle=i%2?'#8d74bc':'#6e5b9c';ctx.lineWidth=1;ctx.stroke()}ctx.restore();if(play){const f=floor(),shake=sceneShakeOffset(rocketEffects,prefs.reduce||matchMedia('(prefers-reduced-motion: reduce)').matches);ctx.save();ctx.translate(shake.x,shake.y);if(mapGeometry)drawIsland(mapGeometry,time);else{ctx.fillStyle='#3e2e58';ctx.fillRect(0,f,width,height-f);ctx.fillStyle='#c7afea';ctx.fillRect(0,f,width,5)}for(const b of bodies)drawTrail(b,f);for(const b of bodies){const visual=visualPosition(b);if(drawRocketCast(b)||drawBow(b))continue;const source=window.jellyLocalBoplAtlas||null;if(source!==b.spriteSource||(!b.spriteAtlas&&source)){b.spriteSource=source;b.spriteAtlas=window.jellyPlayerAtlas?.(b.seat)||null}const reduced=prefs.reduce||matchMedia('(prefers-reduced-motion: reduce)').matches;let clip=animationFrame(b,reduced),atlas=clip.name==='idle'?b.spriteAtlas:window.jellyPlayerAtlas?.(b.seat,clip.name);if(!atlas&&clip.name==='fall'){clip={name:'air',fw:230,fh:320,cols:5,frame:16,anchor:234};atlas=window.jellyPlayerAtlas?.(b.seat,'air')}if(!atlas){clip=animationFrame({...b,animState:'idle'},reduced);atlas=b.spriteAtlas}if(atlas){const {fw,fh,cols,frame,anchor}=clip,scale=mapGeometry?mapGeometry.scale/(clip.name==='run'?55:60):b.r*2.35/130,dw=fw*scale,dh=fh*scale,contact=b.grounded?spriteContact(atlas,clip):anchor;ctx.save();ctx.translate(visual.x,visual.y);if(mapGeometry&&b.grounded)ctx.rotate(Math.atan2(b.nx,-b.ny));ctx.translate(0,b.r+(b.grounded?Math.min(1.5,scale*5):0));if(b.facing<0)ctx.scale(-1,1);ctx.drawImage(atlas,(frame%cols)*fw,Math.floor(frame/cols)*fh,fw,fh,-dw/2,-contact*scale,dw,dh);ctx.restore()}else blob(visual.x,visual.y,b.r,b.color,1+Math.min(.1,Math.abs(b.vy)/4000))}drawBowShots();drawRocketObjects();drawRocketEffects();if(mapGeometry)drawReflectiveWater(mapGeometry,time);ctx.restore();for(const b of bodies)drawAbilityHud(b);return}const x=mobile?width*.86:width*.76,y=mobile?height*.79:height*.62,r=mobile?width*.14:Math.min(width*.115,height*.22);ctx.globalAlpha=mobile?.45:1;ctx.fillStyle='#1d172a';ctx.beginPath();ctx.ellipse(x-r*.45,y+r*.8,r*2,r*.23,0,0,Math.PI*2);ctx.fill();blob(x-r*.9,y+Math.sin(t*1.4)*r*.05,r,'#bd9bfa',1+Math.sin(t*1.6)*.04);blob(x+r*.45,y+r*.2+Math.sin(t*1.8+2)*r*.06,r*.86,'#f8cd89',1+Math.sin(t*1.2+1)*.05);ctx.globalAlpha=1}
 function animationFrame(body,reduced=false){
  const t=reduced?0:Math.max(0,body.animClock);
  switch(body.animState){
@@ -641,7 +649,11 @@ function simulateArena(dt,gamepads){for(const p of rocketEffects)p.age+=dt;rocke
  // Input reference for the virtual ability is independent of the character's movement.
  const rocketDirection=p.direction||null;
  updateRocket(b,hasActiveSlot(b.loadout,slotButtons,24),{...input,rocketDirection},dt,mapGeometry,width,height,f);
- updateBow(b,input,hasActiveSlot(b.loadout,slotButtons,16),dt,pointer);
- const movement=rocketActive(b)?{}:input;
+ const locked=rocketActive(b);
+ // Block local locomotion and competing ability input while the cast owns controls.
+ // External forces and ordinary gravity remain separate from player input.
+ if(locked){ensureMotion(b);b.selfVx=0;b.selfVy=0;b.surfaceInputKey='';b.surfaceDirection=0;syncMotion(b)}
+ updateBow(b,locked?{}:input,!locked&&hasActiveSlot(b.loadout,slotButtons,16),dt,locked?null:pointer);
+ const movement=locked?{}:input;
  const respawned=mapGeometry?stepIsland(b,movement,dt,mapGeometry,width):(stepTraining(b,movement,dt,width,f),false);if(!respawned){reconcileRocketCharacter(b,wasGrounded);finishBowMovementOnLanding(b,wasGrounded);advanceAnimation(b,dt,wasGrounded);updateTrail(b,dt,wasGrounded,prefs.reduce||matchMedia('(prefers-reduced-motion: reduce)').matches)}else{b.bowPhase='idle';b.bowClock=0;b.bowPendingRelease=false;if(rocketActive(b))finishRocket(b)}jumpPrev[i]=!!jump});mouseAbilityTap=false;updateBowShots(dt);}
 function loop(now){const elapsed=(now-last)/1000;last=now;const gamepads=pads(),joinedNow=pollJoinInputs();if(screen==='arena'){if(!arenaPadBack(gamepads))simAccumulator=consumeSimulationTime(simAccumulator,elapsed,dt=>simulateArena(dt,gamepads))}else{simAccumulator=0;for(const p of connectedPads){if(!joinedNow.has(p.index))menuPad(p);if(screen==='arena')break}}visualAlpha=screen==='arena'&&!prefs.reduce&&!matchMedia('(prefers-reduced-motion: reduce)').matches?Math.min(1,simAccumulator/SIM_DT):1;draw(now);requestAnimationFrame(loop)}apply();avatars();requestAnimationFrame(loop);
