@@ -389,7 +389,25 @@ function finishRocket(b){
  if(!rocketActive(b))return;
  b.rocket=null;b.rocketPhase='idle';b.rocketClock=0;b.rocketClipClock=0;b.rocketClip='idle';b.rocketCooldown=ROCKET_TIMING.cooldown;
 }
-function arcadeRocketFrame(p){const frame=Math.floor(p.age*60/ROCKET_TIMING.spriteTicks)%6;return p.turn===1?5-frame:frame}
+// Source: RemoteRocket AnimationData #2089, rocketL and rocketR.
+// Both contain six frames, each five simulation ticks. Missile.SteerAnimation
+// switches clips and mirrors the frame index rather than resetting the image.
+const ROCKET_VISUAL_CLIPS=Object.freeze({left:[0,1,2,3,4,5],right:[5,4,3,2,1,0]});
+function arcadeRocketFrame(p){return ROCKET_VISUAL_CLIPS[p.visualClip||'left'][p.visualFrame||0]}
+function advanceRocketVisual(p,dt,side){
+ const next=side>0?'right':side<0?'left':p.visualClip||'left';
+ if(next!==(p.visualClip||'left')){
+  p.visualFrame=5-(p.visualFrame||0);
+  p.visualClip=next;
+ }
+ p.visualClock=(p.visualClock||0)+dt;
+ const frameDuration=ROCKET_TIMING.spriteTicks/60;
+ while(p.visualClock+1e-9>=frameDuration){
+  p.visualClock=Math.max(0,p.visualClock-frameDuration);
+  p.visualFrame=((p.visualFrame||0)+1)%6
+ }
+}
+
 // Cartoon movement easing in screen space, not a physical propulsion model.
 function easeArcadeMovement(p,dt,d){
  if(d&&Math.hypot(d.x,d.y)>.2){
@@ -403,6 +421,7 @@ function stepRocketObject(p,dt,input,map,w,h,ground){
  const x=Number(!!input.right)-Number(!!input.left),y=Number(!!input.down)-Number(!!input.up);
  const d=input.rocketDirection||((x||y)?{x,y}:null);
  p.turn=d&&Math.abs(d.x)>.2?Math.sign(d.x):0;
+ advanceRocketVisual(p,dt,p.turn);
  easeArcadeMovement(p,dt,d);
  const distance=Math.min(w,h)*.28*dt;
  p.x+=p.dx*distance;p.y+=p.dy*distance;p.age+=dt;
@@ -422,7 +441,7 @@ function updateRocket(b,held,input,dt,map,w,h,ground){
  if(rocketActive(b)&&!held){finishRocket(b);return}
  if(b.rocketPhase==='enter'){
   b.rocketClock+=dt;b.rocketClipClock+=dt;
-  if(b.rocketClock+1e-9>=ROCKET_TIMING.enterTicks/60){b.rocketPhase='fly';b.rocketClock=0;setRocketClip(b,'enterToIdle');b.rocket={x:b.x,y:b.y-b.r*2.4,dx:0,dy:-1,goalX:0,goalY:-1,spriteAngle:0,age:0,turn:0}}
+  if(b.rocketClock+1e-9>=ROCKET_TIMING.enterTicks/60){b.rocketPhase='fly';b.rocketClock=0;setRocketClip(b,'enterToIdle');b.rocket={x:b.x,y:b.y-b.r*2.4,dx:0,dy:-1,goalX:0,goalY:-1,spriteAngle:0,age:0,turn:0,visualClip:'left',visualFrame:0,visualClock:0}}
  }else if(b.rocketPhase==='fly'){
   b.rocketClock+=dt;
   if(!stepRocketObject(b.rocket,dt,input,map,w,h,ground)){finishRocket(b);return}
