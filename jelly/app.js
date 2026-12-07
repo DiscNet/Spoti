@@ -1,10 +1,26 @@
 import {COLORS,DEFAULTS,settings,nextColor,step} from './logic.js';
 const $=id=>document.getElementById(id),canvas=$('world'),ctx=canvas.getContext('2d'),keys=new Set(),choices=[0,1];let screen='home',prefs;try{prefs=settings(JSON.parse(localStorage.getItem('vimo:jelly:settings')))}catch{prefs={...DEFAULTS}}let width=innerWidth,height=innerHeight,bodies=[],last=performance.now(),audio=null,padPrevious=[],jumpPrev=[false,false];let bowShots=[],bowBursts=[];let mouseAim=null,mouseAbilityHeld=false,mouseAbilityTap=false;
-// Community-documented default recharge. Animation durations retain Jelly's existing playback timing.
-const BOW_TIMING=Object.freeze({cooldown:2.5,draw:.45,release:.3,minDraw:.45*2/11});
-// Jelly arcade tuning, not extracted from the original Bow component.
-function bowCharge(clock){return Math.max(0,Math.min(1,clock/BOW_TIMING.draw))}
-function bowArcadeIntensity(clock){return .3+.7*bowCharge(clock)}
+// Original Unity source: sharedassets0.assets, BowTransform 2188,
+// AnimationData 2079; Assembly-CSharp.dll BowTransform.Shoot, Loading,
+// FinishedLoading and SpriteAnimator.getNumberOfPassedSprites.
+// The web engine assumes 60 simulation ticks/sec and unit character scale.
+const BOW_TIMING=Object.freeze({cooldown:2.5,ticks:60,transformTicks:30,loadFrameTicks:7,maxLoadingFrame:4,minDraw:10/60,draw:58/60,release:20/60,groundRelease:12/60});
+function bowLoadingFrame(clock){
+ const tick=Math.floor(Math.max(0,clock)*BOW_TIMING.ticks+1e-7);
+ return tick<BOW_TIMING.transformTicks?0:Math.min(BOW_TIMING.maxLoadingFrame,1+Math.floor((tick-BOW_TIMING.transformTicks)/BOW_TIMING.loadFrameTicks))
+}
+function bowCharge(clock){return bowLoadingFrame(clock)/BOW_TIMING.maxLoadingFrame}
+function bowGameSpeed(clock){return 15*(1+bowLoadingFrame(clock))}
+function bowSpriteFrame(clock){
+ const tick=Math.floor(Math.max(0,clock)*BOW_TIMING.ticks+1e-7);
+ if(tick<30)return Math.min(5,Math.floor(tick/5));
+ if(tick<58)return 6+Math.floor((tick-30)/7);
+ return 9+Math.floor((tick-58)/6)%2
+}
+function bowReleaseFrame(clock,ground){
+ const tick=Math.floor(Math.max(0,clock)*BOW_TIMING.ticks+1e-7);
+ return ground?13+Math.min(3,Math.floor(tick/3)):tick<5?11:12+Math.min(4,Math.floor((tick-5)/3))
+}
 function canvasPointer(clientX,clientY,rect,w,h){return rect.width&&rect.height?{x:(clientX-rect.left)*w/rect.width,y:(clientY-rect.top)*h/rect.height}:null}
 addEventListener('pointermove',e=>{if(screen==='arena'&&e.pointerType==='mouse')mouseAim=canvasPointer(e.clientX,e.clientY,canvas.getBoundingClientRect(),width,height)});
 function cancelMouseAbility(){
@@ -216,10 +232,10 @@ function updateBow(b,input,held,dt,pointer=null){
  if(b.bowPhase==='draw'){
   const x=Number(!!input.right)-Number(!!input.left),y=Number(!!input.down)-Number(!!input.up);
   if(pointer){const dx=pointer.x-b.x,dy=pointer.y-b.y;if(Math.hypot(dx,dy)>1)b.bowAim=Math.atan2(dy,dx)}else if(x||y)b.bowAim=Math.atan2(y,x);
-  b.bowClock=Math.min(BOW_TIMING.draw,b.bowClock+dt);
+  b.bowClock+=dt;
   if(released&&!b.bowPendingRelease){b.bowPendingRelease=true;b.bowLockedCharge=b.bowClock}
-  if(b.bowPendingRelease&&b.bowClock>=BOW_TIMING.minDraw){b.bowPendingRelease=false;const a=b.bowAim,u=mapGeometry?.scale||b.r/.76,intensity=bowArcadeIntensity(b.bowLockedCharge);bowShots.push({seat:b.seat,x:b.x+Math.cos(a)*b.r*2.6,y:b.y+Math.sin(a)*b.r*2.6,a,age:0,u,vx:Math.cos(a)*32*u*intensity+(b.vx||0),vy:Math.sin(a)*32*u*intensity+(b.vy||0),stuck:null});if(bowShots.length>32)bowShots.shift();b.bowPhase='release';b.bowClock=0;b.bowCooldown=BOW_TIMING.cooldown}
- }else if(b.bowPhase==='release'){b.bowClock+=dt;if(b.bowClock>=BOW_TIMING.release){b.bowPhase='idle';b.bowClock=0;b.bowPendingRelease=false}}
+  if(b.bowPendingRelease&&b.bowClock>=BOW_TIMING.minDraw){b.bowPendingRelease=false;const a=b.bowAim,u=mapGeometry?.scale||b.r/.76,gameSpeed=bowGameSpeed(b.bowLockedCharge);bowShots.push({seat:b.seat,x:b.x+Math.cos(a)*b.r*2.6,y:b.y+Math.sin(a)*b.r*2.6,a,age:0,u,vx:Math.cos(a)*gameSpeed*u+(b.vx||0),vy:Math.sin(a)*gameSpeed*u+(b.vy||0),stuck:null});const own=bowShots.filter(p=>p.seat===b.seat);if(own.length>20)bowShots.splice(bowShots.indexOf(own[0]),1);b.bowReleaseGround=b.grounded;b.bowPhase='release';b.bowClock=0;b.bowCooldown=BOW_TIMING.cooldown}
+ }else if(b.bowPhase==='release'){b.bowClock+=dt;if(b.bowClock>=(b.bowReleaseGround?BOW_TIMING.groundRelease:BOW_TIMING.release)){b.bowPhase='idle';b.bowClock=0;b.bowPendingRelease=false}}
 }
 // Virtual arrow behavior adapted from Arrow.UpdateSim, Arrow.OnCollide and
 // Arrow.RepositionOnParent in the supplied Unity assembly. The projectile
@@ -268,7 +284,7 @@ function updateBowShots(dt){
 }
 function drawBow(b){
  if(b.bowPhase==='idle')return false;const atlas=window.jellyPlayerAtlas?.(b.seat,'bow');if(!atlas)return false;
- const frame=b.bowPhase==='draw'?Math.min(10,Math.floor(b.bowClock/BOW_TIMING.draw*11)):Math.min(16,11+Math.floor(b.bowClock/.3*6));
+ const frame=b.bowPhase==='draw'?bowSpriteFrame(b.bowClock):bowReleaseFrame(b.bowClock,b.bowReleaseGround);
  const scale=mapGeometry?mapGeometry.scale/60:b.r*2.35/130,fw=470,fh=507;
  ctx.save();ctx.translate(b.x,b.y);ctx.rotate(b.bowAim+Math.PI/2);ctx.drawImage(atlas,frame%6*fw,Math.floor(frame/6)*fh,fw,fh,-fw*scale/2,-fh*scale/2,fw*scale,fh*scale);ctx.restore();return true
 }
