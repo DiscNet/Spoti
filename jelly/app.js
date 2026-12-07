@@ -496,6 +496,10 @@ function rocketSceneOverlap(p,map,ground){
  const radius=map?map.scale*.65:(p.r||10)*.65;
  return !!map?.platforms.some(v=>nearestSurface(v,radius,p.x,p.y).gap<=0)||p.y+radius>=(map?.water??ground)
 }
+// Cartoon sprite overlap only, in Jelly's 2D canvas coordinates.
+function rocketTouchesPlayer(p){
+ return bodies.some(b=>!b.eliminated&&b.seat!==p.seat&&Math.hypot(b.x-p.x,b.y-p.y)<=b.r+(p.r||b.r)*.65)
+}
 function stepRocketObject(p,dt,input,map,w,h,ground){
  const x=Number(!!input.right)-Number(!!input.left),y=Number(!!input.down)-Number(!!input.up);
  const d=input.rocketDirection||((x||y)?{x,y}:null);
@@ -504,7 +508,7 @@ function stepRocketObject(p,dt,input,map,w,h,ground){
  easeArcadeMovement(p,dt,d);
  const distance=Math.min(w,h)*.28*dt;
  p.x+=p.dx*distance;p.y+=p.dy*distance;p.age+=dt;
- if(rocketSceneOverlap(p,map,ground))return 'scene';
+ if(rocketSceneOverlap(p,map,ground)||rocketTouchesPlayer(p))return 'scene';
  if(p.x<0||p.x>w||p.y<0||p.y>h)return 'outside';
  return 'visible'
 }
@@ -526,8 +530,8 @@ function stepReleasedRocketVisuals(dt,w,h,map,ground){
   const distance=Math.min(w,h)*.28*dt*(1+progress*1.4);
   p.x+=p.dx*distance;p.y+=p.dy*distance;
   advanceRocketVisual(p,dt,0);
-  // The effect is cosmetic: use existing arena scenery and screen bounds.
-  const contact=rocketSceneOverlap(p,map,ground);
+  // Stop the detached game sprite on scenery or another avatar.
+  const contact=rocketSceneOverlap(p,map,ground)||rocketTouchesPlayer(p);
   if(contact)spawnRocketSceneEffect(p,p.r);
   const margin=p.r*3;
   if(contact||p.x<-margin||p.x>w+margin||p.y<-margin||p.y>h+margin)releasedRockets.splice(i,1)
@@ -554,7 +558,7 @@ function updateRocket(b,held,input,dt,map,w,h,ground){
  }
  if(b.rocketPhase==='enter'){
   b.rocketClock+=dt;b.rocketClipClock+=dt;
-  if(b.rocketClock+1e-9>=ROCKET_TIMING.enterTicks/60){b.rocketPhase='fly';b.rocketClock=0;setRocketClip(b,'enterToIdle');b.rocket={x:b.x,y:b.y-b.r*2.4,r:b.r,dx:0,dy:-1,goalX:0,goalY:-1,spriteAngle:0,age:0,turn:0,visualClip:'left',visualFrame:0,visualClock:0}}
+  if(b.rocketClock+1e-9>=ROCKET_TIMING.enterTicks/60){b.rocketPhase='fly';b.rocketClock=0;setRocketClip(b,'enterToIdle');b.rocket={x:b.x,y:b.y-b.r*2.4,r:b.r,seat:b.seat,dx:0,dy:-1,goalX:0,goalY:-1,spriteAngle:0,age:0,turn:0,visualClip:'left',visualFrame:0,visualClock:0}}
  }else if(b.rocketPhase==='fly'){
   b.rocketClock+=dt;
   const result=stepRocketObject(b.rocket,dt,input,map,w,h,ground);
@@ -563,9 +567,14 @@ function updateRocket(b,held,input,dt,map,w,h,ground){
  }
 }
 // Original visual-only MineExplosion animation, object 2086.
-// These effects have no collision geometry and never affect gameplay.
-// Visual scale and camera shake are web presentation choices, not recovered Unity constants.
-function spawnRocketSceneEffect(p,r){rocketEffects.push({x:p.x,y:p.y,age:0,size:r*15})}
+// The sprite's first appearance emits one cartoon round event; subsequent
+// animation frames are visual only. Scale is a web presentation choice.
+function spawnRocketSceneEffect(p,r){rocketEffects.push({x:p.x,y:p.y,age:0,size:r*15,pendingRound:true})}
+function resolveRocketRoundEvents(){
+ for(const e of rocketEffects){if(!e.pendingRound)continue;e.pendingRound=false;
+  for(const b of bodies){if(!b.eliminated&&Math.hypot(b.x-e.x,b.y-e.y)<=e.size/2+b.r)eliminateRoundPlayer(b,false)}
+ }
+}
 function sceneShakeOffset(effects,reduced){
  if(reduced)return {x:0,y:0};
  let x=0,y=0;for(const e of effects){const t=e.age/.23;if(t>=1||t<0)continue;const a=4*(1-t)*(1-t);x+=Math.sin(t*38)*a;y+=Math.sin(t*47+1)*a*.7}
@@ -727,5 +736,5 @@ function simulateArena(dt,gamepads){if(roundEnding?.shown)return;for(const p of 
  if(locked){ensureMotion(b);b.selfVx=0;b.selfVy=0;b.surfaceInputKey='';b.surfaceDirection=0;syncMotion(b)}
  updateBow(b,locked?{}:input,!locked&&hasActiveSlot(b.loadout,slotButtons,16),dt,locked?null:pointer);
  const movement=locked?{}:input;
- const respawned=mapGeometry?stepIsland(b,movement,dt,mapGeometry,width):(stepTraining(b,movement,dt,width,f),false);if(!respawned){reconcileRocketCharacter(b,wasGrounded);finishBowMovementOnLanding(b,wasGrounded);advanceAnimation(b,dt,wasGrounded);updateTrail(b,dt,wasGrounded,prefs.reduce||matchMedia('(prefers-reduced-motion: reduce)').matches)}else{b.bowPhase='idle';b.bowClock=0;b.bowPendingRelease=false;if(rocketActive(b))finishRocket(b)}jumpPrev[i]=!!jump});mouseAbilityTap=false;updateBowShots(dt);updateRoundPresentation(dt);}
+ const respawned=mapGeometry?stepIsland(b,movement,dt,mapGeometry,width):(stepTraining(b,movement,dt,width,f),false);if(!respawned){reconcileRocketCharacter(b,wasGrounded);finishBowMovementOnLanding(b,wasGrounded);advanceAnimation(b,dt,wasGrounded);updateTrail(b,dt,wasGrounded,prefs.reduce||matchMedia('(prefers-reduced-motion: reduce)').matches)}else{b.bowPhase='idle';b.bowClock=0;b.bowPendingRelease=false;if(rocketActive(b))finishRocket(b)}jumpPrev[i]=!!jump});mouseAbilityTap=false;updateBowShots(dt);resolveRocketRoundEvents();updateRoundPresentation(dt);}
 function loop(now){const elapsed=(now-last)/1000;last=now;const gamepads=pads(),joinedNow=pollJoinInputs();if(screen==='arena'){if(!arenaPadBack(gamepads))simAccumulator=consumeSimulationTime(simAccumulator,elapsed,dt=>simulateArena(dt,gamepads))}else{simAccumulator=0;for(const p of connectedPads){if(!joinedNow.has(p.index))menuPad(p);if(screen==='arena')break}}visualAlpha=screen==='arena'&&!prefs.reduce&&!matchMedia('(prefers-reduced-motion: reduce)').matches?Math.min(1,simAccumulator/SIM_DT):1;draw(now);requestAnimationFrame(loop)}apply();avatars();requestAnimationFrame(loop);
