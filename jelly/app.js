@@ -26,14 +26,43 @@ function platformTop(p,x){
  if(len>1e-6){for(const sign of [-1,1]){const nx=-dy/len*p.rad*sign,ny=dx/len*p.rad*sign;if(Math.abs(dx)>1e-6){const t=(x-p.ax-nx)/dx;if(t>=0&&t<=1)top=Math.min(top,p.ay+ny+t*dy)}}}
  return top;
 }
-function resetOnIsland(b,map){
- const p=map.platforms[b.seat===0?4:5];b.x=p.x;b.y=platformTop(p,b.x)-b.r;b.vx=b.vy=0;b.grounded=true;b.platformId=p.id;b.animState='idle';b.animClock=0;b.trailX=null;b.trailPlatform=null;
+// Travel around the full expanded capsule perimeter. Surface normal supplies
+// character orientation and jump direction; gravity is applied only in the air.
+function surfaceAt(p,r,u){
+ const R=p.rad+r,L=p.half*2,A=Math.PI*R,total=2*L+2*A;
+ u=((u%total)+total)%total;let x,y,nx,ny;
+ if(u<L){x=-p.half+u;y=-R;nx=0;ny=-1}
+ else if(u<L+A){const a=-Math.PI/2+(u-L)/R;nx=Math.cos(a);ny=Math.sin(a);x=p.half+R*nx;y=R*ny}
+ else if(u<2*L+A){x=p.half-(u-L-A);y=R;nx=0;ny=1}
+ else{const a=Math.PI/2+(u-2*L-A)/R;nx=Math.cos(a);ny=Math.sin(a);x=-p.half+R*nx;y=R*ny}
+ const c=Math.cos(p.angle),d=Math.sin(p.angle);return {x:p.x+x*c-y*d,y:p.y+x*d+y*c,nx:nx*c-ny*d,ny:nx*d+ny*c,u}
 }
+function nearestSurface(p,r,x,y){
+ const c=Math.cos(p.angle),d=Math.sin(p.angle),dx=x-p.x,dy=y-p.y,lx=dx*c+dy*d,ly=-dx*d+dy*c,R=p.rad+r,L=p.half*2,A=Math.PI*R;
+ const cx=Math.max(-p.half,Math.min(p.half,lx)),vx=lx-cx,vy=ly,dist=Math.hypot(vx,vy);let u;
+ if(lx>=p.half){const a=Math.atan2(vy,vx);u=L+(a+Math.PI/2)*R}
+ else if(lx<=-p.half){let a=Math.atan2(vy,vx);if(a<Math.PI/2)a+=2*Math.PI;u=2*L+A+(a-Math.PI/2)*R}
+ else u=ly<0?lx+p.half:L+A+p.half-lx;
+ return {...surfaceAt(p,r,u),gap:dist-R}
+}
+function attachSurface(b,p,q){b.x=q.x;b.y=q.y;b.nx=q.nx;b.ny=q.ny;b.surfaceU=q.u;b.platformId=p.id;b.grounded=true}
+function resetOnIsland(b,map){const p=map.platforms[b.seat===0?4:5];attachSurface(b,p,surfaceAt(p,b.r,p.half));b.vx=b.vy=b.surfaceSpeed=0;b.detachId=null;b.detachTime=0;b.animState='idle';b.animClock=0;b.trailX=null;b.trailPlatform=null;b.trailPos=null}
 function stepIsland(b,input,dt,map,w){
- const oldBottom=b.y+b.r,oldPlatform=b.platformId;
- step(b,input,dt,w,Infinity);b.platformId=null;
- if(b.vy>=0){let hit=null,top=Infinity;for(const p of map.platforms){const y=platformTop(p,b.x);if(y<map.water&&oldBottom<=y+(p.id===oldPlatform?Math.max(3,Math.abs(b.vx*dt)*2):2)&&b.y+b.r>=y&&y<top){hit=p;top=y}}if(hit){b.y=top-b.r;b.vy=0;b.grounded=true;b.platformId=hit.id}}
- if(b.y+b.r>=map.water+Math.max(b.r,10)){resetOnIsland(b,map);return true}return false;
+ const axis=Number(!!input.right)-Number(!!input.left);b.detachTime=Math.max(0,(b.detachTime||0)-dt);
+ const p=b.grounded?map.platforms.find(v=>v.id===b.platformId):null;
+ if(p){const q=surfaceAt(p,b.r,b.surfaceU);b.surfaceSpeed=(b.surfaceSpeed||0)+(axis*245-(b.surfaceSpeed||0))*Math.min(1,dt*12);
+ if(!input.jump){const next=surfaceAt(p,b.r,b.surfaceU+b.surfaceSpeed*dt);attachSurface(b,p,next);b.vx=-next.ny*b.surfaceSpeed;b.vy=next.nx*b.surfaceSpeed;if(axis)b.facing=axis;if(b.y>map.water+b.r){resetOnIsland(b,map);return true}return false}
+ b.detachId=p.id;b.detachTime=.18;b.grounded=false;b.platformId=null;b.vx=-q.ny*b.surfaceSpeed+q.nx*460;b.vy=q.nx*b.surfaceSpeed+q.ny*460;
+ }
+ // Keep the original Jelly gravity and jump speed; wall jumps follow the normal.
+ if(!p)b.vx+=(axis*245-b.vx)*Math.min(1,dt*12);b.vy+=1080*dt;
+ const ox=b.x,oy=b.y,dx=b.vx*dt,dy=b.vy*dt,steps=Math.max(1,Math.ceil(Math.hypot(dx,dy)/Math.max(2,b.r*.3)));
+ b.grounded=false;b.platformId=null;
+ for(let i=1;i<=steps;i++){b.x=ox+dx*i/steps;b.y=oy+dy*i/steps;let best=null,hit=null;
+ for(const candidate of map.platforms){if(candidate.id===b.detachId&&b.detachTime>0)continue;const q=nearestSurface(candidate,b.r,b.x,b.y);if(q.gap<=0&&(!best||q.gap<best.gap)){best=q;hit=candidate}}
+ if(hit){b.surfaceSpeed=b.vx*(-best.ny)+b.vy*best.nx;attachSurface(b,hit,best);b.vx=-best.ny*b.surfaceSpeed;b.vy=best.nx*b.surfaceSpeed;break}}
+ if(!b.grounded){b.nx=0;b.ny=-1;b.x=Math.max(b.r,Math.min(w-b.r,b.x))}
+ if(b.y+b.r>=map.water+Math.max(b.r,10)){resetOnIsland(b,map);return true}return false
 }
 function capsulePath(g,p){g.beginPath();g.moveTo(p.ax,p.ay);g.lineTo(p.bx,p.by)}
 function drawIsland(map,time){
@@ -41,7 +70,7 @@ function drawIsland(map,time){
  const t=prefs.reduce?0:time*.00012;
  for(let i=0;i<7;i++){const x=((width*(i*.23+.06)+t*width*.07)%(width*1.2))-width*.1,y=height*(.18+(i%3)*.085),r=map.scale*(3.8+(i%3));ctx.fillStyle='#f5fcffb8';ctx.beginPath();ctx.ellipse(x,y,r*1.9,r*.48,0,0,Math.PI*2);ctx.ellipse(x-r*.8,y-r*.24,r*.75,r*.57,0,0,Math.PI*2);ctx.ellipse(x+r*.3,y-r*.35,r*.85,r*.66,0,0,Math.PI*2);ctx.fill()}
  ctx.fillStyle='#87bfca';ctx.beginPath();ctx.moveTo(0,map.water);for(let x=0;x<=width+20;x+=20)ctx.lineTo(x,map.water-map.scale*(2.8+Math.sin(x/width*12)*1.9+Math.cos(x/width*22)*.8));ctx.lineTo(width,map.water);ctx.closePath();ctx.fill();
- for(const p of map.platforms){ctx.save();ctx.lineCap='round';capsulePath(ctx,p);ctx.strokeStyle='#43382d';ctx.lineWidth=p.rad*2+3;ctx.stroke();capsulePath(ctx,p);ctx.strokeStyle='#a77d57';ctx.lineWidth=p.rad*2;ctx.stroke();ctx.translate(0,-p.rad*.24);capsulePath(ctx,p);ctx.strokeStyle='#70bd35';ctx.lineWidth=p.rad*1.48;ctx.stroke();ctx.translate(0,-p.rad*.19);capsulePath(ctx,p);ctx.strokeStyle='#a4df57';ctx.lineWidth=p.rad*.72;ctx.stroke();ctx.restore()}
+ for(const p of map.platforms){const tex=window.jellyMapTextures?.[p.id===0?'long':'small'];if(!tex)continue;ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.angle);const bounds=p.id===0?{w:2048,h:462,cx:1025.5,cy:232,vw:1971,vh:410}:{w:939,h:594,cx:470.5,cy:297,vw:751,vh:346};const sx=(p.half*2+p.rad*2)/bounds.vw,sy=(2*p.rad)/bounds.vh;ctx.drawImage(tex,-bounds.cx*sx,-bounds.cy*sy,bounds.w*sx,bounds.h*sy);ctx.restore()}
  const water=ctx.createLinearGradient(0,map.water,0,height);water.addColorStop(0,'#44b9da');water.addColorStop(1,'#1a779e');ctx.fillStyle=water;ctx.fillRect(0,map.water,width,height-map.water);ctx.strokeStyle='#d0f5f7';ctx.lineWidth=2;ctx.beginPath();for(let x=0;x<=width;x+=8){const y=map.water+Math.sin(x/32+t*12)*2;x===0?ctx.moveTo(x,y):ctx.lineTo(x,y)}ctx.stroke();
 }
 
@@ -51,7 +80,7 @@ function tone(freq=440){if(!prefs.sound||!prefs.volume)return;try{audio??=new Au
 function avatars(){choices.forEach((n,i)=>{const c=COLORS[n];$('p'+(i+1)+'-name').textContent=c.name;$('avatar'+(i+1)).innerHTML='<svg viewBox="0 0 110 85" aria-hidden="true"><path d="M8 64Q0 45 19 19Q39 -1 65 5Q99 12 103 49Q109 72 85 78Q45 90 8 64Z" fill="'+c.color+'" stroke="#231a34" stroke-width="4"/><ellipse cx="38" cy="39" rx="5" ry="8" fill="#2b2140"/><ellipse cx="73" cy="39" rx="5" ry="8" fill="#2b2140"/><path d="M49 55q7 8 14 0" stroke="#2b2140" stroke-width="3" fill="none" stroke-linecap="round"/></svg>'})}
 function show(id){if(!['home','setup','settings','controls','arena'].includes(id))return;screen=id;keys.clear();jumpPrev=[false,false];for(const s of document.querySelectorAll('.screen')){s.hidden=s.id!==id;s.classList.toggle('active',s.id===id)}$('footer-hint').textContent=id==='arena'?'WASD / SETAS · ESC VOLTAR':'↑ ↓ SELECIONAR · ENTER CONFIRMAR';if(id==='arena')spawn();else requestAnimationFrame(()=>document.querySelector('#'+id+' button:not([disabled])')?.focus({preventScroll:true}));tone(520)}
 function spawn(){mapGeometry=selectedMap==='level6'?makeMap(width,height):null;const r=Math.max(9,Math.min(26,height*.028,width*.035));bodies=choices.map((n,i)=>({x:width*(i?.67:.33),y:floor()-r,vx:0,vy:0,r,grounded:true,seat:i,color:window.jellyPlayerColor?.(i)||document.querySelector('.j-slot[data-seat="'+i+'"]')?.dataset.jSelectedColor||COLORS[n].color,spriteAtlas:window.jellyPlayerAtlas?.(i)||null,spriteSource:window.jellyLocalBoplAtlas||null,facing:1,animState:'idle',animClock:0,trail:[],trailX:null,trailGrounded:true,platformId:null,trailPlatform:null}));if(mapGeometry)for(const b of bodies)resetOnIsland(b,mapGeometry);const label=$('arena-map-name');if(label)label.textContent=mapGeometry?'ILHAS VERDES · LEVEL 6':'ÁREA DE TESTE'}function floor(){return height*(matchMedia('(pointer:coarse)').matches?.72:.79)}
-document.addEventListener('click',e=>{const mapButton=e.target.closest('[data-j-map]');if(mapButton){selectedMap=mapButton.dataset.jMap==='level6'?'level6':'training';for(const b of document.querySelectorAll('[data-j-map]'))b.setAttribute('aria-pressed',String(b.dataset.jMap===selectedMap));tone(620);return}const el=e.target.closest('[data-go],[data-color]');if(!el)return;if(el.dataset.go)show(el.dataset.go);else{const i=Number(el.dataset.color);choices[i]=nextColor(choices[i],Number(el.dataset.dir),choices[1-i]);avatars();tone(620)}});
+document.addEventListener('click',e=>{const mapButton=e.target.closest('[data-j-map]');if(mapButton){if(mapButton.dataset.jMap==='level6'&&!(window.jellyMapTextures?.long&&window.jellyMapTextures?.small)){document.getElementById('j-map-files')?.click();return}selectedMap=mapButton.dataset.jMap==='level6'?'level6':'training';for(const b of document.querySelectorAll('[data-j-map]'))b.setAttribute('aria-pressed',String(b.dataset.jMap===selectedMap));tone(620);return}const el=e.target.closest('[data-go],[data-color]');if(!el)return;if(el.dataset.go)show(el.dataset.go);else{const i=Number(el.dataset.color);choices[i]=nextColor(choices[i],Number(el.dataset.dir),choices[1-i]);avatars();tone(620)}});
 $('start').addEventListener('click',()=>show('arena'));$('volume').addEventListener('input',e=>{prefs.volume=Number(e.target.value);apply()});$('volume').addEventListener('change',()=>tone());$('sound').addEventListener('change',e=>{prefs.sound=e.target.checked;apply();tone()});$('reduce').addEventListener('change',e=>{prefs.reduce=e.target.checked;apply()});$('defaults').addEventListener('click',()=>{prefs={...DEFAULTS};apply();tone()});$('full').addEventListener('click',async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch{$('footer-hint').textContent='TELA CHEIA INDISPONÍVEL'}});document.addEventListener('fullscreenchange',()=>{$('full').setAttribute('aria-label',document.fullscreenElement?'Sair da tela cheia':'Alternar tela cheia')});
 function nav(delta){const list=[...document.querySelectorAll('#'+screen+' button:not([disabled]),#'+screen+' a[href],#'+screen+' input')];const i=list.indexOf(document.activeElement);list[(i+delta+list.length)%list.length]?.focus()}
 function back(){show(screen==='arena'?'setup':'home')}
@@ -75,8 +104,8 @@ function updateTrail(b,dt,wasGrounded,reduce=false){
  if(reduce){marks.length=0;b.trailX=null;return}
  for(const mark of marks)mark.age+=dt;
  while(marks.length&&marks[0].age>=TRAIL_LIFE)marks.shift();
- if(!b.grounded){b.trailX=null;return}if(b.trailPlatform!==b.platformId){b.trailX=null;b.trailPlatform=b.platformId}
- const moving=Math.abs(b.vx)>18,spacing=Math.max(2,b.r*.28);
+ if(!b.grounded){b.trailX=null;b.trailPos=null;return}if(b.trailPlatform!==b.platformId){b.trailX=null;b.trailPlatform=b.platformId}
+ const moving=Math.abs(mapGeometry?b.surfaceSpeed:b.vx)>18,spacing=Math.max(2,b.r*.28);if(mapGeometry){const px=b.x-b.nx*b.r,py=b.y-b.ny*b.r;if(!moving&&wasGrounded){b.trailPos=null;return}if(!b.trailPos||!wasGrounded||Math.hypot(px-b.trailPos.x,py-b.trailPos.y)>=spacing){marks.push({x:px,y:py,angle:Math.atan2(b.nx,-b.ny),platformId:b.platformId,age:0,landing:!wasGrounded,color:b.color,r:b.r});if(marks.length>TRAIL_LIMIT)marks.shift();b.trailPos={x:px,y:py}}return}
  if(!moving&&wasGrounded){b.trailX=null;return}
  const stamp=(x,landing=false)=>{marks.push({x,y:b.y+b.r,platformId:b.platformId,age:0,landing,color:b.color,r:b.r});if(marks.length>TRAIL_LIMIT)marks.shift()};
  if(!wasGrounded){stamp(b.x,true);b.trailX=b.x;return}
@@ -89,10 +118,10 @@ function drawTrail(b,f){
  ctx.save();if(!mapGeometry){ctx.beginPath();ctx.rect(0,f-1,width,height-f+1);ctx.clip()}
  for(const p of b.trail){const remain=Math.max(0,1-p.age/TRAIL_LIFE),fade=Math.min(1,remain*2.4);if(!fade)continue;
  const w=p.r*(p.landing?2.6:1.65),h=p.r*(p.landing?.65:.37),tex=trailTexture(p.color);
- ctx.globalAlpha=.76*fade;const platform=mapGeometry?.platforms.find(v=>v.id===p.platformId),surface=platform?platformTop(platform,p.x):f;if(Number.isFinite(surface)&&(!mapGeometry||surface<mapGeometry.water))ctx.drawImage(tex,p.x-w/2,surface-h*.19,w,h);
+ ctx.globalAlpha=.76*fade;if(mapGeometry){ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.angle||0);ctx.drawImage(tex,-w/2,-h*.19,w,h);ctx.restore();continue}const platform=mapGeometry?.platforms.find(v=>v.id===p.platformId),surface=platform?platformTop(platform,p.x):f;if(Number.isFinite(surface)&&(!mapGeometry||surface<mapGeometry.water))ctx.drawImage(tex,p.x-w/2,surface-h*.19,w,h);
  }ctx.restore();
 }
-function draw(time){ctx.clearRect(0,0,width,height);ctx.fillStyle='#25213a';ctx.fillRect(0,0,width,height);const mobile=width<650,play=screen==='arena',t=prefs.reduce?0:time*.001;ctx.save();ctx.globalAlpha=.28;for(let i=0;i<8;i++){ctx.beginPath();ctx.arc(width*.8,height*.48,Math.max(width,height)*(.13+i*.09),0,Math.PI*2);ctx.strokeStyle=i%2?'#8d74bc':'#6e5b9c';ctx.lineWidth=1;ctx.stroke()}ctx.restore();if(play){const f=floor();if(mapGeometry)drawIsland(mapGeometry,time);else{ctx.fillStyle='#3e2e58';ctx.fillRect(0,f,width,height-f);ctx.fillStyle='#c7afea';ctx.fillRect(0,f,width,5)}for(const b of bodies)drawTrail(b,f);for(const b of bodies){const source=window.jellyLocalBoplAtlas||null;if(source!==b.spriteSource||(!b.spriteAtlas&&source)){b.spriteSource=source;b.spriteAtlas=window.jellyPlayerAtlas?.(b.seat)||null}const reduced=prefs.reduce||matchMedia('(prefers-reduced-motion: reduce)').matches;let clip=animationFrame(b,reduced),atlas=clip.name==='idle'?b.spriteAtlas:window.jellyPlayerAtlas?.(b.seat,clip.name);if(!atlas&&clip.name==='fall'){clip={name:'air',fw:230,fh:320,cols:5,frame:16,anchor:234};atlas=window.jellyPlayerAtlas?.(b.seat,'air')}if(!atlas){clip=animationFrame({...b,animState:'idle'},reduced);atlas=b.spriteAtlas}if(atlas){const {fw,fh,cols,frame,anchor}=clip,scale=b.r*2.35/130,dw=fw*scale,dh=fh*scale;ctx.save();ctx.translate(b.x,b.y+b.r);if(b.facing<0)ctx.scale(-1,1);ctx.drawImage(atlas,(frame%cols)*fw,Math.floor(frame/cols)*fh,fw,fh,-dw/2,-anchor*scale,dw,dh);ctx.restore()}else blob(b.x,b.y,b.r,b.color,1+Math.min(.1,Math.abs(b.vy)/4000))}return}const x=mobile?width*.86:width*.76,y=mobile?height*.79:height*.62,r=mobile?width*.14:Math.min(width*.115,height*.22);ctx.globalAlpha=mobile?.45:1;ctx.fillStyle='#1d172a';ctx.beginPath();ctx.ellipse(x-r*.45,y+r*.8,r*2,r*.23,0,0,Math.PI*2);ctx.fill();blob(x-r*.9,y+Math.sin(t*1.4)*r*.05,r,'#bd9bfa',1+Math.sin(t*1.6)*.04);blob(x+r*.45,y+r*.2+Math.sin(t*1.8+2)*r*.06,r*.86,'#f8cd89',1+Math.sin(t*1.2+1)*.05);ctx.globalAlpha=1}
+function draw(time){ctx.clearRect(0,0,width,height);ctx.fillStyle='#25213a';ctx.fillRect(0,0,width,height);const mobile=width<650,play=screen==='arena',t=prefs.reduce?0:time*.001;ctx.save();ctx.globalAlpha=.28;for(let i=0;i<8;i++){ctx.beginPath();ctx.arc(width*.8,height*.48,Math.max(width,height)*(.13+i*.09),0,Math.PI*2);ctx.strokeStyle=i%2?'#8d74bc':'#6e5b9c';ctx.lineWidth=1;ctx.stroke()}ctx.restore();if(play){const f=floor();if(mapGeometry)drawIsland(mapGeometry,time);else{ctx.fillStyle='#3e2e58';ctx.fillRect(0,f,width,height-f);ctx.fillStyle='#c7afea';ctx.fillRect(0,f,width,5)}for(const b of bodies)drawTrail(b,f);for(const b of bodies){const source=window.jellyLocalBoplAtlas||null;if(source!==b.spriteSource||(!b.spriteAtlas&&source)){b.spriteSource=source;b.spriteAtlas=window.jellyPlayerAtlas?.(b.seat)||null}const reduced=prefs.reduce||matchMedia('(prefers-reduced-motion: reduce)').matches;let clip=animationFrame(b,reduced),atlas=clip.name==='idle'?b.spriteAtlas:window.jellyPlayerAtlas?.(b.seat,clip.name);if(!atlas&&clip.name==='fall'){clip={name:'air',fw:230,fh:320,cols:5,frame:16,anchor:234};atlas=window.jellyPlayerAtlas?.(b.seat,'air')}if(!atlas){clip=animationFrame({...b,animState:'idle'},reduced);atlas=b.spriteAtlas}if(atlas){const {fw,fh,cols,frame,anchor}=clip,scale=b.r*2.35/130,dw=fw*scale,dh=fh*scale;ctx.save();ctx.translate(b.x,b.y);if(mapGeometry&&b.grounded)ctx.rotate(Math.atan2(b.nx,-b.ny));ctx.translate(0,b.r);if(b.facing<0)ctx.scale(-1,1);ctx.drawImage(atlas,(frame%cols)*fw,Math.floor(frame/cols)*fh,fw,fh,-dw/2,-anchor*scale,dw,dh);ctx.restore()}else blob(b.x,b.y,b.r,b.color,1+Math.min(.1,Math.abs(b.vy)/4000))}return}const x=mobile?width*.86:width*.76,y=mobile?height*.79:height*.62,r=mobile?width*.14:Math.min(width*.115,height*.22);ctx.globalAlpha=mobile?.45:1;ctx.fillStyle='#1d172a';ctx.beginPath();ctx.ellipse(x-r*.45,y+r*.8,r*2,r*.23,0,0,Math.PI*2);ctx.fill();blob(x-r*.9,y+Math.sin(t*1.4)*r*.05,r,'#bd9bfa',1+Math.sin(t*1.6)*.04);blob(x+r*.45,y+r*.2+Math.sin(t*1.8+2)*r*.06,r*.86,'#f8cd89',1+Math.sin(t*1.2+1)*.05);ctx.globalAlpha=1}
 function animationFrame(body,reduced=false){
  const t=reduced?0:Math.max(0,body.animClock);
  switch(body.animState){
@@ -104,12 +133,12 @@ function animationFrame(body,reduced=false){
  }
 }
 function advanceAnimation(body,dt,wasGrounded){
- if(Math.abs(body.vx)>8)body.facing=body.vx<0?-1:1;
+ const surfaceMotion=body.grounded&&body.platformId!==null?body.surfaceSpeed:body.vx;if(Math.abs(surfaceMotion)>8)body.facing=surfaceMotion<0?-1:1;
  let next;
  if(!body.grounded)next=body.vy<0?'jump':'fall';
  else if(!wasGrounded)next='land';
  else if(body.animState==='land'&&body.animClock+dt<6/24)next='land';
- else next=Math.abs(body.vx)>18?'run':'idle';
+ else next=Math.abs(surfaceMotion)>18?'run':'idle';
  if(next!==body.animState){body.animState=next;body.animClock=0}else body.animClock+=dt;
 }
 function loop(now){const dt=Math.min(.033,(now-last)/1000);last=now;const gamepads=pads();if(screen==='arena'){const f=floor();bodies.forEach((b,i)=>{const p=padInput(gamepads[i]),jump=keys.has(i?'ArrowUp':'KeyW')||p.jump;const wasGrounded=b.grounded;const input={left:keys.has(i?'ArrowLeft':'KeyA')||p.left,right:keys.has(i?'ArrowRight':'KeyD')||p.right,jump:jump&&!jumpPrev[i]};const respawned=mapGeometry?stepIsland(b,input,dt,mapGeometry,width):(step(b,input,dt,width,f),false);if(!respawned){advanceAnimation(b,dt,wasGrounded);updateTrail(b,dt,wasGrounded,prefs.reduce||matchMedia('(prefers-reduced-motion: reduce)').matches)}jumpPrev[i]=!!jump});}else menuPad(gamepads[0]);draw(now);requestAnimationFrame(loop)}apply();avatars();requestAnimationFrame(loop);
