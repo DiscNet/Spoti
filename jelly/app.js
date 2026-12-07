@@ -418,6 +418,12 @@ function easeArcadeMovement(p,dt,d){
  p.dx+=(p.goalX-p.dx)*blend;p.dy+=(p.goalY-p.dy)*blend;
  if(Math.hypot(p.dx,p.dy)>.06)p.spriteAngle=Math.atan2(p.dy,p.dx)+Math.PI/2;
 }
+// Cosmetic scene overlap uses a portion of the displayed sprite rather
+// than an invisible zero-size point. No player hit or damage logic.
+function rocketSceneOverlap(p,map,ground){
+ const radius=map?map.scale*.65:(p.r||10)*.65;
+ return !!map?.platforms.some(v=>nearestSurface(v,radius,p.x,p.y).gap<=0)||p.y+radius>=(map?.water??ground)
+}
 function stepRocketObject(p,dt,input,map,w,h,ground){
  const x=Number(!!input.right)-Number(!!input.left),y=Number(!!input.down)-Number(!!input.up);
  const d=input.rocketDirection||((x||y)?{x,y}:null);
@@ -427,7 +433,7 @@ function stepRocketObject(p,dt,input,map,w,h,ground){
  const distance=Math.min(w,h)*.28*dt;
  p.x+=p.dx*distance;p.y+=p.dy*distance;p.age+=dt;
  if(p.age>=ROCKET_TIMING.timeout||p.x<0||p.x>w||p.y<0||p.y>(map?.water??ground))return false;
- if(map?.platforms.some(v=>nearestSurface(v,0,p.x,p.y).gap<=0))return false;
+ if(rocketSceneOverlap(p,map,ground))return false;
  return true
 }
 // A detached arcade sprite has a separate lifecycle from the character.
@@ -448,7 +454,7 @@ function stepReleasedRocketVisuals(dt,w,h,map,ground){
   p.x+=p.dx*distance;p.y+=p.dy*distance;
   advanceRocketVisual(p,dt,0);
   // The effect is cosmetic: use existing arena scenery and screen bounds.
-  const contact=map?.platforms.some(v=>nearestSurface(v,0,p.x,p.y).gap<=0)||p.y>=(map?.water??ground);
+  const contact=rocketSceneOverlap(p,map,ground);
   if(contact&&window.jellyBoplAirClips?.rocketFx)rocketEffects.push({x:p.x,y:p.y,age:0,size:p.r*6});
   const margin=p.r*3;
   if(contact||p.x<-margin||p.x>w+margin||p.y<-margin||p.y>h+margin)releasedRockets.splice(i,1)
@@ -475,7 +481,7 @@ function updateRocket(b,held,input,dt,map,w,h,ground){
  }
  if(b.rocketPhase==='enter'){
   b.rocketClock+=dt;b.rocketClipClock+=dt;
-  if(b.rocketClock+1e-9>=ROCKET_TIMING.enterTicks/60){b.rocketPhase='fly';b.rocketClock=0;setRocketClip(b,'enterToIdle');b.rocket={x:b.x,y:b.y-b.r*2.4,dx:0,dy:-1,goalX:0,goalY:-1,spriteAngle:0,age:0,turn:0,visualClip:'left',visualFrame:0,visualClock:0}}
+  if(b.rocketClock+1e-9>=ROCKET_TIMING.enterTicks/60){b.rocketPhase='fly';b.rocketClock=0;setRocketClip(b,'enterToIdle');b.rocket={x:b.x,y:b.y-b.r*2.4,r:b.r,dx:0,dy:-1,goalX:0,goalY:-1,spriteAngle:0,age:0,turn:0,visualClip:'left',visualFrame:0,visualClock:0}}
  }else if(b.rocketPhase==='fly'){
   b.rocketClock+=dt;
   if(!stepRocketObject(b.rocket,dt,input,map,w,h,ground)){finishRocket(b,true);return}
