@@ -72,15 +72,15 @@ def compressed(number, offset, w, h, bc7=True):
         header += struct.pack("<5I",98,3,0,1,0)
     return Image.open(io.BytesIO(b"DDS "+header+raw)).convert("RGBA").transpose(Image.Transpose.FLIP_TOP_BOTTOM)
 
-def atlas(name, offset, w, h, fw, fh, cols, coords):
-    src = compressed(0,offset,w,h)
+def atlas(name, offset, w, h, fw, fh, cols, coords, bc7=True, allow_empty=False):
+    src = compressed(0,offset,w,h,bc7)
     rows = (len(coords)+cols-1)//cols
     result = Image.new("RGBA",(fw*cols,fh*rows))
     for i,(x,y) in enumerate(coords):
         if min(x,y)<0 or x+fw>w or y+fh>h:
             raise ValueError(f"Invalid {name} frame {i}")
         frame = src.crop((x,h-y-fh,x+fw,h-y))
-        if frame.getchannel("A").getbbox() is None:
+        if not allow_empty and frame.getchannel("A").getbbox() is None:
             raise ValueError(f"Empty {name} frame {i}")
         result.paste(frame,(i%cols*fw,i//cols*fh))
     result.save(OUT/(name+".png"), optimize=True)
@@ -143,4 +143,13 @@ print("Jelly menu and bow resources ready",flush=True)
 atlas("rocket-fx",0x01666a00,2048,2048,409,399,5,[(0,1649),(409,1649),(818,1649),(1227,1649),(1636,1649),(0,1252),(409,1250),(818,1250),(1227,1250),(1636,1250),(0,851),(409,851),(818,851),(1227,851),(1636,851)])
 # RocketEngineFire2, Texture2D 139, original Sprite rectangles.
 atlas("rocket-flame",0x04a9ed80,1024,1024,236,230,4,[(0,793),(236,793),(472,793),(708,793),(0,562),(236,562),(472,562),(708,562),(0,332),(236,331),(472,331)])
+# DeathEffect 2081: death2_1 through death2_19; final blank frames are intentional.
+atlas("death",0x04f49090,2048,2048,450,374,4,grid(2048,2048,450,374,4,20)[1:],allow_empty=True)
+# WaterSplash 2097, original DXT5, including the three-pixel offset in frame 10.
+water_coords=grid(4096,2048,467,545,8,23)
+water_coords[10]=(931,958)
+atlas("water-death",0x0591bf20,4096,2048,467,545,8,water_coords,bc7=False)
+atlas("celebration",0x0a467f10,1024,512,204,140,5,grid(1024,512,204,140,5,11))
+# Original triangle Sprite 604, Texture2D 112.
+compressed(0,0x01466a00,2048,1024,False).save(OUT/"victory-triangle.png",optimize=True)
 print("Jelly textures ready",flush=True)
