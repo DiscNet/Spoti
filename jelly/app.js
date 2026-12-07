@@ -196,16 +196,51 @@ function updateBow(b,input,held,dt){
   const x=Number(!!input.right)-Number(!!input.left),y=Number(!!input.down)-Number(!!input.up);
   if(x||y)b.bowAim=Math.atan2(y,x);
   b.bowClock=Math.min(.45,b.bowClock+dt);
-  if(released){const a=b.bowAim,u=mapGeometry?.scale||b.r/.76;bowShots.push({seat:b.seat,x:b.x+Math.cos(a)*b.r*2.6,y:b.y+Math.sin(a)*b.r*2.6,a,age:0,u});if(bowShots.length>32)bowShots.shift();b.bowPhase='release';b.bowClock=0;b.bowCooldown=.55}
+  if(released){const a=b.bowAim,u=mapGeometry?.scale||b.r/.76;bowShots.push({seat:b.seat,x:b.x+Math.cos(a)*b.r*2.6,y:b.y+Math.sin(a)*b.r*2.6,a,age:0,u,vx:Math.cos(a)*32*u+(b.vx||0),vy:Math.sin(a)*32*u+(b.vy||0),stuck:null});if(bowShots.length>32)bowShots.shift();b.bowPhase='release';b.bowClock=0;b.bowCooldown=.55}
  }else if(b.bowPhase==='release'){b.bowClock+=dt;if(b.bowClock>=.3){b.bowPhase='idle';b.bowClock=0}}
 }
+// Virtual arrow behavior adapted from Arrow.UpdateSim, Arrow.OnCollide and
+// Arrow.RepositionOnParent in the supplied Unity assembly. The projectile
+// follows the arena's arcade gravity; exact fixed-point integration is not ported.
+function advanceArrow(p,dt,map,worldWidth,ground){
+ if(p.stuck){
+  const platform=map?.platforms.find(v=>v.id===p.stuck.id);
+  if(platform){const c=Math.cos(platform.angle),s=Math.sin(platform.angle);p.x=platform.x+p.stuck.x*c-p.stuck.y*s;p.y=platform.y+p.stuck.x*s+p.stuck.y*c;p.a=platform.angle+p.stuck.angle}
+  return 'stuck'
+ }
+ p.age+=dt;
+ // Game-world units only; gravity uses Jelly's existing simulation convention.
+ p.vy+=BOPL_PHYSICS.gravityPerTick*BOPL_PHYSICS.ticks*p.u*dt;
+ if(Math.hypot(p.vx,p.vy)>.001)p.a=Math.atan2(p.vy,p.vx);
+ const ox=p.x,oy=p.y,dx=p.vx*dt,dy=p.vy*dt;
+ const steps=Math.max(1,Math.ceil(Math.hypot(dx,dy)/Math.max(1,p.u*.2)));
+ for(let j=1;j<=steps;j++){
+  p.x=ox+dx*j/steps;p.y=oy+dy*j/steps;
+  const platform=map?.platforms.find(v=>nearestSurface(v,0,p.x,p.y).gap<=0);
+  if(platform){
+   const contact=nearestSurface(platform,0,p.x,p.y);
+   p.x=contact.x;p.y=contact.y;
+   const c=Math.cos(platform.angle),s=Math.sin(platform.angle),x=p.x-platform.x,y=p.y-platform.y;
+   p.stuck={id:platform.id,x:x*c+y*s,y:-x*s+y*c,angle:p.a-platform.angle};
+   p.vx=p.vy=0;return 'stuck'
+  }
+  if(!map&&p.y>=ground){p.y=ground;p.stuck={id:null};p.vx=p.vy=0;return 'stuck'}
+  if(p.x<-p.u*5||p.x>worldWidth+p.u*5||p.y<-p.u*5||p.y>(map?.water??ground)+p.u*2)return 'outside';
+  const hit=bodies.find(b=>b.seat!==p.seat&&Math.hypot(b.x-p.x,b.y-p.y)<b.r*1.25);
+  if(hit)return hit
+ }
+ return 'flying'
+}
 function updateBowShots(dt){
- for(let i=bowShots.length-1;i>=0;i--){const p=bowShots[i];p.age+=dt;const d=32*p.u*dt,ox=p.x,oy=p.y;let hit=null,remove=p.age>2.5;const steps=Math.max(1,Math.ceil(d/Math.max(3,p.u*.35)));
- for(let j=1;j<=steps&&!remove;j++){p.x=ox+Math.cos(p.a)*d*j/steps;p.y=oy+Math.sin(p.a)*d*j/steps;
- if(p.x<0||p.x>width||p.y<0||p.y>(mapGeometry?.water??floor())){remove=true;break}
- if(mapGeometry?.platforms.some(v=>nearestSurface(v,0,p.x,p.y).gap<=0)){remove=true;break}
- hit=bodies.find(b=>b.seat!==p.seat&&Math.hypot(b.x-p.x,b.y-p.y)<b.r*1.25);if(hit){remove=true;break}}
- if(remove){if(hit){bowBursts.push({x:hit.x,y:hit.y,color:hit.color,age:0,r:hit.r});if(mapGeometry)resetOnIsland(hit,mapGeometry);else{hit.x=width*(hit.seat?.67:.33);hit.y=floor()-hit.r;hit.vx=hit.vy=0;hit.grounded=true;hit.animState='idle';hit.animClock=0}hit.bowPhase='idle'}bowShots.splice(i,1)}
+ for(let i=bowShots.length-1;i>=0;i--){
+  const p=bowShots[i],result=advanceArrow(p,dt,mapGeometry,width,floor());
+  if(result==='flying'||result==='stuck')continue;
+  if(result!=='outside'){
+   const hit=result;bowBursts.push({x:hit.x,y:hit.y,color:hit.color,age:0,r:hit.r});
+   if(mapGeometry)resetOnIsland(hit,mapGeometry);else{hit.x=width*(hit.seat?.67:.33);hit.y=floor()-hit.r;hit.vx=hit.vy=0;hit.grounded=true;hit.animState='idle';hit.animClock=0}
+   hit.bowPhase='idle'
+  }
+  bowShots.splice(i,1)
  }
  for(const p of bowBursts)p.age+=dt;bowBursts=bowBursts.filter(p=>p.age<.28)
 }
