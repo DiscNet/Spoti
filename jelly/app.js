@@ -106,15 +106,43 @@ function jumpVelocity(q,tangentSpeed,scale){
  const k=BOPL_PHYSICS,up=Math.max(0,Math.min(1,(1-q.ny)/k.jumpNormalScaleFactor));
  return {vx:-q.ny*tangentSpeed*k.jumpKeptMomentum+q.nx*k.jumpExtraXStrength*k.jumpStrength*scale,vy:q.nx*tangentSpeed*k.jumpKeptMomentum-up*k.jumpStrength*scale}
 }
+// Movement-only port of BowTransform.OnEnterAbility and UpdateSim.
+// DLL constants: airborne entry velocity * 0.1, gravity_modifier = 0.03.
+// sharedassets0.assets object 2188: maxSlowMoSpeed = 9, airealControlBlend = 0.5.
+// Jelly represents self/external velocity together, so this is an adaptation.
+const BOW_MOTION=Object.freeze({entryMomentum:.1,gravityModifier:.03,maxSlowMoSpeed:9,airControlBlend:.5});
+function beginBowMotion(b){
+ if(!b.grounded){b.vx*=BOW_MOTION.entryMomentum;b.vy*=BOW_MOTION.entryMomentum}
+ b.surfaceDirection=0;b.surfaceInputKey='';
+}
+function bowAirMovement(b,axis,dt,scale){
+ const k=BOPL_PHYSICS,m=BOW_MOTION,active=b.bowPhase!=='idle',drawing=b.bowPhase==='draw',ticks=k.ticks*dt;
+ const gravityScale=active?m.gravityModifier:k.gravityModifier;
+ b.vy+=(k.gravityPerTick*scale-b.vy*k.gravityPerTick/k.maxFallSpeed)*gravityScale*ticks;
+ const damping=k.airAccel/(k.maxSpeed+k.airAccel);
+ if(!drawing)b.vx+=(axis*k.airAccel*scale-b.vx*damping)*Math.min(1,ticks)*(active?m.airControlBlend:1);
+ if(active){const max=(drawing?m.maxSlowMoSpeed:k.maxSpeed)*scale,mag=Math.hypot(b.vx,b.vy);if(mag>max){b.vx*=max/mag;b.vy*=max/mag}}
+}
+function finishBowMovementOnLanding(b,wasGrounded){
+ if(!wasGrounded&&b.grounded&&b.bowPhase==='release'){b.bowPhase='idle';b.bowClock=0;b.bowPendingRelease=false}
+}
+function stepBowTraining(b,input,dt,w,ground){
+ const scale=b.r/BOPL_PHYSICS.radius,axis=Number(!!input.right)-Number(!!input.left);
+ if(b.grounded){
+  b.vx=approach(b.vx,0,BOPL_PHYSICS.accel*scale*dt);b.vy=0;b.x=Math.max(b.r,Math.min(w-b.r,b.x+b.vx*dt));b.y=ground-b.r;return
+ }
+ bowAirMovement(b,axis,dt,scale);b.x=Math.max(b.r,Math.min(w-b.r,b.x+b.vx*dt));b.y+=b.vy*dt;
+ if(b.y+b.r>=ground){b.y=ground-b.r;b.vy=0;b.grounded=true}
+}
 function stepIsland(b,input,dt,map,w){
- const axis=Number(!!input.right)-Number(!!input.left),k=BOPL_PHYSICS,speed=k.maxSpeed*map.scale,gravity=k.gravityPerTick*k.gravityModifier*map.scale;b.detachTime=Math.max(0,(b.detachTime||0)-dt);
+ const axis=Number(!!input.right)-Number(!!input.left),k=BOPL_PHYSICS,speed=k.maxSpeed*map.scale,active=b.bowPhase!=='idle';b.detachTime=Math.max(0,(b.detachTime||0)-dt);
  const p=b.grounded?map.platforms.find(v=>v.id===b.platformId):null;
- if(p){const q=surfaceAt(p,b.r,b.surfaceU);const direction=surfaceInput(b,input,q.nx,q.ny),target=direction*speed;b.surfaceSpeed=approach(b.surfaceSpeed||0,target,k.accel*map.scale*dt);
- if(!input.jump){const next=surfaceAt(p,b.r,b.surfaceU+b.surfaceSpeed*dt);attachSurface(b,p,next);b.vx=-next.ny*b.surfaceSpeed;b.vy=next.nx*b.surfaceSpeed;if(direction)b.facing=direction;if(b.y+b.r>=map.water+Math.max(b.r,10)){resetOnIsland(b,map);return true}return false}
+ if(p){const q=surfaceAt(p,b.r,b.surfaceU);const direction=surfaceInput(b,active?{}:input,q.nx,q.ny),target=direction*speed;b.surfaceSpeed=approach(b.surfaceSpeed||0,target,k.accel*map.scale*dt);
+ if(active||!input.jump){const next=surfaceAt(p,b.r,b.surfaceU+b.surfaceSpeed*dt);attachSurface(b,p,next);b.vx=-next.ny*b.surfaceSpeed;b.vy=next.nx*b.surfaceSpeed;if(direction)b.facing=direction;if(b.y+b.r>=map.water+Math.max(b.r,10)){resetOnIsland(b,map);return true}return false}
  b.detachId=p.id;b.detachTime=.10;b.grounded=false;b.platformId=null;const v=jumpVelocity(q,b.surfaceSpeed,map.scale);b.vx=v.vx;b.vy=v.vy;b.x+=q.nx*.02*map.scale;b.y+=q.ny*.02*map.scale;b.surfaceInputKey='';b.surfaceDirection=0;
  }
  // The original AddGravityFactor and AirealMovement apply per-tick damping.
- if(!p){const damping=k.airAccel/(k.maxSpeed+k.airAccel);b.vx+=(axis*k.airAccel*map.scale-b.vx*damping)*Math.min(1,k.ticks*dt)}b.vy+=(gravity-b.vy*k.gravityPerTick/k.maxFallSpeed)*k.ticks*dt;
+ if(!p)bowAirMovement(b,axis,dt,map.scale);else b.vy+=(k.gravityPerTick*k.gravityModifier*map.scale-b.vy*k.gravityPerTick/k.maxFallSpeed)*k.ticks*dt;
  const ox=b.x,oy=b.y,dx=b.vx*dt,dy=b.vy*dt,steps=Math.max(1,Math.ceil(Math.hypot(dx,dy)/Math.max(2,b.r*.3)));
  b.grounded=false;b.platformId=null;
  for(let i=1;i<=steps;i++){b.x=ox+dx*i/steps;b.y=oy+dy*i/steps;let best=null,hit=null;
@@ -228,7 +256,7 @@ function updateBow(b,input,held,dt,pointer=null){
  b.bowCooldown=Math.max(0,(b.bowCooldown||0)-dt);
  if(!b.bowEquipped||!window.jellyBoplAirClips?.bow){b.bowHeld=held;return}
  const pressed=held&&!b.bowHeld,released=!held&&b.bowHeld;b.bowHeld=held;
- if(pressed&&b.bowPhase==='idle'&&!b.bowCooldown){b.bowPhase='draw';b.bowClock=0;b.bowPendingRelease=false;b.bowLockedCharge=0;b.bowAim=b.facing<0?Math.PI:0}
+ if(pressed&&b.bowPhase==='idle'&&!b.bowCooldown){b.bowPhase='draw';b.bowClock=0;b.bowPendingRelease=false;b.bowLockedCharge=0;b.bowAim=b.facing<0?Math.PI:0;beginBowMotion(b)}
  if(b.bowPhase==='draw'){
   const x=Number(!!input.right)-Number(!!input.left),y=Number(!!input.down)-Number(!!input.up);
   if(pointer){const dx=pointer.x-b.x,dy=pointer.y-b.y;if(Math.hypot(dx,dy)>1)b.bowAim=Math.atan2(dy,dx)}else if(x||y)b.bowAim=Math.atan2(y,x);
@@ -333,4 +361,4 @@ function advanceAnimation(body,dt,wasGrounded){
  else next=Math.abs(surfaceMotion)>18?'run':'idle';
  if(next!==body.animState){body.animState=next;body.animClock=0}else body.animClock+=dt;
 }
-function loop(now){const dt=Math.min(.033,(now-last)/1000);last=now;const gamepads=pads();if(screen==='arena'){const f=floor();bodies.forEach((b,i)=>{const p=padInput(gamepads[i]),jump=keys.has(i?'Enter':'Space')||(i&&keys.has('Numpad0'))||p.jump||(!mapGeometry&&keys.has(i?'ArrowUp':'KeyW'));const wasGrounded=b.grounded;const input={left:keys.has(i?'ArrowLeft':'KeyA')||p.left,right:keys.has(i?'ArrowRight':'KeyD')||p.right,up:keys.has(i?'ArrowUp':'KeyW')||p.up,down:keys.has(i?'ArrowDown':'KeyS')||p.down,jump:jump&&!jumpPrev[i]};const respawned=mapGeometry?stepIsland(b,input,dt,mapGeometry,width):(step(b,input,dt,width,f),false);if(!respawned){advanceAnimation(b,dt,wasGrounded);updateTrail(b,dt,wasGrounded,prefs.reduce||matchMedia('(prefers-reduced-motion: reduce)').matches)}const mouseFirst=i===0&&b.loadout?.[0]===16&&!gamepads[i]&&(mouseAbilityHeld||mouseAbilityTap);updateBow(b,input,keys.has(i?'KeyP':'KeyQ')||p.bow||mouseFirst,dt,!gamepads[i]?mouseAim:null);jumpPrev[i]=!!jump});mouseAbilityTap=false;updateBowShots(dt);}else menuPad(gamepads[0]);draw(now);requestAnimationFrame(loop)}apply();avatars();requestAnimationFrame(loop);
+function loop(now){const dt=Math.min(.033,(now-last)/1000);last=now;const gamepads=pads();if(screen==='arena'){const f=floor();bodies.forEach((b,i)=>{const p=padInput(gamepads[i]),jump=keys.has(i?'Enter':'Space')||(i&&keys.has('Numpad0'))||p.jump||(!mapGeometry&&keys.has(i?'ArrowUp':'KeyW'));const wasGrounded=b.grounded;const input={left:keys.has(i?'ArrowLeft':'KeyA')||p.left,right:keys.has(i?'ArrowRight':'KeyD')||p.right,up:keys.has(i?'ArrowUp':'KeyW')||p.up,down:keys.has(i?'ArrowDown':'KeyS')||p.down,jump:jump&&!jumpPrev[i]};const mouseFirst=i===0&&b.loadout?.[0]===16&&!gamepads[i]&&(mouseAbilityHeld||mouseAbilityTap);updateBow(b,input,keys.has(i?'KeyP':'KeyQ')||p.bow||mouseFirst,dt,!gamepads[i]?mouseAim:null);const respawned=mapGeometry?stepIsland(b,input,dt,mapGeometry,width):(b.bowPhase!=='idle'?stepBowTraining(b,input,dt,width,f):step(b,input,dt,width,f),false);if(!respawned){finishBowMovementOnLanding(b,wasGrounded);advanceAnimation(b,dt,wasGrounded);updateTrail(b,dt,wasGrounded,prefs.reduce||matchMedia('(prefers-reduced-motion: reduce)').matches)}else{b.bowPhase='idle';b.bowClock=0;b.bowPendingRelease=false;}jumpPrev[i]=!!jump});mouseAbilityTap=false;updateBowShots(dt);}else menuPad(gamepads[0]);draw(now);requestAnimationFrame(loop)}apply();avatars();requestAnimationFrame(loop);
