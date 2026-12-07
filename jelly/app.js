@@ -238,7 +238,7 @@ function apply(){document.body.classList.toggle('reduced',prefs.reduce);$('volum
 function tone(freq=440){if(!prefs.sound||!prefs.volume)return;try{audio??=new AudioContext();audio.resume().catch(()=>{});const o=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime;o.type='sine';o.frequency.setValueAtTime(freq,t);o.frequency.exponentialRampToValueAtTime(freq*.8,t+.09);g.gain.setValueAtTime(.045*prefs.volume/100,t);g.gain.exponentialRampToValueAtTime(.001,t+.12);o.connect(g).connect(audio.destination);o.start(t);o.stop(t+.13)}catch{}}
 function avatars(){choices.forEach((n,i)=>{const c=COLORS[n];$('p'+(i+1)+'-name').textContent=c.name;$('avatar'+(i+1)).innerHTML='<svg viewBox="0 0 110 85" aria-hidden="true"><path d="M8 64Q0 45 19 19Q39 -1 65 5Q99 12 103 49Q109 72 85 78Q45 90 8 64Z" fill="'+c.color+'" stroke="#231a34" stroke-width="4"/><ellipse cx="38" cy="39" rx="5" ry="8" fill="#2b2140"/><ellipse cx="73" cy="39" rx="5" ry="8" fill="#2b2140"/><path d="M49 55q7 8 14 0" stroke="#2b2140" stroke-width="3" fill="none" stroke-linecap="round"/></svg>'})}
 function show(id){if(!['home','setup','settings','controls','arena'].includes(id))return;if(id==='home'&&screen==='setup'){deviceSeats.fill(null);notifyRoster()}screen=id;simAccumulator=0;last=performance.now();keys.clear();cancelMouseAbility();jumpPrev=[false,false];for(const s of document.querySelectorAll('.screen')){s.hidden=s.id!==id;s.classList.toggle('active',s.id===id)}$('footer-hint').textContent=id==='arena'?'MOUSE ESQ.: HABILIDADE 1 · Q / P: ARCO · ESC VOLTAR':'↑ ↓ SELECIONAR · ENTER CONFIRMAR';if(id==='arena')spawn();else requestAnimationFrame(()=>document.querySelector('#'+id+' button:not([disabled])')?.focus({preventScroll:true}));tone(520)}
-function spawn(){simAccumulator=0;previousVisuals=new WeakMap();visualAlpha=1;bowShots=[];bowBursts=[];rocketEffects=[];releasedRockets=[];mapGeometry=selectedMap==='level6'?makeMap(width,height):null;const r=mapGeometry?mapGeometry.scale*BOPL_PHYSICS.radius:Math.max(9,Math.min(26,height*.028,width*.035));bodies=choices.map((n,i)=>({x:width*(i?.67:.33),y:floor()-r,vx:0,vy:0,selfVx:0,selfVy:0,externalVx:0,externalVy:0,r,grounded:true,seat:i,color:window.jellyPlayerColor?.(i)||document.querySelector('.j-slot[data-seat="'+i+'"]')?.dataset.jSelectedColor||COLORS[n].color,spriteAtlas:window.jellyPlayerAtlas?.(i)||null,spriteSource:window.jellyLocalBoplAtlas||null,facing:1,animState:'idle',animClock:0,trail:[],trailX:null,trailGrounded:true,platformId:null,trailPlatform:null,loadout:window.jellyPlayerLoadout?.(i)||[null,null,null],team:window.jellyPlayerTeam?.(i)||{id:i,color:COLORS[n].color},bowEquipped:!!window.jellyBowEquipped?.(i),bowPhase:'idle',bowClock:0,bowHeld:false,bowPendingRelease:false,bowLockedCharge:0,bowAim:0,bowCooldown:0,rocketPhase:'idle',rocketClock:0,rocketCooldown:0,rocketHeld:false,rocketClip:'idle',rocketClipClock:0,rocket:null}));if(mapGeometry)for(const b of bodies)resetOnIsland(b,mapGeometry);const label=$('arena-map-name');if(label)label.textContent=mapGeometry?'ILHAS VERDES · LEVEL 6':'ÁREA DE TESTE'}function floor(){return height*(matchMedia('(pointer:coarse)').matches?.72:.79)}
+function spawn(){simAccumulator=0;previousVisuals=new WeakMap();visualAlpha=1;bowShots=[];bowBursts=[];rocketEffects=[];releasedRockets=[];mapGeometry=selectedMap==='level6'?makeMap(width,height):null;const r=mapGeometry?mapGeometry.scale*BOPL_PHYSICS.radius:Math.max(9,Math.min(26,height*.028,width*.035));bodies=choices.map((n,i)=>({x:width*(i?.67:.33),y:floor()-r,vx:0,vy:0,selfVx:0,selfVy:0,externalVx:0,externalVy:0,r,grounded:true,seat:i,color:window.jellyPlayerColor?.(i)||document.querySelector('.j-slot[data-seat="'+i+'"]')?.dataset.jSelectedColor||COLORS[n].color,spriteAtlas:window.jellyPlayerAtlas?.(i)||null,spriteSource:window.jellyLocalBoplAtlas||null,facing:1,animState:'idle',animClock:0,trail:[],trailX:null,trailGrounded:true,platformId:null,trailPlatform:null,loadout:window.jellyPlayerLoadout?.(i)||[null,null,null],team:window.jellyPlayerTeam?.(i)||{id:i,color:COLORS[n].color},bowEquipped:!!window.jellyBowEquipped?.(i),bowPhase:'idle',bowClock:0,bowHeld:false,bowPendingRelease:false,bowLockedCharge:0,bowAim:0,bowCooldown:0,rocketPhase:'idle',rocketClock:0,rocketCooldown:0,rocketHeld:false,rocketClip:'idle',rocketClipClock:0,rocketEnterGrounded:false,rocket:null}));if(mapGeometry)for(const b of bodies)resetOnIsland(b,mapGeometry);const label=$('arena-map-name');if(label)label.textContent=mapGeometry?'ILHAS VERDES · LEVEL 6':'ÁREA DE TESTE'}function floor(){return height*(matchMedia('(pointer:coarse)').matches?.72:.79)}
 document.addEventListener('click',e=>{const mapButton=e.target.closest('[data-j-map]');if(mapButton){if(mapButton.dataset.jMap==='level6'&&!(window.jellyMapTextures?.long&&window.jellyMapTextures?.small)){window.jellyLoadHostedMap?.();return}selectedMap=mapButton.dataset.jMap==='level6'?'level6':'training';for(const b of document.querySelectorAll('[data-j-map]'))b.setAttribute('aria-pressed',String(b.dataset.jMap===selectedMap));tone(620);return}const el=e.target.closest('[data-go],[data-color]');if(!el)return;if(el.dataset.go)show(el.dataset.go);else{const i=Number(el.dataset.color);choices[i]=nextColor(choices[i],Number(el.dataset.dir),choices[1-i]);avatars();tone(620)}});
 $('start').addEventListener('click',()=>show('arena'));$('volume').addEventListener('input',e=>{prefs.volume=Number(e.target.value);apply()});$('volume').addEventListener('change',()=>tone());$('sound').addEventListener('change',e=>{prefs.sound=e.target.checked;apply();tone()});$('reduce').addEventListener('change',e=>{prefs.reduce=e.target.checked;apply()});$('defaults').addEventListener('click',()=>{prefs={...DEFAULTS};apply();tone()});$('full').addEventListener('click',async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch{$('footer-hint').textContent='TELA CHEIA INDISPONÍVEL'}});document.addEventListener('fullscreenchange',()=>{$('full').setAttribute('aria-label',document.fullscreenElement?'Sair da tela cheia':'Alternar tela cheia')});
 function nav(delta){const list=[...document.querySelectorAll('#'+screen+' button:not([disabled]),#'+screen+' a[href],#'+screen+' input')].filter(el=>!el.closest('[hidden]')&&el.getClientRects().length);if(!list.length)return;const i=list.indexOf(document.activeElement);list[(i+delta+list.length)%list.length]?.focus()}
@@ -459,8 +459,8 @@ function updateRocket(b,held,input,dt,map,w,h,ground){
  const pressed=held&&!b.rocketHeld;b.rocketHeld=held;
  if(pressed&&b.rocketPhase==='idle'&&!b.rocketCooldown&&b.loadout?.includes(24)&&b.bowPhase==='idle'&&window.jellyBoplAirClips?.rocket){
   b.rocketPhase='enter';b.rocketClock=0;setRocketClip(b,'enter');
-  // Do not erase external forces or gravity when changing the input mode.
-  ensureMotion(b);b.selfVx=b.selfVy=0;syncMotion(b)
+  // SparkShot.OnEnterAbility preserves the airborne velocity channels.
+  ensureMotion(b);b.rocketEnterGrounded=b.grounded;syncMotion(b)
  }
  // SparkShot.OldUpdate: request the idle clip and call Finish afterward.
  // Button release is not a collision or an explosion event.
@@ -469,7 +469,8 @@ function updateRocket(b,held,input,dt,map,w,h,ground){
   if(b.rocketClock+1e-9>=6/60)finishRocket(b,false);
   return
  }
- if(rocketActive(b)&&!held){
+ // SparkShot.OldUpdate skips state 0 (the initial enter animation).
+ if(b.rocketPhase==='fly'&&!held){
   detachRocketVisual(b);b.rocketPhase='return';b.rocketClock=0;setRocketClip(b,'idle');return
  }
  if(b.rocketPhase==='enter'){
@@ -495,11 +496,18 @@ function drawRocketEffects(){
  for(const p of rocketEffects){const frame=rocketFxFrame(p.age);if(frame<0)continue;
  const size=p.size;ctx.drawImage(atlas,(frame%5)*409,Math.floor(frame/5)*399,409,399,p.x-size/2,p.y-size*399/409/2,size,size*399/409)}
 }
+// Character lifecycle: UpdateSim exits on a new landing or loss of its
+// attached platform. The detached presentation has its own lifetime.
+function reconcileRocketCharacter(b,wasGrounded){
+ if(!rocketActive(b))return false;
+ if(wasGrounded===b.grounded)return false;
+ detachRocketVisual(b);finishRocket(b,false);return true
+}
 function drawRocketCast(b){
  if(!rocketActive(b))return false;
  const atlas=window.jellyPlayerAtlas?.(b.seat,'rocketCast');if(!atlas)return false;
  const frame=rocketCastFrame(b),scale=mapGeometry?mapGeometry.scale/60:b.r*2.35/130,fw=236,fh=226;
- ctx.save();const v=visualPosition(b);ctx.translate(v.x,v.y+b.r);ctx.drawImage(atlas,(frame%4)*fw,Math.floor(frame/4)*fh,fw,fh,-fw*scale/2,-fh*scale,fw*scale,fh*scale);ctx.restore();return true
+ ctx.save();const v=visualPosition(b);ctx.translate(v.x,v.y);if(mapGeometry&&b.grounded)ctx.rotate(Math.atan2(b.nx,-b.ny));ctx.translate(0,b.r);if(b.facing<0)ctx.scale(-1,1);ctx.drawImage(atlas,(frame%4)*fw,Math.floor(frame/4)*fh,fw,fh,-fw*scale/2,-fh*scale,fw*scale,fh*scale);ctx.restore();return true
 }
 function drawRocketObjects(){
  for(const b of [...bodies,...releasedRockets.map(p=>({rocket:p,seat:p.seat,color:p.color,r:p.r}))]){const p=b.rocket;if(!p)continue;const atlas=window.jellyPlayerAtlas?.(b.seat,'rocket');if(!atlas)continue;
@@ -628,5 +636,5 @@ function simulateArena(dt,gamepads){for(const p of rocketEffects)p.age+=dt;rocke
  updateRocket(b,hasActiveSlot(b.loadout,slotButtons,24),{...input,rocketDirection},dt,mapGeometry,width,height,f);
  updateBow(b,input,hasActiveSlot(b.loadout,slotButtons,16),dt,pointer);
  const movement=rocketActive(b)?{}:input;
- const respawned=mapGeometry?stepIsland(b,movement,dt,mapGeometry,width):(stepTraining(b,movement,dt,width,f),false);if(!respawned){finishBowMovementOnLanding(b,wasGrounded);advanceAnimation(b,dt,wasGrounded);updateTrail(b,dt,wasGrounded,prefs.reduce||matchMedia('(prefers-reduced-motion: reduce)').matches)}else{b.bowPhase='idle';b.bowClock=0;b.bowPendingRelease=false;if(rocketActive(b))finishRocket(b)}jumpPrev[i]=!!jump});mouseAbilityTap=false;updateBowShots(dt);}
+ const respawned=mapGeometry?stepIsland(b,movement,dt,mapGeometry,width):(stepTraining(b,movement,dt,width,f),false);if(!respawned){reconcileRocketCharacter(b,wasGrounded);finishBowMovementOnLanding(b,wasGrounded);advanceAnimation(b,dt,wasGrounded);updateTrail(b,dt,wasGrounded,prefs.reduce||matchMedia('(prefers-reduced-motion: reduce)').matches)}else{b.bowPhase='idle';b.bowClock=0;b.bowPendingRelease=false;if(rocketActive(b))finishRocket(b)}jumpPrev[i]=!!jump});mouseAbilityTap=false;updateBowShots(dt);}
 function loop(now){const elapsed=(now-last)/1000;last=now;const gamepads=pads(),joinedNow=pollJoinInputs();if(screen==='arena'){if(!arenaPadBack(gamepads))simAccumulator=consumeSimulationTime(simAccumulator,elapsed,dt=>simulateArena(dt,gamepads))}else{simAccumulator=0;for(const p of connectedPads){if(!joinedNow.has(p.index))menuPad(p);if(screen==='arena')break}}visualAlpha=screen==='arena'&&!prefs.reduce&&!matchMedia('(prefers-reduced-motion: reduce)').matches?Math.min(1,simAccumulator/SIM_DT):1;draw(now);requestAnimationFrame(loop)}apply();avatars();requestAnimationFrame(loop);
