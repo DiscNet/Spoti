@@ -2,11 +2,14 @@ import {COLORS,DEFAULTS,settings,nextColor,step} from './logic.js';
 const $=id=>document.getElementById(id),canvas=$('world'),ctx=canvas.getContext('2d'),keys=new Set(),choices=[0,1];let screen='home',prefs;try{prefs=settings(JSON.parse(localStorage.getItem('vimo:jelly:settings')))}catch{prefs={...DEFAULTS}}let width=innerWidth,height=innerHeight,bodies=[],last=performance.now(),audio=null,padPrevious=[],jumpPrev=[false,false];let bowShots=[],bowBursts=[];let mouseAim=null,mouseAbilityHeld=false,mouseAbilityTap=false;
 // Community-documented default recharge. Animation durations retain Jelly's existing playback timing.
 const BOW_TIMING=Object.freeze({cooldown:2.5,draw:.45,release:.3,minDraw:.45*2/11});
+// Jelly arcade tuning, not extracted from the original Bow component.
+function bowCharge(clock){return Math.max(0,Math.min(1,clock/BOW_TIMING.draw))}
+function bowArcadeIntensity(clock){return .3+.7*bowCharge(clock)}
 function canvasPointer(clientX,clientY,rect,w,h){return rect.width&&rect.height?{x:(clientX-rect.left)*w/rect.width,y:(clientY-rect.top)*h/rect.height}:null}
 addEventListener('pointermove',e=>{if(screen==='arena'&&e.pointerType==='mouse')mouseAim=canvasPointer(e.clientX,e.clientY,canvas.getBoundingClientRect(),width,height)});
 function cancelMouseAbility(){
  mouseAbilityHeld=false;mouseAbilityTap=false;mouseAim=null;
- for(const b of bodies){if(b.bowPhase==='draw'){b.bowPhase='idle';b.bowClock=0;b.bowPendingRelease=false}b.bowHeld=false}
+ for(const b of bodies){if(b.bowPhase==='draw'){b.bowPhase='idle';b.bowClock=0;b.bowPendingRelease=false;b.bowLockedCharge=0}b.bowHeld=false}
 }
 addEventListener('pointerdown',e=>{
  if(screen!=='arena'||e.pointerType!=='mouse'||e.button!==0||e.target.closest('button,a,input,select,textarea,[role="button"]'))return;
@@ -152,7 +155,7 @@ function apply(){document.body.classList.toggle('reduced',prefs.reduce);$('volum
 function tone(freq=440){if(!prefs.sound||!prefs.volume)return;try{audio??=new AudioContext();audio.resume().catch(()=>{});const o=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime;o.type='sine';o.frequency.setValueAtTime(freq,t);o.frequency.exponentialRampToValueAtTime(freq*.8,t+.09);g.gain.setValueAtTime(.045*prefs.volume/100,t);g.gain.exponentialRampToValueAtTime(.001,t+.12);o.connect(g).connect(audio.destination);o.start(t);o.stop(t+.13)}catch{}}
 function avatars(){choices.forEach((n,i)=>{const c=COLORS[n];$('p'+(i+1)+'-name').textContent=c.name;$('avatar'+(i+1)).innerHTML='<svg viewBox="0 0 110 85" aria-hidden="true"><path d="M8 64Q0 45 19 19Q39 -1 65 5Q99 12 103 49Q109 72 85 78Q45 90 8 64Z" fill="'+c.color+'" stroke="#231a34" stroke-width="4"/><ellipse cx="38" cy="39" rx="5" ry="8" fill="#2b2140"/><ellipse cx="73" cy="39" rx="5" ry="8" fill="#2b2140"/><path d="M49 55q7 8 14 0" stroke="#2b2140" stroke-width="3" fill="none" stroke-linecap="round"/></svg>'})}
 function show(id){if(!['home','setup','settings','controls','arena'].includes(id))return;screen=id;keys.clear();cancelMouseAbility();jumpPrev=[false,false];for(const s of document.querySelectorAll('.screen')){s.hidden=s.id!==id;s.classList.toggle('active',s.id===id)}$('footer-hint').textContent=id==='arena'?'MOUSE ESQ.: HABILIDADE 1 · Q / P: ARCO · ESC VOLTAR':'↑ ↓ SELECIONAR · ENTER CONFIRMAR';if(id==='arena')spawn();else requestAnimationFrame(()=>document.querySelector('#'+id+' button:not([disabled])')?.focus({preventScroll:true}));tone(520)}
-function spawn(){bowShots=[];bowBursts=[];mapGeometry=selectedMap==='level6'?makeMap(width,height):null;const r=mapGeometry?mapGeometry.scale*BOPL_PHYSICS.radius:Math.max(9,Math.min(26,height*.028,width*.035));bodies=choices.map((n,i)=>({x:width*(i?.67:.33),y:floor()-r,vx:0,vy:0,r,grounded:true,seat:i,color:window.jellyPlayerColor?.(i)||document.querySelector('.j-slot[data-seat="'+i+'"]')?.dataset.jSelectedColor||COLORS[n].color,spriteAtlas:window.jellyPlayerAtlas?.(i)||null,spriteSource:window.jellyLocalBoplAtlas||null,facing:1,animState:'idle',animClock:0,trail:[],trailX:null,trailGrounded:true,platformId:null,trailPlatform:null,loadout:window.jellyPlayerLoadout?.(i)||[null,null,null],team:window.jellyPlayerTeam?.(i)||{id:i,color:COLORS[n].color},bowEquipped:!!window.jellyBowEquipped?.(i),bowPhase:'idle',bowClock:0,bowHeld:false,bowPendingRelease:false,bowAim:0,bowCooldown:0}));if(mapGeometry)for(const b of bodies)resetOnIsland(b,mapGeometry);const label=$('arena-map-name');if(label)label.textContent=mapGeometry?'ILHAS VERDES · LEVEL 6':'ÁREA DE TESTE'}function floor(){return height*(matchMedia('(pointer:coarse)').matches?.72:.79)}
+function spawn(){bowShots=[];bowBursts=[];mapGeometry=selectedMap==='level6'?makeMap(width,height):null;const r=mapGeometry?mapGeometry.scale*BOPL_PHYSICS.radius:Math.max(9,Math.min(26,height*.028,width*.035));bodies=choices.map((n,i)=>({x:width*(i?.67:.33),y:floor()-r,vx:0,vy:0,r,grounded:true,seat:i,color:window.jellyPlayerColor?.(i)||document.querySelector('.j-slot[data-seat="'+i+'"]')?.dataset.jSelectedColor||COLORS[n].color,spriteAtlas:window.jellyPlayerAtlas?.(i)||null,spriteSource:window.jellyLocalBoplAtlas||null,facing:1,animState:'idle',animClock:0,trail:[],trailX:null,trailGrounded:true,platformId:null,trailPlatform:null,loadout:window.jellyPlayerLoadout?.(i)||[null,null,null],team:window.jellyPlayerTeam?.(i)||{id:i,color:COLORS[n].color},bowEquipped:!!window.jellyBowEquipped?.(i),bowPhase:'idle',bowClock:0,bowHeld:false,bowPendingRelease:false,bowLockedCharge:0,bowAim:0,bowCooldown:0}));if(mapGeometry)for(const b of bodies)resetOnIsland(b,mapGeometry);const label=$('arena-map-name');if(label)label.textContent=mapGeometry?'ILHAS VERDES · LEVEL 6':'ÁREA DE TESTE'}function floor(){return height*(matchMedia('(pointer:coarse)').matches?.72:.79)}
 document.addEventListener('click',e=>{const mapButton=e.target.closest('[data-j-map]');if(mapButton){if(mapButton.dataset.jMap==='level6'&&!(window.jellyMapTextures?.long&&window.jellyMapTextures?.small)){window.jellyLoadHostedMap?.();return}selectedMap=mapButton.dataset.jMap==='level6'?'level6':'training';for(const b of document.querySelectorAll('[data-j-map]'))b.setAttribute('aria-pressed',String(b.dataset.jMap===selectedMap));tone(620);return}const el=e.target.closest('[data-go],[data-color]');if(!el)return;if(el.dataset.go)show(el.dataset.go);else{const i=Number(el.dataset.color);choices[i]=nextColor(choices[i],Number(el.dataset.dir),choices[1-i]);avatars();tone(620)}});
 $('start').addEventListener('click',()=>show('arena'));$('volume').addEventListener('input',e=>{prefs.volume=Number(e.target.value);apply()});$('volume').addEventListener('change',()=>tone());$('sound').addEventListener('change',e=>{prefs.sound=e.target.checked;apply();tone()});$('reduce').addEventListener('change',e=>{prefs.reduce=e.target.checked;apply()});$('defaults').addEventListener('click',()=>{prefs={...DEFAULTS};apply();tone()});$('full').addEventListener('click',async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch{$('footer-hint').textContent='TELA CHEIA INDISPONÍVEL'}});document.addEventListener('fullscreenchange',()=>{$('full').setAttribute('aria-label',document.fullscreenElement?'Sair da tela cheia':'Alternar tela cheia')});
 function nav(delta){const list=[...document.querySelectorAll('#'+screen+' button:not([disabled]),#'+screen+' a[href],#'+screen+' input')].filter(el=>!el.closest('[hidden]')&&el.getClientRects().length);if(!list.length)return;const i=list.indexOf(document.activeElement);list[(i+delta+list.length)%list.length]?.focus()}
@@ -209,13 +212,13 @@ function updateBow(b,input,held,dt,pointer=null){
  b.bowCooldown=Math.max(0,(b.bowCooldown||0)-dt);
  if(!b.bowEquipped||!window.jellyBoplAirClips?.bow){b.bowHeld=held;return}
  const pressed=held&&!b.bowHeld,released=!held&&b.bowHeld;b.bowHeld=held;
- if(pressed&&b.bowPhase==='idle'&&!b.bowCooldown){b.bowPhase='draw';b.bowClock=0;b.bowPendingRelease=false;b.bowAim=b.facing<0?Math.PI:0}
+ if(pressed&&b.bowPhase==='idle'&&!b.bowCooldown){b.bowPhase='draw';b.bowClock=0;b.bowPendingRelease=false;b.bowLockedCharge=0;b.bowAim=b.facing<0?Math.PI:0}
  if(b.bowPhase==='draw'){
   const x=Number(!!input.right)-Number(!!input.left),y=Number(!!input.down)-Number(!!input.up);
   if(pointer){const dx=pointer.x-b.x,dy=pointer.y-b.y;if(Math.hypot(dx,dy)>1)b.bowAim=Math.atan2(dy,dx)}else if(x||y)b.bowAim=Math.atan2(y,x);
   b.bowClock=Math.min(BOW_TIMING.draw,b.bowClock+dt);
-  if(released)b.bowPendingRelease=true;
-  if(b.bowPendingRelease&&b.bowClock>=BOW_TIMING.minDraw){b.bowPendingRelease=false;const a=b.bowAim,u=mapGeometry?.scale||b.r/.76;bowShots.push({seat:b.seat,x:b.x+Math.cos(a)*b.r*2.6,y:b.y+Math.sin(a)*b.r*2.6,a,age:0,u,vx:Math.cos(a)*32*u+(b.vx||0),vy:Math.sin(a)*32*u+(b.vy||0),stuck:null});if(bowShots.length>32)bowShots.shift();b.bowPhase='release';b.bowClock=0;b.bowCooldown=BOW_TIMING.cooldown}
+  if(released&&!b.bowPendingRelease){b.bowPendingRelease=true;b.bowLockedCharge=b.bowClock}
+  if(b.bowPendingRelease&&b.bowClock>=BOW_TIMING.minDraw){b.bowPendingRelease=false;const a=b.bowAim,u=mapGeometry?.scale||b.r/.76,intensity=bowArcadeIntensity(b.bowLockedCharge);bowShots.push({seat:b.seat,x:b.x+Math.cos(a)*b.r*2.6,y:b.y+Math.sin(a)*b.r*2.6,a,age:0,u,vx:Math.cos(a)*32*u*intensity+(b.vx||0),vy:Math.sin(a)*32*u*intensity+(b.vy||0),stuck:null});if(bowShots.length>32)bowShots.shift();b.bowPhase='release';b.bowClock=0;b.bowCooldown=BOW_TIMING.cooldown}
  }else if(b.bowPhase==='release'){b.bowClock+=dt;if(b.bowClock>=BOW_TIMING.release){b.bowPhase='idle';b.bowClock=0;b.bowPendingRelease=false}}
 }
 // Virtual arrow behavior adapted from Arrow.UpdateSim, Arrow.OnCollide and
@@ -265,7 +268,7 @@ function updateBowShots(dt){
 }
 function drawBow(b){
  if(b.bowPhase==='idle')return false;const atlas=window.jellyPlayerAtlas?.(b.seat,'bow');if(!atlas)return false;
- const frame=b.bowPhase==='draw'?Math.min(10,Math.floor(b.bowClock/.45*11)):Math.min(16,11+Math.floor(b.bowClock/.3*6));
+ const frame=b.bowPhase==='draw'?Math.min(10,Math.floor(b.bowClock/BOW_TIMING.draw*11)):Math.min(16,11+Math.floor(b.bowClock/.3*6));
  const scale=mapGeometry?mapGeometry.scale/60:b.r*2.35/130,fw=470,fh=507;
  ctx.save();ctx.translate(b.x,b.y);ctx.rotate(b.bowAim+Math.PI/2);ctx.drawImage(atlas,frame%6*fw,Math.floor(frame/6)*fh,fw,fh,-fw*scale/2,-fh*scale/2,fw*scale,fh*scale);ctx.restore();return true
 }
@@ -289,6 +292,7 @@ function drawAbilityHud(b){
   ctx.save();ctx.globalAlpha=id===null?.35:busy?.63:1;ctx.fillStyle=busy?'#6d7681':(b.team?.color||b.color);ctx.strokeStyle='#263846';ctx.lineWidth=1.4;
   ctx.beginPath();ctx.arc(x,y,radius,0,Math.PI*2);ctx.fill();ctx.stroke();
   if(img?.complete&&img.naturalWidth){if(busy)ctx.filter='grayscale(1)';ctx.drawImage(img,x-radius*1.15,y-radius*1.15,radius*2.3,radius*2.3);ctx.filter='none'}
+  if(id===16&&b.bowPhase==='draw'){ctx.strokeStyle='#f5ff91';ctx.lineWidth=2;ctx.beginPath();ctx.arc(x,y,radius-1,-Math.PI/2,-Math.PI/2+Math.PI*2*bowCharge(b.bowPendingRelease?b.bowLockedCharge:b.bowClock));ctx.stroke()}
   if(busy&&b.bowCooldown>0){ctx.strokeStyle='#effaff';ctx.lineWidth=2;ctx.beginPath();ctx.arc(x,y,radius-1,-Math.PI/2,-Math.PI/2+Math.PI*2*(1-Math.min(1,b.bowCooldown/BOW_TIMING.cooldown)));ctx.stroke()}
   ctx.restore()
  }
