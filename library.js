@@ -1,9 +1,19 @@
 const $=id=>document.getElementById(id);
+const isProfile=document.body.dataset.page==='profile';
+let navigating=false;
+function go(path){navigating=true;location.replace(path)}
+function on(id,event,fn){$(id)?.addEventListener(event,fn)}
+function showProfileStatus(text,offerLogin=false){
+ if(!isProfile)return;
+ $('library').hidden=true;$('profile-loading').hidden=false;
+ message('profile-loading-message',text);$('profile-login-link').hidden=!offerLogin
+}
+window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
 const TYPES=new Set(['image/jpeg','image/png','image/webp','image/gif','image/avif','audio/mpeg','audio/wav','audio/x-wav','audio/mp4','audio/ogg','audio/webm','audio/flac','video/mp4','video/webm','video/quicktime']);
 const KINDS=['image','audio','video'],LABELS={image:'Imagem',audio:'Música',video:'Vídeo'};
 const LIMIT=50*1024*1024,SESSION_KEY='vimo.library.session.v1';
 let cfg=null,session=null,user=null,mode='login',items=[],filter='all',epoch=0,busy=false,refreshing=null,previewUrl=null,profileAvatarUrl=null,profileDraftUrl=null,profileUsername='',avatarDraft=null;
-function message(id,text){$(id).textContent=text}
+function message(id,text){const el=$(id);if(el)el.textContent=text}
 function setSession(next){session=typeof next?.access_token==='string'?{access_token:next.access_token}:null}
 async function sessionRequest(action,refresh_token){
  const call=async()=>{
@@ -20,12 +30,17 @@ async function adoptSession(next){
  try{sessionStorage.removeItem(SESSION_KEY)}catch{}
 }
 async function endSession(){
- const generation=epoch;signedOut();setBusy(true);
- try{await sessionRequest('logout')}catch{if(epoch===generation+1)message('auth-status','Sessão local encerrada. Não foi possível confirmar a revogação.')}
- finally{setBusy(false)}
+ signedOut();setBusy(true);
+ if(isProfile)showProfileStatus('Encerrando sessão…');
+ try{await sessionRequest('logout');if(isProfile)go('/login');else setMode('login')}
+ catch(e){
+  if(isProfile)showProfileStatus('Não foi possível confirmar a saída. Recarregue e tente novamente.',true);
+  else message('auth-status','Sessão local encerrada. Não foi possível confirmar a revogação.');
+ }finally{if(!navigating)setBusy(false)}
 }
 function clearPreview(){if(previewUrl)URL.revokeObjectURL(previewUrl);previewUrl=null;$('preview').replaceChildren()}
 function setMode(next){
+ if(isProfile)return;
  mode=next;
  const recovery=next==='recover',reset=next==='reset',signup=next==='signup',claim=next==='claim',legacy=next==='legacy',login=next==='login';
  $('auth-title').textContent=({login:'Entrar',signup:'Criar conta',recover:'Recuperar senha',reset:'Nova senha',claim:'Escolha seu usuário',legacy:'Acessar conta antiga'})[next];
@@ -38,7 +53,13 @@ function setMode(next){
  $('switch-mode').textContent=login?'Criar conta':claim?'Sair da conta':'Voltar ao login';$('recover').hidden=!legacy;$('legacy').hidden=!login;
  $('password').value='';message('auth-status','')
 }
-function setBusy(next){busy=next;$('submit').disabled=next||!cfg;$('upload').disabled=next;$('logout').disabled=next;$('files').disabled=next;$('edit-profile').disabled=next;$('save-profile').disabled=next;$('close-profile').disabled=next;$('profile-photo').disabled=next;$('remove-avatar').disabled=next;$('profile-name').disabled=next;$('profile-bio').disabled=next}
+function setBusy(next){
+ busy=next;
+ if($('submit'))$('submit').disabled=next||!cfg;
+ for(const id of ['upload','logout','files','edit-profile','save-profile','close-profile','profile-photo','remove-avatar','profile-name','profile-bio']){
+  const el=$(id);if(el)el.disabled=next
+ }
+}
 function err(text,status=0){const e=new Error(text);e.status=status;return e}
 async function request(path,{method='GET',body,token,headers={},raw=false}={}){
  const h=new Headers(headers);h.set('apikey',cfg.key);if(token)h.set('Authorization','Bearer '+token);
@@ -62,7 +83,14 @@ async function authed(path,options={}){
 }
 const redirect=()=>encodeURIComponent(location.origin+'/login');
 const authPath=(name)=>'/auth/v1/'+name+'?redirect_to='+redirect();
-function signedOut(){epoch++;setSession(null);user=null;items=[];profileUsername='';clearProfile();try{sessionStorage.removeItem(SESSION_KEY)}catch{};clearPreview();if($('viewer').open)$('viewer').close();$('items').replaceChildren();$('files').value='';$('identity').textContent='';$('library').hidden=true;$('auth').hidden=false;setMode('login')}
+function signedOut(){
+ epoch++;setSession(null);user=null;items=[];profileUsername='';
+ try{sessionStorage.removeItem(SESSION_KEY)}catch{}
+ if(isProfile){
+  clearProfile();clearPreview();if($('viewer').open)$('viewer').close();
+  $('items').replaceChildren();$('files').value='';$('identity').textContent='';$('library').hidden=true
+ }else{$('auth').hidden=false;setMode('login')}
+}
 async function loadUser(){
  const u=await authed('/auth/v1/user');if(!/^[0-9a-f-]{36}$/i.test(u?.id||''))throw err('Conta inválida.',401);user=u;return u
 }
@@ -70,8 +98,9 @@ async function enterLibrary(){
  await loadUser();
  const profile=await authed('/rest/v1/vimo_usernames?select=username&user_id=eq.'+encodeURIComponent(user.id));
  const username=Array.isArray(profile)?profile[0]?.username:null;
- if(!username){$('auth').hidden=false;$('library').hidden=true;setMode('claim');return}
- $('auth').hidden=true;$('library').hidden=false;profileUsername=username;await renderProfile();await listItems()
+ if(!username){if(isProfile)go('/login');else setMode('claim');return}
+ if(!isProfile){go('/perfil');return}
+ profileUsername=username;$('profile-loading').hidden=true;$('library').hidden=false;await renderProfile();await listItems()
 }
 async function usernameLogin(username,password){
  const r=await fetch('/api/username-login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username,password}),cache:'no-store',credentials:'same-origin',redirect:'error',signal:AbortSignal.timeout(25000)});
@@ -104,7 +133,7 @@ async function listItems(){
  const generation=epoch;message('library-status','Carregando biblioteca…');const all=[];
  try{for(const kind of KINDS){let offset=0;for(;;){const page=await authed('/storage/v1/object/list/'+encodeURIComponent(cfg.bucket),{method:'POST',body:{prefix:user.id+'/'+kind,limit:100,offset,sortBy:{column:'created_at',order:'desc'}}});if(generation!==epoch)return;if(!Array.isArray(page))throw err('Resposta inválida do armazenamento.');all.push(...page.filter(x=>x.id&&typeof x.name==='string'&&!x.name.includes('/')&&!isAvatarName(x.name)).map(x=>({...x,kind})));if(page.length<100)break;offset+=100}}
  items=all.sort((a,b)=>String(b.created_at).localeCompare(String(a.created_at)));render();message('library-status',items.length+' arquivo(s) na biblioteca.')
- }catch(e){if(generation!==epoch)return;message('library-status','Não foi possível carregar a biblioteca. Verifique a configuração do armazenamento.');if(e.status===401)signedOut()}
+ }catch(e){if(generation!==epoch)return;message('library-status','Não foi possível carregar a biblioteca. Verifique a configuração do armazenamento.');if(e.status===401){signedOut();go('/login')}}
 }
 async function mediaAction(item,download){
  if(busy||!user)return;const generation=epoch;setBusy(true);message('library-status','Preparando arquivo…');
@@ -119,7 +148,7 @@ async function removeItem(item){
  const generation=epoch;setBusy(true);
  try{await authed('/storage/v1/object/'+encodeURIComponent(cfg.bucket),{method:'DELETE',body:{prefixes:[user.id+'/'+item.kind+'/'+item.name]}});if(generation===epoch)await listItems()}catch(e){if(generation===epoch)message('library-status','Não foi possível excluir o arquivo.')}finally{if(generation===epoch)setBusy(false)}
 }
-$('auth-form').addEventListener('submit',async e=>{
+on('auth-form','submit',async e=>{
  e.preventDefault();if(!cfg||busy)return;
  const email=$('email').value.trim(),password=$('password').value,username=normalizeUsername($('username').value),action=mode;
  if(['login','signup','claim'].includes(action)&&!username){message('auth-status','Escolha um usuário de 3 a 24 letras, números ou _.');return}
@@ -139,13 +168,13 @@ $('auth-form').addEventListener('submit',async e=>{
   if(!['reset','claim'].includes(action)&&session)setSession(null);
   const note=e.status===429?'Muitas tentativas. Tente novamente mais tarde.':action==='login'?(e.status===503?'Login por usuário aguardando configuração ou temporariamente indisponível.':'Usuário ou senha incorretos.'):action==='claim'?'Não foi possível reservar o usuário. Ele pode já estar em uso ou a configuração pode estar pendente.':action==='legacy'?'Não foi possível acessar a conta antiga. Verifique o e-mail e a senha.':action==='reset'?'Não foi possível atualizar a senha. Solicite um novo link.':action==='signup'?(e.message||'Não foi possível criar a conta.'):'Não foi possível concluir. Tente novamente.';
   message('auth-status',note)
- }finally{$('password').value='';setBusy(false)}
+ }finally{$('password').value='';if(!navigating)setBusy(false)}
 });
-$('switch-mode').addEventListener('click',()=>{if(busy)return;if(mode==='reset'||mode==='claim')void endSession();else setMode(mode==='login'?'signup':'login')});
-$('recover').addEventListener('click',()=>{if(!busy)setMode('recover')});
-$('legacy').addEventListener('click',()=>{if(!busy)setMode('legacy')});
-$('logout').addEventListener('click',()=>{if(!busy)void endSession()});
-$('upload').addEventListener('click',async()=>{
+on('switch-mode','click',()=>{if(busy)return;if(mode==='reset'||mode==='claim')void endSession();else setMode(mode==='login'?'signup':'login')});
+on('recover','click',()=>{if(!busy)setMode('recover')});
+on('legacy','click',()=>{if(!busy)setMode('legacy')});
+on('logout','click',()=>{if(!busy)void endSession()});
+on('upload','click',async()=>{
  if(!user||busy)return;const files=[...$('files').files];if(!files.length){message('library-status','Selecione pelo menos um arquivo.');return}
  const generation=epoch;let ok=0,failed=0;setBusy(true);
  try{for(const file of files){if(generation!==epoch)return;const kind=fileKind(file.type);if(!kind||file.size===0||file.size>LIMIT){failed++;continue}
@@ -156,7 +185,7 @@ $('upload').addEventListener('click',async()=>{
  }finally{if(generation===epoch)setBusy(false)}
 });
 for(const b of document.querySelectorAll('[data-kind]'))b.addEventListener('click',()=>{filter=b.dataset.kind;for(const x of document.querySelectorAll('[data-kind]'))x.setAttribute('aria-pressed',String(x===b));render()});
-$('search').addEventListener('input',render);$('close-viewer').addEventListener('click',()=>$('viewer').close());$('viewer').addEventListener('close',clearPreview);
+on('search','input',render);on('close-viewer','click',()=>$('viewer').close());on('viewer','close',clearPreview);
 // Private profile: user-editable metadata is presentation only, never authorization.
 function isAvatarName(n){return typeof n==='string'&&/^vimo-avatar-[a-f0-9-]{36}\.(webp|jpg)$/.test(n)}
 function readProfile(){
@@ -195,19 +224,19 @@ async function normalizeAvatar(file){
   return blob
  }finally{bitmap.close()}
 }
-$('edit-profile').addEventListener('click',openProfile);
-$('close-profile').addEventListener('click',()=>{if(!busy)$('profile-dialog').close()});
-$('profile-dialog').addEventListener('cancel',e=>{if(busy)e.preventDefault()});
-$('profile-dialog').addEventListener('close',clearDraft);
-$('profile-name').addEventListener('input',()=>{if(!profileDraftUrl&&!profileAvatarUrl||avatarDraft==='remove')showAvatar('edit-avatar',null,initials($('profile-name').value||profileUsername))});
-$('remove-avatar').addEventListener('click',()=>{if(busy)return;clearDraft();avatarDraft='remove';showAvatar('edit-avatar',null,initials($('profile-name').value||profileUsername))});
-$('profile-photo').addEventListener('change',async()=>{
+on('edit-profile','click',openProfile);
+on('close-profile','click',()=>{if(!busy)$('profile-dialog').close()});
+on('profile-dialog','cancel',e=>{if(busy)e.preventDefault()});
+on('profile-dialog','close',clearDraft);
+on('profile-name','input',()=>{if(!profileDraftUrl&&!profileAvatarUrl||avatarDraft==='remove')showAvatar('edit-avatar',null,initials($('profile-name').value||profileUsername))});
+on('remove-avatar','click',()=>{if(busy)return;clearDraft();avatarDraft='remove';showAvatar('edit-avatar',null,initials($('profile-name').value||profileUsername))});
+on('profile-photo','change',async()=>{
  const file=$('profile-photo').files[0];if(!file||busy)return;const generation=epoch;setBusy(true);
  try{const blob=await normalizeAvatar(file);if(epoch!==generation||!user)return;clearDraft();avatarDraft=blob;profileDraftUrl=URL.createObjectURL(blob);showAvatar('edit-avatar',profileDraftUrl,initials(profileUsername));message('profile-status','Imagem pronta para salvar.')}
  catch(e){message('profile-status',e.message||'Não foi possível abrir a imagem.')}finally{setBusy(false)}
 });
 async function deleteAvatar(name){if(!isAvatarName(name)||!user)return;await authed('/storage/v1/object/'+encodeURIComponent(cfg.bucket),{method:'DELETE',body:{prefixes:[user.id+'/image/'+name]}})}
-$('profile-form').addEventListener('submit',async e=>{
+on('profile-form','submit',async e=>{
  e.preventDefault();if(!user||busy)return;
  const generation=epoch,previous=readProfile(),name=$('profile-name').value.trim().slice(0,48),bio=$('profile-bio').value.trim().slice(0,160);
  let next=previous.avatar,uploaded=null,committed=false;
@@ -231,11 +260,11 @@ $('profile-form').addEventListener('submit',async e=>{
 });
 
 async function init(){
- setMode('login');setBusy(true);
+ if(!isProfile)setMode('login');setBusy(true);
  const hash=new URLSearchParams(location.hash.slice(1));if(location.hash)history.replaceState(null,'',location.pathname+location.search);
  try{
   const response=await fetch('/api/library-config',{cache:'no-store'});const config=await response.json();if(!response.ok||!config.configured)throw err('Biblioteca aguardando configuração do servidor.');cfg=config;
-  if(hash.get('access_token')&&hash.get('refresh_token')){
+  if(!isProfile&&hash.get('access_token')&&hash.get('refresh_token')){
    await adoptSession({access_token:hash.get('access_token'),refresh_token:hash.get('refresh_token')});
    await loadUser();if(hash.get('type')==='recovery'){setMode('reset');return}
   }else{
@@ -244,10 +273,11 @@ async function init(){
     if(legacy?.refresh_token)await adoptSession(legacy);else setSession(await sessionRequest('restore'))
    }catch(e){if(e.status!==401)throw e;setSession(null);try{sessionStorage.removeItem(SESSION_KEY)}catch{}}
   }
-  if(session)await enterLibrary();else message('auth-status','');
+  if(session)await enterLibrary();else if(isProfile)go('/login');else message('auth-status','');
  }catch(e){
-  if(e.status===401)signedOut();
-  message('auth-status',cfg?(e.status===401?'Sessão expirada. Entre novamente.':'Não foi possível restaurar a sessão agora. Recarregue a página ou entre novamente.'):'Biblioteca aguardando configuração do servidor.');
- }finally{setBusy(false)}
+  if(e.status===401){signedOut();if(isProfile){go('/login');return}}
+  const text=cfg?(e.status===401?'Sessão expirada. Entre novamente.':'Não foi possível restaurar a sessão agora. Recarregue a página ou entre novamente.'):'Biblioteca aguardando configuração do servidor.';
+  if(isProfile)showProfileStatus(text,true);else message('auth-status',text);
+ }finally{if(!navigating)setBusy(false)}
 }
 init();
