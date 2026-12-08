@@ -35,7 +35,7 @@ form.addEventListener('submit',async e=>{
  const c=new AbortController(),id=++serial;controller=c;busy(true);report('Processando a imagem em '+scale+'×…');
  try{
   const payload=file?{file:await base64(file),type:file.type,scale}:{url,scale};if(id!==serial||c.signal.aborted)return;
-  const r=await fetch('/api/upscale',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload),cache:'no-store',signal:c.signal});
+  const r=await fetch('/api/ai?action=upscale',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload),cache:'no-store',signal:c.signal});
   if(!r.ok){let data;try{data=await r.json()}catch{}throw Error(data?.error||'Falha no processamento.')}
   let next=null,remote=null,dimensions=null;
   const contentType=(r.headers.get('content-type')||'').split(';')[0];
