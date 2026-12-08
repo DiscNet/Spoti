@@ -29,7 +29,7 @@ async function authed(path,options={}){
  try{return await request(path,{...options,token:session.access_token})}
  catch(e){if(e.status!==401||generation!==epoch)throw e;const token=await refresh();return request(path,{...options,token})}
 }
-const redirect=()=>encodeURIComponent(location.origin+'/login.html');
+const redirect=()=>encodeURIComponent(location.origin+'/login');
 const authPath=(name)=>'/auth/v1/'+name+'?redirect_to='+redirect();
 function signedOut(){epoch++;setSession(null);user=null;items=[];clearPreview();if($('viewer').open)$('viewer').close();$('items').replaceChildren();$('files').value='';$('identity').textContent='';$('library').hidden=true;$('auth').hidden=false;setMode('login')}
 async function loadUser(){
