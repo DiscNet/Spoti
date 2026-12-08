@@ -1,4 +1,7 @@
 import {COLORS,DEFAULTS,settings,nextColor} from './logic.js';
+import {OnlineRoom,cleanLobby,cleanInput,normalizeCode,validCode} from './online.js?v=1';
+let onlineActive=false,onlinePending=false,onlineAttempt=0,remoteInput={},remoteInputAt=0,remoteJump=false,remoteSlots=[false,false,false],lastNetworkAt=0,lastLobbyAt=0,guestSnapshotAt=0,guestRound=0,guestLobbyKey='',onlineMap='training',onlineStarting=false;
+const onlineRoom=new OnlineRoom({connected:onlineConnected,message:onlineMessage,lost:onlineLost,status:onlineStatus});
 const $=id=>document.getElementById(id),canvas=$('world'),ctx=canvas.getContext('2d'),keys=new Set(),choices=[0,1];let screen='home',prefs;try{prefs=settings(JSON.parse(localStorage.getItem('vimo:jelly:settings')))}catch{prefs={...DEFAULTS}}let width=innerWidth,height=innerHeight,bodies=[],last=performance.now(),audio=null,jumpPrev=[false,false];let bowShots=[],bowBursts=[],rocketEffects=[],releasedRockets=[];let mouseAim=null,mouseAbilityHeld=false,mouseAbilityTap=false;const SIM_DT=1/60;let simAccumulator=0;
 // Visual interpolation only. Physics and inputs retain the fixed 60 Hz step.
 // This is a web rendering technique, not a port of Unity SyncTransform.
@@ -233,7 +236,7 @@ function drawIsland(map,time){
 
 }
 
-function size(){width=innerWidth;height=innerHeight;const dpr=Math.min(devicePixelRatio||1,2);canvas.width=Math.round(width*dpr);canvas.height=Math.round(height*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);if(screen==='arena')spawn()}addEventListener('resize',size);size();
+function size(){const network=onlineActive&&screen==='arena';width=network?1280:innerWidth;height=network?720:innerHeight;const dpr=Math.min(devicePixelRatio||1,2);canvas.width=Math.round(width*dpr);canvas.height=Math.round(height*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);document.body.classList.toggle('j-online-arena',network);const fit=Math.min(innerWidth/1280,innerHeight/720);canvas.style.width=network?1280*fit+'px':'';canvas.style.height=network?720*fit+'px':'';if(screen==='arena'&&!network)spawn()}addEventListener('resize',size);size();
 function apply(){document.body.classList.toggle('reduced',prefs.reduce);$('volume').value=prefs.volume;$('volume-value').textContent=prefs.volume+'%';$('sound').checked=prefs.sound;$('reduce').checked=prefs.reduce;try{localStorage.setItem('vimo:jelly:settings',JSON.stringify(prefs))}catch{}}
 function tone(freq=440){if(!prefs.sound||!prefs.volume)return;try{audio??=new AudioContext();audio.resume().catch(()=>{});const o=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime;o.type='sine';o.frequency.setValueAtTime(freq,t);o.frequency.exponentialRampToValueAtTime(freq*.8,t+.09);g.gain.setValueAtTime(.045*prefs.volume/100,t);g.gain.exponentialRampToValueAtTime(.001,t+.12);o.connect(g).connect(audio.destination);o.start(t);o.stop(t+.13)}catch{}}
 function avatars(){choices.forEach((n,i)=>{const c=COLORS[n];$('p'+(i+1)+'-name').textContent=c.name;$('avatar'+(i+1)).innerHTML='<svg viewBox="0 0 110 85" aria-hidden="true"><path d="M8 64Q0 45 19 19Q39 -1 65 5Q99 12 103 49Q109 72 85 78Q45 90 8 64Z" fill="'+c.color+'" stroke="#231a34" stroke-width="4"/><ellipse cx="38" cy="39" rx="5" ry="8" fill="#2b2140"/><ellipse cx="73" cy="39" rx="5" ry="8" fill="#2b2140"/><path d="M49 55q7 8 14 0" stroke="#2b2140" stroke-width="3" fill="none" stroke-linecap="round"/></svg>'})}
@@ -357,11 +360,11 @@ function getRoundPanel(){
  roundPanel=document.createElement('section');roundPanel.className='j-round';roundPanel.hidden=true;roundPanel.setAttribute('role','dialog');roundPanel.setAttribute('aria-label','Resultado da rodada');
  roundPanel.innerHTML='<div class="round-kicker"></div><div class="j-round-stage"></div><svg class="j-round-diagonal" aria-hidden="true" viewBox="0 0 1366 768" preserveAspectRatio="none"><defs><linearGradient id="j-winner-blue" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#1aa3e8"/><stop offset="1" stop-color="#2172c3"/></linearGradient><clipPath id="j-winner-clip"><path d="M175 768L1366 151V768Z"/></clipPath></defs><g clip-path="url(#j-winner-clip)"><path fill="url(#j-winner-blue)" d="M0 0H1366V768H0Z"/><circle cx="1280" cy="468" r="190" fill="#137bc7"/><circle cx="928" cy="680" r="248" fill="#33a9dc"/><circle cx="1420" cy="714" r="260" fill="#297fca"/><path d="M152 768L1366 147" stroke="#65d9ed" stroke-width="22" fill="none"/><path d="M190 768L1366 185M232 768L1366 208M279 768L1366 249" stroke="#63cce6" stroke-width="7" fill="none"/></g></svg><h2></h2><div class="j-round-score"></div><div class="j-round-actions"><button data-round="next">'+dots(3)+'Próximo nível</button><button data-round="select">'+dots(2)+'Selecionar habilidade</button><button data-round="home" aria-label="Menu principal">← Menu</button></div>';
  $('arena').append(roundPanel);
- roundPanel.addEventListener('click',e=>{const btn=e.target.closest('[data-round]');if(!btn||roundPanel.classList.contains('leaving'))return;roundPanel.classList.add('leaving');const action=btn.dataset.round;const run=()=>{roundPanel.classList.remove('leaving');roundPanel.hidden=true;if(action==='next'){roundSerial++;spawn();keys.clear();cancelMouseAbility();jumpPrev=[false,false]}else{roundScores=[0,0];roundSerial=1;show(action==='select'?'setup':'home')}};if(prefs.reduce||matchMedia('(prefers-reduced-motion: reduce)').matches)run();else setTimeout(run,220)});
+ roundPanel.addEventListener('click',e=>{const btn=e.target.closest('[data-round]');if(!btn||roundPanel.classList.contains('leaving'))return;roundPanel.classList.add('leaving');const action=btn.dataset.round;if(onlineActive&&onlineRoom.role==='guest'&&action!=='home'){roundPanel.classList.remove('leaving');return}const run=()=>{roundPanel.classList.remove('leaving');roundPanel.hidden=true;if(action==='next'){roundSerial++;spawn();keys.clear();cancelMouseAbility();jumpPrev=[false,false]}else{roundScores=[0,0];roundSerial=1;show(action==='select'?'setup':'home')}};if(prefs.reduce||matchMedia('(prefers-reduced-motion: reduce)').matches)run();else setTimeout(run,220)});
  return roundPanel
 }
 function showRoundResult(winner){
- const panel=getRoundPanel();panel.hidden=false;panel.dataset.winner=winner===null?'draw':String(winner);panel.dataset.opened=String(performance.now());
+ const panel=getRoundPanel();for(const btn of panel.querySelectorAll('[data-round]'))btn.disabled=onlineActive&&onlineRoom.role==='guest'&&btn.dataset.round!=='home';panel.hidden=false;panel.dataset.winner=winner===null?'draw':String(winner);panel.dataset.opened=String(performance.now());
  if(eliminationCorner)eliminationCorner.replaceChildren();
  panel.querySelector('.round-kicker').textContent='RODADA '+roundSerial;
  panel.querySelector('h2').textContent=winner===null?'EMPATE!!':'VENCEDOR!!';
@@ -375,21 +378,21 @@ function showRoundResult(winner){
  keys.clear();cancelMouseAbility();panel.querySelector('button').focus({preventScroll:true})
 }
 function drawRoundResult(){/* The result presentation is now a separate DOM scene. */}
-function show(id){if(!['home','setup','settings','controls','arena','credits','language'].includes(id))return;if(id==='home'&&screen==='setup'){deviceSeats.fill(null);notifyRoster()}if(id!=='arena'){resetRoundPresentation();roundScores=[0,0];roundSerial=1}screen=id;simAccumulator=0;last=performance.now();keys.clear();cancelMouseAbility();jumpPrev=[false,false];for(const s of document.querySelectorAll('.screen')){s.hidden=s.id!==id;s.classList.toggle('active',s.id===id)}$('footer-hint').textContent=id==='arena'?'MOUSE ESQ.: HABILIDADE 1 · Q / P: ARCO · ESC VOLTAR':'↑ ↓ SELECIONAR · ENTER CONFIRMAR';if(id==='arena')spawn();else requestAnimationFrame(()=>document.querySelector('#'+id+' button:not([disabled])')?.focus({preventScroll:true}));tone(520)}
-function spawn(){resetRoundPresentation();simAccumulator=0;previousVisuals=new WeakMap();visualAlpha=1;bowShots=[];bowBursts=[];rocketEffects=[];releasedRockets=[];mapGeometry=selectedMap==='level6'?makeMap(width,height):null;const r=mapGeometry?mapGeometry.scale*BOPL_PHYSICS.radius:Math.max(9,Math.min(26,height*.028,width*.035));bodies=choices.map((n,i)=>({x:width*(i?.67:.33),y:floor()-r,vx:0,vy:0,selfVx:0,selfVy:0,externalVx:0,externalVy:0,r,grounded:true,seat:i,color:window.jellyPlayerColor?.(i)||document.querySelector('.j-slot[data-seat="'+i+'"]')?.dataset.jSelectedColor||COLORS[n].color,spriteAtlas:window.jellyPlayerAtlas?.(i)||null,spriteSource:window.jellyLocalBoplAtlas||null,facing:1,animState:'idle',animClock:0,trail:[],trailX:null,trailGrounded:true,platformId:null,trailPlatform:null,loadout:window.jellyPlayerLoadout?.(i)||[null,null,null],team:window.jellyPlayerTeam?.(i)||{id:i,color:COLORS[n].color},bowEquipped:!!window.jellyBowEquipped?.(i),bowPhase:'idle',bowClock:0,bowHeld:false,bowPendingRelease:false,bowLockedCharge:0,bowAim:0,bowCooldown:0,dash:null,dashHeld:false,dashCooldown:0,rocketPhase:'idle',rocketClock:0,rocketCooldown:0,rocketHeld:false,rocketClip:'idle',rocketClipClock:0,rocketEnterGrounded:false,rocket:null}));if(mapGeometry)for(const b of bodies)resetOnIsland(b,mapGeometry);const label=$('arena-map-name');if(label)label.textContent=mapGeometry?'ILHAS VERDES · LEVEL 6':'ÁREA DE TESTE'}function floor(){return height*(matchMedia('(pointer:coarse)').matches?.72:.79)}
-document.addEventListener('click',e=>{const mapButton=e.target.closest('[data-j-map]');if(mapButton){if(mapButton.dataset.jMap==='level6'&&!(window.jellyMapTextures?.long&&window.jellyMapTextures?.small)){window.jellyLoadHostedMap?.();return}selectedMap=mapButton.dataset.jMap==='level6'?'level6':'training';for(const b of document.querySelectorAll('[data-j-map]'))b.setAttribute('aria-pressed',String(b.dataset.jMap===selectedMap));tone(620);return}const el=e.target.closest('[data-go],[data-color]');if(!el)return;if(el.dataset.go)show(el.dataset.go);else{const i=Number(el.dataset.color);choices[i]=nextColor(choices[i],Number(el.dataset.dir),choices[1-i]);avatars();tone(620)}});
-$('start').addEventListener('click',()=>show('arena'));$('volume').addEventListener('input',e=>{prefs.volume=Number(e.target.value);apply()});$('volume').addEventListener('change',()=>tone());$('sound').addEventListener('change',e=>{prefs.sound=e.target.checked;apply();tone()});$('reduce').addEventListener('change',e=>{prefs.reduce=e.target.checked;apply()});$('defaults').addEventListener('click',()=>{prefs={...DEFAULTS};apply();tone()});$('full').addEventListener('click',async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch{$('footer-hint').textContent='TELA CHEIA INDISPONÍVEL'}});document.addEventListener('fullscreenchange',()=>{$('full').setAttribute('aria-label',document.fullscreenElement?'Sair da tela cheia':'Alternar tela cheia')});
+function show(id){if(!['home','online','setup','settings','controls','arena','credits','language'].includes(id))return;if(id==='home'&&(onlineActive||onlinePending))endOnline();if(onlineActive&&onlineRoom.role==='guest'&&id==='arena'&&!onlineStarting)return;if(id==='home'&&screen==='setup'){deviceSeats.fill(null);notifyRoster()}if(id!=='arena'){resetRoundPresentation();roundScores=[0,0];roundSerial=1}screen=id;if(onlineActive||document.body.classList.contains('j-online-arena'))size();if(onlineActive&&onlineRoom.role==='host'&&id==='setup')onlineRoom.send('setup');simAccumulator=0;last=performance.now();keys.clear();cancelMouseAbility();jumpPrev=[false,false];for(const s of document.querySelectorAll('.screen')){s.hidden=s.id!==id;s.classList.toggle('active',s.id===id)}$('footer-hint').textContent=id==='arena'?'MOUSE ESQ.: HABILIDADE 1 · Q / P: ARCO · ESC VOLTAR':'↑ ↓ SELECIONAR · ENTER CONFIRMAR';if(id==='arena'){spawn();if(onlineActive&&onlineRoom.role==='host')sendOnlineSnapshot(true)}else requestAnimationFrame(()=>document.querySelector('#'+id+' button:not([disabled])')?.focus({preventScroll:true}));tone(520)}
+function spawn(){resetRoundPresentation();simAccumulator=0;previousVisuals=new WeakMap();visualAlpha=1;bowShots=[];bowBursts=[];rocketEffects=[];releasedRockets=[];mapGeometry=selectedMap==='level6'?makeMap(width,height):null;const r=mapGeometry?mapGeometry.scale*BOPL_PHYSICS.radius:Math.max(9,Math.min(26,height*.028,width*.035));bodies=choices.map((n,i)=>({x:width*(i?.67:.33),y:floor()-r,vx:0,vy:0,selfVx:0,selfVy:0,externalVx:0,externalVy:0,r,grounded:true,seat:i,color:window.jellyPlayerColor?.(i)||document.querySelector('.j-slot[data-seat="'+i+'"]')?.dataset.jSelectedColor||COLORS[n].color,spriteAtlas:window.jellyPlayerAtlas?.(i)||null,spriteSource:window.jellyLocalBoplAtlas||null,facing:1,animState:'idle',animClock:0,trail:[],trailX:null,trailGrounded:true,platformId:null,trailPlatform:null,loadout:window.jellyPlayerLoadout?.(i)||[null,null,null],team:window.jellyPlayerTeam?.(i)||{id:i,color:COLORS[n].color},bowEquipped:!!window.jellyBowEquipped?.(i),bowPhase:'idle',bowClock:0,bowHeld:false,bowPendingRelease:false,bowLockedCharge:0,bowAim:0,bowCooldown:0,dash:null,dashHeld:false,dashCooldown:0,rocketPhase:'idle',rocketClock:0,rocketCooldown:0,rocketHeld:false,rocketClip:'idle',rocketClipClock:0,rocketEnterGrounded:false,rocket:null}));if(mapGeometry)for(const b of bodies)resetOnIsland(b,mapGeometry);const label=$('arena-map-name');if(label)label.textContent=mapGeometry?'ILHAS VERDES · LEVEL 6':'ÁREA DE TESTE'}function floor(){return height*(onlineActive?.79:matchMedia('(pointer:coarse)').matches?.72:.79)}
+document.addEventListener('click',e=>{const mapButton=e.target.closest('[data-j-map]');if(mapButton){if(onlineActive&&onlineRoom.role==='guest')return;if(mapButton.dataset.jMap==='level6'&&!(window.jellyMapTextures?.long&&window.jellyMapTextures?.small)){window.jellyLoadHostedMap?.();return}selectedMap=mapButton.dataset.jMap==='level6'?'level6':'training';for(const b of document.querySelectorAll('[data-j-map]'))b.setAttribute('aria-pressed',String(b.dataset.jMap===selectedMap));tone(620);return}const el=e.target.closest('[data-go],[data-color]');if(!el)return;if(el.dataset.go)show(el.dataset.go);else{const i=Number(el.dataset.color);choices[i]=nextColor(choices[i],Number(el.dataset.dir),choices[1-i]);avatars();tone(620)}});
+$('start').addEventListener('click',()=>{if(onlineActive){if(onlineRoom.role!=='host'||!onlineRoom.connected||![0,1].every(i=>window.jellyReadLobby?.(i)?.ready))return;sendOnlineLobby(true)}show('arena')});$('volume').addEventListener('input',e=>{prefs.volume=Number(e.target.value);apply()});$('volume').addEventListener('change',()=>tone());$('sound').addEventListener('change',e=>{prefs.sound=e.target.checked;apply();tone()});$('reduce').addEventListener('change',e=>{prefs.reduce=e.target.checked;apply()});$('defaults').addEventListener('click',()=>{prefs={...DEFAULTS};apply();tone()});$('full').addEventListener('click',async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch{$('footer-hint').textContent='TELA CHEIA INDISPONÍVEL'}});document.addEventListener('fullscreenchange',()=>{$('full').setAttribute('aria-label',document.fullscreenElement?'Sair da tela cheia':'Alternar tela cheia')});
 function nav(delta){const list=[...document.querySelectorAll('#'+screen+' button:not([disabled]),#'+screen+' a[href],#'+screen+' input')].filter(el=>!el.closest('[hidden]')&&el.getClientRects().length);if(!list.length)return;const i=list.indexOf(document.activeElement);list[(i+delta+list.length)%list.length]?.focus()}
-function back(){show(screen==='arena'?'setup':'home')}
+function back(){if(onlineActive&&onlineRoom.role==='guest'&&screen==='arena'){show('home');return}show(screen==='arena'?'setup':'home')}
 addEventListener('keydown',e=>{if(screen==='setup'&&!deviceSeats.includes('keyboard')&&e.code!=='Escape'&&!e.repeat&&!['Tab','ShiftLeft','ShiftRight','ControlLeft','ControlRight','AltLeft','AltRight','MetaLeft','MetaRight'].includes(e.code)&&!(e.target instanceof HTMLInputElement)&&joinDevice('keyboard')>=0){e.preventDefault();return}if(e.code==='Escape'&&screen!=='home'){e.preventDefault();back();return}if(screen==='arena'){if(roundEnding?.shown){if(e.code==='ArrowLeft'||e.code==='ArrowRight'){e.preventDefault();const buttons=[...roundPanel.querySelectorAll('button')];buttons[(buttons.indexOf(document.activeElement)+(e.code==='ArrowRight'?1:2)+3)%3].focus()}return}if(['KeyA','KeyD','KeyW','KeyS','ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Space','Enter','Numpad0','KeyQ','KeyE','KeyR','KeyP','KeyO','KeyL'].includes(e.code)){e.preventDefault();keys.add(e.code)}return}if(e.target instanceof HTMLInputElement)return;if(e.code==='ArrowDown'||e.code==='ArrowUp'||(screen==='home'&&(e.code==='KeyS'||e.code==='KeyW'))){e.preventDefault();nav(e.code==='ArrowDown'||e.code==='KeyS'?1:-1)}});addEventListener('keyup',e=>keys.delete(e.code));addEventListener('blur',()=>keys.clear());document.addEventListener('visibilitychange',()=>{if(document.hidden)keys.clear()});for(const btn of document.querySelectorAll('[data-key]')){btn.addEventListener('pointerdown',e=>{e.preventDefault();btn.setPointerCapture(e.pointerId);keys.add(btn.dataset.key)});for(const event of ['pointerup','pointercancel','lostpointercapture'])btn.addEventListener(event,()=>keys.delete(btn.dataset.key))}
 // Gamepad API standard layout: PlayStation Cross/Square/Triangle/Circle
 // correspond to A/X/Y/B. Assignment is stable even after another pad disconnects.
 const deviceSeats=[null,null],padMenuState=new Map(),padArenaState=new Map(),padJoinEdges=new Map();let connectedPads=[];
 function claimDevice(slots,id){if(slots.includes(id))return -1;const seat=slots.indexOf(null);if(seat>=0)slots[seat]=id;return seat}
 function releaseDevice(slots,seat){if(seat<0||seat>=slots.length||slots[seat]===null)return false;slots[seat]=null;return true}
-function notifyRoster(){window.jellyLobbyUpdate?.([...deviceSeats]);padStatusKey=''}
-function joinDevice(id){if(screen!=='setup')return -1;const seat=claimDevice(deviceSeats,id);if(seat>=0){notifyRoster();document.querySelector('.j-slot[data-seat="'+seat+'"] .j-card button:not([disabled])')?.focus();tone(620)}return seat}
-function leaveDevice(seat){if(screen!=='setup')return false;if(releaseDevice(deviceSeats,seat)){notifyRoster();return true}return false}
+function notifyRoster(){window.jellyLobbyUpdate?.([...deviceSeats]);padStatusKey='';if(onlineActive)updateOnlineUI()}
+function joinDevice(id){if(screen!=='setup')return -1;if(onlineActive){const seat=onlineSeat();if(!id.startsWith('pad:')&&deviceSeats[seat]?.startsWith('pad:'))return -1;deviceSeats[seat]=id;notifyRoster();updateOnlineUI();return seat}const seat=claimDevice(deviceSeats,id);if(seat>=0){notifyRoster();document.querySelector('.j-slot[data-seat="'+seat+'"] .j-card button:not([disabled])')?.focus();tone(620)}return seat}
+function leaveDevice(seat){if(screen!=='setup')return false;if(onlineActive){if(seat!==onlineSeat())return false;deviceSeats[seat]=defaultOnlineDevice();notifyRoster();updateOnlineUI();return true}if(releaseDevice(deviceSeats,seat)){notifyRoster();return true}return false}
 window.jellyJoinDevice=joinDevice;window.jellyLeaveDevice=leaveDevice;window.jellyDeviceRoster=()=>[...deviceSeats];
 function assignPads(connected,slots){return slots.map(id=>typeof id==='string'&&id.startsWith('pad:')?connected.find(p=>p?.connected&&p.mapping==='standard'&&'pad:'+p.index===id)||null:null)}
 function padName(p){const id=p?.id||'';return /054c|dualshock|wireless controller|playstation/i.test(id)?'DualShock / PlayStation':/xbox|xinput|045e/i.test(id)?'Xbox':'Controle padrão'}
@@ -406,7 +409,7 @@ let padStatusKey='';
 function pads(){
  let all=[];try{all=[...(navigator.getGamepads?.()||[])].filter(p=>p?.connected)}catch{}
  connectedPads=all.filter(p=>p.mapping==='standard');
- if(screen==='setup'){let changed=false;for(let i=0;i<deviceSeats.length;i++){const id=deviceSeats[i];if(id?.startsWith('pad:')&&!connectedPads.some(p=>'pad:'+p.index===id)){releaseDevice(deviceSeats,i);changed=true}}if(changed)notifyRoster()}
+ if(screen==='setup'){let changed=false;for(let i=0;i<deviceSeats.length;i++){const id=deviceSeats[i];if(id?.startsWith('pad:')&&!connectedPads.some(p=>'pad:'+p.index===id)){if(onlineActive&&i===onlineSeat())deviceSeats[i]=defaultOnlineDevice();else releaseDevice(deviceSeats,i);changed=true}}if(changed)notifyRoster()}
  const assigned=assignPads(connectedPads,deviceSeats);
  const message=deviceSeats.some(Boolean)?deviceSeats.map((id,i)=>id?'J'+(i+1)+': '+(id==='keyboard'?'Teclado e mouse':id.startsWith('touch:')?'Toque':assigned[i]?padName(assigned[i]):'Controle desconectado'):null).filter(Boolean).join(' · '):'Clique para entrar ou pressione X / OPTIONS no controle.';
  if(message!==padStatusKey){padStatusKey=message;for(const node of document.querySelectorAll('[data-pad-status]'))node.textContent=message}
@@ -923,13 +926,16 @@ function advanceAnimation(body,dt,wasGrounded){
  else next=Math.abs(surfaceMotion)>18?'run':'idle';
  if(next!==body.animState){body.animState=next;body.animClock=0}else body.animClock+=dt;
 }
-function simulateArena(dt,gamepads){if(roundEnding?.shown)return;for(const p of rocketEffects)p.age+=dt;rocketEffects=rocketEffects.filter(p=>rocketFxFrame(p.age)>=0);captureVisuals();const f=floor();stepReleasedRocketVisuals(dt,width,height,mapGeometry,f);bodies.forEach((b,i)=>{if(b.eliminated)return;const id=deviceSeats[i],keyboard=id==='keyboard',touch=id?.startsWith('touch:'),secondary=touch&&id==='touch:1',local=keyboard||touch,pressed=code=>local&&keys.has(code),p=padInput(gamepads[i]),jump=pressed(secondary?'Enter':'Space')||p.jump||(!mapGeometry&&pressed(secondary?'ArrowUp':'KeyW'));const wasGrounded=b.grounded;const input={left:pressed(secondary?'ArrowLeft':'KeyA')||p.left,right:pressed(secondary?'ArrowRight':'KeyD')||p.right,up:pressed(secondary?'ArrowUp':'KeyW')||p.up,down:pressed(secondary?'ArrowDown':'KeyS')||p.down,jump:jump&&!jumpPrev[i]};const first=keyboard&&(mouseAbilityHeld||mouseAbilityTap);
- const localSlots=[pressed(secondary?'KeyP':'KeyQ')||first,pressed(secondary?'KeyO':'KeyE'),pressed(secondary?'KeyL':'KeyR')];
- const slotButtons=localSlots.map((v,j)=>v||!!p.slots?.[j]);
- const pointer=gamepads[i]?(p.direction?{x:b.x+p.direction.x*100,y:b.y+p.direction.y*100}:null):keyboard?mouseAim:null;
- // Input reference for the virtual ability is independent of the character's movement.
- const rocketDirection=p.direction||null;
- const dashOwnsTick=updateDash(b,hasActiveSlot(b.loadout,slotButtons,3),dashInput(input,pointer,b,gamepads[i]?p:null),dt,mapGeometry,width,f);
+function readNetworkInput(i,gamepads){
+ const id=deviceSeats[i],keyboard=id==='keyboard',touch=id?.startsWith('touch:'),secondary=touch&&id==='touch:1',local=keyboard||touch,pressed=code=>local&&keys.has(code),p=padInput(gamepads[i]);
+ const first=keyboard&&(mouseAbilityHeld||mouseAbilityTap);
+ const slots=[pressed(secondary?'KeyP':'KeyQ')||first,pressed(secondary?'KeyO':'KeyE'),pressed(secondary?'KeyL':'KeyR')].map((v,j)=>!!(v||p.slots?.[j]));
+ return {left:!!(pressed(secondary?'ArrowLeft':'KeyA')||p.left),right:!!(pressed(secondary?'ArrowRight':'KeyD')||p.right),up:!!(pressed(secondary?'ArrowUp':'KeyW')||p.up),down:!!(pressed(secondary?'ArrowDown':'KeyS')||p.down),jump:!!(pressed(secondary?'Enter':'Space')||p.jump||(!mapGeometry&&pressed(secondary?'ArrowUp':'KeyW'))),slots,direction:p.direction||null,pointer:keyboard?mouseAim:null}
+}
+function simulateArena(dt,gamepads){if(roundEnding?.shown)return;for(const p of rocketEffects)p.age+=dt;rocketEffects=rocketEffects.filter(p=>rocketFxFrame(p.age)>=0);captureVisuals();const f=floor();stepReleasedRocketVisuals(dt,width,height,mapGeometry,f);bodies.forEach((b,i)=>{if(b.eliminated)return;const remote=onlineActive&&onlineRoom.role==='host'&&i===1,received=remote&&performance.now()-remoteInputAt<650?remoteInput:{},raw=remote?{...received,jump:!!(received.jump||remoteJump),slots:[0,1,2].map(j=>!!(received.slots?.[j]||remoteSlots[j]))}:readNetworkInput(i,gamepads);
+ if(remote){remoteJump=false;remoteSlots=[false,false,false]}
+ const jump=!!raw.jump,wasGrounded=b.grounded,input={left:raw.left,right:raw.right,up:raw.up,down:raw.down,jump:jump&&!jumpPrev[i]},slotButtons=raw.slots||[],pointer=raw.direction?{x:b.x+raw.direction.x*100,y:b.y+raw.direction.y*100}:raw.pointer||null,p={direction:raw.direction},rocketDirection=raw.direction||null;
+ const dashOwnsTick=updateDash(b,hasActiveSlot(b.loadout,slotButtons,3),dashInput(input,pointer,b,raw.direction?p:null),dt,mapGeometry,width,f);
  if(dashOwnsTick){b.bowCooldown=Math.max(0,(b.bowCooldown||0)-dt);b.rocketCooldown=Math.max(0,(b.rocketCooldown||0)-dt);b.bowHeld=hasActiveSlot(b.loadout,slotButtons,16);b.rocketHeld=hasActiveSlot(b.loadout,slotButtons,24);jumpPrev[i]=!!jump;return}
  updateRocket(b,hasActiveSlot(b.loadout,slotButtons,24),{...input,rocketDirection},dt,mapGeometry,width,height,f);
  const locked=rocketActive(b);
@@ -939,4 +945,91 @@ function simulateArena(dt,gamepads){if(roundEnding?.shown)return;for(const p of 
  updateBow(b,locked?{}:input,!locked&&hasActiveSlot(b.loadout,slotButtons,16),dt,locked?null:pointer);
  const movement=locked?{}:input;
  const respawned=mapGeometry?stepIsland(b,movement,dt,mapGeometry,width):(stepTraining(b,movement,dt,width,f),false);if(!respawned){reconcileRocketCharacter(b,wasGrounded);finishBowMovementOnLanding(b,wasGrounded);advanceAnimation(b,dt,wasGrounded);updateTrail(b,dt,wasGrounded,prefs.reduce||matchMedia('(prefers-reduced-motion: reduce)').matches)}else{b.bowPhase='idle';b.bowClock=0;b.bowPendingRelease=false;if(rocketActive(b))finishRocket(b)}jumpPrev[i]=!!jump});mouseAbilityTap=false;updateBowShots(dt);resolveRocketRoundEvents();updateRoundPresentation(dt);}
-function loop(now){const elapsed=(now-last)/1000;last=now;const gamepads=pads(),joinedNow=pollJoinInputs();if(screen==='arena'){if(!arenaPadBack(gamepads))simAccumulator=consumeSimulationTime(simAccumulator,elapsed,dt=>simulateArena(dt,gamepads))}else{simAccumulator=0;for(const p of connectedPads){if(!joinedNow.has(p.index))menuPad(p);if(screen==='arena')break}}visualAlpha=screen==='arena'&&!prefs.reduce&&!matchMedia('(prefers-reduced-motion: reduce)').matches?Math.min(1,simAccumulator/SIM_DT):1;draw(now);requestAnimationFrame(loop)}apply();avatars();requestAnimationFrame(loop);
+function onlineSeat(){return onlineRoom.role==='guest'?1:0}
+function defaultOnlineDevice(){return matchMedia('(pointer:coarse)').matches?'touch:0':'keyboard'}
+function onlineStatus(message){$('online-status').textContent=message;if(onlineActive)$('j-room-state').textContent=message}
+function updateOnlineUI(){
+ const setup=$('setup');setup.classList.toggle('online-lobby',onlineActive);setup.dataset.guest=String(onlineActive&&onlineRoom.role==='guest');
+ window.jellyOnlineActive=onlineActive;window.jellyOnlineGuest=onlineActive&&onlineRoom.role==='guest';
+ $('j-room-banner').hidden=!onlineActive;$('j-lobby-heading').textContent=onlineActive?'ONLINE GAME':'LOCAL GAME';
+ $('j-room-id').textContent=onlineRoom.code.match(/.{1,4}/g)?.join('-')||'';
+ $('j-room-state').textContent=onlineRoom.connected?'2 / 2 · CONECTADO':'1 / 2 · AGUARDANDO JOGADOR';
+ for(const card of document.querySelectorAll('#setup .j-slot')){const remote=onlineActive&&Number(card.dataset.seat)!==onlineSeat();card.dataset.remote=String(remote);card.querySelector('.j-card').inert=remote}
+ for(const btn of document.querySelectorAll('[data-j-map]')){if(onlineActive&&onlineRoom.role==='guest')btn.setAttribute('aria-disabled','true');else btn.removeAttribute('aria-disabled')}
+ window.jellyRefreshLobby?.()
+}
+function endOnline(){
+ onlineAttempt++;onlinePending=false;onlineActive=false;onlineRoom.close();remoteInput={};remoteInputAt=0;remoteJump=false;remoteSlots=[false,false,false];guestLobbyKey='';guestRound=0;lastNetworkAt=lastLobbyAt=0;deviceSeats.fill(null);
+ updateOnlineUI();notifyRoster();$('online-host').disabled=$('online-join').disabled=false;size()
+}
+function onlineLost(message){if(!onlineActive&&!onlinePending)return;endOnline();show('online');onlineStatus(message||'Conexão encerrada')}
+function onlineConnected(){
+ if(!onlineActive)return;
+ if(onlineRoom.role==='host'){deviceSeats[1]='remote';notifyRoster();window.jellyApplyLobby?.(1,{...window.jellyReadLobby(1),ready:false});sendOnlineLobby(true)}
+ updateOnlineUI()
+}
+async function openOnline(role,code){
+ if(onlinePending)return;onlinePending=true;const attempt=++onlineAttempt;
+ $('online-host').disabled=$('online-join').disabled=true;onlineStatus(role==='host'?'Criando sala…':'Conectando à sala…');
+ try{
+  await onlineRoom.open(role,code);if(attempt!==onlineAttempt)return;
+  onlinePending=false;onlineActive=true;guestLobbyKey='';guestRound=0;lastNetworkAt=lastLobbyAt=0;deviceSeats.fill(null);
+  deviceSeats[onlineSeat()]=defaultOnlineDevice();if(onlineRoom.connected)deviceSeats[1-onlineSeat()]='remote';
+  window.jellyOnlineActive=true;window.jellyOnlineGuest=role==='guest';show('setup');notifyRoster();
+  for(const i of [0,1]){const p=window.jellyReadLobby?.(i);if(p)window.jellyApplyLobby(i,{...p,ready:false})}
+  updateOnlineUI();sendOnlineLobby(true);if(role==='host')onlineStatus(onlineRoom.connected?'Jogador conectado':'Aguardando outro jogador');
+ }catch(e){if(attempt===onlineAttempt){endOnline();onlineStatus(e.message||'Não foi possível conectar')}}
+ finally{if(!onlinePending)$('online-host').disabled=$('online-join').disabled=false}
+}
+function setOnlineMap(value){selectedMap=value==='level6'?'level6':'training';onlineMap=selectedMap;for(const el of document.querySelectorAll('[data-j-map]'))el.setAttribute('aria-pressed',String(el.dataset.jMap===selectedMap));if(selectedMap==='level6'&&!window.jellyMapTextures?.long)window.jellyLoadHostedMap?.()}
+function sendOnlineLobby(force=false){
+ if(!onlineActive||!onlineRoom.connected||screen!=='setup')return;
+ const local=cleanLobby(window.jellyReadLobby?.(onlineSeat()));if(!local)return;
+ if(onlineRoom.role==='host')onlineRoom.send('lobby',{players:[0,1].map(i=>cleanLobby(window.jellyReadLobby(i))),map:selectedMap},!force);
+ else onlineRoom.send('selection',{player:local},!force)
+}
+function sendOnlineSnapshot(force=false){
+ if(!onlineActive||onlineRoom.role!=='host'||!onlineRoom.connected||screen!=='arena')return;
+ const players=bodies.map(({spriteAtlas,spriteSource,trail,...b})=>({...b,trail:trail.slice(-48)}));
+ const winner=roundEnding?.shown?(bodies.filter(b=>!b.eliminated).length===1?bodies.find(b=>!b.eliminated).seat:null):null;
+ onlineRoom.send('snapshot',{map:selectedMap,serial:roundSerial,players,shots:bowShots,bursts:bowBursts,rockets:releasedRockets,effects:rocketEffects,roundFx,ending:roundEnding,causes:[...roundCauses],scores:roundScores,winner},!force)
+}
+function applyOnlineSnapshot(m){
+ if(!Array.isArray(m.players)||m.players.length!==2||!m.players.every((b,i)=>b.seat===i&&Number.isFinite(b.x)&&Number.isFinite(b.y)&&Number.isFinite(b.r)&&b.r>0&&b.r<100))return;
+ if(screen!=='arena'){setOnlineMap(m.map);onlineStarting=true;try{show('arena')}finally{onlineStarting=false}}
+ if(guestRound!==m.serial){resetRoundPresentation();guestRound=m.serial}
+ const prior=bodies;previousVisuals=new WeakMap();
+ bodies=m.players.map((b,i)=>{const next={...b,spriteAtlas:null,spriteSource:null,trail:Array.isArray(b.trail)?b.trail.slice(-48):[]};const old=prior[i];if(old&&old.visualEpoch===next.visualEpoch)previousVisuals.set(next,{x:old.x,y:old.y,epoch:old.visualEpoch||0,spriteAngle:old.spriteAngle});return next});
+ bowShots=Array.isArray(m.shots)?m.shots.slice(0,40):[];bowBursts=Array.isArray(m.bursts)?m.bursts.slice(0,40):[];releasedRockets=Array.isArray(m.rockets)?m.rockets.slice(0,40):[];rocketEffects=Array.isArray(m.effects)?m.effects.slice(0,40):[];roundFx=Array.isArray(m.roundFx)?m.roundFx.slice(0,40):[];
+ roundSerial=m.serial;roundScores=Array.isArray(m.scores)?m.scores.slice(0,2):[0,0];roundCauses=new Map(Array.isArray(m.causes)?m.causes.slice(0,2):[]);roundEnding=m.ending||null;guestSnapshotAt=performance.now();
+ if(roundEnding?.shown){if(!roundPanel||roundPanel.hidden)showRoundResult(m.winner===0||m.winner===1?m.winner:null)}else if(roundPanel)roundPanel.hidden=true
+}
+function onlineMessage(m){
+ if(!onlineActive)return;
+ if(onlineRoom.role==='host'){
+  if(m.t==='selection'&&screen==='setup'){const p=cleanLobby(m.player);if(p){window.jellyApplyLobby?.(1,p);sendOnlineLobby(true)}}
+  if(m.t==='input'&&screen==='arena'){const next=cleanInput(m.input);if(next.jump&&!remoteInput.jump)remoteJump=true;for(let j=0;j<3;j++)if(next.slots[j]&&!remoteInput.slots?.[j])remoteSlots[j]=true;remoteInput=next;remoteInputAt=performance.now()}
+ }else{
+  if(m.t==='lobby'&&screen==='setup'){const host=cleanLobby(m.players?.[0]);if(host){window.jellyApplyLobby?.(0,host);setOnlineMap(m.map)}}
+  if(m.t==='setup'&&screen==='arena'){show('setup');window.jellyApplyLobby?.(1,{...window.jellyReadLobby(1),ready:false})}
+  if(m.t==='snapshot')applyOnlineSnapshot(m)
+ }
+}
+$('online-host').addEventListener('click',()=>openOnline('host'));
+$('online-join-form').addEventListener('submit',e=>{e.preventDefault();const code=normalizeCode($('online-code').value);if(!validCode(code)){onlineStatus('ID inválido: use os 16 caracteres da sala');return}openOnline('guest',code)});
+$('j-room-copy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(onlineRoom.code);$('j-room-state').textContent='ID COPIADO';setTimeout(()=>{if(onlineActive)updateOnlineUI()},1600)}catch{onlineStatus('Selecione e copie o ID exibido')}});
+document.addEventListener('click',e=>{if(!onlineActive||screen!=='setup')return;const card=e.target.closest('#setup .j-slot');if(card&&Number(card.dataset.seat)!==onlineSeat()){e.preventDefault();e.stopImmediatePropagation()}},true);
+window.addEventListener('pagehide',()=>onlineRoom.close());
+function loop(now){
+ const elapsed=(now-last)/1000;last=now;const gamepads=pads(),joinedNow=pollJoinInputs(),guest=onlineActive&&onlineRoom.role==='guest';
+ if(screen==='arena'){
+  if(!arenaPadBack(gamepads)){
+   if(!guest)simAccumulator=consumeSimulationTime(simAccumulator,elapsed,dt=>simulateArena(dt,gamepads));
+   if(onlineActive&&now-lastNetworkAt>=(guest?25:50)){
+    lastNetworkAt=now;if(guest){onlineRoom.send('input',{input:readNetworkInput(1,gamepads)},true);mouseAbilityTap=false}else sendOnlineSnapshot()
+   }
+  }
+ }else{simAccumulator=0;for(const p of connectedPads){if(!joinedNow.has(p.index))menuPad(p);if(screen==='arena')break}if(onlineActive&&screen==='setup'&&now-lastLobbyAt>=250){lastLobbyAt=now;sendOnlineLobby()}}
+ visualAlpha=screen==='arena'&&!prefs.reduce&&!matchMedia('(prefers-reduced-motion: reduce)').matches?(guest?Math.min(1,(now-guestSnapshotAt)/50):Math.min(1,simAccumulator/SIM_DT)):1;
+ draw(now);requestAnimationFrame(loop)
+}apply();avatars();requestAnimationFrame(loop);
