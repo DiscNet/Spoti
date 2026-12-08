@@ -103,6 +103,42 @@
           "value": "default-src 'self'; script-src 'self' https://cdn.emulatorjs.org 'unsafe-eval' 'wasm-unsafe-eval' blob:; style-src 'self' https://cdn.emulatorjs.org 'unsafe-inline'; connect-src 'self' blob: https://cdn.emulatorjs.org; worker-src 'self' blob: https://cdn.emulatorjs.org; img-src 'self' data: blob: https://cdn.emulatorjs.org; media-src 'self' blob: data: https://cdn.emulatorjs.org; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; font-src 'self' data: https://cdn.emulatorjs.org"
         }
       ]
+    },
+    {
+      "source": "/login",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-store"
+        }
+      ]
+    },
+    {
+      "source": "/perfil",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-store"
+        }
+      ]
+    },
+    {
+      "source": "/login.html",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-store"
+        }
+      ]
+    },
+    {
+      "source": "/perfil.html",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-store"
+        }
+      ]
     }
   ],
   "buildCommand": "node scripts/build-site.mjs",
@@ -111,6 +147,11 @@
     {
       "source": "/login.html",
       "destination": "/login",
+      "permanent": true
+    },
+    {
+      "source": "/perfil.html",
+      "destination": "/perfil",
       "permanent": true
     }
   ],
@@ -134,6 +175,10 @@
     {
       "source": "/login",
       "destination": "/login.html"
+    },
+    {
+      "source": "/perfil",
+      "destination": "/perfil.html"
     }
   ]
 }
