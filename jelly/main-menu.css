@@ -1,0 +1,54 @@
+/* Reconstructed from MainMenu.json, Canvas (1) > mainMenu_leaveACTIVE.
+ * The eight labels use the scene's composed Y positions: 823,492,174,-200,
+ * -397,-583,-761,-953. The visible text scale follows the RectTransform sizes.
+ * CloudsWithBG and Clouds are already extracted from the supplied Unity assets
+ * by scripts/build-jelly-assets.py. No new remote font or binary is required.
+ */
+body:has(#home.active){background:#2097f8;overflow:hidden}
+body:has(#home.active) #world,body:has(#home.active) .grain,body:has(#home.active)>footer{display:none}
+body:has(#home.active)>main{max-width:none;width:100%;height:100dvh;min-height:0;padding:0;display:block}
+body:has(#home.active)>.top{position:fixed;inset:0 0 auto;z-index:3;border:0;background:none;padding:clamp(9px,2vh,18px) clamp(12px,2.8vw,42px);color:#245781;pointer-events:none}
+body:has(#home.active)>.top .brand{font-size:clamp(12px,1.3vw,17px);color:#245781;pointer-events:auto;opacity:.8}
+body:has(#home.active)>.top .brand span{color:inherit;font-size:8px}
+body:has(#home.active)>.top .build{display:none}
+body:has(#home.active)>.top .vimo-account-header-actions{pointer-events:auto;margin-left:auto}
+body:has(#home.active)>.top .vimo-account-link,body:has(#home.active)>.top #full{background:#ecf6ffb0;color:#205b8b;border:1px solid #78b6de80;border-radius:8px}
+body:has(#home.active)>.top #full{font-size:16px;padding:6px 10px}
+body:has(#home.active)>.top [data-account-guest][hidden]{display:none!important}
+#home.bopl-main{position:relative;isolation:isolate;width:100%;height:100dvh;max-width:none;min-height:0;overflow:hidden;container-type:size;animation:none}
+.bopl-menu-background,.bopl-menu-background>div{position:absolute;inset:0;pointer-events:none}
+.bopl-menu-background{z-index:-1;background:#229af7 url("./assets/menu/CloudsWithBG.png") center/100% 100% no-repeat}
+.bopl-menu-circles{background:radial-gradient(ellipse at center,rgba(214,244,255,.18) 0 41%,transparent 42%) 0 0/95px 95px;opacity:.8;transform:scale(1.03);animation:bopl-circle-drift 18s linear infinite}
+.bopl-menu-gradient{background:linear-gradient(180deg,#0b70ed44,#3ac6fa55);mask-image:radial-gradient(ellipse at center,#000 0 43%,transparent 88%)}
+.bopl-menu-clouds{background:url("./assets/menu/Clouds.png") center/100% 100% no-repeat}
+.bopl-menu{position:absolute;inset:0;--label:#eaf7ff;--edge:#1760a1}
+.bopl-entry{position:absolute;left:50%;top:var(--y);translate:-50% -50%;display:inline-flex;align-items:center;justify-content:center;gap:.2em;white-space:nowrap;min-width:4em;max-width:90%;border:0!important;border-radius:100px!important;padding:.12em .5em .22em;background:transparent!important;box-shadow:none!important;color:var(--label);font-family:"Comic Sans MS","Trebuchet MS",system-ui,sans-serif;font-size:clamp(15px,var(--fs),90px);line-height:1;font-weight:900;letter-spacing:-.035em;text-shadow:0 .045em 0 #2877b3,0 .085em 0 #185791;outline:0!important;transition:scale .13s cubic-bezier(.15,.8,.2,1),color .13s;cursor:pointer;z-index:1}
+.bopl-entry::before{content:"";position:absolute;inset:0 -.17em;border-radius:999px;background:#e4f6ff;border:.045em solid #aad3ed;box-shadow:0 .055em 0 #65a8d9;opacity:0;z-index:-1;transition:opacity .12s}
+.bopl-entry:not(:disabled):is(:hover,:focus-visible,[data-selected=true]){color:#276fa5;text-shadow:0 .045em 0 #b5d8ed;scale:1.055}
+.bopl-entry:not(:disabled):is(:hover,:focus-visible,[data-selected=true])::before{opacity:1}
+.bopl-entry:disabled{cursor:default;opacity:.55}
+.bopl-entry small{position:absolute;top:99%;font-family:system-ui,sans-serif;text-transform:uppercase;letter-spacing:.09em;font-size:clamp(8px,1.25cqh,11px);font-weight:700;text-shadow:none}
+.bopl-play{--y:11.9%;--fs:9cqh}
+.bopl-online{--y:27.2%;--fs:8cqh}
+.bopl-invite{--y:41.9%;--fs:6.6cqh}
+.bopl-tutorial{--y:59.3%;--fs:4.9cqh}
+.bopl-settings{--y:68.4%;--fs:4.7cqh}
+.bopl-credits{--y:77%;--fs:4.4cqh}
+.bopl-language{--y:85.2%;--fs:3.9cqh;letter-spacing:.015em}
+.bopl-language svg{width:.85em;height:.85em;flex:none}
+.bopl-exit{--y:94.1%;--fs:4.7cqh}
+.bopl-web-note{position:absolute;bottom:1.9%;left:2%;font:700 9px/1 system-ui,sans-serif;letter-spacing:.12em;color:#377eac;opacity:.8;pointer-events:none}
+body:has(.bopl-submenu.active){background:#229af7 url("./assets/menu/CloudsWithBG.png") center/100% 100% fixed no-repeat}
+body:has(.bopl-submenu.active) #world,body:has(.bopl-submenu.active) .grain{visibility:hidden}
+.bopl-submenu{justify-self:center;text-align:center;color:#ecf7ff;font-family:"Comic Sans MS","Trebuchet MS",system-ui,sans-serif}
+.bopl-submenu h2{font-weight:900;text-shadow:0 3px #24699d}
+.bopl-info{margin:14px auto 28px;padding:24px;background:#eaf7ff;color:#24699d;border:3px solid #8fc2e8;border-radius:22px;max-width:450px}
+.bopl-info p{margin:8px 0 20px}
+.bopl-language-choices{display:grid;gap:12px;max-width:380px;margin:0 auto}
+.bopl-back,.bopl-language-choices button{border:2px solid #9ac8e6;border-radius:999px;color:#276fa5;background:#e4f6ff;padding:12px 27px;font-weight:900;font-size:20px}
+.bopl-language-choices button[aria-pressed=true]{background:#b8e2ff;border-color:#f2faff}
+@keyframes bopl-circle-drift{to{background-position:95px 95px}}
+@media(max-width:600px) and (orientation:portrait){.bopl-menu-background,.bopl-menu-clouds{background-size:auto 100%}.bopl-entry{font-size:clamp(14px,min(var(--fs),10vw),60px)}.bopl-play{--y:15%}.bopl-online{--y:29%}.bopl-invite{--y:42%}.bopl-web-note{display:none}body:has(#home.active)>.top .brand span{display:none}}
+@media(max-height:420px) and (orientation:landscape){.bopl-entry{font-size:clamp(11px,var(--fs),60px)}.bopl-web-note{font-size:7px}body:has(#home.active)>.top .brand span{display:none}}
+@media(prefers-reduced-motion:reduce){.bopl-menu-circles{animation:none}}
+body.reduced .bopl-menu-circles{animation:none}
