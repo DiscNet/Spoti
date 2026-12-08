@@ -52,6 +52,16 @@ export async function translatePrompt(prompt,fetcher=fetch){
   return {prompt,source:'original'};
 }
 
+async function requestImage(url,options){
+  const r=await fetch(url,options);
+  if(!r.ok){const status=r.status;await r.body?.cancel();throw Object.assign(Error('UPSTREAM'),{status})}
+  const declared=(r.headers.get('content-type')||'').split(';')[0].trim().toLowerCase();
+  if(declared&&!['image/png','image/jpeg','image/webp','application/octet-stream'].includes(declared)){await r.body?.cancel();throw Error('INVALID_TYPE')}
+  const bytes=await readImage(r),type=imageMime(bytes);
+  if(!type||(declared.startsWith('image/')&&declared!==type))throw Error('INVALID_IMAGE');
+  return {bytes,type};
+}
+
 export default async function handler(req,res){
  if(!guardRequest(req,res,'imagine'))return;
   res.setHeader('Cache-Control','no-store');res.setHeader('X-Content-Type-Options','nosniff');
@@ -64,18 +74,29 @@ export default async function handler(req,res){
   if(inappropriate.test(prompt))return res.status(400).json({error:'Escolha uma descrição apropriada para todas as idades.'});
   const translated=await translatePrompt(prompt);
   if(inappropriate.test(translated.prompt))return res.status(400).json({error:'Escolha uma descrição apropriada para todas as idades.'});
+  let generated,provider='midjourney',primaryError;
+  const headers={Accept:'image/png,image/jpeg,image/webp,application/octet-stream;q=0.8'};
   try{
     const endpoint=new URL('https://api.okarunsystem.com.br/api/ia/midjourney');
     endpoint.searchParams.set('apikey',key);endpoint.searchParams.set('prompt',translated.prompt);
-    // Generation may consume quota; never retry automatically.
-    const r=await fetch(endpoint,{headers:{Accept:'image/png,image/jpeg,image/webp,application/octet-stream;q=0.8'},redirect:'error',signal:AbortSignal.timeout(92000)});
-    if(!r.ok){const code=r.status;await r.body?.cancel();console.warn('Okarun Midjourney upstream',{status:code});return res.status(code===429?429:502).json({error:code===429?'Limite de gerações atingido. Tente mais tarde.':code===401||code===403?'O serviço recusou a solicitação.':'A geração não pôde ser concluída.',upstreamStatus:code})}
-    const declared=(r.headers.get('content-type')||'').split(';')[0].trim().toLowerCase();
-    if(declared&&!['image/png','image/jpeg','image/webp','application/octet-stream'].includes(declared)){await r.body?.cancel();return res.status(502).json({error:'O serviço não retornou uma imagem compatível.'})}
-    const bytes=await readImage(r);const type=imageMime(bytes);
-    if(!type||(declared.startsWith('image/')&&declared!==type))return res.status(502).json({error:'O serviço retornou uma imagem inválida.'});
-    const encoded=encodeURIComponent(translated.prompt);if(encoded.length<=6000)res.setHeader('X-Spoti-English-Prompt',encoded);
-    res.setHeader('X-Spoti-Translation',translated.source);
-    res.setHeader('Content-Type',type);res.setHeader('Content-Length',bytes.length);return res.status(200).send(bytes);
-  }catch(e){console.warn('Okarun Midjourney failure',{name:e?.name});return res.status(502).json({error:e.message==='TOO_LARGE'?'A imagem excedeu 4 MB, limite da resposta do servidor.':e.name==='TimeoutError'?'O gerador demorou demais para responder.':'Não foi possível gerar a imagem.'})}
+    generated=await requestImage(endpoint,{headers,redirect:'error',signal:AbortSignal.timeout(92000)});
+  }catch(e){
+    primaryError=e;
+    console.warn('Okarun Midjourney failure',{name:e?.name,status:e?.status});
+    try{
+      const fallback=new URL('https://api.okarunsystem.com.br/api/ia/gptimage');
+      fallback.searchParams.set('apikey',key);fallback.searchParams.set('prompt',translated.prompt);
+      generated=await requestImage(fallback,{headers,redirect:'error',signal:AbortSignal.timeout(92000)});
+      provider='gptimage';
+    }catch(fallbackError){
+      console.warn('Okarun GPTImage fallback failure',{name:fallbackError?.name,status:fallbackError?.status});
+      const status=primaryError?.status===429&&fallbackError?.status===429?429:502;
+      return res.status(status).json({error:fallbackError.message==='TOO_LARGE'?'A imagem excedeu 4 MB, limite da resposta do servidor.':fallbackError.name==='TimeoutError'?'O gerador demorou demais para responder.':'Não foi possível gerar a imagem.',upstreamStatus:fallbackError.status||primaryError?.status});
+    }
+  }
+  const {bytes,type}=generated;
+  const encoded=encodeURIComponent(translated.prompt);if(encoded.length<=6000)res.setHeader('X-Spoti-English-Prompt',encoded);
+  res.setHeader('X-Spoti-Translation',translated.source);
+  res.setHeader('X-Spoti-Image-Provider',provider);
+  res.setHeader('Content-Type',type);res.setHeader('Content-Length',bytes.length);return res.status(200).send(bytes);
 }
