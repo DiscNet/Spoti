@@ -153,3 +153,83 @@ atlas("celebration",0x0a467f10,1024,512,204,140,5,grid(1024,512,204,140,5,11))
 # Original triangle Sprite 604, Texture2D 112.
 compressed(0,0x01466a00,2048,1024,False).save(OUT/"victory-triangle.png",optimize=True)
 print("Jelly textures ready",flush=True)
+
+
+# Original hand-drawn TMP glyphs: texture 225, Alpha8, verified against the
+# supplied exported atlas and the local sharedassets0.assets.resS (offset 0).
+# Generate only the menu's label masks; no font binary or new dependencies.
+from PIL import ImageDraw, ImageChops
+label_atlas = Image.frombytes("L",(1024,1024),read_slice(0,0,1024*1024)).transpose(Image.Transpose.FLIP_TOP_BOTTOM)
+glyph_boxes = {
+ "A":(770,680,853,790),"B":(710,218,791,332),"C":(875,450,954,563),
+ "D":(465,294,550,405),"E":(624,218,710,331),"F":(874,218,951,331),
+ "G":(706,100,786,218),"H":(550,334,635,445),"I":(978,794,1024,909),
+ "J":(800,332,879,445),"K":(333,638,413,754),"L":(880,334,954,445),
+ "M":(350,364,460,480),"N":(270,92,359,205),"O":(374,250,463,363),
+ "P":(541,180,625,291),"Q":(286,755,377,880),"R":(548,565,636,679),
+ "S":(729,795,820,907),"T":(265,325,350,438),"U":(550,448,635,563),
+ "V":(453,17,538,133),"W":(264,207,370,319),"X":(719,335,799,445),
+ "Y":(460,548,545,660),"Z":(461,413,548,520),
+}
+def main_menu_glyph(box):
+    src=label_atlas.crop(box).point(lambda p:255 if p>=112 else 0)
+    # Retain the largest connected glyph, ignoring any neighboring atlas padding.
+    w,h=src.size
+    points=set((x,y) for y in range(h) for x in range(w) if src.getpixel((x,y)))
+    largest=[]
+    while points:
+        root=points.pop()
+        component=[root]
+        stack=[root]
+        while stack:
+            x,y=stack.pop()
+            for p in ((x+1,y),(x-1,y),(x,y+1),(x,y-1),(x+1,y+1),(x-1,y-1),(x+1,y-1),(x-1,y+1)):
+                if p in points:
+                    points.remove(p)
+                    stack.append(p)
+                    component.append(p)
+        if len(component)>len(largest): largest=component
+    if not largest: raise ValueError("Empty menu glyph")
+    alpha=Image.new("L",(w,h))
+    for p in largest: alpha.putpixel(p,255)
+    alpha=alpha.crop(alpha.getbbox())
+    return alpha.resize((max(1,round(alpha.width*60/alpha.height)),60),Image.Resampling.LANCZOS)
+menu_glyphs={c:main_menu_glyph(box) for c,box in glyph_boxes.items()}
+def main_menu_word(text):
+    parts=[]
+    for ch in text:
+        if ch==" ":
+            parts.append(Image.new("L",(24,84)))
+            continue
+        if ch=="-":
+            alpha=Image.new("L",(25,84))
+            ImageDraw.Draw(alpha).rounded_rectangle((0,42,24,49),3,fill=255)
+            parts.append(alpha)
+            continue
+        g=menu_glyphs[{"Ç":"C","Õ":"O","É":"E"}.get(ch,ch)]
+        alpha=Image.new("L",(g.width+2,84))
+        alpha.paste(g,(1,14))
+        d=ImageDraw.Draw(alpha)
+        m=g.width//2
+        if ch=="Ç":d.line([(m,72),(m-2,76),(m+4,78),(m+1,82),(m-5,82)],fill=255,width=4)
+        elif ch=="Õ":d.line([(m-11,9),(m-7,4),(m,5),(m+7,8),(m+11,3)],fill=255,width=4)
+        elif ch=="É":d.line([(m-4,10),(m+8,2)],fill=255,width=5)
+        parts.append(alpha)
+    result=Image.new("L",(sum(p.width for p in parts)+7*(len(parts)-1),84))
+    x=0
+    for p in parts:
+        result.paste(p,(x,0))
+        x+=p.width+7
+    out=Image.new("RGBA",result.size,"white")
+    out.putalpha(result)
+    return out
+main_labels={
+ "play-en":"PLAY","online":"ONLINE","invite-en":"INVITE FRIEND","tutorial":"TUTORIAL",
+ "settings-en":"SETTINGS","credits-en":"CREDITS","language-en":"EN","exit-en":"EXIT",
+ "play-pt":"JOGAR","invite-pt":"CONVIDAR AMIGO","settings-pt":"OPÇÕES",
+ "credits-pt":"CRÉDITOS","language-pt":"PT-BR","exit-pt":"SAIR"
+}
+for name,label in main_labels.items():
+    word=main_menu_word(label)
+    word.save(menu/("label-"+name+".png"),optimize=True)
+print("Original MainMenu label masks ready",flush=True)
