@@ -6,7 +6,19 @@ let cfg=null,session=null,user=null,mode='login',items=[],filter='all',epoch=0,b
 function message(id,text){$(id).textContent=text}
 function setSession(next){session=next?.access_token&&next?.refresh_token?{access_token:next.access_token,refresh_token:next.refresh_token}:null;try{if(session)sessionStorage.setItem(SESSION_KEY,JSON.stringify(session));else sessionStorage.removeItem(SESSION_KEY)}catch{}}
 function clearPreview(){if(previewUrl)URL.revokeObjectURL(previewUrl);previewUrl=null;$('preview').replaceChildren()}
-function setMode(next){mode=next;const recovery=next==='recover',reset=next==='reset',signup=next==='signup';$('auth-title').textContent=reset?'Nova senha':recovery?'Recuperar senha':signup?'Criar conta':'Entrar';$('auth-caption').textContent=reset?'Escolha uma nova senha para sua conta.':recovery?'Receba um link de recuperação no seu e-mail.':signup?'Crie sua biblioteca privada.':'Acesse sua biblioteca pessoal.';$('email').closest('label').hidden=reset;$('email').required=!reset;$('password-label').hidden=recovery;$('password').required=!recovery;$('password').autocomplete=signup||reset?'new-password':'current-password';$('submit').textContent=reset?'Atualizar senha':recovery?'Enviar link':signup?'Criar conta':'Entrar';$('switch-mode').textContent=next==='login'?'Criar conta':'Voltar ao login';$('recover').hidden=next!=='login';$('password').value='';message('auth-status','')}
+function setMode(next){
+ mode=next;
+ const recovery=next==='recover',reset=next==='reset',signup=next==='signup',claim=next==='claim',legacy=next==='legacy',login=next==='login';
+ $('auth-title').textContent=({login:'Entrar',signup:'Criar conta',recover:'Recuperar senha',reset:'Nova senha',claim:'Escolha seu usuário',legacy:'Acessar conta antiga'})[next];
+ $('auth-caption').textContent=({login:'Entre com seu usuário e senha.',signup:'Escolha seu usuário e informe um e-mail para recuperar sua conta.',recover:'Receba um link de recuperação no seu e-mail.',reset:'Escolha uma nova senha para sua conta.',claim:'Escolha um nome de usuário único. Seus arquivos continuarão na mesma conta.',legacy:'Entre uma vez com seu e-mail e escolha um usuário.'})[next];
+ const needName=login||signup||claim,needEmail=signup||recovery||legacy,needPassword=!recovery&&!claim;
+ $('username-label').hidden=!needName;$('username').required=needName;$('username-hint').hidden=!signup&&!claim;
+ $('email-label').hidden=!needEmail;$('email').required=needEmail;$('email-label').firstChild.textContent=signup?'E-mail de recuperação':'E-mail';
+ $('password-label').hidden=!needPassword;$('password').required=needPassword;$('password').minLength=signup||reset?8:1;$('password').autocomplete=signup||reset?'new-password':'current-password';
+ $('submit').textContent=({login:'Entrar',signup:'Criar conta',recover:'Enviar link',reset:'Atualizar senha',claim:'Salvar usuário',legacy:'Continuar'})[next];
+ $('switch-mode').textContent=login?'Criar conta':claim?'Sair da conta':'Voltar ao login';$('recover').hidden=!login&&!legacy;$('legacy').hidden=!login;
+ $('password').value='';message('auth-status','')
+}
 function setBusy(next){busy=next;$('submit').disabled=next||!cfg;$('upload').disabled=next;$('logout').disabled=next;$('files').disabled=next}
 function err(text,status=0){const e=new Error(text);e.status=status;return e}
 async function request(path,{method='GET',body,token,headers={},raw=false}={}){
@@ -36,8 +48,20 @@ async function loadUser(){
  const u=await authed('/auth/v1/user');if(!/^[0-9a-f-]{36}$/i.test(u?.id||''))throw err('Conta inválida.',401);user=u;return u
 }
 async function enterLibrary(){
- await loadUser();$('auth').hidden=true;$('library').hidden=false;$('identity').textContent=user.email||'Conta conectada';await listItems()
+ await loadUser();
+ const profile=await authed('/rest/v1/vimo_usernames?select=username&user_id=eq.'+encodeURIComponent(user.id));
+ const username=Array.isArray(profile)?profile[0]?.username:null;
+ if(!username){$('auth').hidden=false;$('library').hidden=true;setMode('claim');return}
+ $('auth').hidden=true;$('library').hidden=false;$('identity').textContent='@'+username;await listItems()
 }
+async function usernameLogin(username,password){
+ const r=await fetch('/api/username-login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username,password}),cache:'no-store',credentials:'same-origin',redirect:'error',signal:AbortSignal.timeout(25000)});
+ let d;try{d=await r.json()}catch{throw err('Login temporariamente indisponível.',503)}
+ if(!r.ok)throw err(d.error||'Não foi possível entrar.',r.status);
+ if(!d.access_token||!d.refresh_token)throw err('Sessão inválida.',503);
+ return d
+}
+function normalizeUsername(value){const n=String(value||'').trim().toLowerCase();return /^[a-z0-9_]{3,24}$/.test(n)?n:null}
 function fileKind(type){return TYPES.has(type)?type.split('/')[0]:null}
 function safeName(name){return String(name||'arquivo').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-zA-Z0-9._ -]/g,'_').replace(/^\.+/,'').trim().slice(0,150)||'arquivo'}
 function storagePath(kind,name){if(!user||!KINDS.includes(kind))throw err('Caminho inválido');return [cfg.bucket,user.id,kind,name].map(encodeURIComponent).join('/')}
@@ -72,18 +96,30 @@ async function removeItem(item){
  try{await authed('/storage/v1/object/'+encodeURIComponent(cfg.bucket),{method:'DELETE',body:{prefixes:[user.id+'/'+item.kind+'/'+item.name]}});if(generation===epoch)await listItems()}catch(e){if(generation===epoch)message('library-status','Não foi possível excluir o arquivo.')}finally{if(generation===epoch)setBusy(false)}
 }
 $('auth-form').addEventListener('submit',async e=>{
- e.preventDefault();if(!cfg||busy)return;const email=$('email').value.trim(),password=$('password').value;setBusy(true);message('auth-status','Processando…');
+ e.preventDefault();if(!cfg||busy)return;
+ const email=$('email').value.trim(),password=$('password').value,username=normalizeUsername($('username').value),action=mode;
+ if(['login','signup','claim'].includes(action)&&!username){message('auth-status','Escolha um usuário de 3 a 24 letras, números ou _.');return}
+ setBusy(true);message('auth-status','Processando…');
  try{
- if(mode==='recover'){await request(authPath('recover'),{method:'POST',body:{email}});message('auth-status','Se a conta existir, um link de recuperação será enviado.');return}
- if(mode==='reset'){await authed('/auth/v1/user',{method:'PUT',body:{password}});await enterLibrary();return}
- if(mode==='signup'){const result=await request(authPath('signup'),{method:'POST',body:{email,password}});if(!result?.access_token){message('auth-status','Confira seu e-mail para confirmar o cadastro.');return}setSession(result)}
- else setSession(await request('/auth/v1/token?grant_type=password',{method:'POST',body:{email,password}}));
- await enterLibrary()
- }catch(e){if(mode!=='reset'&&session)setSession(null);message('auth-status',e.status===429?'Muitas tentativas. Tente novamente mais tarde.':mode==='login'?'Não foi possível entrar. Verifique o e-mail, a senha e a confirmação da conta.':mode==='reset'?'Não foi possível atualizar a senha. Solicite um novo link.':'Não foi possível concluir. Verifique os dados e tente novamente.')}
- finally{$('password').value='';setBusy(false)}
+  if(action==='recover'){await request(authPath('recover'),{method:'POST',body:{email}});message('auth-status','Se a conta existir, um link de recuperação será enviado.');return}
+  if(action==='reset'){await authed('/auth/v1/user',{method:'PUT',body:{password}});await enterLibrary();return}
+  if(action==='claim'){await authed('/rest/v1/rpc/vimo_claim_username',{method:'POST',body:{p_username:username}});await enterLibrary();return}
+  if(action==='signup'){
+   const result=await request(authPath('signup'),{method:'POST',body:{email,password,data:{vimo_username:username}}});
+   if(!result?.access_token){message('auth-status','Confira seu e-mail para confirmar o cadastro. Depois entre com seu usuário.');return}
+   setSession(result)
+  }else if(action==='legacy')setSession(await request('/auth/v1/token?grant_type=password',{method:'POST',body:{email,password}}));
+  else setSession(await usernameLogin(username,password));
+  await enterLibrary()
+ }catch(e){
+  if(!['reset','claim'].includes(action)&&session)setSession(null);
+  const note=e.status===429?'Muitas tentativas. Tente novamente mais tarde.':action==='login'?(e.status===503?'Login por usuário aguardando configuração ou temporariamente indisponível.':'Usuário ou senha incorretos. Confira também a confirmação da conta.'):action==='claim'?'Não foi possível reservar o usuário. Ele pode já estar em uso ou a configuração pode estar pendente.':action==='legacy'?'Não foi possível acessar a conta antiga. Verifique o e-mail e a senha.':action==='reset'?'Não foi possível atualizar a senha. Solicite um novo link.':action==='signup'?'Não foi possível cadastrar. Confira os dados, tente outro nome de usuário ou verifique a configuração.':'Não foi possível concluir. Tente novamente.';
+  message('auth-status',note)
+ }finally{$('password').value='';setBusy(false)}
 });
-$('switch-mode').addEventListener('click',()=>{if(busy)return;if(mode==='reset')signedOut();else setMode(mode==='login'?'signup':'login')});
+$('switch-mode').addEventListener('click',()=>{if(busy)return;if(mode==='reset'||mode==='claim')signedOut();else setMode(mode==='login'?'signup':'login')});
 $('recover').addEventListener('click',()=>{if(!busy)setMode('recover')});
+$('legacy').addEventListener('click',()=>{if(!busy)setMode('legacy')});
 $('logout').addEventListener('click',async()=>{if(busy)return;const token=session?.access_token;signedOut();setBusy(false);if(token){try{await request('/auth/v1/logout?scope=local',{method:'POST',token})}catch{message('auth-status','Sessão local encerrada. Não foi possível confirmar a revogação no servidor.')}}});
 $('upload').addEventListener('click',async()=>{
  if(!user||busy)return;const files=[...$('files').files];if(!files.length){message('library-status','Selecione pelo menos um arquivo.');return}
@@ -98,6 +134,7 @@ $('upload').addEventListener('click',async()=>{
 for(const b of document.querySelectorAll('[data-kind]'))b.addEventListener('click',()=>{filter=b.dataset.kind;for(const x of document.querySelectorAll('[data-kind]'))x.setAttribute('aria-pressed',String(x===b));render()});
 $('search').addEventListener('input',render);$('close-viewer').addEventListener('click',()=>$('viewer').close());$('viewer').addEventListener('close',clearPreview);
 async function init(){
+ setMode('login');
  const hash=new URLSearchParams(location.hash.slice(1));if(location.hash)history.replaceState(null,'',location.pathname+location.search);
  try{const response=await fetch('/api/library-config',{cache:'no-store'});const config=await response.json();if(!response.ok||!config.configured)throw err('Biblioteca aguardando configuração do servidor.');cfg=config;
  if(hash.get('access_token')&&hash.get('refresh_token')){setSession({access_token:hash.get('access_token'),refresh_token:hash.get('refresh_token')});await loadUser();if(hash.get('type')==='recovery'){setMode('reset');setBusy(false);return}}
