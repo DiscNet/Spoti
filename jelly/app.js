@@ -756,7 +756,7 @@ function dashWaterDistance(y,dy,water,max){return dy>0&&y+dy*max>water?Math.max(
   if(pressed&&!b.dash&&!b.dashCooldown&&b.loadout?.includes(DASH.id)&&b.bowPhase==='idle'&&!rocketActive(b)){
    b.dash={phase:'anticipation',elapsed:0,dir:dashAim(raw),x:b.x,y:b.y,counter:0,distance:0};
    b.dashCooldown=DASH.cooldown+SIM_DT;b.grounded=false;b.platformId=null;b.detachId=null;b.detachTime=0;
-   b.surfaceSpeed=0;b.surfaceInputKey='';b.surfaceDirection=0;b.nx=0;b.ny=-1;clearMotion(b);resetVisual(b);tone(440);return true
+   b.surfaceSpeed=0;b.surfaceInputKey='';b.surfaceDirection=0;b.nx=0;b.ny=-1;clearMotion(b);resetVisual(b);dashWhoosh();return true
   }
   const d=b.dash;if(!d)return false;
   if(d.phase==='anticipation'){
@@ -767,10 +767,38 @@ function dashWaterDistance(y,dy,water,max){return dy>0&&y+dy*max>water?Math.max(
  }
  // Canvas recreation of anticipation and stretched smear from the supplied
  // sprite geometry. Material is derived from each player's chosen color.
- function drawDash(b){
+
+ // Browser-sized RGBA derivatives of the supplied Dash anticipation (1150)
+ // and smear (532), keeping the Unity sprite pivots and original aspect ratio.
+ const dashSprites=Object.fromEntries(Object.entries({"anticipation":"iVBORw0KGgoAAAANSUhEUgAAAGAAAABoCAMAAAA5FQVnAAAAYFBMVEUAaAAAKwAAGwAAqgAAzAAAAAAA/gAAAwAA5wAAAAAAFwAA1wAASAAAKAAApwAAtwAAZgAAAQAAyAAAAAAAAAAAAwAAAAAANwAAdwAAiQAAlgAAVwAA/wAAFwAAlwAAWAAZ5XnDAAAAIHRSTlMMFV8GBQD++P2u+v7+/v7+/s/9jU8tcv3+/v7+ARMGCGqQbhgAAALMSURBVHja7ZjbcqMwDIbJ7hbZxmeMbSBJ3/8tF0i3DSQkwqGzvfA/k5sw6MOSLFku3r5Zxc8CNM7Xk7xrdgc0noLgOrajYi+A+mY/wMlR1suqvFLV9Yy6Yh+AN1yS8kakFca/Djh46G25IsmNP78GcIavmh+lgmleABS1kOUTdcwnAxrDSflUFafvaYAGYomSpucUwAG6ssQSjtsBJ9OWaPF6M+BI9Szpb1N0tvG43wqo+cxcVMv8FDMmCb+2Afz8/TIyMluJgoUDpXnfAnCw+GILlxX1F8d0IJbu690GwMHomzDC+BdhE7gFZj+rHtcTwdINgHpyELHkeglT1rJ2+n642K9aATDZH36hwQM+HKS40J91NAIb3COHJxKEKisr9WBdtNNzOVSUtkYD/L8MqjQA8M6SalCA8BFfEIEND0BEe5VkFtAA87WFqziaYuzy0xf7o9jA/XJgq4dXRIMENHC9h8jkig+psUBzzvWiA9mxZ3CHBPhwUzBljLrn4ZIvSt2vF7FGAmr9oOoQJfVKFeywALpe5brBWyxwcbdNSCSgMCtdrFICejmGtrrfoSlyBbDiY8HiwwaHB1QrbUU/bgpYQLMGKJ80aGyQ1wFPFL8boD0WoNIAHAko8KeJuQKyVPwxMck+YdhiR3kSQMEBCXAsLcb0DV2ubQpAeCzgmBQEC/ie7NlOHloDnIxMyKEt5yLP91nAKuC0ea/ZOzn68OjINtaj+2ffB4ffWpAt9nu6dT440rDJ/nnzAFLQQPD2i4QZ7TcVuDgkT5nHmmEaQ8vqc+qc7OHpHChfm/QbKjry2Lx78TLEma8z+tL37WD+/PJty9FRxlu7WAexMZja7XQhVfyihoW+75StSKWUjJwZ6lCvYm/UTo1zng4cBsbQ4dPf97yzKw7JF4k/7FozAzIgAzIgAzIgAzIgAzIgAzIgAzIgAzIgA/4z4C8UsOHAK0qN3AAAAABJRU5ErkJggg==","smear":"iVBORw0KGgoAAAANSUhEUgAAAGAAAABoCAMAAAA5FQVnAAAAYFBMVEUAmAAAIAAApQAAXwAAzQAAnAAADAAAsQAAyQAAXAAAXwAAbQAABQAAAAAA/wAAAAAA/QAA5gAA2QAA2QAA5QAA4gAAyAAAuAAAyQAA0wAA2gAAxQAAuQAAqAAA2AAAiQAfNmiEAAAAIHRSTlMzHVglmfRdms1doOafxgEA/vj7js+x+kxrdKtY/f7N/RUsGQ8AAASzSURBVHja7Znrdps6EIVBCIOdnh4kO4pLQX7/t+xcJAyEy8hp1uoPZjWuvRLvjxkJJO3J/v/myP4xQP6MbwDkRVFkIeBt/ncB+VM8iZGlyX8MwYz9SskAJA+qv0fBkN0kMtHlkzyq3n+FuDNjH5HJLh/l74M6I+53zqIovgaI8qR6HYIZgFDbQ5EJyhPkWVhjDBBCAOH1DIpMfVBxWP19CD1CqA1CJtFn+fZ9Fi0hdgjZrj5c/kj+FoMIEQGE/BVAXkT9diIeog0IIqzN1mxXP8jfPImaEPi+9rdQKCCs3Q9bgEIpFfRBznszDVtTqSiJu1IrhA1AnkV9unTronLTNKjvHCfCOawVKdsqkLrra0v6IOg622CYhv8jACEwCY2ERAAUaKTfWMcAGwHWNkTwvtYtFikNgAlo3baeBxYU4YpRmV9Rn2tlbV3XbauBkCcBsECtrr3lqiOAtOkFCoQZcKVc7X2rgZACyM+UgK+ds1x1GAQqEgJI1lmaSxbeW/+uK63OKQClKtD3lnWw9l3XoTj+WNfhJyyTRYQ1twoBuRyACaB+CJxFfd93kA0AIJmePiEAfwc/ZaUrJQYUUCFMgKQDoyvLsociOZxQMwBEWWqtTuIMcgUpe766AfB4lB0DSH8EwBEqa13JASdIAApkmhUAJDMFNK7zujrLAZXWqL8EsDAcj8ccYDvrq4VRzlYmaaXr4UYaA5wBWQSUM4CBuaovYsClqv0SAET7FQB8qMWAEwD4/poCsEZPgJsCjPWXkxhQh0fbE+DmgM5OAfAvBRAfEE9Az4BhDNwc0Ng3MeDNxafyAIjTKABY/0VA/qO0Zg5wri8R4BjQjQBNABhxBgBoPgO6HgFcrdLFZ9SwwsGLPINH+NqIAM9nuIE7fDhBLmEEzOjv0gDNMwICV4A+ADq+B8zkr14G8B6Cx7lnAKw9E/W4GRAD/iub+dcpcFEjWpxks/gCgMPyMmmsNd8EsHFXtwgwcsBjGWCsGW3vPvPl98EmoFkLlwAwa4BmPUwC4G15lpgt/cZ0FznANelhy4QFx5lkfdhYSAE5rgfpCbjyhxxQ2tQU4MQj3hflzzU5AeDlgOJ0BoBNTMBXF/HOLj9VvO+S6xvfVuc0QAoB9HHnmCfuTY0R69/gjJMEONPuXUgwWKB2cfe+un0/0wHKSAh80gT9sxzwMz/xCeq2j6CzsoeT8uIJauuMpiPBbMuTPh5jz8mnzOGUbNbV8ajftnQQT7MSyEiAb95WEYPrwlbCcgKbB3E66bdjE8dMNxksj2bIqlWx4VUU6kPp6OXczEIEedJXKtkvCm4L2iHR65qJ355+lFqxQjb9IvKjyDBqP9tp0bYLph0mkFoiSuFJmJl2I9vxF9qOq97sjmcXCDgUK64mOoIbpuOu6zjYmmjLEoNRg79MrunLxiz6jkAYEFd9vU7s68Fafi0Dsq4DYmqNX4P9/nvXfheY4wo7E/eZuc8tBEEDYdfeR/tdcfMDIXe6crx2bB5g9b/coKD2DSLmDRaV/b0WSzFtEA09IkEbStYk+tzjEsoLAdT5K6ZtOmGfTpjBzyKCSLqQdxr/uWbpATgAB+AAHIADcAAOwAF4Nf4A2Dhali/Y8nEAAAAASUVORK5CYII="}).map(([k,v])=>{const img=new Image();img.src='data:image/png;base64,'+v;return [k,img]}));
+ const dashTintCache=new Map();
+ function dashTintSprite(name,color){
+  const key=name+':'+color;if(dashTintCache.has(key))return dashTintCache.get(key);
+  const img=dashSprites[name];if(!img?.complete||!img.naturalWidth)return null;
+  const c=document.createElement('canvas');c.width=img.naturalWidth;c.height=img.naturalHeight;
+  const g=c.getContext('2d',{willReadFrequently:true});
+  g.fillStyle=color;g.fillRect(0,0,1,1);const rgb=g.getImageData(0,0,1,1).data;g.clearRect(0,0,c.width,c.height);g.drawImage(img,0,0);
+  const im=g.getImageData(0,0,c.width,c.height),a=im.data;
+  for(let i=0;i<a.length;i+=4){const shade=a[i+1]/255;a[i]=rgb[0]*shade;a[i+1]=rgb[1]*shade;a[i+2]=rgb[2]*shade}
+  g.putImageData(im,0,0);dashTintCache.set(key,c);return c
+ }
+ function dashWhoosh(){
+  if(!prefs.sound||!prefs.volume)return;
+  try{audio??=new AudioContext();audio.resume().catch(()=>{});const t=audio.currentTime,n=Math.floor(audio.sampleRate*.12),buf=audio.createBuffer(1,n,audio.sampleRate),samples=buf.getChannelData(0);
+   for(let i=0;i<n;i++){const x=i/n;samples[i]=(Math.random()*2-1)*Math.sin(Math.PI*x)**2}
+   const source=audio.createBufferSource(),filter=audio.createBiquadFilter(),gain=audio.createGain();source.buffer=buf;filter.type='bandpass';filter.frequency.setValueAtTime(1800,t);filter.frequency.exponentialRampToValueAtTime(450,t+.12);gain.gain.value=.35*prefs.volume/100;source.connect(filter).connect(gain).connect(audio.destination);source.start(t)
+  }catch{}
+ }
+  function drawDash(b){
   const d=b.dash;if(!d)return false;
   const u=mapGeometry?.scale||b.r/BOPL_PHYSICS.radius,r=b.r;
   ctx.save();ctx.translate(d.x,d.y);
+  const sprite=dashTintSprite(d.phase==='anticipation'?'anticipation':'smear',b.color),sw=239*u/60,sh=258*u/60;
+  if(sprite){
+   if(d.phase==='anticipation')ctx.drawImage(sprite,-sw*.5127633,-sh*(1-.7532034),sw,sh);
+   else{const stretch=d.distance/(DASH.smearBase*u);ctx.rotate(Math.atan2(d.dir.y,d.dir.x)+Math.PI/2);ctx.drawImage(sprite,-sw*.5,-sh*stretch,sw,sh*stretch)}
+   ctx.restore();return true
+  }
   if(d.phase==='anticipation'){
    ctx.fillStyle=b.color;ctx.strokeStyle='#263846';ctx.lineWidth=Math.max(1,r*.07);
    ctx.beginPath();ctx.ellipse(0,0,r*1.55,r*1.38,0,0,Math.PI*2);ctx.fill();ctx.stroke();
