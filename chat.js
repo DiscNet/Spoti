@@ -27,7 +27,7 @@ modelSelect.replaceChildren(...MODELS.map(model=>{const option=document.createEl
 async function refreshHealth(){
  if(healthPending||Date.now()-healthUpdated<60000||document.hidden)return;
  healthPending=true;paintHealth();
- try{const r=await fetch('/api/chat',{signal:AbortSignal.timeout(10000)});if(!r.ok)throw Error('unavailable');const d=await r.json();if(!d.models||!Number.isFinite(d.checkedAt)||Date.now()-d.checkedAt>180000)throw Error('stale');modelHealth=Object.fromEntries(MODELS.map(m=>[m.id,Object.hasOwn(healthStates,d.models[m.id])?d.models[m.id]:'unknown']));}
+ try{const r=await fetch('/api/ai?action=chat',{signal:AbortSignal.timeout(10000)});if(!r.ok)throw Error('unavailable');const d=await r.json();if(!d.models||!Number.isFinite(d.checkedAt)||Date.now()-d.checkedAt>180000)throw Error('stale');modelHealth=Object.fromEntries(MODELS.map(m=>[m.id,Object.hasOwn(healthStates,d.models[m.id])?d.models[m.id]:'unknown']));}
  catch{modelHealth={}}
  finally{healthUpdated=Date.now();healthPending=false;paintHealth()}
 }
@@ -233,7 +233,7 @@ async function requestReply(chat) {
   render();
   try {
     const {messages,memory}=buildContext(chat.messages,$('ai-memory').checked);
-    const data = await postSpotiRequest('/api/chat', {messages,memory,model,siteContext:window.SpotiAgent?.context()}, () => {
+    const data = await postSpotiRequest('/api/ai?action=chat', {messages,memory,model,siteContext:window.SpotiAgent?.context()}, () => {
       pending.set(id, 'Pensando…');
       if (active === id) render();
     }, {consume: async response => {
