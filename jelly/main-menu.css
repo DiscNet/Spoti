@@ -1,9 +1,9 @@
-/* MainMenu reference: one 16:10 viewport, actual cloud texture and atlas labels.
+/* MainMenu reference: full responsive viewport, actual cloud texture and atlas labels.
    No overlapping legacy hover/focus rules or interpolated selection colors. */
-body:has(#home.active){background:#050505;overflow:hidden}
+body:has(#home.active){background:#18a7ff;overflow:hidden}
 body:has(#home.active) #world,body:has(#home.active) .grain,body:has(#home.active)>footer{display:none}
 body:has(#home.active)>main{display:grid;place-items:center;max-width:none;width:100%;height:100dvh;min-height:0;padding:0}
-#home.bopl-main{position:relative;isolation:isolate;width:min(100vw,160dvh);height:min(100dvh,62.5vw);max-width:none;min-height:0;overflow:hidden;container-type:size;animation:none}
+#home.bopl-main{position:relative;isolation:isolate;width:100%;height:100dvh;max-width:none;min-height:0;overflow:hidden;container-type:size;animation:none}
 .bopl-menu-background,.bopl-menu-background>div{position:absolute;inset:0;pointer-events:none}
 .bopl-menu-background{z-index:-1;background:linear-gradient(180deg,#087fe8 0%,#18a7ff 100%)}
 .bopl-menu-circles{background:radial-gradient(circle at center,#83dbff 0 60%,transparent 61%) center -11.7cqh / 14.5cqh 14.5cqh;opacity:.88;mask-image:linear-gradient(#000 0%,#000c 52%,#0002 100%)}
@@ -36,7 +36,7 @@ body:has(#home.active)>main{display:grid;place-items:center;max-width:none;width
 .bopl-menu .bopl-label-text{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .bopl-web-version{position:absolute;right:1.8%;bottom:1.1%;color:#174f77;font-size:2.6cqh;font-weight:900;letter-spacing:.10em;pointer-events:none}
 /* Preserve account and fullscreen access as discreet corner controls. */
-body:has(#home.active)>.top{position:fixed;inset:50% auto auto 50%;transform:translate(-50%,-50%);width:min(100vw,160dvh);height:min(100dvh,62.5vw);z-index:3;border:0;background:none;padding:0;pointer-events:none;justify-content:flex-end}
+body:has(#home.active)>.top{position:fixed;inset:0;transform:none;width:100%;height:100dvh;z-index:3;border:0;background:none;padding:0;pointer-events:none;justify-content:flex-end}
 body:has(#home.active)>.top .brand,body:has(#home.active)>.top .build{display:none}
 body:has(#home.active)>.top .vimo-account-header-actions{width:100%;height:100%;position:relative;pointer-events:none}
 body:has(#home.active)>.top #full{position:absolute;top:1.5%;left:1%;pointer-events:auto;background:#14191b;color:#e8f5ff;border:0;border-radius:5px;padding:0;width:clamp(20px,5.3dvh,38px);height:clamp(20px,5.3dvh,38px);font-size:clamp(12px,3dvh,20px)}
@@ -53,4 +53,4 @@ body:has(.bopl-submenu.active) #world,body:has(.bopl-submenu.active) .grain{visi
 .bopl-language-choices{display:grid;gap:12px;max-width:380px;margin:0 auto}
 .bopl-back,.bopl-language-choices button{border:2px solid #9ac8e6;border-radius:999px;color:#276fa5;background:#e4f6ff;padding:12px 27px;font-weight:900;font-size:20px}
 .bopl-language-choices button[aria-pressed=true]{background:#b8e2ff;border-color:#f2faff}
-@media(max-width:600px) and (orientation:portrait){#home.bopl-main{width:100vw;height:min(100dvh,145vw)}body:has(#home.active)>.top{height:min(100dvh,145vw);width:100vw}#home .bopl-entry{font-size:clamp(9px,var(--fs),8vw);max-width:85%}}
+@media(orientation:portrait){#home .bopl-entry{font-size:clamp(9px,var(--fs),8vw);max-width:85%}.bopl-menu-clouds{background-size:100% 100%}}
