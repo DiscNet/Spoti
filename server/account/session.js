@@ -11,7 +11,7 @@ export default async function handler(req,res){
  const origin=req.headers.origin;
  if(origin){try{if(new URL(origin).host!==req.headers.host)return res.status(403).json({error:'Origem não permitida.'})}catch{return res.status(403).json({error:'Origem inválida.'})}}
  const action=req.body?.action;
- if(!['adopt','restore','logout'].includes(action))return res.status(400).json({error:'Operação inválida.'});
+ if(!['adopt','restore','logout','summary'].includes(action))return res.status(400).json({error:'Operação inválida.'});
  const existing=readCookie(req), token=action==='adopt'?req.body?.refresh_token:existing;
  if(action==='logout')res.setHeader('Set-Cookie',cookie('',0));
  if(!validToken(token))return action==='logout'?res.status(200).json({signedOut:true}):res.status(401).json({error:'Sessão não encontrada.'});
@@ -32,6 +32,36 @@ export default async function handler(req,res){
    return res.status(200).json({signedOut:true})
   }
   res.setHeader('Set-Cookie',cookie(data.refresh_token));
+  if(action==='summary'){
+   // Use the actual authenticated user and their own RLS-protected username.
+   // Never return access/refresh tokens or internal email addresses to the header.
+   const headers={apikey:key,Authorization:'Bearer '+data.access_token};
+   const get=path=>fetch(url+path,{headers,signal:AbortSignal.timeout(6500),redirect:'error',cache:'no-store'});
+   const identity=await get('/auth/v1/user');
+   if(!identity.ok)return res.status(503).json({error:'Perfil temporariamente indisponível.'});
+   const u=await identity.json();
+   if(!/^[0-9a-f-]{36}$/i.test(u?.id||''))return res.status(503).json({error:'Perfil indisponível.'});
+   const rows=await get('/rest/v1/vimo_usernames?select=username&user_id=eq.'+encodeURIComponent(u.id));
+   if(!rows.ok)return res.status(503).json({error:'Perfil temporariamente indisponível.'});
+   const list=await rows.json(),username=Array.isArray(list)?list[0]?.username:null;
+   if(!/^[a-z0-9_]{3,24}$/.test(username||''))return res.status(200).json({authenticated:true,complete:false});
+   const meta=u.user_metadata||{},name=typeof meta.vimo_display_name==='string'?meta.vimo_display_name.trim().slice(0,48):'';
+   const shape=['round','soft','square'].includes(meta.vimo_shape)?meta.vimo_shape:'round';
+   let avatar=null;
+   if(typeof meta.vimo_avatar==='string'&&/^vimo-avatar-[a-f0-9-]{36}\.(webp|jpg)$/.test(meta.vimo_avatar)){
+    try{
+     const response=await get('/storage/v1/object/authenticated/vimo-library/'+encodeURIComponent(u.id)+'/image/'+encodeURIComponent(meta.vimo_avatar));
+     const type=(response.headers.get('content-type')||'').split(';')[0];
+     const length=Number(response.headers.get('content-length')||0);
+     if(response.ok&&['image/webp','image/jpeg'].includes(type)&&length<=2*1024*1024){
+      const reader=response.body.getReader();let total=0;const chunks=[];
+      for(;;){const {done,value}=await reader.read();if(done)break;total+=value.byteLength;if(total>2*1024*1024){await reader.cancel();break}chunks.push(Buffer.from(value))}
+      if(total>0&&total<=2*1024*1024)avatar={type,base64:Buffer.concat(chunks).toString('base64')}
+     }
+    }catch{/* Initials are the intentional fallback. */}
+   }
+   return res.status(200).json({authenticated:true,complete:true,username,name:name||username,shape,avatar})
+  }
   return res.status(200).json({access_token:data.access_token})
  }catch{console.warn('vimo_session_unavailable');return res.status(503).json({error:'Autenticação temporariamente indisponível.'})}
 }
