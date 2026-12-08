@@ -4,23 +4,11 @@
     "api/spotify.js": {
       "maxDuration": 60
     },
-    "api/chat.js": {
-      "maxDuration": 60
-    },
     "api/instagram.js": {
       "maxDuration": 120
     },
     "api/pinterest.js": {
       "maxDuration": 30
-    },
-    "api/imagine.js": {
-      "maxDuration": 120
-    },
-    "api/upscale.js": {
-      "maxDuration": 120
-    },
-    "api/removebg.js": {
-      "maxDuration": 120
     },
     "api/youtube.js": {
       "maxDuration": 120
@@ -33,6 +21,9 @@
     },
     "api/media-search.js": {
       "maxDuration": 30
+    },
+    "api/ai.js": {
+      "maxDuration": 120
     }
   },
   "headers": [
