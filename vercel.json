@@ -116,6 +116,22 @@
   ],
   "rewrites": [
     {
+      "source": "/api/library-config",
+      "destination": "/api/account?route=config"
+    },
+    {
+      "source": "/api/username-login",
+      "destination": "/api/account?route=login"
+    },
+    {
+      "source": "/api/username-signup",
+      "destination": "/api/account?route=signup"
+    },
+    {
+      "source": "/api/library-session",
+      "destination": "/api/account?route=session"
+    },
+    {
       "source": "/login",
       "destination": "/login.html"
     }
