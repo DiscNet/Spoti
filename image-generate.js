@@ -23,7 +23,7 @@ form.addEventListener('submit',async e=>{
   e.preventDefault();if(controller||importing)return;const description=prompt.value.trim();if(description.length<3||description.length>800){report('Escreva uma descrição de 3 a 800 caracteres.');return;}
   const current=new AbortController();controller=current;const id=++serial;busy(true);report('Traduzindo para inglês e gerando sua imagem…');
   try{
-    const r=await fetch('/api/imagine',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({prompt:description}),cache:'no-store',signal:current.signal});
+    const r=await fetch('/api/ai?action=imagine',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({prompt:description}),cache:'no-store',signal:current.signal});
     if(!r.ok){let info;try{info=await r.json()}catch{}throw Error(info?.error||'Não foi possível gerar a imagem.')}
     const next=await r.blob();if(!types[next.type]||!next.size||next.size>4000000)throw Error('Imagem inválida ou acima do limite de 4 MB.');
     const bitmap=await createImageBitmap(next);const w=bitmap.width,h=bitmap.height;bitmap.close();
