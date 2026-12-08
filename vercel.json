@@ -24,6 +24,9 @@
     },
     "api/ai.js": {
       "maxDuration": 120
+    },
+    "api/account.js": {
+      "maxDuration": 45
     }
   },
   "headers": [
