@@ -12,3 +12,8 @@
 @media(max-width:700px){[data-vimo-account]{padding:5px;gap:5px;max-width:112px}[data-account-label]{max-width:65px;font-size:11px}[data-account-avatar]{width:27px;height:27px}.vimo-account-header-actions{gap:6px}}
 @media(max-width:420px){[data-vimo-account][data-state=signed-in] [data-account-label]{display:none!important}[data-vimo-account]{max-width:76px}.vimo-account-header-actions>a:not([data-vimo-account]){font-size:11px}}
 @media(prefers-reduced-motion:reduce){[data-vimo-account]{transition:none!important}}
+
+/* Avoid displaying the signed-out identity before the session check resolves. */
+[data-vimo-account][data-state=checking] [data-account-guest]{visibility:hidden;width:20px;height:20px}
+[data-vimo-account][data-state=checking] [data-account-label]{font-size:0!important;min-width:28px}
+[data-vimo-account][data-state=checking] [data-account-label]::after{content:"···";font:600 16px/1 system-ui,sans-serif;letter-spacing:2px;color:currentColor}
