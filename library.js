@@ -1,12 +1,19 @@
 const $=id=>document.getElementById(id);
 const isProfile=document.body.dataset.page==='profile';
-let navigating=false;
+let navigating=false,initialLoadSignal=null;
 function go(path){navigating=true;location.replace(path)}
 function on(id,event,fn){$(id)?.addEventListener(event,fn)}
-function showProfileStatus(text,offerLogin=false){
+function showProfileStatus(text,offerLogin=false,stage='session'){
  if(!isProfile)return;
- $('library').hidden=true;$('profile-loading').hidden=false;
- message('profile-loading-message',text);$('profile-login-link').hidden=!offerLogin
+ const loader=$('profile-loading');
+ $('library').hidden=true;loader.hidden=false;loader.dataset.stage=offerLogin?'error':stage;loader.setAttribute('aria-busy',String(!offerLogin));
+ message('profile-loading-message',text);$('profile-login-link').hidden=!offerLogin;$('profile-retry').hidden=!offerLogin;
+}
+function announceAccount(reason){try{localStorage.setItem('vimo.account.changed',reason+':'+Date.now())}catch{}}
+function updateHeader(){
+ if(!isProfile||!user||!profileUsername)return;
+ const p=readProfile();
+ window.dispatchEvent(new CustomEvent('vimo:account-identity',{detail:{authenticated:true,complete:true,username:profileUsername,name:p.name||profileUsername,shape:p.shape,avatarUrl:profileAvatarUrl}}))
 }
 window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
 const TYPES=new Set(['image/jpeg','image/png','image/webp','image/gif','image/avif','audio/mpeg','audio/wav','audio/x-wav','audio/mp4','audio/ogg','audio/webm','audio/flac','video/mp4','video/webm','video/quicktime']);
@@ -26,13 +33,13 @@ async function sessionRequest(action,refresh_token){
 }
 async function adoptSession(next){
  if(!next?.refresh_token)throw err('Sessão inválida.',503);
- setSession(await sessionRequest('adopt',next.refresh_token));
+ setSession(await sessionRequest('adopt',next.refresh_token));announceAccount('login');
  try{sessionStorage.removeItem(SESSION_KEY)}catch{}
 }
 async function endSession(){
  signedOut();setBusy(true);
  if(isProfile)showProfileStatus('Encerrando sessão…');
- try{await sessionRequest('logout');if(isProfile)go('/login');else setMode('login')}
+ try{await sessionRequest('logout');announceAccount('logout');if(isProfile)go('/login');else setMode('login')}
  catch(e){
   if(isProfile)showProfileStatus('Não foi possível confirmar a saída. Recarregue e tente novamente.',true);
   else message('auth-status','Sessão local encerrada. Não foi possível confirmar a revogação.');
@@ -64,7 +71,7 @@ function err(text,status=0){const e=new Error(text);e.status=status;return e}
 async function request(path,{method='GET',body,token,headers={},raw=false}={}){
  const h=new Headers(headers);h.set('apikey',cfg.key);if(token)h.set('Authorization','Bearer '+token);
  if(body!==undefined&&!(body instanceof Blob)&&!(body instanceof FormData)){h.set('Content-Type','application/json');body=JSON.stringify(body)}
- const r=await fetch(cfg.url+path,{method,body,headers:h,cache:'no-store',credentials:'omit',redirect:'error',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(120000)});
+ const r=await fetch(cfg.url+path,{method,body,headers:h,cache:'no-store',credentials:'omit',redirect:'error',referrerPolicy:'no-referrer',signal:initialLoadSignal||AbortSignal.timeout(120000)});
  if(!r.ok){let d={};try{d=await r.json()}catch{};throw err(String(d.msg||d.message||d.error_description||d.error||'Operação não concluída').slice(0,180),r.status)}
  if(raw)return r.blob();if(r.status===204)return null;const text=await r.text();return text?JSON.parse(text):null
 }
@@ -95,12 +102,22 @@ async function loadUser(){
  const u=await authed('/auth/v1/user');if(!/^[0-9a-f-]{36}$/i.test(u?.id||''))throw err('Conta inválida.',401);user=u;return u
 }
 async function enterLibrary(){
+ if(isProfile)showProfileStatus('Sincronizando identidade e preferências…',false,'identity');
  await loadUser();
  const profile=await authed('/rest/v1/vimo_usernames?select=username&user_id=eq.'+encodeURIComponent(user.id));
  const username=Array.isArray(profile)?profile[0]?.username:null;
  if(!username){if(isProfile)go('/login');else setMode('claim');return}
  if(!isProfile){go('/perfil');return}
- profileUsername=username;applyAppearance(readProfile());$('profile-loading').hidden=true;$('library').hidden=false;await renderProfile();await listItems()
+ profileUsername=username;applyAppearance(readProfile());
+ const generation=epoch;
+ showProfileStatus('Preparando capa, avatar e acervo…',false,'content');
+ // Prepare only the data and assets the interface actually renders. Media files remain on demand.
+ await Promise.all([renderProfile(),listItems()]);
+ if(generation!==epoch||navigating||!user)return;
+ if(initialLoadSignal?.aborted&&$('library-status').textContent==='Carregando biblioteca…')throw err('Tempo de carregamento excedido.',503);
+ updateHeader();
+ $('profile-loading').setAttribute('aria-busy','false');$('profile-loading').hidden=true;$('library').hidden=false
+
 }
 async function usernameLogin(username,password){
  const r=await fetch('/api/username-login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username,password}),cache:'no-store',credentials:'same-origin',redirect:'error',signal:AbortSignal.timeout(25000)});
@@ -152,10 +169,28 @@ function render(){
  }))
 }
 async function listItems(){
- const generation=epoch;message('library-status','Carregando biblioteca…');const all=[];
- try{for(const kind of KINDS){let offset=0;for(;;){const page=await authed('/storage/v1/object/list/'+encodeURIComponent(cfg.bucket),{method:'POST',body:{prefix:user.id+'/'+kind,limit:100,offset,sortBy:{column:'created_at',order:'desc'}}});if(generation!==epoch)return;if(!Array.isArray(page))throw err('Resposta inválida do armazenamento.');all.push(...page.filter(x=>x.id&&typeof x.name==='string'&&!x.name.includes('/')&&!isAvatarName(x.name)&&!isCoverName(x.name)).map(x=>({...x,kind})));if(page.length<100)break;offset+=100}}
- items=all.sort((a,b)=>String(b.created_at).localeCompare(String(a.created_at)));render();message('library-status',items.length+' arquivo(s) na biblioteca.')
- }catch(e){if(generation!==epoch)return;message('library-status','Não foi possível carregar a biblioteca. Verifique a configuração do armazenamento.');if(e.status===401){signedOut();go('/login')}}
+ const generation=epoch;message('library-status','Carregando biblioteca…');
+ try{
+  const categories=await Promise.all(KINDS.map(async kind=>{
+   const entries=[];let offset=0;
+   for(;;){
+    const page=await authed('/storage/v1/object/list/'+encodeURIComponent(cfg.bucket),{method:'POST',body:{prefix:user.id+'/'+kind,limit:100,offset,sortBy:{column:'created_at',order:'desc'}}});
+    if(generation!==epoch)return [];
+    if(!Array.isArray(page))throw err('Resposta inválida do armazenamento.');
+    entries.push(...page.filter(x=>x.id&&typeof x.name==='string'&&!x.name.includes('/')&&!isAvatarName(x.name)&&!isCoverName(x.name)).map(x=>({...x,kind})));
+    if(page.length<100)break;offset+=100;
+   }
+   return entries
+  }));
+  if(generation!==epoch)return;
+  items=categories.flat().sort((a,b)=>String(b.created_at).localeCompare(String(a.created_at)));render();message('library-status',items.length+' arquivo(s) na biblioteca.')
+ }catch(e){
+  if(generation!==epoch)return;
+  if(e.status===401){signedOut();go('/login');return}
+  message('library-status','Não foi possível carregar o acervo. Recarregue a página para tentar novamente.');
+  for(const id of ['count-image','count-audio','count-video','count-size'])message(id,'—');
+  $('empty').hidden=true
+ }
 }
 async function mediaAction(item,download){
  if(busy||!user)return;const generation=epoch;setBusy(true);message('library-status','Preparando arquivo…');
@@ -251,7 +286,17 @@ function clearProfile(){
 }
 async function getProfileImage(name,generation){
  if(!name)return null;
- try{const blob=await authed('/storage/v1/object/authenticated/'+storagePath('image',name),{raw:true});if(generation!==epoch||!user||!['image/webp','image/jpeg'].includes(blob.type))return null;return URL.createObjectURL(blob)}catch{return null}
+ let objectUrl=null;
+ try{
+  const blob=await authed('/storage/v1/object/authenticated/'+storagePath('image',name),{raw:true});
+  if(generation!==epoch||!user||!['image/webp','image/jpeg'].includes(blob.type)||blob.size>2*1024*1024)return null;
+  objectUrl=URL.createObjectURL(blob);
+  // Decode before revealing the profile rather than waiting for an eventual first paint.
+  const img=new Image();img.src=objectUrl;
+  let timer;try{await Promise.race([img.decode(),new Promise((_,reject)=>{timer=setTimeout(()=>reject(err('Imagem indisponível')),5000)})])}finally{clearTimeout(timer)}
+  if(generation!==epoch||!user){URL.revokeObjectURL(objectUrl);return null}
+  return objectUrl
+ }catch{if(objectUrl)URL.revokeObjectURL(objectUrl);return null}
 }
 async function renderProfile(){
  const generation=epoch,p=readProfile(),name=p.name||profileUsername;
@@ -333,7 +378,7 @@ on('profile-form','submit',async e=>{
   const data={vimo_display_name:p.name,vimo_bio:p.bio,vimo_tagline:p.tagline,vimo_avatar:avatar,vimo_cover:cover,vimo_accent:p.accent,vimo_preset:p.preset,vimo_shape:p.shape,vimo_motion:p.motion,vimo_view:p.view,vimo_sort:p.sort};
   const updated=await authed('/auth/v1/user',{method:'PUT',body:{data}});
   if(epoch!==generation)return;
-  committed=true;user=updated;applyAppearance(readProfile());await renderProfile();render();
+  committed=true;user=updated;applyAppearance(readProfile());await renderProfile();render();updateHeader();announceAccount('profile');
   for(const old of [previous.avatar!==avatar?previous.avatar:null,previous.cover!==cover?previous.cover:null]){if(old){try{await deleteProfileImage(old)}catch{}}}
   $('profile-dialog').close();message('library-status','Perfil atualizado.')
  }catch(e){if(epoch===generation){if(!committed){for(const name of uploaded){try{await deleteProfileImage(name)}catch{}}}message('profile-status','Não foi possível salvar o perfil. Tente novamente.')}}
@@ -341,9 +386,10 @@ on('profile-form','submit',async e=>{
 });
 async function init(){
  if(!isProfile)setMode('login');setBusy(true);
+ if(isProfile)showProfileStatus('Verificando sua sessão…',false,'session');
  const hash=new URLSearchParams(location.hash.slice(1));if(location.hash)history.replaceState(null,'',location.pathname+location.search);
  try{
-  const response=await fetch('/api/library-config',{cache:'no-store'});const config=await response.json();if(!response.ok||!config.configured)throw err('Biblioteca aguardando configuração do servidor.');cfg=config;
+  const response=await fetch('/api/library-config',{cache:'no-store',signal:AbortSignal.timeout(10000)});const config=await response.json();if(!response.ok||!config.configured)throw err('Biblioteca aguardando configuração do servidor.');cfg=config;
   if(!isProfile&&hash.get('access_token')&&hash.get('refresh_token')){
    await adoptSession({access_token:hash.get('access_token'),refresh_token:hash.get('refresh_token')});
    await loadUser();if(hash.get('type')==='recovery'){setMode('reset');return}
@@ -353,11 +399,12 @@ async function init(){
     if(legacy?.refresh_token)await adoptSession(legacy);else setSession(await sessionRequest('restore'))
    }catch(e){if(e.status!==401)throw e;setSession(null);try{sessionStorage.removeItem(SESSION_KEY)}catch{}}
   }
-  if(session)await enterLibrary();else if(isProfile)go('/login');else message('auth-status','');
+  if(session){if(isProfile)initialLoadSignal=AbortSignal.timeout(25000);await enterLibrary()}else if(isProfile)go('/login');else message('auth-status','');
  }catch(e){
   if(e.status===401){signedOut();if(isProfile){go('/login');return}}
   const text=cfg?(e.status===401?'Sessão expirada. Entre novamente.':'Não foi possível restaurar a sessão agora. Recarregue a página ou entre novamente.'):'Biblioteca aguardando configuração do servidor.';
   if(isProfile)showProfileStatus(text,true);else message('auth-status',text);
- }finally{if(!navigating)setBusy(false)}
+ }finally{initialLoadSignal=null;if(!navigating)setBusy(false)}
 }
+on('profile-retry','click',()=>location.reload());
 init();
