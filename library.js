@@ -10,13 +10,13 @@ function setMode(next){
  mode=next;
  const recovery=next==='recover',reset=next==='reset',signup=next==='signup',claim=next==='claim',legacy=next==='legacy',login=next==='login';
  $('auth-title').textContent=({login:'Entrar',signup:'Criar conta',recover:'Recuperar senha',reset:'Nova senha',claim:'Escolha seu usuário',legacy:'Acessar conta antiga'})[next];
- $('auth-caption').textContent=({login:'Entre com seu usuário e senha.',signup:'Escolha seu usuário e informe um e-mail para recuperar sua conta.',recover:'Receba um link de recuperação no seu e-mail.',reset:'Escolha uma nova senha para sua conta.',claim:'Escolha um nome de usuário único. Seus arquivos continuarão na mesma conta.',legacy:'Entre uma vez com seu e-mail e escolha um usuário.'})[next];
- const needName=login||signup||claim,needEmail=signup||recovery||legacy,needPassword=!recovery&&!claim;
+ $('auth-caption').textContent=({login:'Entre com seu usuário e senha.',signup:'Escolha seu usuário e senha. Guarde a senha: contas novas não têm recuperação por e-mail.',recover:'A recuperação por e-mail está disponível somente para contas antigas cadastradas com e-mail.',reset:'Escolha uma nova senha para sua conta.',claim:'Escolha um nome de usuário único. Seus arquivos continuarão na mesma conta.',legacy:'Entre uma vez com seu e-mail e escolha um usuário.'})[next];
+ const needName=login||signup||claim,needEmail=recovery||legacy,needPassword=!recovery&&!claim;
  $('username-label').hidden=!needName;$('username').required=needName;$('username-hint').hidden=!signup&&!claim;
- $('email-label').hidden=!needEmail;$('email').required=needEmail;$('email-label').firstChild.textContent=signup?'E-mail de recuperação':'E-mail';
+ $('email-label').hidden=!needEmail;$('email').required=needEmail;$('email-label').firstChild.textContent='E-mail da conta antiga';$('email').disabled=!needEmail;
  $('password-label').hidden=!needPassword;$('password').required=needPassword;$('password').minLength=signup||reset?8:1;$('password').autocomplete=signup||reset?'new-password':'current-password';
  $('submit').textContent=({login:'Entrar',signup:'Criar conta',recover:'Enviar link',reset:'Atualizar senha',claim:'Salvar usuário',legacy:'Continuar'})[next];
- $('switch-mode').textContent=login?'Criar conta':claim?'Sair da conta':'Voltar ao login';$('recover').hidden=!login&&!legacy;$('legacy').hidden=!login;
+ $('switch-mode').textContent=login?'Criar conta':claim?'Sair da conta':'Voltar ao login';$('recover').hidden=!legacy;$('legacy').hidden=!login;
  $('password').value='';message('auth-status','')
 }
 function setBusy(next){busy=next;$('submit').disabled=next||!cfg;$('upload').disabled=next;$('logout').disabled=next;$('files').disabled=next}
@@ -60,6 +60,11 @@ async function usernameLogin(username,password){
  if(!r.ok)throw err(d.error||'Não foi possível entrar.',r.status);
  if(!d.access_token||!d.refresh_token)throw err('Sessão inválida.',503);
  return d
+}
+async function usernameSignup(username,password){
+ const r=await fetch('/api/username-signup',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username,password}),cache:'no-store',credentials:'same-origin',redirect:'error',signal:AbortSignal.timeout(30000)});
+ let d;try{d=await r.json()}catch{throw err('Cadastro temporariamente indisponível.',503)}
+ if(!r.ok||!d.created)throw err(d.error||'Não foi possível criar a conta.',r.status);
 }
 function normalizeUsername(value){const n=String(value||'').trim().toLowerCase();return /^[a-z0-9_]{3,24}$/.test(n)?n:null}
 function fileKind(type){return TYPES.has(type)?type.split('/')[0]:null}
@@ -105,15 +110,15 @@ $('auth-form').addEventListener('submit',async e=>{
   if(action==='reset'){await authed('/auth/v1/user',{method:'PUT',body:{password}});await enterLibrary();return}
   if(action==='claim'){await authed('/rest/v1/rpc/vimo_claim_username',{method:'POST',body:{p_username:username}});await enterLibrary();return}
   if(action==='signup'){
-   const result=await request(authPath('signup'),{method:'POST',body:{email,password,data:{vimo_username:username}}});
-   if(!result?.access_token){message('auth-status','Confira seu e-mail para confirmar o cadastro. Depois entre com seu usuário.');return}
-   setSession(result)
+   await usernameSignup(username,password);
+   try{setSession(await usernameLogin(username,password))}
+   catch{setMode('login');message('auth-status','Conta criada! Entre com seu usuário e senha.');return}
   }else if(action==='legacy')setSession(await request('/auth/v1/token?grant_type=password',{method:'POST',body:{email,password}}));
   else setSession(await usernameLogin(username,password));
-  await enterLibrary()
+  try{await enterLibrary()}catch(e){if(action==='signup'&&session){setSession(null);setMode('login');message('auth-status','Conta criada. Não foi possível abrir a biblioteca: confira a configuração SQL e entre novamente.');return}throw e}
  }catch(e){
   if(!['reset','claim'].includes(action)&&session)setSession(null);
-  const note=e.status===429?'Muitas tentativas. Tente novamente mais tarde.':action==='login'?(e.status===503?'Login por usuário aguardando configuração ou temporariamente indisponível.':'Usuário ou senha incorretos. Confira também a confirmação da conta.'):action==='claim'?'Não foi possível reservar o usuário. Ele pode já estar em uso ou a configuração pode estar pendente.':action==='legacy'?'Não foi possível acessar a conta antiga. Verifique o e-mail e a senha.':action==='reset'?'Não foi possível atualizar a senha. Solicite um novo link.':action==='signup'?'Não foi possível cadastrar. Confira os dados, tente outro nome de usuário ou verifique a configuração.':'Não foi possível concluir. Tente novamente.';
+  const note=e.status===429?'Muitas tentativas. Tente novamente mais tarde.':action==='login'?(e.status===503?'Login por usuário aguardando configuração ou temporariamente indisponível.':'Usuário ou senha incorretos.'):action==='claim'?'Não foi possível reservar o usuário. Ele pode já estar em uso ou a configuração pode estar pendente.':action==='legacy'?'Não foi possível acessar a conta antiga. Verifique o e-mail e a senha.':action==='reset'?'Não foi possível atualizar a senha. Solicite um novo link.':action==='signup'?(e.message||'Não foi possível criar a conta.'):'Não foi possível concluir. Tente novamente.';
   message('auth-status',note)
  }finally{$('password').value='';setBusy(false)}
 });
