@@ -88,3 +88,16 @@ body:has(#home.active)>.top .vimo-account-link{background:#eaf7fc8c;color:#17598
 body:has(#home.active)>.top [data-account-label]{display:none!important}
 @media(max-width:600px) and (orientation:portrait){#home.bopl-main{width:100vw;height:min(100dvh,145vw)}.bopl-menu-clouds{background-size:100% 100%}body:has(#home.active)>.top{width:100%;top:max(0px,calc((100dvh - 145vw)/2));padding:8px}.bopl-entry{font-size:clamp(9px,var(--fs),8vw)}.bopl-entry{max-width:85%}}
 @media(prefers-reduced-motion:reduce){.bopl-entry{transition:none}}
+
+/* Keep the Vimo account accessible without reintroducing a navigation bar. */
+body:has(#home.active)>.top{top:50%;transform:translate(-50%,-50%);height:min(100dvh,62.5vw);padding:0}
+body:has(#home.active)>.top .vimo-account-header-actions{height:100%;position:relative;pointer-events:none}
+body:has(#home.active)>.top #full{position:absolute;top:1.5%;left:1%;pointer-events:auto}
+body:has(#home.active)>.top .vimo-account-link{position:absolute;bottom:2.6%;left:1.9%;pointer-events:auto;width:clamp(20px,5.2cqh,34px);height:clamp(20px,5.2cqh,34px);padding:0;background:#223b4c;color:#fff;overflow:hidden}
+body:has(#home.active)>.top .vimo-account-link [data-account-avatar]{width:100%;height:100%;border-radius:50%}
+body:has(#home.active)>.top .vimo-account-link [data-account-guest]{width:16px;height:16px}
+.bopl-entry[disabled]{border-color:#095783!important}
+.bopl-menu[data-language=pt] .bopl-invite{font-size:3.8cqh;width:42cqh}
+.bopl-menu[data-language=pt] .bopl-settings{font-size:3cqh}
+.bopl-menu[data-language=pt] .bopl-language{font-size:2.8cqh}
+@media(max-width:600px) and (orientation:portrait){body:has(#home.active)>.top{top:50%;height:min(100dvh,145vw);width:100vw}.bopl-menu[data-language=pt] .bopl-invite{max-width:85%}}
