@@ -35,7 +35,7 @@ form.addEventListener('submit',async e=>{
  const c=new AbortController(),id=++serial;controller=c;busy(true);clearResult();report('Removendo o fundo da imagem…');
  try{
   const body=file?{file:await base64(file),type:file.type}:{url};if(id!==serial||c.signal.aborted)return;
-  const r=await fetch('/api/removebg',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),cache:'no-store',signal:c.signal});
+  const r=await fetch('/api/ai?action=removebg',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),cache:'no-store',signal:c.signal});
   if(!r.ok){let data;try{data=await r.json()}catch{}throw Error(data?.error||'Não foi possível remover o fundo.')}
   const next=await r.blob();if(next.type!=='image/png')throw Error('A resposta não é PNG.');const size=await dimensions(next,4000000);
   if(id!==serial||c.signal.aborted)return;
