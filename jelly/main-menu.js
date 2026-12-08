@@ -9,6 +9,7 @@
  let lang='en';try{if(localStorage.getItem('jelly.menu.language')==='pt')lang='pt'}catch{}
  function applyLanguage(next){
   lang=next==='en'?'en':'pt';
+  home.querySelector('.bopl-menu').dataset.language=lang;
   for(const el of document.querySelectorAll('[data-menu-text]'))el.textContent=labels[lang][el.dataset.menuText]||'';
   document.getElementById('bopl-language-label').textContent=lang==='pt'?'PT-BR':'EN';
   for(const b of document.querySelectorAll('[data-bopl-lang]'))b.setAttribute('aria-pressed',String(b.dataset.boplLang===lang));
