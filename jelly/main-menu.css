@@ -1,103 +1,56 @@
-/* Reconstructed from MainMenu.json, Canvas (1) > mainMenu_leaveACTIVE.
- * The eight labels use the scene's composed Y positions: 823,492,174,-200,
- * -397,-583,-761,-953. The visible text scale follows the RectTransform sizes.
- * CloudsWithBG and Clouds are already extracted from the supplied Unity assets
- * by scripts/build-jelly-assets.py. No new remote font or binary is required.
- */
-body:has(#home.active){background:#2097f8;overflow:hidden}
+/* MainMenu reference: one 16:10 viewport, actual cloud texture and atlas labels.
+   No overlapping legacy hover/focus rules or interpolated selection colors. */
+body:has(#home.active){background:#050505;overflow:hidden}
 body:has(#home.active) #world,body:has(#home.active) .grain,body:has(#home.active)>footer{display:none}
-body:has(#home.active)>main{max-width:none;width:100%;height:100dvh;min-height:0;padding:0;display:block}
-body:has(#home.active)>.top{position:fixed;inset:0 0 auto;z-index:3;border:0;background:none;padding:clamp(9px,2vh,18px) clamp(12px,2.8vw,42px);color:#245781;pointer-events:none}
-body:has(#home.active)>.top .brand{font-size:clamp(12px,1.3vw,17px);color:#245781;pointer-events:auto;opacity:.8}
-body:has(#home.active)>.top .brand span{color:inherit;font-size:8px}
-body:has(#home.active)>.top .build{display:none}
-body:has(#home.active)>.top .vimo-account-header-actions{pointer-events:auto;margin-left:auto}
-body:has(#home.active)>.top .vimo-account-link,body:has(#home.active)>.top #full{background:#ecf6ffb0;color:#205b8b;border:1px solid #78b6de80;border-radius:8px}
-body:has(#home.active)>.top #full{font-size:16px;padding:6px 10px}
-body:has(#home.active)>.top [data-account-guest][hidden]{display:none!important}
-#home.bopl-main{position:relative;isolation:isolate;width:100%;height:100dvh;max-width:none;min-height:0;overflow:hidden;container-type:size;animation:none}
+body:has(#home.active)>main{display:grid;place-items:center;max-width:none;width:100%;height:100dvh;min-height:0;padding:0}
+#home.bopl-main{position:relative;isolation:isolate;width:min(100vw,160dvh);height:min(100dvh,62.5vw);max-width:none;min-height:0;overflow:hidden;container-type:size;animation:none}
 .bopl-menu-background,.bopl-menu-background>div{position:absolute;inset:0;pointer-events:none}
-.bopl-menu-background{z-index:-1;background:#229af7 url("./assets/menu/CloudsWithBG.png") center/100% 100% no-repeat}
-.bopl-menu-circles{background:radial-gradient(ellipse at center,rgba(214,244,255,.18) 0 41%,transparent 42%) 0 0/95px 95px;opacity:.8;transform:scale(1.03);animation:bopl-circle-drift 18s linear infinite}
-.bopl-menu-gradient{background:linear-gradient(180deg,#0b70ed44,#3ac6fa55);mask-image:radial-gradient(ellipse at center,#000 0 43%,transparent 88%)}
+.bopl-menu-background{z-index:-1;background:linear-gradient(180deg,#087fe8 0%,#18a7ff 100%)}
+.bopl-menu-circles{background:radial-gradient(circle at center,#83dbff 0 60%,transparent 61%) center -11.7cqh / 14.5cqh 14.5cqh;opacity:.88;mask-image:linear-gradient(#000 0%,#000c 52%,#0002 100%)}
+.bopl-menu-gradient{background:linear-gradient(180deg,#0067db12,transparent 52%,#19abff35)}
 .bopl-menu-clouds{background:url("./assets/menu/Clouds.png") center/100% 100% no-repeat}
-.bopl-menu{position:absolute;inset:0;--label:#eaf7ff;--edge:#1760a1}
-.bopl-entry{position:absolute;left:50%;top:var(--y);translate:-50% -50%;display:inline-flex;align-items:center;justify-content:center;gap:.2em;white-space:nowrap;min-width:4em;max-width:90%;border:0!important;border-radius:100px!important;padding:.12em .5em .22em;background:transparent!important;box-shadow:none!important;color:var(--label);font-family:"Comic Sans MS","Trebuchet MS",system-ui,sans-serif;font-size:clamp(15px,var(--fs),90px);line-height:1;font-weight:900;letter-spacing:-.035em;text-shadow:0 .045em 0 #2877b3,0 .085em 0 #185791;outline:0!important;transition:scale .13s cubic-bezier(.15,.8,.2,1),color .13s;cursor:pointer;z-index:1}
-.bopl-entry::before{content:"";position:absolute;inset:0 -.17em;border-radius:999px;background:#e4f6ff;border:.045em solid #aad3ed;box-shadow:0 .055em 0 #65a8d9;opacity:0;z-index:-1;transition:opacity .12s}
-.bopl-entry:not(:disabled):is(:hover,:focus-visible,[data-selected=true]){color:#276fa5;text-shadow:0 .045em 0 #b5d8ed;scale:1.055}
-.bopl-entry:not(:disabled):is(:hover,:focus-visible,[data-selected=true])::before{opacity:1}
-.bopl-entry:disabled{cursor:default;opacity:.55}
-.bopl-entry small{position:absolute;top:99%;font-family:system-ui,sans-serif;text-transform:uppercase;letter-spacing:.09em;font-size:clamp(8px,1.25cqh,11px);font-weight:700;text-shadow:none}
-.bopl-play{--y:11.9%;--fs:9cqh}
-.bopl-online{--y:27.2%;--fs:8cqh}
-.bopl-invite{--y:41.9%;--fs:6.6cqh}
-.bopl-tutorial{--y:59.3%;--fs:4.9cqh}
-.bopl-settings{--y:68.4%;--fs:4.7cqh}
-.bopl-credits{--y:77%;--fs:4.4cqh}
-.bopl-language{--y:85.2%;--fs:3.9cqh;letter-spacing:.015em}
-.bopl-language svg{width:.85em;height:.85em;flex:none}
-.bopl-exit{--y:94.1%;--fs:4.7cqh}
-.bopl-web-note{position:absolute;bottom:1.9%;left:2%;font:700 9px/1 system-ui,sans-serif;letter-spacing:.12em;color:#377eac;opacity:.8;pointer-events:none}
+.bopl-menu{position:absolute;inset:0}
+#home .bopl-entry{position:absolute;left:50%;top:var(--y);transform:translate(-50%,-50%);display:flex;align-items:center;justify-content:center;gap:.14em;white-space:nowrap;min-width:0;width:var(--w);height:var(--h);max-width:95%;padding:0 7%;box-sizing:border-box;border:clamp(1px,.55cqh,5px) solid #125a87;border-radius:999px;background:#209bef;color:#105c89;font-family:"Trebuchet MS",system-ui,sans-serif;font-weight:900;font-size:clamp(9px,var(--fs),64px);letter-spacing:.055em;text-transform:uppercase;text-shadow:none;line-height:1;box-shadow:none;outline:none;cursor:pointer;z-index:1;transition:none}
+#home .bopl-entry{padding:0 .35em}
+#home .bopl-entry:disabled{opacity:1;cursor:not-allowed}
+#home .bopl-entry[data-selected=true]:not(:disabled){background:#ff9e27;border-color:#b97726;color:#fff9e9;outline:none}
+#home .bopl-entry:focus-visible:not([data-selected=true]){outline:2px solid #fff;outline-offset:2px}
+#home .bopl-entry small{display:none}
+.bopl-play{--y:17.8%;--w:33.5cqh;--h:12.5cqh;--fs:6.1cqh}
+.bopl-online{--y:30.7%;--w:30.8cqh;--h:11.6cqh;--fs:5.25cqh}
+.bopl-invite{--y:43.3%;--w:37.5cqh;--h:10.5cqh;--fs:3.9cqh}
+.bopl-tutorial{--y:57.8%;--w:22.8cqh;--h:7.4cqh;--fs:2.95cqh}
+.bopl-settings{--y:65.7%;--w:22.4cqh;--h:7.3cqh;--fs:2.9cqh}
+.bopl-credits{--y:73%;--w:19.6cqh;--h:6.4cqh;--fs:2.75cqh}
+.bopl-language{--y:80%;--w:17.3cqh;--h:6.4cqh;--fs:2.8cqh}
+.bopl-language svg{width:2.9cqh;height:2.9cqh;flex:none}
+.bopl-exit{--y:87.3%;--w:13cqh;--h:6.3cqh;--fs:2.65cqh}
+.bopl-letter-art{display:block;flex:0 1 auto;height:calc(var(--h)*.74);width:calc(var(--h)*.74*var(--label-ratio));max-width:100%;background:currentColor;mask:var(--label-image) center/contain no-repeat;-webkit-mask:var(--label-image) center/contain no-repeat;pointer-events:none}
+.bopl-invite .bopl-letter-art,.bopl-online .bopl-letter-art{max-width:85%}
+.bopl-language #bopl-language-label{display:flex;align-items:center;min-width:0;max-width:72%}
+.bopl-language .bopl-letter-art{height:calc(var(--h)*.66);width:calc(var(--h)*.66*var(--label-ratio))}
+.bopl-menu[data-language=pt] .bopl-invite{--fs:3.3cqh}
+.bopl-menu[data-language=pt] .bopl-settings{--fs:2.6cqh}
+.bopl-menu[data-language=pt] .bopl-language{--fs:2.3cqh}
+.bopl-menu [data-menu-text]:not(.bopl-entry){min-width:0;max-width:100%}
+.bopl-menu .bopl-label-text{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.bopl-web-version{position:absolute;right:1.8%;bottom:1.1%;color:#174f77;font-size:2.6cqh;font-weight:900;letter-spacing:.10em;pointer-events:none}
+/* Preserve account and fullscreen access as discreet corner controls. */
+body:has(#home.active)>.top{position:fixed;inset:50% auto auto 50%;transform:translate(-50%,-50%);width:min(100vw,160dvh);height:min(100dvh,62.5vw);z-index:3;border:0;background:none;padding:0;pointer-events:none;justify-content:flex-end}
+body:has(#home.active)>.top .brand,body:has(#home.active)>.top .build{display:none}
+body:has(#home.active)>.top .vimo-account-header-actions{width:100%;height:100%;position:relative;pointer-events:none}
+body:has(#home.active)>.top #full{position:absolute;top:1.5%;left:1%;pointer-events:auto;background:#14191b;color:#e8f5ff;border:0;border-radius:5px;padding:0;width:clamp(20px,5.3dvh,38px);height:clamp(20px,5.3dvh,38px);font-size:clamp(12px,3dvh,20px)}
+body:has(#home.active)>.top .vimo-account-link{position:absolute;bottom:2.6%;left:1.9%;pointer-events:auto;width:clamp(20px,5.2dvh,34px);height:clamp(20px,5.2dvh,34px);padding:0;background:#223b4c;color:#fff;overflow:hidden;border:0;border-radius:999px}
+body:has(#home.active)>.top .vimo-account-link [data-account-avatar]{width:100%;height:100%;border-radius:50%}
+body:has(#home.active)>.top .vimo-account-link [data-account-guest]{width:16px;height:16px}
+body:has(#home.active)>.top [data-account-guest][hidden],body:has(#home.active)>.top [data-account-label]{display:none!important}
 body:has(.bopl-submenu.active){background:#229af7 url("./assets/menu/CloudsWithBG.png") center/100% 100% fixed no-repeat}
 body:has(.bopl-submenu.active) #world,body:has(.bopl-submenu.active) .grain{visibility:hidden}
-.bopl-submenu{justify-self:center;text-align:center;color:#ecf7ff;font-family:"Comic Sans MS","Trebuchet MS",system-ui,sans-serif}
+.bopl-submenu{justify-self:center;text-align:center;color:#ecf7ff;font-family:"Trebuchet MS",system-ui,sans-serif}
 .bopl-submenu h2{font-weight:900;text-shadow:0 3px #24699d}
 .bopl-info{margin:14px auto 28px;padding:24px;background:#eaf7ff;color:#24699d;border:3px solid #8fc2e8;border-radius:22px;max-width:450px}
 .bopl-info p{margin:8px 0 20px}
 .bopl-language-choices{display:grid;gap:12px;max-width:380px;margin:0 auto}
 .bopl-back,.bopl-language-choices button{border:2px solid #9ac8e6;border-radius:999px;color:#276fa5;background:#e4f6ff;padding:12px 27px;font-weight:900;font-size:20px}
 .bopl-language-choices button[aria-pressed=true]{background:#b8e2ff;border-color:#f2faff}
-@keyframes bopl-circle-drift{to{background-position:95px 95px}}
-@media(max-width:600px) and (orientation:portrait){.bopl-menu-background,.bopl-menu-clouds{background-size:auto 100%}.bopl-entry{font-size:clamp(14px,min(var(--fs),10vw),60px)}.bopl-play{--y:15%}.bopl-online{--y:29%}.bopl-invite{--y:42%}.bopl-web-note{display:none}body:has(#home.active)>.top .brand span{display:none}}
-@media(max-height:420px) and (orientation:landscape){.bopl-entry{font-size:clamp(11px,var(--fs),60px)}.bopl-web-note{font-size:7px}body:has(#home.active)>.top .brand span{display:none}}
-@media(prefers-reduced-motion:reduce){.bopl-menu-circles{animation:none}}
-body.reduced .bopl-menu-circles{animation:none}
-
-/* Reference-matched MainMenu: 576 x 359 content area in the supplied image.
-   Coordinates and sizes use the usable game viewport, not the black sidebars. */
-body:has(#home.active){background:#050505}
-body:has(#home.active)>main{display:grid;place-items:center}
-#home.bopl-main{width:min(100vw,160dvh);height:min(100dvh,62.5vw);max-width:none;min-height:0;container-type:size}
-.bopl-menu-background{background:linear-gradient(180deg,#087fe8 0%,#18a7ff 100%)}
-.bopl-menu-circles{background:radial-gradient(circle at center,#7edbfb 0 60%,transparent 62%) center -11.7cqh / 14.5cqh 14.5cqh;opacity:.86;transform:none;animation:none;mask-image:linear-gradient(#000 0%,#000c 52%,#0002 100%)}
-.bopl-menu-gradient{background:linear-gradient(180deg,#0067db12,transparent 52%,#19abff35);mask-image:none}
-.bopl-menu-clouds{background-size:100% 100%;background-position:center}
-.bopl-menu{--label:#075984;--edge:#07547e}
-.bopl-entry{min-width:0;width:var(--w);height:var(--h);max-width:95%;padding:0 .22em .04em!important;box-sizing:border-box;border:clamp(1px,.55cqh,5px) solid var(--edge)!important;border-radius:999px!important;background:#249cde!important;color:#075b88;font-family:"Comic Sans MS","Trebuchet MS",system-ui,sans-serif;font-weight:1000;font-size:clamp(9px,var(--fs),64px);letter-spacing:.10em;text-transform:uppercase;text-shadow:none;line-height:1;box-shadow:inset 0 .12em .2em #b9edff1a!important;transition:background .12s,color .12s,scale .12s;scale:1}
-.bopl-entry::before{display:none}
-.bopl-entry:not(:disabled):is(:hover,[data-selected=true]){color:#fff9e8;background:#ff9b22!important;border-color:#ae6921!important;text-shadow:none;scale:1.025}
-.bopl-entry:not(:disabled):focus-visible{outline:2px solid #fff3c5!important;outline-offset:3px}
-.bopl-entry:disabled{opacity:1;color:#0d5f8b;background:#249cde!important;cursor:not-allowed}
-.bopl-entry small{display:none}
-.bopl-play{--y:17.8%;--w:33.5cqh;--h:12.5cqh;--fs:6.9cqh;background:#299bd9!important}
-.bopl-online{--y:30.7%;--w:30.8cqh;--h:11.6cqh;--fs:5.7cqh}
-.bopl-invite{--y:43.3%;--w:37.5cqh;--h:10.5cqh;--fs:4.5cqh}
-.bopl-tutorial{--y:57.8%;--w:22.8cqh;--h:7.4cqh;--fs:3.45cqh}
-.bopl-settings{--y:65.7%;--w:22.4cqh;--h:7.3cqh;--fs:3.4cqh}
-.bopl-credits{--y:73.0%;--w:19.6cqh;--h:6.4cqh;--fs:3.25cqh}
-.bopl-language{--y:80.0%;--w:17.3cqh;--h:6.4cqh;--fs:3.55cqh;letter-spacing:.13em;gap:.28em}
-.bopl-language svg{width:1.18em;height:1.18em}
-.bopl-exit{--y:87.3%;--w:13.0cqh;--h:6.3cqh;--fs:3.1cqh}
-.bopl-web-note{display:none}
-.bopl-web-version{position:absolute;right:1.8%;bottom:1.1%;color:#174f77;font-size:3.1cqh;font-weight:900;letter-spacing:.13em;pointer-events:none}
-body:has(#home.active)>.top{inset:0 auto auto 50%;transform:translateX(-50%);width:min(100vw,160dvh);height:auto;padding:min(1.5dvh,1vw);justify-content:flex-end}
-body:has(#home.active)>.top .brand{display:none}
-body:has(#home.active)>.top .vimo-account-header-actions{width:100%;justify-content:space-between;flex-direction:row-reverse}
-body:has(#home.active)>.top #full{background:#14191b;color:#e8f5ff;border:0;border-radius:5px;padding:0;width:clamp(20px,5.3dvh,38px);height:clamp(20px,5.3dvh,38px);font-size:clamp(12px,3dvh,20px)}
-body:has(#home.active)>.top .vimo-account-link{background:#eaf7fc8c;color:#175980;padding:3px;border:0;max-width:38px;border-radius:999px}
-body:has(#home.active)>.top [data-account-label]{display:none!important}
-@media(max-width:600px) and (orientation:portrait){#home.bopl-main{width:100vw;height:min(100dvh,145vw)}.bopl-menu-clouds{background-size:100% 100%}body:has(#home.active)>.top{width:100%;top:max(0px,calc((100dvh - 145vw)/2));padding:8px}.bopl-entry{font-size:clamp(9px,var(--fs),8vw)}.bopl-entry{max-width:85%}}
-@media(prefers-reduced-motion:reduce){.bopl-entry{transition:none}}
-
-/* Keep the Vimo account accessible without reintroducing a navigation bar. */
-body:has(#home.active)>.top{top:50%;transform:translate(-50%,-50%);height:min(100dvh,62.5vw);padding:0}
-body:has(#home.active)>.top .vimo-account-header-actions{height:100%;position:relative;pointer-events:none}
-body:has(#home.active)>.top #full{position:absolute;top:1.5%;left:1%;pointer-events:auto}
-body:has(#home.active)>.top .vimo-account-link{position:absolute;bottom:2.6%;left:1.9%;pointer-events:auto;width:clamp(20px,5.2cqh,34px);height:clamp(20px,5.2cqh,34px);padding:0;background:#223b4c;color:#fff;overflow:hidden}
-body:has(#home.active)>.top .vimo-account-link [data-account-avatar]{width:100%;height:100%;border-radius:50%}
-body:has(#home.active)>.top .vimo-account-link [data-account-guest]{width:16px;height:16px}
-.bopl-entry[disabled]{border-color:#095783!important}
-.bopl-menu[data-language=pt] .bopl-invite{font-size:3.8cqh;width:42cqh}
-.bopl-menu[data-language=pt] .bopl-settings{font-size:3cqh}
-.bopl-menu[data-language=pt] .bopl-language{font-size:2.8cqh}
-@media(max-width:600px) and (orientation:portrait){body:has(#home.active)>.top{top:50%;height:min(100dvh,145vw);width:100vw}.bopl-menu[data-language=pt] .bopl-invite{max-width:85%}}
+@media(max-width:600px) and (orientation:portrait){#home.bopl-main{width:100vw;height:min(100dvh,145vw)}body:has(#home.active)>.top{height:min(100dvh,145vw);width:100vw}#home .bopl-entry{font-size:clamp(9px,var(--fs),8vw);max-width:85%}}
