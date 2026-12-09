@@ -1,3 +1,4 @@
+import {crushPair} from './crush.js?v=1';
 import {jumpSelfVelocity,airSelfX} from './jump-motion.js?v=1';
 import {practiceSeat,practiceRespawnReady,practiceInput} from './practice.js?v=1';
 import {COLORS,DEFAULTS,settings,nextColor} from './logic.js';
@@ -192,14 +193,20 @@ function stepTraining(b,input,dt,w,ground){
  syncMotion(b);b.x=Math.max(b.r,Math.min(w-b.r,b.x+b.vx*dt));b.y+=b.vy*dt;
  if(b.y+b.r>=ground){b.y=ground-b.r;b.selfVy=b.externalVy=0;b.grounded=true;syncMotion(b)}else b.grounded=false
 }
+function checkArenaCrush(b,map){
+ if(!map||mapEntering(map)||b.eliminated||spawning(b))return false;
+ if(!crushPair(b,activePlatforms(map)))return false;
+ eliminateRoundPlayer(b,false,'crush');return true
+}
 function stepIsland(b,input,dt,map,w){
+ if(checkArenaCrush(b,map))return true;
  ensureMotion(b);const axis=input.move?.x??(Number(!!input.right)-Number(!!input.left)),k=BOPL_PHYSICS,speed=k.maxSpeed*map.scale,active=aimMotionPhase(b)!=='idle';b.detachTime=Math.max(0,(b.detachTime||0)-dt);
  let p=b.grounded?activePlatforms(map).find(v=>v.id===b.platformId):null;
  if(p){const contact=surfaceAt(p,b.r,b.surfaceU);const outward=b.externalVx*contact.nx+b.externalVy*contact.ny;
  // Tangential transport and rounding noise must not break a sticky contact.
  if(outward>Math.max(1,map.scale*1.5)){b.detachId=p.id;b.detachTime=.10;b.grounded=false;b.platformId=null;b.x+=contact.nx*.02*map.scale;b.y+=contact.ny*.02*map.scale;b.surfaceDirection=0;b.surfaceInputKey='';p=null}}
  if(p){const q=surfaceAt(p,b.r,b.surfaceU);const direction=surfaceInput(b,active?{}:input,q.nx,q.ny),target=direction*speed*(input.move?Math.min(1,Math.hypot(input.move.x,input.move.y)):1);const own=approach(-q.ny*b.selfVx+q.nx*b.selfVy,target,k.accel*map.scale*dt),external=approach(-q.ny*b.externalVx+q.nx*b.externalVy,0,(1-(b.holeWeight||0))*k.accel*map.scale*dt);b.surfaceSpeed=own+external;
- if(active||!input.jump){const next=surfaceAt(p,b.r,b.surfaceU+b.surfaceSpeed*dt);attachSurface(b,p,next);setSurfaceMotion(b,next,own,external);if(direction)b.facing=direction;if(b.y+b.r>=map.water+Math.max(b.r,10)){eliminateRoundPlayer(b,true);return true}return false}
+ if(active||!input.jump){const next=surfaceAt(p,b.r,b.surfaceU+b.surfaceSpeed*dt);attachSurface(b,p,next);setSurfaceMotion(b,next,own,external);if(direction)b.facing=direction;if(checkArenaCrush(b,map))return true;if(b.y+b.r>=map.water+Math.max(b.r,10)){eliminateRoundPlayer(b,true);return true}return false}
  b.detachId=p.id;b.detachTime=.10;b.grounded=false;b.platformId=null;
  // Original Jump writes the entire jump vector to selfImposedVelocity.
  // Preserve genuine platform/external motion separately; never store the edge jump impulse there.
@@ -221,9 +228,16 @@ function stepIsland(b,input,dt,map,w){
   // grazing underside contacts, but never captures a separated outward jump.
   if(q.gap>slop||(q.gap>=-slop&&normalSpeed>0))continue;
   if(!best||q.gap<best.gap){best=q;hit=candidate}}
+ // Before snapping onto a single platform, check simultaneous opposing
+ // contacts at this swept position using the same interpolated poses.
+ if(hit&&crushPair(b,activePlatforms(map).map(candidate=>{
+  const prev=candidate.previousPose;
+  return prev?{...candidate,x:prev.x+(candidate.x-prev.x)*t,y:prev.y+(candidate.y-prev.y)*t,angle:prev.angle+(candidate.angle-prev.angle)*t}:candidate
+ }))){eliminateRoundPlayer(b,false,'crush');return true}
  if(hit)best=surfaceAt(hit,b.r,best.u);
  if(hit){const carry=platformVelocityAt(hit,best.x,best.y);const approachSpeed=Math.max(0,-((b.vx-carry.x)*best.nx+(b.vy-carry.y)*best.ny));platformContactImpulse(hit,b,best.nx,best.ny,approachSpeed*.12,map.scale);const own=Math.max(-speed,Math.min(speed,-best.ny*b.selfVx+best.nx*b.selfVy)),external=-best.ny*(b.externalVx-carry.x)+best.nx*(b.externalVy-carry.y);b.surfaceInputKey='';b.surfaceDirection=0;b.detachId=null;b.detachTime=0;attachSurface(b,hit,best);setSurfaceMotion(b,best,own,external);resetVisual(b);break}}
  if(!b.grounded){b.nx=0;b.ny=-1;b.x=Math.max(b.r,Math.min(w-b.r,b.x))}
+ if(checkArenaCrush(b,map))return true;
  if(b.y+b.r>=map.water+Math.max(b.r,10)){eliminateRoundPlayer(b,true);return true}return false
 }
 function capsulePath(g,p){g.beginPath();g.moveTo(p.ax,p.ay);g.lineTo(p.bx,p.by)}
@@ -313,11 +327,12 @@ function roundFace(kind,color){
  const c=/^#[0-9a-f]{6}$/i.test(color||'')?color:'#fffa55';
  return '<svg aria-hidden="true" viewBox="0 0 '+w+' '+h+'" xmlns="http://www.w3.org/2000/svg"><path d="'+outline+'" fill="#171717"/><path fill-rule="evenodd" d="'+body+'" fill="'+c+'"/><path fill-rule="evenodd" d="'+white+'" fill="#fff"/>'+(red?'<path d="'+red+'" fill="#d98d91"/>':'')+'</svg>'
 }
-const ROUND_CAUSE_LABELS={water:'Água',arrow:'Flecha',rocket:'Explosão',hole:'Buraco negro',other:'Eliminado'};
+const ROUND_CAUSE_LABELS={water:'Água',arrow:'Flecha',rocket:'Explosão',hole:'Buraco negro',crush:'Esmagamento',other:'Eliminado'};
 function roundCauseFace(cause){return cause==='water'?'worried':'sad'}
 let eliminationCorner=null,roundCauses=new Map();
 function roundCauseBadge(cause){
  if(cause==='arrow'||cause==='rocket'||cause==='hole')return '<img alt="" src="./assets/menu/ability-'+(cause==='arrow'?16:cause==='hole'?25:24)+'.png">';
+ if(cause==='crush')return '<span class="j-cause-water" title="Esmagamento" aria-hidden="true">↕</span>';
  if(cause==='water')return '<span class="j-cause-water" aria-hidden="true">≈</span>';
  return ''
 }
@@ -353,7 +368,7 @@ function respawnPracticeBody(old){
  const next=createArenaBody(choices[old.seat],old.seat,radius,[...old.loadout]);
  next.practiceDummy=old.practiceDummy;next.spawnClock=SPAWN_DURATION;
  if(mapGeometry){
-  const active=activePlatforms(mapGeometry).filter(p=>{const q=surfaceAt(p,radius,p.half);return q.y+radius<mapGeometry.water&&q.x>=radius&&q.x<=width-radius&&!blackHoles.some(h=>Math.hypot(h.x-q.x,h.y-q.y)<h.r+radius*3)});
+  const active=activePlatforms(mapGeometry).filter(p=>{const q=surfaceAt(p,radius,p.half);return q.y+radius<mapGeometry.water&&q.x>=radius&&q.x<=width-radius&&!crushPair({x:q.x,y:q.y,r:radius},activePlatforms(mapGeometry))&&!blackHoles.some(h=>Math.hypot(h.x-q.x,h.y-q.y)<h.r+radius*3)});
   const preferred=active.find(p=>p.id===(old.seat===0?4:5));
   const other=bodies.find(b=>b!==old&&!b.eliminated);
   const safe=preferred||active.sort((a,b)=>(other?Math.hypot(b.x-other.x,b.y-other.y)-Math.hypot(a.x-other.x,a.y-other.y):a.id-b.id))[0];
@@ -1468,7 +1483,7 @@ function simulateArena(dt,gamepads){if(roundEnding?.shown)return;for(const p of 
  if(locked){ensureMotion(b);b.selfVx=0;b.selfVy=0;b.surfaceInputKey='';b.surfaceDirection=0;syncMotion(b)}
  updateBow(b,locked?{}:input,!locked&&abilityHeld(b,16),dt,locked?null:pointer);
  const movement=locked?{}:input;
- const respawned=mapGeometry?stepIsland(b,movement,dt,mapGeometry,width):(stepTraining(b,movement,dt,width,f),false);if(!respawned){finishBowMovementOnLanding(b,wasGrounded);advanceAnimation(b,dt,wasGrounded);updateTrail(b,dt,wasGrounded,prefs.reduce||matchMedia('(prefers-reduced-motion: reduce)').matches)}else{b.bowPhase='idle';b.bowClock=0;b.bowPendingRelease=false;if(rocketActive(b))finishRocket(b)}jumpPrev[i]=!!jump});mouseAbilityTap=false;updateBowShots(dt);resolveRocketRoundEvents();updateRoundPresentation(dt);}
+ const respawned=mapGeometry?stepIsland(b,movement,dt,mapGeometry,width):(stepTraining(b,movement,dt,width,f),false);if(!respawned){finishBowMovementOnLanding(b,wasGrounded);advanceAnimation(b,dt,wasGrounded);updateTrail(b,dt,wasGrounded,prefs.reduce||matchMedia('(prefers-reduced-motion: reduce)').matches)}else{b.bowPhase='idle';b.bowClock=0;b.bowPendingRelease=false;if(rocketActive(b))finishRocket(b)}jumpPrev[i]=!!jump});mouseAbilityTap=false;for(const b of bodies)checkArenaCrush(b,mapGeometry);updateBowShots(dt);resolveRocketRoundEvents();updateRoundPresentation(dt);}
 function onlineSeat(){return onlineRoom.role==='guest'?1:0}
 function defaultOnlineDevice(){return matchMedia('(pointer:coarse)').matches?'touch:0':'keyboard'}
 function onlineStatus(message){$('online-status').textContent=message;if(onlineActive){$('j-room-state').textContent=message;updateNetworkBadge()}}

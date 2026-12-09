@@ -1,0 +1,11 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {crushPair} from '../jelly/crush.js';
+const b={x:0,y:0,r:10};
+const p=(id,x,y,angle=0,rad=10,half=30)=>({id,x,y,angle,rad,half});
+test('normal landing on one platform is not crushing',()=>assert.equal(crushPair(b,[p(1,0,17)]),null));
+test('opposing horizontal platforms with insufficient space crush',()=>assert.deepEqual(crushPair(b,[p(1,0,20),p(2,0,-15)]),{a:1,b:2}));
+test('two surfaces touching without compression do not crush',()=>assert.equal(crushPair(b,[p(1,0,20),p(2,0,-20)]),null));
+test('parallel contacts on the same side do not crush',()=>assert.equal(crushPair(b,[p(1,0,16),p(2,0,14)]),null));
+test('sideways compression is recognized with rotated platforms',()=>assert.deepEqual(crushPair(b,[p(1,20,0,Math.PI/2),p(2,-14,0,Math.PI/2)]),{a:1,b:2}));
+test('small edge overlap is not enough',()=>assert.equal(crushPair(b,[p(1,0,20),p(2,0,-19)]),null));
+test('swallowed platforms and eliminated avatars are excluded',()=>{assert.equal(crushPair(b,[p(1,0,20),{...p(2,0,-15),swallowed:true}]),null);assert.equal(crushPair({...b,eliminated:true},[p(1,0,20),p(2,0,-15)]),null)});
+test('compression scales with character radius',()=>{assert.ok(crushPair({...b,r:20},[p(1,0,30),p(2,0,-20)]));assert.equal(crushPair({...b,r:5},[p(1,0,20),p(2,0,-15)]),null)});
