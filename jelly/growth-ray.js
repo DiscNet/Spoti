@@ -10,8 +10,18 @@ export function growthCurve(t){
  const [a,v,,out]=GROWTH_KEYS[i-1],[b,w,inSlope]=GROWTH_KEYS[i],d=b-a,u=(t-a)/d,u2=u*u,u3=u2*u;
  return (2*u3-3*u2+1)*v+(u3-2*u2+u)*d*out+(-2*u3+3*u2)*w+(u3-u2)*d*inSlope
 }
+// Arena-only balancing: three accepted increases per player per round.
+export const PLAYER_GROWTH_LIMIT=3;
+export const PLAYER_GROWTH_BOOST=1.2;
+export function reserveGrowth(target,kind){
+ if(!target||target.eliminated||target.swallowed)return false;
+ if(kind!=='player')return true;
+ const count=target.growthCount||0;
+ if(count>=PLAYER_GROWTH_LIMIT)return false;
+ target.growthCount=count+1;return true;
+}
 export function growthMultiplier(target,player=false){
- if(player)return GROWTH.playerMultiplier;
+ if(player)return GROWTH.playerMultiplier*PLAYER_GROWTH_BOOST;
  return (target.sizeFactor||1)/(target.mass||Infinity)>GROWTH.smallInverseMass?GROWTH.smallMultiplier:GROWTH.multiplier
 }
 // Web calibration: retain the recovered curve, but reduce the additive gain.
