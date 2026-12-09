@@ -12,4 +12,5 @@ export function magnetPick(origin,angle,entities,unit,blocked=()=>false){
  }return result
 }
 export function magnetFollow(p,target,dt){const k=1-Math.exp(-MAGNET.follow*dt);return {x:p.x+(target.x-p.x)*k,y:p.y+(target.y-p.y)*k}}
-export function magnetPose(phase,clock){if(phase==='enter')return clock<.09?[605,311,242,208]:[323,224,272,267];if(phase==='overload'||phase==='spent')return [605,311,242,208];return [336,4,320,215]}
+// Bundled compact atlas: crop in packed PNG, followed by original dimensions for rendering.
+export function magnetPose(phase,clock){if(phase==='enter')return clock<.09?[0,0,104,89,242,208]:[107,0,91,89,272,267];if(phase==='overload'||phase==='spent')return [0,0,104,89,242,208];return [214,0,107,72,320,215]}

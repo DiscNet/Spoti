@@ -4,3 +4,5 @@
 - Five-second cooldown documented. Remaining timings, direction cone, smoothing and speed are web-game estimates, not recovered Unity constants. Sprite crops selected visually; not a complete extraction of the animation state machine.
 - Supports current arena entities; platforms remain fixed. Abilities not implemented in Jelly are outside scope. Released rockets use existing arcade movement.
 - Host simulates; snapshots replicate visible state. Visual/physics parity and browser playtesting remain pending.
+
+- Build fix: three source frames are bundled in a 321×89 indexed PNG (reduced resolution and palette), extracted from the original archive offline. Rendering retains original world-space dimensions. No remote raw magnet texture request during deploy.

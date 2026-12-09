@@ -2,7 +2,7 @@ import {COLORS,DEFAULTS,settings,nextColor} from './logic.js';
 import {OnlineRoom,cleanLobby,cleanInput,normalizeCode,validCode} from './online.js?v=10';
 import {ATOM,makeAtomMarker,atomMarkerFor,atomSwapPlan,validAtomMarker} from './atom.js?v=1';
 import {resolveRoundLoadout} from './random-ability.js?v=2';
-import {MAGNET,magnetActive,magnetTip,magnetPick,magnetFollow,magnetPose} from './magnet.js?v=1';
+import {MAGNET,magnetActive,magnetTip,magnetPick,magnetFollow,magnetPose} from './magnet.js?v=2';
 import {beginAbilityTick,abilityHeld,chargeAbilitySlot,slotAbilityBusy} from './ability-slots.js?v=3';
 import {GROWTH,GROWTH_KEYS,growthMultiplier,reserveGrowth,growTick,growthFrame,advanceGrowthCast,traceGrowthCast,growthAimMotion,GROWTH_FLARE_FRAMES,growthFlareFrame} from './growth-ray.js?v=6';
 import {createTouchControls} from './touch-controls.js?v=2';
@@ -1068,7 +1068,7 @@ function drawAtomParticle(atlas,frame,x,y,w,angle,opacity){
 // TeleportIndicator: spherical cyan field surrounding a compact luminous core.
 // Reference proportions follow the field radius, not the small physical collider.
 // Original MagnetGun atlas, decoded during the build; visual/game integration.
-const magnetAtlas=new Image();magnetAtlas.src='./assets/magnet.png';
+const magnetAtlas=new Image();magnetAtlas.src='./assets/magnet-compact.png?v=1';
 magnetAtlas.onload=()=>{window.jellyBoplAirClips={...window.jellyBoplAirClips,magnet:magnetAtlas}};
 const magnetTargets=new WeakMap();
 function magnetEntities(b){
@@ -1132,9 +1132,9 @@ function drawMagnet(b){
  if(!magnetActive(b))return false;
  const atlas=window.jellyPlayerAtlas?.(b.seat,'magnet')||(magnetAtlas.complete&&magnetAtlas.naturalWidth?magnetAtlas:null);
  if(!atlas)return false;
- const [sx,sy,sw,sh]=magnetPose(b.magnetPhase,b.magnetClock||0),v=visualPosition(b),u=b.r/BOPL_PHYSICS.radius,angle=b.magnetAim||0;
+ const [sx,sy,sw,sh,ow,oh]=magnetPose(b.magnetPhase,b.magnetClock||0),v=visualPosition(b),u=b.r/BOPL_PHYSICS.radius,angle=b.magnetAim||0;
  ctx.save();ctx.translate(v.x,v.y);ctx.rotate(angle);if(Math.cos(angle)<0)ctx.scale(1,-1);
- ctx.drawImage(atlas,sx,sy,sw,sh,-sw*u/120,-sh*u/120,sw*u/60,sh*u/60);
+ ctx.drawImage(atlas,sx,sy,sw,sh,-ow*u/120,-oh*u/120,ow*u/60,oh*u/60);
  if(b.magnetPhase==='pull'){
   const clock=prefs.reduce?0:b.magnetClock||0;ctx.strokeStyle='#a5ffff';ctx.lineWidth=Math.max(1,u*.11);
   for(let i=0;i<5;i++){const t=((clock*2.5+i/5)%1),x=u*(2.1+(1-t)*2.7),r=u*(.28+(1-t)*.6);ctx.globalAlpha=(1-t)*.65;ctx.beginPath();ctx.arc(x,0,r,-Math.PI*.62,Math.PI*.62);ctx.stroke()}

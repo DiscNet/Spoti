@@ -179,27 +179,19 @@ def raw_texture(name,number,offset,w,h,mode):
         im.save(OUT/(name+".png"),optimize=True)
     print("Jelly:",name,im.size,flush=True)
 
-# MagnetGun: original Texture2D BC7, 1024 x 2048, sharedassets0.assets.resS.
-def export_magnet():
-    compressed(0,0x077fb7c0,1024,2048).save(OUT/"magnet.png",optimize=True)
-    print("Jelly: MagnetGun atlas exported",flush=True)
-
+# Magnet frames are pre-extracted and bundled in jelly/assets; the site build
+# copies them before this script runs. Never request the raw magnet atlas remotely.
+magnet_local = Path(__file__).resolve().parents[1]/"jelly"/"assets"/"magnet-compact.png"
+magnet_data = magnet_local.read_bytes()
+validate_asset("magnet-compact.png",magnet_data,(321,89))
+(OUT/"magnet-compact.png").write_bytes(magnet_data)
 if not LOCAL and os.environ.get("JELLY_REBUILD_ASSETS") != "1":
     try:
         restore_published_assets()
-        try:
-            request = Request(ASSET_ORIGINS[0]+"magnet.png",headers={"Accept-Encoding":"identity"})
-            with urlopen(request,timeout=15) as response:
-                data=response.read(8*1024*1024)
-            validate_asset("magnet.png",data,(1024,2048))
-            (OUT/"magnet.png").write_bytes(data)
-        except Exception:
-            export_magnet()
     except Exception as exc:
-        print(f"Jelly: published image recovery unavailable ({exc}); trying source extraction",flush=True)
+        print(f"Jelly: published image recovery unavailable ({exc}); trying source extraction", flush=True)
     else:
         sys.exit(0)
-export_magnet()
 atlas("idle",0x09e5fe00,1024,512,189,130,4,[(0,382),(190,382),(378,382),(567,382),(756,382),(0,252),(189,252),(378,252),(567,252),(756,252),(0,122),(189,122)])
 atlas("run",0x031c4060,1024,512,292,128,3,[(0,384),(292,384),(584,384),(0,256),(292,256),(584,256),(0,128)])
 atlas("air",0x09685c20,2048,1024,230,320,5,grid(2048,1024,230,320,8,17))
