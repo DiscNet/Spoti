@@ -1,0 +1,11 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {RANDOM_ABILITY,pickRandomAbility} from '../jelly/random-ability.js';
+const enabled=[14,3,16,24,25,9];
+test('random picks only enabled concrete abilities',()=>{const seen=new Set();for(let i=0;i<1000;i++)seen.add(pickRandomAbility(enabled,[null,null,null],0,()=>i/1000));assert.deepEqual([...seen].sort((a,b)=>a-b),[3,9,16,24,25]);});
+test('random excludes other equipped slots',()=>{for(let i=0;i<100;i++)assert.ok([24,25,9].includes(pickRandomAbility(enabled,[3,null,16],1,()=>i/100)));});
+test('reroll changes ability if alternatives exist',()=>{for(let i=0;i<100;i++)assert.notEqual(pickRandomAbility(enabled,[3,16,24],0,()=>i/100),3);});
+test('only available ability remains valid on reroll',()=>{assert.equal(pickRandomAbility([14,3,16],[3,16,null],0,()=>.5),3);});
+test('empty pool and invalid slots safely return null',()=>{assert.equal(pickRandomAbility([RANDOM_ABILITY,3],[null,3,null],0),null);assert.equal(pickRandomAbility(enabled,[null,null,null],4),null);});
+test('new enabled abilities are eligible without changing random picker',()=>{assert.equal(pickRandomAbility([14,11],[null,null,null],2,()=>0),11);});
+test('sequential random fills three slots without duplicates',()=>{const loadout=[null,null,null];for(let i=0;i<3;i++)loadout[i]=pickRandomAbility(enabled,loadout,i,()=>0);assert.equal(new Set(loadout).size,3);assert.ok(loadout.every(id=>id!==14&&enabled.includes(id)));});
