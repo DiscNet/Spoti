@@ -87,3 +87,8 @@ export function mergeHoles(holes,scale){
 }
 export function activePlatforms(map){return (map?.platforms||[]).filter(p=>!p.swallowed)}
 export function castFrame(clock,grounded=true){return (grounded?0:6)+Math.max(0,Math.min(5,Math.floor((clock*60+1e-7)/HOLE.frameTicks)))}
+
+// One shared black hole per arena, including the wind-up reservation.
+export function holePlacementBlocked(holes,players,requester=null){
+ return holes.length>0||players.some(p=>p!==requester&&!p.eliminated&&Number.isFinite(p.holeClock)&&p.holeClock>=0&&p.holeClock<HOLE.enterTicks/60-1e-9);
+}

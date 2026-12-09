@@ -11,7 +11,7 @@ import {beginAbilityTick,abilityHeld,chargeAbilitySlot,slotAbilityBusy} from './
 import {GROWTH,GROWTH_KEYS,growthMultiplier,reserveGrowth,growTick,growthFrame,advanceGrowthCast,traceGrowthCast,growthAimMotion,GROWTH_FLARE_FRAMES,growthFlareFrame} from './growth-ray.js?v=6';
 import {createTouchControls} from './touch-controls.js?v=2';
 import {preparePlatform,advancePlatforms,platformVelocityAt,platformContactImpulse,nudgeIslandForEffect,transportPoint,platformSnapshot,applyPlatformSnapshot,mapEntering,PLATFORM_RULES,PLATFORM_CARRY,carryPlatform,setPlatformSize} from './platform-physics.js?v=12';
-import {HOLE,makeHole,growHole,advanceHole,holePull,mergeHoles,activePlatforms,castFrame,playerHoleDelta,platformHoleAcceleration,arenaPlatformPull,arenaPlayerDelta,arenaHoleField} from './black-hole.js?v=6';
+import {HOLE,holePlacementBlocked,makeHole,growHole,advanceHole,holePull,mergeHoles,activePlatforms,castFrame,playerHoleDelta,platformHoleAcceleration,arenaPlatformPull,arenaPlayerDelta,arenaHoleField} from './black-hole.js?v=7';
 import {renderHoleLens} from './black-hole-visual.js?v=5';
 let onlineActive=false,onlinePending=false,onlineAttempt=0,remoteInput={},remoteInputAt=0,remoteJump=false,remoteSlots=[false,false,false],lastNetworkAt=0,lastLobbyAt=0,guestSnapshotAt=0,guestRound=0,guestLobbyKey='',onlineMap='level6',onlineStarting=false,onlinePhase=0,guestPhase=-1,networkInputKey='',lastInputSend=0,networkPing=null,predictionInput={};
 const onlineRoom=new OnlineRoom({connected:onlineConnected,message:onlineMessage,lost:onlineLost,status:onlineStatus,interrupted:onlineInterrupted,ping:onlinePing});
@@ -1245,7 +1245,7 @@ function drawAbilityHud(b){
  const slots=b.loadout||[null,null,null],radius=Math.max(8,Math.min(14,b.r*.94)),gap=radius*2.35;
  const v=visualPosition(b),cx=Math.max(gap+radius+2,Math.min(width-gap-radius-2,v.x)),cy=Math.max(radius+8,v.y-b.r*2.7-radius);
  for(let i=0;i<3;i++){
-  const id=slots[i],img=getHudImage(id),x=cx+(i-1)*gap,y=cy+(i===1?-radius*.62:0),busy=slotAbilityBusy(b,i);
+  const id=slots[i],img=getHudImage(id),x=cx+(i-1)*gap,y=cy+(i===1?-radius*.62:0),busy=slotAbilityBusy(b,i)||(id===HOLE.id&&holePlacementBlocked(blackHoles,bodies));
   ctx.save();ctx.globalAlpha=id===null?.35:busy?.63:1;ctx.fillStyle=busy?'#6d7681':(b.team?.color||b.color);ctx.strokeStyle='#263846';ctx.lineWidth=1.4;
   ctx.beginPath();ctx.arc(x,y,radius,0,Math.PI*2);ctx.fill();ctx.stroke();
   if(img?.complete&&img.naturalWidth){if(busy)ctx.filter='grayscale(1)';ctx.drawImage(img,x-radius*1.15,y-radius*1.15,radius*2.3,radius*2.3);ctx.filter='none'}
@@ -1318,7 +1318,7 @@ function holeActive(b){return Number.isFinite(b.holeClock)&&b.holeClock>=0}
 function updateHoleCast(b,held,dt,map){
  
  const pressed=held&&b.abilityPressed;
- if(pressed&&!holeActive(b)&&b.loadout?.includes(HOLE.id)&&!b.dash&&!rocketActive(b)&&b.bowPhase==='idle'&&(!b.carryPhase||b.carryPhase==='idle')){
+ if(pressed&&!holeActive(b)&&!holePlacementBlocked(blackHoles,bodies,b)&&b.loadout?.includes(HOLE.id)&&!b.dash&&!rocketActive(b)&&b.bowPhase==='idle'&&(!b.carryPhase||b.carryPhase==='idle')){
   b.holeClock=0;b.holeGrounded=b.grounded;b.holeFacing=b.facing||1;
   ensureMotion(b);if(!b.grounded){b.selfVx*=HOLE.airDamping;b.selfVy*=HOLE.airDamping;b.externalVx*=HOLE.airDamping;b.externalVy*=HOLE.airDamping;syncMotion(b)}
  }
@@ -1327,6 +1327,7 @@ function updateHoleCast(b,held,dt,map){
  const old=b.holeClock;b.holeClock+=dt;
  if(old<HOLE.enterTicks/60-1e-9&&b.holeClock>=HOLE.enterTicks/60-1e-9){
   const scale=map?.scale||b.r/BOPL_PHYSICS.radius,nx=b.grounded&&map&&Number.isFinite(b.nx)?b.nx:0,ny=b.grounded&&map&&Number.isFinite(b.ny)?b.ny:-1,face=b.holeFacing;
+  if(blackHoles.length){b.holeClock=-1;return false}
   blackHoles.push(makeHole(b.x+(-ny*HOLE.offsetX*face+nx*HOLE.offsetY)*scale,b.y+(nx*HOLE.offsetX*face+ny*HOLE.offsetY)*scale,scale,b.seat));
   chargeAbilitySlot(b,25,HOLE.cooldown);
  }
@@ -1547,7 +1548,7 @@ function applyOnlineSnapshot(m){
  if(guestRound!==m.serial){resetRoundPresentation();guestRound=m.serial}if(mapGeometry&&m.platformState)applyPlatformSnapshot(mapGeometry,m.platformState);else if(mapGeometry&&mapEntering(mapGeometry))advancePlatforms(mapGeometry,PLATFORM_RULES.entrySeconds+PLATFORM_RULES.maxDelay,[]);
  const prior=bodies;previousVisuals=new WeakMap();
  bodies=m.players.map((b,i)=>{const next={...b,bowEquipped:Array.isArray(b.loadout)&&b.loadout.includes(16),spriteAtlas:null,spriteSource:null,trail:Array.isArray(b.trail)?b.trail.slice(-48):[]};const old=prior[i];if(old&&old.visualEpoch===next.visualEpoch)previousVisuals.set(next,{x:old.x,y:old.y,epoch:old.visualEpoch||0,spriteAngle:old.spriteAngle});return next});
- bowShots=Array.isArray(m.shots)?m.shots.slice(0,40):[];bowBursts=Array.isArray(m.bursts)?m.bursts.slice(0,40):[];releasedRockets=Array.isArray(m.rockets)?m.rockets.slice(0,40):[];blackHoles=Array.isArray(m.holes)?m.holes.filter(h=>h&&[h.x,h.y,h.r,h.mass,h.age].every(Number.isFinite)&&h.r>0&&h.r<10000).slice(0,40):[];growthBeams=Array.isArray(m.growthBeams)?m.growthBeams.filter(e=>e&&[e.x,e.y,e.ex,e.ey,e.age].every(Number.isFinite)&&e.age>=0&&e.age<GROWTH.flareSeconds&&(!e.bounce||[e.bounce.x,e.bounce.y].every(Number.isFinite))).slice(0,24):[];atomMarkers=Array.isArray(m.atomMarkers)?m.atomMarkers.filter(validAtomMarker).slice(0,12):[];atomEffects=Array.isArray(m.atomEffects)?m.atomEffects.filter(e=>e&&[e.x,e.y,e.r,e.age].every(Number.isFinite)&&e.r>0&&e.age>=0&&e.age<ATOM.effectDuration).slice(0,48):[];rocketEffects=Array.isArray(m.effects)?m.effects.slice(0,40):[];roundFx=Array.isArray(m.roundFx)?m.roundFx.slice(0,40):[];
+ bowShots=Array.isArray(m.shots)?m.shots.slice(0,40):[];bowBursts=Array.isArray(m.bursts)?m.bursts.slice(0,40):[];releasedRockets=Array.isArray(m.rockets)?m.rockets.slice(0,40):[];blackHoles=Array.isArray(m.holes)?m.holes.filter(h=>h&&[h.x,h.y,h.r,h.mass,h.age].every(Number.isFinite)&&h.r>0&&h.r<10000).slice(0,1):[];growthBeams=Array.isArray(m.growthBeams)?m.growthBeams.filter(e=>e&&[e.x,e.y,e.ex,e.ey,e.age].every(Number.isFinite)&&e.age>=0&&e.age<GROWTH.flareSeconds&&(!e.bounce||[e.bounce.x,e.bounce.y].every(Number.isFinite))).slice(0,24):[];atomMarkers=Array.isArray(m.atomMarkers)?m.atomMarkers.filter(validAtomMarker).slice(0,12):[];atomEffects=Array.isArray(m.atomEffects)?m.atomEffects.filter(e=>e&&[e.x,e.y,e.r,e.age].every(Number.isFinite)&&e.r>0&&e.age>=0&&e.age<ATOM.effectDuration).slice(0,48):[];rocketEffects=Array.isArray(m.effects)?m.effects.slice(0,40):[];roundFx=Array.isArray(m.roundFx)?m.roundFx.slice(0,40):[];
  roundSerial=m.serial;roundScores=Array.isArray(m.scores)?m.scores.slice(0,2):[0,0];roundCauses=new Map(Array.isArray(m.causes)?m.causes.slice(0,2):[]);roundEnding=m.ending||null;guestSnapshotAt=performance.now();
  if(roundEnding?.shown){if(!roundPanel||roundPanel.hidden)showRoundResult(m.winner===0||m.winner===1?m.winner:null)}else if(roundPanel)roundPanel.hidden=true
 }
