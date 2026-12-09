@@ -8,6 +8,10 @@ export const MAP_ENTRY_KEYS=Object.freeze([
  [.7105,.9904,.02894,.02894],[.8333,1.003,.01327,.01327],
  [.9398,.9988,-.01076,-.01076],[.9994,1,.0174,.0174]
 ].map(Object.freeze));
+// ControlPlatform prefab (sharedassets0.assets #2170), Ability #2158,
+// ControlPlatform.UpdateSim (984), DPhysicsRoundedRect.AddForceAtPosition
+// (729), PhysTools.ApplyImpulseToBody (824), level6 BoplBody #247–252.
+export const PLATFORM_CARRY=Object.freeze({id:9,impulse:10,homeLerp:2,edgeMargin:5,largeInertia:400,smallInertia:50,entryTicks:10,cooldown:1,simulationHz:60,deadzone:.2});
 export const PLATFORM_RULES=Object.freeze({entrySeconds:2,maxDelay:.3,entryRadius:100,positionSpring:10,positionDamping:3,largeMass:40,smallMass:15,friction:.3,rotationSpring:18,rotationDamping:5,maxOffset:2.5,maxAngle:.22});
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 export function entryCurve(t){
@@ -24,7 +28,7 @@ export function setPlatformPose(p,x,y,angle){
 }
 export function preparePlatform(p,map,w,h){
  const k=PLATFORM_RULES;
- p.homeX=p.x;p.homeY=p.y;p.homeAngle=p.angle;p.mass=p.id===0?k.largeMass:k.smallMass;
+ p.homeX=p.x;p.homeY=p.y;p.homeAngle=p.angle;p.mass=p.id===0?k.largeMass:k.smallMass;p.inertia=p.id===0?PLATFORM_CARRY.largeInertia:PLATFORM_CARRY.smallInertia;
  const dx=p.x-w/2,dy=p.y-h/2,len=Math.hypot(dx,dy)||1;
  p.entryX=p.x+dx/len*k.entryRadius*map.scale;p.entryY=p.y+dy/len*k.entryRadius*map.scale;
  p.delay=(p.id*37%7)/6*k.maxDelay;
@@ -50,6 +54,25 @@ export function advancePlatforms(map,dt,players=[]){
   setPlatformPose(p,x,y,angle);p.loadX=p.loadY=p.loadTorque=0
  }
  return true
+}
+// Original force application is a per-tick impulse (not a continuous force).
+// HomePosition = Lerp(position, priorHome, 2 * fixedDeltaTime).
+// Canvas coordinates are scaled from the source world units; angular units
+// remain radians. The browser spring/limits are retained as approximations.
+export function carryPlatform(p,b,input,dt,map,w){
+ if(!p||!b||!map||!Number.isFinite(dt)||dt<=0)return false;
+ const k=PLATFORM_CARRY,scale=map.scale;
+ let x=input.move?.x??(Number(!!input.right)-Number(!!input.left)),y=input.move?.y??(Number(!!input.down)-Number(!!input.up));
+ if(!Number.isFinite(x)||!Number.isFinite(y))return false;
+ const len=Math.hypot(x,y);if(len<k.deadzone)x=y=0;else if(len>1){x/=len;y/=len}
+ const t=clamp(dt*k.homeLerp,0,1),margin=k.edgeMargin*scale;
+ p.homeX=clamp(p.x+(p.homeX-p.x)*t,margin,w-margin);
+ p.homeY=Math.max(margin,p.y+(p.homeY-p.y)*t);
+ const ticks=dt*k.simulationHz,jx=x*k.impulse*ticks,jy=y*k.impulse*ticks;
+ p.vx+=jx*scale/p.mass;p.vy+=jy*scale/p.mass;
+ const rx=b.x-p.x,ry=b.y-p.y,d=Math.hypot(rx,ry)||1;
+ p.omega+=(rx/d*jy-ry/d*jx)/p.inertia;
+ return !!(x||y)
 }
 export function platformContactImpulse(p,b,nx,ny,amount,scale){
  if(!p||!Number.isFinite(amount))return;
