@@ -1064,19 +1064,41 @@ function drawAtomParticle(atlas,frame,x,y,w,angle,opacity){
  ctx.save();ctx.translate(x,y);ctx.rotate(angle);ctx.globalAlpha=Math.min(1,opacity);
  ctx.drawImage(atlas,(f%3)*108,Math.floor(f/3)*47,108,47,-w/2,-h/2,w,h);ctx.restore()
 }
+// TeleportIndicator: spherical cyan field surrounding a compact luminous core.
+// Reference proportions follow the field radius, not the small physical collider.
 function drawAtoms(time){
  for(const p of atomMarkers){
-  const r=Math.max(12,p.r*2.15),t=prefs.reduce?0:p.age,fade=Math.min(1,p.age/.08);
-  const atlas=atomTintAtlas(p.color),white=atomTintAtlas(null);
-  if(!atlas)continue;
-  // The original particle texture supplies the glow and streak shape, not Canvas ellipses.
-  for(let i=0;i<9;i++){
-   const a=i*Math.PI*2/9+t*1.8,phase=t*12+i*.77,dist=r*(.65+.25*Math.sin(i*2.399+t*2));
-   const x=p.x+Math.cos(a)*dist,y=p.y+Math.sin(a)*dist;
-   drawAtomParticle(atlas,phase,x,y,r*2.7,a+Math.PI/2,fade);
-   drawAtomParticle(white,phase,x,y,r*1.65,a+Math.PI/2,fade*.95);
+  const r=Math.max(16,p.r*ATOM.markerRadius/ATOM.colliderRadius),t=prefs.reduce?0:p.age,fade=Math.min(1,p.age/.12);
+  const cyan=atomTintAtlas('#80ffff'),white=atomTintAtlas(null);
+  ctx.save();ctx.translate(p.x,p.y);ctx.globalAlpha=fade;
+  // Thin translucent spherical envelope; no solid fill or player-colored orbit.
+  const shell=ctx.createRadialGradient(0,0,r*.15,0,0,r);
+  shell.addColorStop(0,'rgba(70,240,255,0)');
+  shell.addColorStop(.76,'rgba(70,240,255,.025)');
+  shell.addColorStop(.93,'rgba(75,255,246,.12)');
+  shell.addColorStop(.985,'rgba(123,255,250,.48)');
+  shell.addColorStop(1,'rgba(110,255,250,.06)');
+  ctx.fillStyle=shell;ctx.beginPath();ctx.arc(0,0,r,0,Math.PI*2);ctx.fill();
+  ctx.save();ctx.beginPath();ctx.arc(0,0,r*.99,0,Math.PI*2);ctx.clip();
+  // Project rotating points on a sphere; rear hemisphere is faint.
+  for(let i=0;i<54;i++){
+   const z=1-2*(i+.5)/54,lat=Math.sqrt(1-z*z),a=i*2.399963+t*.83;
+   const x=lat*Math.cos(a),depth=lat*Math.sin(a);
+   const yy=z*.91+depth*.28,front=depth*.91-z*.28;
+   const alpha=(front>0?.48:.15)*(.72+.28*Math.sin(i*4.2+t*5));
+   const rot=-.32+Math.atan2(yy,x)*.18;
+   if(cyan)drawAtomParticle(cyan,t*12+i,x*r*.96,yy*r*.96,r*(.24+.10*Math.abs(front)),rot,fade*alpha);
   }
-  drawAtomParticle(white,Math.floor(t*12),p.x,p.y,r*2.1,t*.7,fade);
+  // Broken bright streaks near the silhouette retain the original aura texture.
+  for(let i=0;i<18;i++){
+   const a=i*Math.PI*2/18+t*.37;
+   if(cyan)drawAtomParticle(cyan,t*12+i,Math.cos(a)*r*.94,Math.sin(a)*r*.94,r*.32,a+Math.PI/2,fade*(.25+.18*Math.sin(i*3+t*4)));
+  }
+  ctx.restore();
+  const core=ctx.createRadialGradient(0,0,0,0,0,r*.19);
+  core.addColorStop(0,'#ffffdf');core.addColorStop(.30,'#efffba');core.addColorStop(.53,'rgba(141,255,230,.86)');core.addColorStop(1,'rgba(64,255,245,0)');
+  ctx.fillStyle=core;ctx.beginPath();ctx.arc(0,0,r*.19,0,Math.PI*2);ctx.fill();
+  ctx.restore();
  }
  for(const e of atomEffects){
   const t=e.age/ATOM.effectDuration,k=1-t;if(k<=0)continue;
