@@ -146,6 +146,46 @@ body:has(#setup[data-guest="true"]) #arena .j-arena-back{display:none}
  #setup .j-join{max-height:145px}
  #setup.online-lobby .j-lobby{width:86%}
 }
+</style><style id="j-ready-compact-layout">
+/* Ready state follows the compact original lobby silhouette. */
+#setup{--j-ready-size:clamp(48px,9.6dvh,88px)}
+#setup .j-slot{container-type:inline-size}
+#setup .j-card,#setup .j-slot-0 .j-card{transition:height .24s cubic-bezier(.22,.75,.25,1),padding .24s ease;padding-bottom:calc(var(--j-ready-size)*.38 + 6px)}
+#setup .j-card .j-ready,#setup.original-ui .j-card .j-ready{border-width:clamp(2px,.21vw,4px);font-size:0}
+#setup .j-card .j-ready::after,#setup.original-ui .j-card .j-ready::after{content:"";position:absolute;inset:auto;left:50%;top:44%;width:44%;height:25%;background:none;mask:none;border:solid currentColor;border-width:0 0 clamp(3px,.45dvh,5px) clamp(3px,.45dvh,5px);border-radius:0 0 0 3px;transform:translate(-50%,-50%) rotate(-45deg)}
+#setup .j-slot.is-ready .j-card,#setup .j-slot-0.is-ready .j-card{height:89.2857cqw;min-height:0;max-height:none;grid-template-rows:auto minmax(0,1fr);gap:0;padding:clamp(6px,1.5dvh,13px) 4% 0;overflow:hidden;border-radius:clamp(24px,3.2vw,50px)}
+#setup.original-ui .j-slot.is-ready .j-card::before{mask-image:url('./assets/menu/join-fill.png')}
+#setup.original-ui .j-slot.is-ready .j-card::after{mask-image:url('./assets/menu/join-outline.png')}
+#setup .j-slot.is-ready .j-card h3{font-size:clamp(15px,2.4dvh,28px);line-height:1.15;letter-spacing:.08em}
+#setup .j-slot.is-ready .j-loadout,#setup .j-slot.is-ready .j-color-picker,#setup .j-slot.is-ready .j-leave,#setup .j-slot.is-ready .j-ability-popup{display:none!important}
+#setup .j-slot.is-ready .j-character{grid-template-rows:minmax(0,1fr);height:100%;min-height:0}
+#setup .j-slot.is-ready .j-preview{background:none;border:0;border-radius:0;align-items:flex-end;overflow:hidden}
+#setup .j-slot.is-ready .j-preview::before{display:none}
+#setup .j-slot.is-ready .j-preview canvas{width:98%;height:100%;max-width:none;max-height:none;object-fit:contain;object-position:center bottom}
+#setup .j-slot.is-ready .j-card .j-ready,#setup.original-ui .j-slot.is-ready .j-card .j-ready{position:absolute;inset:0;transform:none;width:100%;height:100%;border:0;border-radius:inherit;background:transparent;color:transparent;z-index:9}
+#setup .j-slot.is-ready .j-ready::after{display:none}
+#setup .j-slot.is-ready .j-device{margin-bottom:5px}
+#setup .j-slot:has(.j-ability-popup:not([hidden])){z-index:10}
+#setup .j-card .j-ability-popup{inset:auto;bottom:0;left:50%;transform:translateX(-50%);width:clamp(190px,128cqw,360px);height:min(81dvh,760px);padding:clamp(8px,1.35dvh,16px);gap:clamp(4px,1dvh,10px);border-width:clamp(3px,.32vw,5px);border-radius:clamp(24px,3vw,42px);box-shadow:none;z-index:11}
+#setup .j-popup-head{font-size:clamp(11px,1.6dvh,17px);letter-spacing:.04em;line-height:1.15}
+#setup .j-popup-close{font-size:clamp(22px,3.8dvh,32px);min-width:30px;min-height:30px}
+#setup .j-ability-popup .j-slots,#setup .j-slot-0 .j-ability-popup .j-slots{grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(10,minmax(0,1fr));gap:clamp(3px,.7dvh,7px) clamp(5px,1vw,12px)}
+#setup .j-ability-popup .j-slots .j-ability{height:100%;width:auto;max-height:clamp(30px,7dvh,64px);max-width:100%}
+@media(orientation:landscape) and (max-height:550px){
+ #setup{--j-ready-size:clamp(38px,12dvh,58px)}
+ #setup .j-card,#setup .j-slot-0 .j-card{padding-bottom:calc(var(--j-ready-size)*.35 + 4px)}
+ #setup .j-card .j-ability-popup{width:clamp(245px,170cqw,400px);height:82dvh;padding:7px;gap:3px}
+ #setup .j-ability-popup .j-slots,#setup .j-slot-0 .j-ability-popup .j-slots{grid-template-columns:repeat(5,minmax(0,1fr));grid-template-rows:repeat(6,minmax(0,1fr));gap:3px 6px}
+ #setup .j-ability-popup .j-slots .j-ability{max-height:clamp(26px,11dvh,48px)}
+ #setup .j-slot:first-child .j-ability-popup{left:0;transform:none}
+ #setup .j-slot:last-child .j-ability-popup{left:auto;right:0;transform:none}
+}
+@media(orientation:portrait) and (max-width:700px){
+ #setup{--j-ready-size:56px}
+ #setup .j-card .j-ability-popup{top:0;bottom:auto;left:0;transform:none;width:min(78vw,340px);height:min(65dvh,620px)}
+ #setup .j-slot:nth-child(even) .j-ability-popup{left:auto;right:0}
+}
+@media(prefers-reduced-motion:reduce){#setup .j-card,#setup .j-slot-0 .j-card{transition:none}}
 </style></head><body>
 <canvas id="world" aria-hidden="true"></canvas><div class="grain"></div>
 <header class="top"><a href="/" class="brand">VIMO<span>/ ARCADE</span></a><span class="build"><i></i> WEB PROTOTYPE 01</span><div class="vimo-account-header-actions"><a href="/login" class="vimo-account-link" data-vimo-account data-state="checking" aria-busy="true" aria-label="Verificando conta" title="Verificando conta"><svg data-account-guest viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.65" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M5 21v-2a7 7 0 0 1 14 0v2"/></svg><span data-account-avatar hidden aria-hidden="true"></span><span data-account-label>Conta</span></a><button id="full" aria-label="Alternar tela cheia">⛶</button></div></header>
@@ -173,7 +213,7 @@ body:has(#setup[data-guest="true"]) #arena .j-arena-back{display:none}
 const seats=[...document.querySelectorAll('.j-slot')],start=document.getElementById('start');
 const keyboardIcon="<svg viewBox=\"0 0 100 60\"><rect x=\"3\" y=\"9\" width=\"67\" height=\"43\" rx=\"7\"/><path d=\"M13 19h8m5 0h8m5 0h8m5 0h8M13 28h8m5 0h8m5 0h8m5 0h8M22 40h31\"/><rect x=\"77\" y=\"12\" width=\"20\" height=\"38\" rx=\"10\"/><path d=\"M87 12v14\"/></svg>",controllerIcon="<svg viewBox=\"0 0 100 60\"><path d=\"M29 9h42q13 0 19 17l7 19q2 13-11 10L69 40H31L14 55Q1 58 3 45l7-19Q16 9 29 9Z\"/><path d=\"M21 25h18m-9-9v18\"/><circle cx=\"70\" cy=\"19\" r=\"3\"/><circle cx=\"80\" cy=\"28\" r=\"3\"/><circle cx=\"61\" cy=\"28\" r=\"3\"/><circle cx=\"70\" cy=\"37\" r=\"3\"/></svg>";
 window.jellySyncStartAssets=()=>{start.disabled=!(window.jellySpritesReady&&window.jellyMapTextures?.small&&window.jellyMapTextures?.long)};
-function refresh(){const joined=seats.filter(s=>s.classList.contains('joined')),ready=joined.filter(s=>s.querySelector('.j-ready').getAttribute('aria-pressed')==='true'),online=window.jellyOnlineActive===true,guest=window.jellyOnlineGuest===true,solo=!online&&joined.length===1,canStart=online?joined.length===2&&ready.length===2:joined.length>=1&&joined.length<=2&&ready.length===joined.length;start.hidden=!canStart||guest;start.textContent='Iniciar';start.setAttribute('aria-label',solo?'Iniciar partida solo':'Iniciar partida');window.jellySyncStartAssets?.();document.getElementById('j-status').textContent=guest?(ready.length===2?'Aguardando o anfitrião iniciar':'Confirme sua seleção'):online&&joined.length<2?'Aguardando outro jogador online':!joined.length?'Entre com um dispositivo para jogar':!canStart?(solo?'Confirme sua seleção para testar sozinho':'Confirme os dois jogadores'):''}
+function refresh(){for(const seat of seats){const button=seat.querySelector('.j-ready'),ready=seat.classList.contains('joined')&&button.getAttribute('aria-pressed')==='true';seat.classList.toggle('is-ready',ready);seat.querySelector('.j-card h3').textContent=ready?'READY!':'PLAYER '+String(Number(seat.dataset.seat)+1).padStart(2,'0');button.setAttribute('aria-label',ready?'Cancelar pronto e editar jogador':'Confirmar jogador');seat.querySelectorAll('[data-j-color]').forEach(el=>el.disabled=ready);if(ready){seat.querySelector('.j-ability-popup').hidden=true;seat.querySelectorAll('[data-loadout-slot]').forEach(el=>el.setAttribute('aria-expanded','false'))}}const joined=seats.filter(s=>s.classList.contains('joined')),ready=joined.filter(s=>s.querySelector('.j-ready').getAttribute('aria-pressed')==='true'),online=window.jellyOnlineActive===true,guest=window.jellyOnlineGuest===true,solo=!online&&joined.length===1,canStart=online?joined.length===2&&ready.length===2:joined.length>=1&&joined.length<=2&&ready.length===joined.length;start.hidden=!canStart||guest;start.textContent='Iniciar';start.setAttribute('aria-label',solo?'Iniciar partida solo':'Iniciar partida');window.jellySyncStartAssets?.();document.getElementById('j-status').textContent=guest?(ready.length===2?'Aguardando o anfitrião iniciar':'Confirme sua seleção'):online&&joined.length<2?'Aguardando outro jogador online':!joined.length?'Entre com um dispositivo para jogar':!canStart?(solo?'Confirme sua seleção para testar sozinho':'Confirme os dois jogadores'):''}
 window.jellyLobbyUpdate=roster=>{seats.forEach((s,i)=>{const id=roster[i]||null,previous=s.dataset.device||null;if(id===previous)return;if(id){s.dataset.device=id;s.classList.add('joined');s.querySelector('.j-card').hidden=false;s.querySelector('.j-device').innerHTML=id==='keyboard'||id.startsWith('touch:')?keyboardIcon:controllerIcon;s.querySelector('.j-device').setAttribute('aria-label',id==='keyboard'?'Teclado e mouse':id.startsWith('touch:')?'Toque':'Controle');s.querySelector('.j-ready').setAttribute('aria-pressed','false')}else{delete s.dataset.device;s.classList.remove('joined');s.querySelector('.j-card').hidden=true;s.querySelector('.j-ready').setAttribute('aria-pressed','false')}if(typeof closePicker==='function')closePicker(i);if(typeof renderLoadout==='function')renderLoadout(i)});refresh()};
 seats.forEach((s,i)=>{s.querySelector('.j-join').addEventListener('click',()=>{const touch=matchMedia('(pointer:coarse)').matches;const roster=window.jellyDeviceRoster?.()||[];const id=touch?'touch:0':'keyboard';if(touch&&roster.includes(id)){document.getElementById('j-status').textContent='Conecte um gamepad para o segundo jogador ou jogue online.';return}window.jellyJoinDevice?.(id)});s.querySelector('.j-leave').addEventListener('click',()=>window.jellyLeaveDevice?.(i));s.querySelector('.j-ready').addEventListener('click',e=>{const b=e.currentTarget;b.setAttribute('aria-pressed',String(b.getAttribute('aria-pressed')!=='true'));refresh()})});refresh();
 
