@@ -54,10 +54,10 @@ export function createTouchControls(root){
  document.addEventListener('visibilitychange',()=>{if(document.hidden)clear()});
  return {
   sync(devices,enabled){
-   const ids=enabled?devices.filter(id=>typeof id==='string'&&id.startsWith('touch:')):[];
-   const key=ids.join(',');if(key===activeKey)return;activeKey=key;
-   root.hidden=!ids.length;root.classList.toggle('dual',ids.length>1);
-   for(const e of entries){const visible=ids.includes(e.id);if(!visible)e.clear();e.panel.hidden=!visible}
+   const id=enabled?devices.find(id=>id==='touch:0'):null;
+   const key=id||'';if(key===activeKey)return;activeKey=key;
+   root.hidden=!id;
+   for(const e of entries){const visible=e.id===id;if(!visible)e.clear();e.panel.hidden=!visible}
   },
   read(id){return entries.find(e=>e.id===id)?.state.read()||null},
   consume(id){entries.find(e=>e.id===id)?.state.consume()},
