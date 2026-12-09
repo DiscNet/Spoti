@@ -8,7 +8,7 @@ const $=id=>document.getElementById(id),canvas=$('world'),ctx=canvas.getContext(
 // Visual interpolation only. Physics and inputs retain the fixed 60 Hz step.
 // This is a web rendering technique, not a port of Unity SyncTransform.
 let previousVisuals=new WeakMap(),visualAlpha=1;
-function visualSnapshot(entity){previousVisuals.set(entity,{x:entity.x,y:entity.y,epoch:entity.visualEpoch||0,spriteAngle:entity.spriteAngle})}
+function visualSnapshot(entity){previousVisuals.set(entity,{x:entity.x,y:entity.y,epoch:entity.visualEpoch||0,spriteAngle:entity.spriteAngle,platformId:entity.platformId,surfaceU:entity.surfaceU,grounded:entity.grounded})}
 function resetVisual(entity){entity.visualEpoch=(entity.visualEpoch||0)+1;previousVisuals.delete(entity)}
 function captureVisuals(){
  for(const b of bodies){visualSnapshot(b);if(b.rocket)visualSnapshot(b.rocket)}
@@ -28,6 +28,7 @@ function visualPosition(entity,alpha=visualAlpha){
  }
  if(!p||p.epoch!==(entity.visualEpoch||0)||!Number.isFinite(p.x)||!Number.isFinite(p.y))return {x:entity.x,y:entity.y};
  const t=Math.max(0,Math.min(1,alpha));
+ if(mapGeometry&&entity.grounded&&!entity.dash){const island=mapGeometry.platforms.find(v=>v.id===entity.platformId);if(island){let u=entity.surfaceU;if(p.grounded&&p.platformId===entity.platformId&&Number.isFinite(p.surfaceU)){const total=4*island.half+2*Math.PI*(island.rad+entity.r),delta=((u-p.surfaceU+total*1.5)%total)-total*.5;u=p.surfaceU+delta*t}const q=surfaceAt(island,entity.r,u);return {x:q.x,y:q.y}}}
  return {x:p.x+(entity.x-p.x)*t,y:p.y+(entity.y-p.y)*t}
 }
 function visualSpriteAngle(entity,alpha=visualAlpha){
@@ -189,19 +190,27 @@ function stepIsland(b,input,dt,map,w){
  ensureMotion(b);const axis=input.move?.x??(Number(!!input.right)-Number(!!input.left)),k=BOPL_PHYSICS,speed=k.maxSpeed*map.scale,active=b.bowPhase!=='idle';b.detachTime=Math.max(0,(b.detachTime||0)-dt);
  let p=b.grounded?map.platforms.find(v=>v.id===b.platformId):null;
  if(p){const contact=surfaceAt(p,b.r,b.surfaceU);const outward=b.externalVx*contact.nx+b.externalVy*contact.ny;
- // Web contact rule, not a recovered Unity predicate.
- if(outward>1e-6){b.detachId=p.id;b.detachTime=.10;b.grounded=false;b.platformId=null;b.x+=contact.nx*.02*map.scale;b.y+=contact.ny*.02*map.scale;b.surfaceDirection=0;b.surfaceInputKey='';p=null}}
+ // Tangential transport and rounding noise must not break a sticky contact.
+ if(outward>Math.max(1,map.scale*1.5)){b.detachId=p.id;b.detachTime=.10;b.grounded=false;b.platformId=null;b.x+=contact.nx*.02*map.scale;b.y+=contact.ny*.02*map.scale;b.surfaceDirection=0;b.surfaceInputKey='';p=null}}
  if(p){const q=surfaceAt(p,b.r,b.surfaceU);const direction=surfaceInput(b,active?{}:input,q.nx,q.ny),target=direction*speed*(input.move?Math.min(1,Math.hypot(input.move.x,input.move.y)):1);const own=approach(-q.ny*b.selfVx+q.nx*b.selfVy,target,k.accel*map.scale*dt),external=approach(-q.ny*b.externalVx+q.nx*b.externalVy,0,k.accel*map.scale*dt);b.surfaceSpeed=own+external;
  if(active||!input.jump){const next=surfaceAt(p,b.r,b.surfaceU+b.surfaceSpeed*dt);attachSurface(b,p,next);setSurfaceMotion(b,next,own,external);if(direction)b.facing=direction;if(b.y+b.r>=map.water+Math.max(b.r,10)){eliminateRoundPlayer(b,true);return true}return false}
  b.detachId=p.id;b.detachTime=.10;b.grounded=false;b.platformId=null;const v=jumpVelocity(q,own,map.scale);b.selfVx=-q.ny*own*k.jumpKeptMomentum;b.selfVy=q.nx*own*k.jumpKeptMomentum;const carry=platformVelocityAt(p,q.x,q.y);platformContactImpulse(p,b,q.nx,q.ny,8*map.scale,map.scale);b.externalVx=v.vx-b.selfVx-q.ny*external+carry.x;b.externalVy=v.vy-b.selfVy+q.nx*external+carry.y;syncMotion(b);b.x+=q.nx*.02*map.scale;b.y+=q.ny*.02*map.scale;b.surfaceInputKey='';b.surfaceDirection=0;
  }
  // The original AddGravityFactor and AirealMovement apply per-tick damping.
  if(!p)bowAirMovement(b,axis,dt,map.scale);else {b.externalVy+=(k.gravityPerTick*k.gravityModifier*map.scale-b.vy*k.gravityPerTick/k.maxFallSpeed)*k.ticks*dt;syncMotion(b)}
- const ox=b.x,oy=b.y,dx=b.vx*dt,dy=b.vy*dt,steps=Math.max(1,Math.ceil(Math.hypot(dx,dy)/Math.max(2,b.r*.3)));
+ const ox=b.x,oy=b.y,dx=b.vx*dt,dy=b.vy*dt;
+ const islandTravel=Math.max(0,...map.platforms.map(p=>p.previousPose?Math.hypot(p.x-p.previousPose.x,p.y-p.previousPose.y)+Math.abs(p.angle-p.previousPose.angle)*(p.half+p.rad):0));
+ const steps=Math.min(96,Math.max(1,Math.ceil((Math.hypot(dx,dy)+islandTravel)/Math.max(.5,b.r*.22))));
  b.grounded=false;b.platformId=null;
- for(let i=1;i<=steps;i++){b.x=ox+dx*i/steps;b.y=oy+dy*i/steps;let best=null,hit=null;
- for(const candidate of map.platforms){if(candidate.id===b.detachId&&b.detachTime>0)continue;const q=nearestSurface(candidate,b.r,b.x,b.y);if(q.gap<=0&&(!best||q.gap<best.gap)){best=q;hit=candidate}}
- if(hit){const carry=platformVelocityAt(hit,best.x,best.y);const approachSpeed=Math.max(0,-((b.vx-carry.x)*best.nx+(b.vy-carry.y)*best.ny));platformContactImpulse(hit,b,best.nx,best.ny,approachSpeed*.12,map.scale);const own=Math.max(-speed,Math.min(speed,-best.ny*b.selfVx+best.nx*b.selfVy)),external=-best.ny*b.externalVx+best.nx*b.externalVy;b.surfaceInputKey='';b.surfaceDirection=0;attachSurface(b,hit,best);setSurfaceMotion(b,best,own,external);break}}
+ for(let i=0;i<=steps;i++){const t=i/steps;b.x=ox+dx*t;b.y=oy+dy*t;let best=null,hit=null;
+ for(const candidate of map.platforms){const prev=candidate.previousPose,pose=prev?{...candidate,x:prev.x+(candidate.x-prev.x)*t,y:prev.y+(candidate.y-prev.y)*t,angle:prev.angle+(candidate.angle-prev.angle)*t}:candidate;const q=nearestSurface(pose,b.r,b.x,b.y),carry=platformVelocityAt(candidate,q.x,q.y),normalSpeed=(b.vx-carry.x)*q.nx+(b.vy-carry.y)*q.ny,slop=Math.max(.25,b.r*.075);
+  if(candidate.id===b.detachId&&b.detachTime>0&&normalSpeed>=0)continue;
+  // Test every side of the moving capsule. A small contact tolerance accepts
+  // grazing underside contacts, but never captures a separated outward jump.
+  if(q.gap>slop||(q.gap>=-slop&&normalSpeed>0))continue;
+  if(!best||q.gap<best.gap){best=q;hit=candidate}}
+ if(hit)best=surfaceAt(hit,b.r,best.u);
+ if(hit){const carry=platformVelocityAt(hit,best.x,best.y);const approachSpeed=Math.max(0,-((b.vx-carry.x)*best.nx+(b.vy-carry.y)*best.ny));platformContactImpulse(hit,b,best.nx,best.ny,approachSpeed*.12,map.scale);const own=Math.max(-speed,Math.min(speed,-best.ny*b.selfVx+best.nx*b.selfVy)),external=-best.ny*(b.externalVx-carry.x)+best.nx*(b.externalVy-carry.y);b.surfaceInputKey='';b.surfaceDirection=0;b.detachId=null;b.detachTime=0;attachSurface(b,hit,best);setSurfaceMotion(b,best,own,external);resetVisual(b);break}}
  if(!b.grounded){b.nx=0;b.ny=-1;b.x=Math.max(b.r,Math.min(w-b.r,b.x))}
  if(b.y+b.r>=map.water+Math.max(b.r,10)){eliminateRoundPlayer(b,true);return true}return false
 }
@@ -961,7 +970,7 @@ function readNetworkInput(i,gamepads){
  const slots=[pressed(secondary?'KeyP':'KeyQ')||first,pressed(secondary?'KeyO':'KeyE'),pressed(secondary?'KeyL':'KeyR')].map((v,j)=>!!(v||p.slots?.[j]));
  return {left:!!(pressed(secondary?'ArrowLeft':'KeyA')||p.left),right:!!(pressed(secondary?'ArrowRight':'KeyD')||p.right),up:!!(pressed(secondary?'ArrowUp':'KeyW')||p.up),down:!!(pressed(secondary?'ArrowDown':'KeyS')||p.down),jump:!!(pressed(secondary?'Enter':'Space')||p.jump||(!mapGeometry&&pressed(secondary?'ArrowUp':'KeyW'))),slots,direction:p.direction||null,pointer:keyboard?mouseAim:null}
 }
-function simulateArena(dt,gamepads){if(roundEnding?.shown)return;for(const p of rocketEffects)p.age+=dt;rocketEffects=rocketEffects.filter(p=>rocketFxFrame(p.age)>=0);captureVisuals();if(mapGeometry){const entering=mapEntering(mapGeometry),old=mapGeometry.platforms.map(p=>({x:p.x,y:p.y,angle:p.angle}));advancePlatforms(mapGeometry,dt,bodies);for(const b of bodies){if(b.eliminated)continue;const p=b.grounded?mapGeometry.platforms.find(v=>v.id===b.platformId):null;if(p){const q=surfaceAt(p,b.r,b.surfaceU);attachSurface(b,p,q)}for(const mark of b.trail||[]){const platform=mapGeometry.platforms[mark.platformId];if(platform)transportPoint(mark,old[platform.id],platform)}if(b.trailPos&&p)transportPoint(b.trailPos,old[p.id],p)}if(entering){for(const b of bodies)resetVisual(b);return}}const f=floor();stepReleasedRocketVisuals(dt,width,height,mapGeometry,f);bodies.forEach(b=>{if(b.eliminated)return;const i=b.seat;const remote=onlineActive&&onlineRoom.role==='host'&&i===1,received=remote&&performance.now()-remoteInputAt<650?remoteInput:{},raw=remote?{...received,jump:!!(received.jump||remoteJump),slots:[0,1,2].map(j=>!!(received.slots?.[j]||remoteSlots[j]))}:readNetworkInput(i,gamepads);
+function simulateArena(dt,gamepads){if(roundEnding?.shown)return;for(const p of rocketEffects)p.age+=dt;rocketEffects=rocketEffects.filter(p=>rocketFxFrame(p.age)>=0);captureVisuals();if(mapGeometry){const entering=mapEntering(mapGeometry),old=mapGeometry.platforms.map(p=>({x:p.x,y:p.y,angle:p.angle}));advancePlatforms(mapGeometry,dt,bodies);for(const p of mapGeometry.platforms)p.previousPose=old[p.id];for(const b of bodies){if(b.eliminated)continue;const p=b.grounded?mapGeometry.platforms.find(v=>v.id===b.platformId):null;if(p){ensureMotion(b);const before=surfaceAt({...p,...old[p.id]},b.r,b.surfaceU),q=surfaceAt(p,b.r,b.surfaceU),own=-before.ny*b.selfVx+before.nx*b.selfVy,external=-before.ny*b.externalVx+before.nx*b.externalVy,outward=before.nx*b.externalVx+before.ny*b.externalVy;attachSurface(b,p,q);setSurfaceMotion(b,q,own,external);if(outward>mapGeometry.scale*1.5){b.externalVx+=q.nx*outward;b.externalVy+=q.ny*outward;syncMotion(b)}}for(const mark of b.trail||[]){const platform=mapGeometry.platforms[mark.platformId];if(platform)transportPoint(mark,old[platform.id],platform)}if(b.trailPos&&p)transportPoint(b.trailPos,old[p.id],p)}if(entering){for(const b of bodies)resetVisual(b);return}}const f=floor();stepReleasedRocketVisuals(dt,width,height,mapGeometry,f);bodies.forEach(b=>{if(b.eliminated)return;const i=b.seat;const remote=onlineActive&&onlineRoom.role==='host'&&i===1,received=remote&&performance.now()-remoteInputAt<650?remoteInput:{},raw=remote?{...received,jump:!!(received.jump||remoteJump),slots:[0,1,2].map(j=>!!(received.slots?.[j]||remoteSlots[j]))}:readNetworkInput(i,gamepads);
  if(remote){remoteJump=false;remoteSlots=[false,false,false]}
  if(!remote)touchControls.consume(deviceSeats[i]);
  const jump=!!raw.jump,wasGrounded=b.grounded,input={left:raw.left,right:raw.right,up:raw.up,down:raw.down,move:raw.move||null,jump:jump&&!jumpPrev[i]},slotButtons=raw.slots||[],pointer=raw.direction?{x:b.x+raw.direction.x*100,y:b.y+raw.direction.y*100}:raw.pointer||null,p={direction:raw.direction},rocketDirection=raw.direction||null;
