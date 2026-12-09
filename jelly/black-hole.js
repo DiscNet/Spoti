@@ -48,15 +48,15 @@ export function platformHoleAcceleration(h,p,scale,controlled=false){
 // with radius*5 (and exempts the boulder tag). In this web arena that
 // narrow gate plus the home-position spring makes large islands inert.
 // Preserve the source kernel above for comparison, but expose a separate
-// game-tuned field using closest capsule surface and a smooth long-range
-// component. Values below are web calibration, not recovered Unity values.
-export const ARENA_HOLE_FIELD=Object.freeze({range:12,platformGain:16,playerGain:4,softening:2,platformMax:180,playerMax:220});
+// game-tuned field using closest capsule surface and a bounded local
+// component. The influence radius now follows the source multiplier (5). Values below are web calibration, not recovered Unity values.
+export const ARENA_HOLE_FIELD=Object.freeze({range:5,platformGain:16,playerGain:4,softening:2,platformMax:180,playerMax:220});
 export function arenaHoleField(h,x,y,scale,{extent=0,mass=1,controlled=false,player=false}={}){
  const dx=h.x-x,dy=h.y-y,d=Math.hypot(dx,dy)/scale;
  if(!(d>1e-8)||!(scale>0)||!(mass>0))return {x:0,y:0};
- const radius=h.r/scale,dist=Math.max(HOLE.minDistance,d-extent/scale),reach=Math.max(radius*ARENA_HOLE_FIELD.range,8);
+ const radius=h.r/scale,dist=Math.max(HOLE.minDistance,d-extent/scale),reach=radius*ARENA_HOLE_FIELD.range;
  if(dist>=reach)return {x:0,y:0};
- const fade=1-Math.pow(dist/reach,2),gain=player?ARENA_HOLE_FIELD.playerGain:ARENA_HOLE_FIELD.platformGain;
+ const u=clamp(dist/reach,0,1),fade=(1-u*u)**2,gain=player?ARENA_HOLE_FIELD.playerGain:ARENA_HOLE_FIELD.platformGain;
  const near=HOLE.G*h.mass/Math.pow(Math.max(1,dist),4);
  const far=HOLE.G*h.mass*gain/(dist*dist+ARENA_HOLE_FIELD.softening**2);
  const force=Math.min(player?ARENA_HOLE_FIELD.playerMax:ARENA_HOLE_FIELD.platformMax,(near+far)*fade/mass);
