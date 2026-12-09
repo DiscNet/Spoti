@@ -18,6 +18,94 @@ LOCAL = os.environ.get("JELLY_SOURCE_DIR")
 OUT = Path(sys.argv[1] if len(sys.argv) > 1 else "dist/jelly/assets")
 OUT.mkdir(parents=True, exist_ok=True)
 
+# The latest successful production build already contains these generated
+# images. Restore only the known output files, never the raw game archive.
+# A complete validated set is staged before copying into the final output.
+# For intentional source changes, set JELLY_REBUILD_ASSETS=1 or JELLY_SOURCE_DIR.
+from concurrent.futures import ThreadPoolExecutor
+from tempfile import TemporaryDirectory
+from shutil import copyfile
+
+ASSET_ORIGINS = (
+    "https://www.vimobr.space/jelly/assets/",
+    "https://spoti-b6htbeudb-kxlynn.vercel.app/jelly/assets/",
+)
+ASSET_MANIFEST = {
+    "idle.png": (756,390), "run.png": (876,384),
+    "air.png": (1150,1280), "fall.png": (920,960),
+    "land.png": (1131,264), "small.png": (939,594),
+    "long.png": (2048,462), "sky.webp": (4096,2048),
+    "waves.png": (1024,1024), "bow.png": (2820,1521),
+    "rocket-cast.png": (944,904), "rocket.png": (450,246),
+    "rocket-fx.png": (2045,1197), "rocket-flame.png": (944,690),
+    "death.png": (1800,1870), "water-death.png": (3736,1635),
+    "celebration.png": (1020,420), "victory-triangle.png": (2048,1024),
+    "menu/AbilityIconsSheet.png": (2048,2048),
+    "menu/charSelect_Components.png": (1869,1086),
+    "menu/panel-outline.png": (458,1086), "menu/panel-fill.png": (442,1086),
+    "menu/join-outline.png": (452,411), "menu/join-fill.png": (450,410),
+    "menu/team.png": (270,146), "menu/team-fill.png": (270,146),
+    "menu/controller-hints.png": (75,166), "menu/slot-one.png": (75,54),
+    "menu/slot-two.png": (75,56), "menu/slot-three.png": (75,56),
+    "menu/ring.png": (170,170), "menu/confirm.png": (100,102),
+    "menu/close.png": (101,102), "menu/arrow.png": (122,86),
+    "menu/Clouds.png": (2500,1436), "menu/CloudsWithBG.png": (2500,1436),
+}
+for i in [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,21,22,23,24,25,26,27,29,30,31,32,33,34,36]:
+    ASSET_MANIFEST[f"menu/ability-{i}.png"] = (340,292)
+for label in ["play-en","online","invite-en","tutorial","settings-en","credits-en","language-en","exit-en","play-pt","invite-pt","settings-pt","credits-pt","language-pt","exit-pt"]:
+    ASSET_MANIFEST[f"menu/label-{label}.png"] = (None,84)
+
+def validate_asset(name, data, dimensions):
+    with Image.open(io.BytesIO(data)) as im:
+        expected_format = "WEBP" if name.endswith(".webp") else "PNG"
+        if im.format != expected_format:
+            raise ValueError(f"Incorrect image format for {name}")
+        w,h = im.size
+        ew,eh = dimensions
+        if h != eh or (ew is not None and w != ew) or not 1 <= w <= 4096:
+            raise ValueError(f"Incorrect image dimensions for {name}: {im.size}")
+        im.verify()
+
+def restore_published_assets():
+    with TemporaryDirectory(prefix="jelly-assets-") as tmp:
+        stage = Path(tmp)
+        def restore(item):
+            name, dimensions = item
+            last = None
+            for origin in ASSET_ORIGINS:
+                try:
+                    request = Request(origin+name, headers={"Accept":"image/png,image/webp", "Accept-Encoding":"identity"})
+                    with urlopen(request, timeout=25) as response:
+                        if response.status != 200:
+                            raise IOError(f"HTTP {response.status}")
+                        data = response.read(25*1024*1024+1)
+                    if len(data)>25*1024*1024:
+                        raise ValueError(f"Oversize asset: {name}")
+                    validate_asset(name, data, dimensions)
+                    dest = stage/name
+                    dest.parent.mkdir(parents=True, exist_ok=True)
+                    dest.write_bytes(data)
+                    return
+                except Exception as exc:
+                    last = exc
+            raise RuntimeError(f"Unable to restore {name}: {last}")
+        with ThreadPoolExecutor(max_workers=8) as executor:
+            list(executor.map(restore, ASSET_MANIFEST.items()))
+        for name in ASSET_MANIFEST:
+            dest = OUT/name
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            copyfile(stage/name, dest)
+    print(f"Jelly: restored and validated {len(ASSET_MANIFEST)} published sprites and textures", flush=True)
+
+if not LOCAL and os.environ.get("JELLY_REBUILD_ASSETS") != "1":
+    try:
+        restore_published_assets()
+    except Exception as exc:
+        print(f"Jelly: published image recovery unavailable ({exc}); trying source extraction", flush=True)
+    else:
+        sys.exit(0)
+
 def read_slice(number, offset, length):
     name = f"sharedassets{number}.assets.resS"
     size = SIZES[number]
