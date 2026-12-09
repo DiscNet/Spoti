@@ -1,0 +1,11 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {capsuleGap,sweepSurfaceTravel,gapPush} from '../jelly/gap-motion.js';
+const wall={id:1,x:20,y:0,angle:Math.PI/2,rad:3,half:20};
+const surface=u=>({x:u,y:0,u,nx:0,ny:-1});
+const move=(u,travel,r,obstacles=[wall])=>sweepSurfaceTravel({u,travel,r,surface,obstacles});
+test('full radius blocks traversal through a narrow opening',()=>{const v=move(0,30,5);assert.equal(v.blocker,wall);assert.ok(Math.abs(v.q.x-12)<.04);assert.ok(capsuleGap(wall,5,v.q.x,v.q.y)>=-.026)});
+test('sweep blocks fast travel instead of tunneling',()=>{const v=move(0,100,5);assert.ok(v.q.x<13);assert.ok(v.fraction<.2)});
+test('free traversal remains unmodified',()=>{const v=move(0,10,5);assert.equal(v.q.x,10);assert.equal(v.blocker,null)});
+test('already overlapping player can back out',()=>{const v=move(13,-8,5);assert.equal(v.q.x,5);assert.equal(v.blocker,null)});
+test('existing overlap cannot be increased',()=>{const v=move(13,4,5);assert.ok(v.q.x<13.001);assert.equal(v.blocker,wall)});
+test('small avatars fit where large ones are stopped',()=>{const roof={id:2,x:10,y:7,angle:0,rad:2,half:8};assert.equal(move(-10,30,3,[roof]).blocker,null);assert.equal(move(-10,30,6,[roof]).blocker,roof)});
+test('platform pressure is bounded and never changes rest position',()=>{const p={...wall,mass:15,vx:0,vy:0,homeX:20,homeY:0};for(let i=0;i<600;i++)gapPush(p,{x:1,y:0},190,1/60,10);assert.ok(p.vx>0&&p.vx<=8.5);assert.equal(p.homeX,20);assert.equal(p.homeY,0);assert.equal(p.x,20)});

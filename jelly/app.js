@@ -1,3 +1,4 @@
+import {sweepSurfaceTravel,gapPush} from './gap-motion.js?v=1';
 import {crushPair,snapshotCrushPlatforms,advanceCrush} from './crush.js?v=2';
 import {jumpSelfVelocity,airSelfX} from './jump-motion.js?v=1';
 import {practiceSeat,practiceRespawnReady,practiceInput} from './practice.js?v=1';
@@ -205,7 +206,16 @@ function stepIsland(b,input,dt,map,w){
  // Tangential transport and rounding noise must not break a sticky contact.
  if(outward>Math.max(1,map.scale*1.5)){b.detachId=p.id;b.detachTime=.10;b.grounded=false;b.platformId=null;b.x+=contact.nx*.02*map.scale;b.y+=contact.ny*.02*map.scale;b.surfaceDirection=0;b.surfaceInputKey='';p=null}}
  if(p){const q=surfaceAt(p,b.r,b.surfaceU);const direction=surfaceInput(b,active?{}:input,q.nx,q.ny),target=direction*speed*(input.move?Math.min(1,Math.hypot(input.move.x,input.move.y)):1);const own=approach(-q.ny*b.selfVx+q.nx*b.selfVy,target,k.accel*map.scale*dt),external=approach(-q.ny*b.externalVx+q.nx*b.externalVy,0,(1-(b.holeWeight||0))*k.accel*map.scale*dt);b.surfaceSpeed=own+external;
- if(active||!input.jump){const next=surfaceAt(p,b.r,b.surfaceU+b.surfaceSpeed*dt);attachSurface(b,p,next);setSurfaceMotion(b,next,own,external);if(direction)b.facing=direction;if(b.y+b.r>=map.water+Math.max(b.r,10)){eliminateRoundPlayer(b,true);return true}return false}
+ if(active||!input.jump){
+ const travel=b.surfaceSpeed*dt,obstacles=activePlatforms(map).filter(v=>v.id!==p.id);
+ const result=sweepSurfaceTravel({u:b.surfaceU,travel,r:b.r,surface:u=>surfaceAt(p,b.r,u),obstacles});
+ const next=result.q;attachSurface(b,p,next);
+ if(result.blocker){
+  const hit=nearestSurface(result.blocker,b.r,next.x,next.y);
+  gapPush(result.blocker,{x:-hit.nx,y:-hit.ny},Math.abs(own),dt,map.scale);
+  setSurfaceMotion(b,next,0,0);
+ }else setSurfaceMotion(b,next,own,external);
+if(direction)b.facing=direction;if(b.y+b.r>=map.water+Math.max(b.r,10)){eliminateRoundPlayer(b,true);return true}return false}
  b.detachId=p.id;b.detachTime=.10;b.grounded=false;b.platformId=null;
  // Original Jump writes the entire jump vector to selfImposedVelocity.
  // Preserve genuine platform/external motion separately; never store the edge jump impulse there.
