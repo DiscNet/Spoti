@@ -1042,26 +1042,57 @@ function drawGrowthEffects(){
 // The original marker uses the teleportParticles material (#79) and
 // ParticleSystems, not a character sprite animation. Independent Canvas
 // recreation: color-matched luminous particles and orbiting highlights.
+// Original Bopl Battle ChargeShotAuraSheet: six extracted frames (108x47), lossless WebP.
+// Particle layout and timing are adapted to Jelly's Canvas renderer.
+const atomAuraAtlas=new Image();
+atomAuraAtlas.src='./assets/atom-aura.webp?v=1';
+const atomTintCache=new Map();
+function atomTintAtlas(color){
+ if(!atomAuraAtlas.complete||atomAuraAtlas.naturalWidth!==324||atomAuraAtlas.naturalHeight!==94)return null;
+ if(!color)return atomAuraAtlas;
+ if(!atomTintCache.has(color)){
+  const c=document.createElement('canvas');c.width=324;c.height=94;
+  const g=c.getContext('2d');g.drawImage(atomAuraAtlas,0,0);g.globalCompositeOperation='source-in';g.fillStyle=color;g.fillRect(0,0,c.width,c.height);
+  if(atomTintCache.size>=24)atomTintCache.delete(atomTintCache.keys().next().value);
+  atomTintCache.set(color,c);
+ }
+ return atomTintCache.get(color)
+}
+function drawAtomParticle(atlas,frame,x,y,w,angle,opacity){
+ if(!atlas||w<=0||opacity<=0)return;
+ const f=((Math.floor(frame)%6)+6)%6,h=w*47/108;
+ ctx.save();ctx.translate(x,y);ctx.rotate(angle);ctx.globalAlpha=Math.min(1,opacity);
+ ctx.drawImage(atlas,(f%3)*108,Math.floor(f/3)*47,108,47,-w/2,-h/2,w,h);ctx.restore()
+}
 function drawAtoms(time){
  for(const p of atomMarkers){
-  const r=p.r,t=(prefs.reduce?0:p.age),fade=Math.min(1,p.age/.18);
-  ctx.save();ctx.translate(p.x,p.y);ctx.globalAlpha=fade;
-  const glow=ctx.createRadialGradient(0,0,0,0,0,r*1.55);glow.addColorStop(0,'#f6ffff');glow.addColorStop(.24,p.color);glow.addColorStop(.58,p.color+'77');glow.addColorStop(1,p.color+'00');
-  ctx.fillStyle=glow;ctx.beginPath();ctx.arc(0,0,r*1.55,0,Math.PI*2);ctx.fill();
-  for(let orbit=0;orbit<3;orbit++){
-   ctx.save();ctx.rotate(orbit*Math.PI/3+t*.55);ctx.strokeStyle=p.color;ctx.lineWidth=Math.max(1,r*.12);ctx.globalAlpha=fade*.75;
-   ctx.beginPath();ctx.ellipse(0,0,r*1.23,r*.43,0,0,Math.PI*2);ctx.stroke();
-   const a=t*4+orbit*2.094;ctx.fillStyle='#eeffff';ctx.beginPath();ctx.arc(Math.cos(a)*r*1.23,Math.sin(a)*r*.43,r*.13,0,Math.PI*2);ctx.fill();ctx.restore()
+  const r=p.r,t=prefs.reduce?0:p.age,fade=Math.min(1,p.age/.12);
+  const atlas=atomTintAtlas(p.color),white=atomTintAtlas(null);
+  if(!atlas)continue;
+  // The original particle texture supplies the glow and streak shape, not Canvas ellipses.
+  for(let i=0;i<9;i++){
+   const a=i*Math.PI*2/9+t*1.8,phase=t*12+i*.77,dist=r*(.65+.25*Math.sin(i*2.399+t*2));
+   const x=p.x+Math.cos(a)*dist,y=p.y+Math.sin(a)*dist;
+   drawAtomParticle(atlas,phase,x,y,r*2.7,a+Math.PI/2,fade*.85);
+   drawAtomParticle(white,phase,x,y,r*1.65,a+Math.PI/2,fade*.7);
   }
-  ctx.restore()
+  drawAtomParticle(white,Math.floor(t*12),p.x,p.y,r*2.1,t*.7,fade*.9);
  }
  for(const e of atomEffects){
   const t=e.age/ATOM.effectDuration,k=1-t;if(k<=0)continue;
-  ctx.save();ctx.globalAlpha=k*k;ctx.strokeStyle=e.color;ctx.fillStyle=e.color;
-  if(Number.isFinite(e.ex)){const dx=e.ex-e.x,dy=e.ey-e.y;for(let i=0;i<18;i++){const u=(i+.5)/18,side=Math.sin(i*2.399+t*5)*e.r*.28*k;ctx.beginPath();ctx.arc(e.x+dx*u+side,e.y+dy*u-side,Math.max(.6,e.r*.08*k),0,Math.PI*2);ctx.fill()}}
-  ctx.translate(e.x,e.y);ctx.lineWidth=Math.max(1,e.r*.09*k);ctx.beginPath();ctx.arc(0,0,e.r*(.4+1.25*t),0,Math.PI*2);ctx.stroke();
-  for(let i=0;i<14;i++){const a=i*2.399963+t*2,d=e.r*(.2+1.4*t)*(1+(i%3)*.12);ctx.fillStyle=i%3===0?'#f7ffff':e.color;ctx.beginPath();ctx.arc(Math.cos(a)*d,Math.sin(a)*d,Math.max(.5,e.r*.11*k),0,Math.PI*2);ctx.fill()}
-  ctx.restore()
+  const atlas=atomTintAtlas(e.color),white=atomTintAtlas(null);
+  if(!atlas)continue;
+  if(Number.isFinite(e.ex)&&Number.isFinite(e.ey)){
+   const dx=e.ex-e.x,dy=e.ey-e.y;
+   for(let i=0;i<18;i++){
+    const u=(i+.5)/18,side=Math.sin(i*2.399+t*5)*e.r*.28*k;
+    drawAtomParticle(atlas,t*12+i,e.x+dx*u+side,e.y+dy*u-side,e.r*.85,Math.atan2(dy,dx),k*k);
+   }
+  }
+  for(let i=0;i<14;i++){
+   const a=i*2.399963+t*2,d=e.r*(.2+1.4*t)*(1+(i%3)*.12);
+   drawAtomParticle(i%3===0?white:atlas,t*12+i,e.x+Math.cos(a)*d,e.y+Math.sin(a)*d,e.r*(.65+.5*k),a,k*k);
+  }
  }
 }
 function drawAbilityHud(b){
