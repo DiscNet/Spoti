@@ -93,10 +93,13 @@ export function advancePlatforms(map,dt,players=[]){
  for(let sub=0;sub<stepCount;sub++){for(const p of living){
   let loadY=0,torque=0;
   for(const b of players){if(b.eliminated||!b.grounded||b.platformId!==p.id)continue;const offset=clamp((b.x-p.x)/Math.max(1,p.half+p.rad),-1,1);loadY+=30*map.scale/p.mass;torque+=offset*6/p.mass}
-  p.vx+=(k.positionSpring*(p.homeX-p.x)-k.positionDamping*p.vx+p.loadX)*step;
-  p.vy+=(k.positionSpring*(p.homeY-p.y)-k.positionDamping*p.vy+loadY+p.loadY)*step;
+  // While inside a hole's field, do not let the web-only home spring
+  // cancel the attraction. The ordinary spring resumes outside the field.
+  const spring=p.holePulled?0:k.positionSpring,drag=p.holePulled?.8:k.positionDamping;
+  p.vx+=(spring*(p.homeX-p.x)-drag*p.vx+p.loadX)*step;
+  p.vy+=(spring*(p.homeY-p.y)-drag*p.vy+loadY+p.loadY)*step;
   p.omega+=(k.rotationSpring*(p.homeAngle-p.angle)-k.rotationDamping*p.omega+torque+p.loadTorque)*step;
-  const limit=(p.holePulled?Math.max(2.5,Math.hypot(p.x-p.homeX,p.y-p.homeY)/map.scale+2.5):k.maxOffset)*map.scale;
+  const limit=p.holePulled?Infinity:k.maxOffset*map.scale;
   // Bound free excursion without snapping a collision-displaced island
   // through a neighbor: when outside the envelope allow gradual return.
   const x=clamp(p.x+p.vx*step,Math.min(p.x,p.homeX-limit),Math.max(p.x,p.homeX+limit)),y=clamp(p.y+p.vy*step,Math.min(p.y,p.homeY-limit),Math.max(p.y,p.homeY+limit)),angle=clamp(p.angle+p.omega*step,p.homeAngle-k.maxAngle,p.homeAngle+k.maxAngle);

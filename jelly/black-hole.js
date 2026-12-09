@@ -29,7 +29,7 @@ export function holePull(h,x,y,scale,controlled=false,shape='circle'){
  // GravityForce uses G*m/d²; UpdateSim multiplies displacement by that
  // value and divides by d³. The result is d^-4 in magnitude.
  const dist=Math.max(HOLE.minDistance,d);
- // Bounded acceleration is a browser-only stability guard near overlap.
+ // Recovered source force kernel; arena-specific stabilization is separate.
  const a=HOLE.G*h.mass/Math.pow(dist,4)*(controlled?HOLE.controlledPlatformMultiplier:1)*scale;
  return {x:dx/(d*scale)*a,y:dy/(d*scale)*a}
 }
@@ -43,6 +43,36 @@ export function playerHoleDelta(h,x,y,scale,dt){
 export function platformHoleAcceleration(h,p,scale,controlled=false){
  const f=holePull(h,p.x,p.y,scale,controlled,'roundedRect');
  return {x:f.x/p.mass,y:f.y/p.mass}
+}
+// The source rounded-rectangle branch compares squared center distance
+// with radius*5 (and exempts the boulder tag). In this web arena that
+// narrow gate plus the home-position spring makes large islands inert.
+// Preserve the source kernel above for comparison, but expose a separate
+// game-tuned field using closest capsule surface and a smooth long-range
+// component. Values below are web calibration, not recovered Unity values.
+export const ARENA_HOLE_FIELD=Object.freeze({range:12,platformGain:16,playerGain:4,softening:2,platformMax:180,playerMax:220});
+export function arenaHoleField(h,x,y,scale,{extent=0,mass=1,controlled=false,player=false}={}){
+ const dx=h.x-x,dy=h.y-y,d=Math.hypot(dx,dy)/scale;
+ if(!(d>1e-8)||!(scale>0)||!(mass>0))return {x:0,y:0};
+ const radius=h.r/scale,dist=Math.max(HOLE.minDistance,d-extent/scale),reach=Math.max(radius*ARENA_HOLE_FIELD.range,8);
+ if(dist>=reach)return {x:0,y:0};
+ const fade=1-Math.pow(dist/reach,2),gain=player?ARENA_HOLE_FIELD.playerGain:ARENA_HOLE_FIELD.platformGain;
+ const near=HOLE.G*h.mass/Math.pow(Math.max(1,dist),4);
+ const far=HOLE.G*h.mass*gain/(dist*dist+ARENA_HOLE_FIELD.softening**2);
+ const force=Math.min(player?ARENA_HOLE_FIELD.playerMax:ARENA_HOLE_FIELD.platformMax,(near+far)*fade/mass);
+ const a=force*scale*(controlled?HOLE.controlledPlatformMultiplier:1);
+ return {x:dx/(d*scale)*a,y:dy/(d*scale)*a}
+}
+export function arenaPlatformPull(h,p,scale,controlled=false){
+ const ux=Math.cos(p.angle||0),uy=Math.sin(p.angle||0),projection=clamp((h.x-p.x)*ux+(h.y-p.y)*uy,-(p.half||0),p.half||0);
+ const cx=p.x+ux*projection,cy=p.y+uy*projection;
+ const centerDistance=Math.hypot(h.x-p.x,h.y-p.y);
+ const gap=Math.max(0,Math.hypot(h.x-cx,h.y-cy)-(p.rad||0));
+ return arenaHoleField(h,p.x,p.y,scale,{extent:Math.max(0,centerDistance-gap),mass:p.mass,controlled})
+}
+export function arenaPlayerDelta(h,b,scale,dt){
+ const a=arenaHoleField(h,b.x,b.y,scale,{extent:b.r||0,player:true});
+ return {x:a.x*dt,y:a.y*dt}
 }
 export function mergeHoles(holes,scale){
  for(let i=0;i<holes.length;i++){for(let j=i+1;j<holes.length;){

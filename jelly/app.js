@@ -1,9 +1,9 @@
 import {COLORS,DEFAULTS,settings,nextColor} from './logic.js';
 import {OnlineRoom,cleanLobby,cleanInput,normalizeCode,validCode} from './online.js?v=5';
 import {createTouchControls} from './touch-controls.js?v=2';
-import {preparePlatform,advancePlatforms,platformVelocityAt,platformContactImpulse,nudgeIslandForEffect,transportPoint,platformSnapshot,applyPlatformSnapshot,mapEntering,PLATFORM_RULES,PLATFORM_CARRY,carryPlatform} from './platform-physics.js?v=9';
-import {HOLE,makeHole,growHole,advanceHole,holePull,mergeHoles,activePlatforms,castFrame,playerHoleDelta,platformHoleAcceleration} from './black-hole.js?v=2';
-import {renderHoleLens} from './black-hole-visual.js?v=1';
+import {preparePlatform,advancePlatforms,platformVelocityAt,platformContactImpulse,nudgeIslandForEffect,transportPoint,platformSnapshot,applyPlatformSnapshot,mapEntering,PLATFORM_RULES,PLATFORM_CARRY,carryPlatform} from './platform-physics.js?v=10';
+import {HOLE,makeHole,growHole,advanceHole,holePull,mergeHoles,activePlatforms,castFrame,playerHoleDelta,platformHoleAcceleration,arenaPlatformPull,arenaPlayerDelta,arenaHoleField} from './black-hole.js?v=3';
+import {renderHoleLens} from './black-hole-visual.js?v=2';
 let onlineActive=false,onlinePending=false,onlineAttempt=0,remoteInput={},remoteInputAt=0,remoteJump=false,remoteSlots=[false,false,false],lastNetworkAt=0,lastLobbyAt=0,guestSnapshotAt=0,guestRound=0,guestLobbyKey='',onlineMap='training',onlineStarting=false,onlinePhase=0,guestPhase=-1,networkInputKey='',lastInputSend=0,networkPing=null,predictionInput={};
 const onlineRoom=new OnlineRoom({connected:onlineConnected,message:onlineMessage,lost:onlineLost,status:onlineStatus,interrupted:onlineInterrupted,ping:onlinePing});
 const $=id=>document.getElementById(id),canvas=$('world'),ctx=canvas.getContext('2d'),keys=new Set(),choices=[0,1];let screen='home',prefs;try{prefs=settings(JSON.parse(localStorage.getItem('vimo:jelly:settings')))}catch{prefs={...DEFAULTS}}let width=innerWidth,height=innerHeight,bodies=[],last=performance.now(),audio=null,jumpPrev=[false,false];let bowShots=[],bowBursts=[],rocketEffects=[],releasedRockets=[],blackHoles=[];let mouseAim=null,mouseAbilityHeld=false,mouseAbilityTap=false;const SIM_DT=1/60;let simAccumulator=0;
@@ -1091,7 +1091,7 @@ function stepBlackHoles(dt,map){
  const scale=map?.scale||bodies[0]?.r/BOPL_PHYSICS.radius||10;
  for(const h of blackHoles)advanceHole(h,dt,scale);
  for(const h of blackHoles){
-  for(const other of blackHoles){if(other===h)continue;const a=holePull(other,h.x,h.y,scale);h.vx+=a.x*dt;h.vy+=a.y*dt}
+  for(const other of blackHoles){if(other===h)continue;const a=arenaHoleField(other,h.x,h.y,scale,{mass:h.mass});h.vx+=a.x*dt;h.vy+=a.y*dt}
   for(const p of activePlatforms(map)){
    // The source only absorbs a platform when its capsule contains the
    // center of the hole. Keep stable IDs for attached bodies and snapshots.
@@ -1100,19 +1100,19 @@ function stepBlackHoles(dt,map){
     for(const b of bodies){if(b.platformId===p.id){b.grounded=false;b.platformId=null;b.surfaceSpeed=0;b.detachId=null;b.detachTime=0;ensureMotion(b);syncMotion(b)}}
     continue
    }
-   const controlled=bodies.some(b=>!b.eliminated&&b.platformId===p.id&&b.carryPhase&&b.carryPhase!=='idle');const a=platformHoleAcceleration(h,p,scale,controlled);p.loadX+=a.x;p.loadY+=a.y;if(a.x||a.y)p.holePulled=true;
+   const controlled=bodies.some(b=>!b.eliminated&&b.platformId===p.id&&b.carryPhase&&b.carryPhase!=='idle');const a=arenaPlatformPull(h,p,scale,controlled);p.loadX+=a.x;p.loadY+=a.y;if(a.x||a.y)p.holePulled=true;
   }
   for(const b of bodies){if(b.eliminated||spawning(b))continue;const d=Math.hypot(b.x-h.x,b.y-h.y);
    if(d<=h.r+b.r*.5){growHole(h,1,scale);eliminateRoundPlayer(b,false,'hole');continue}
-   const a=playerHoleDelta(h,b.x,b.y,scale,dt);ensureMotion(b);b.externalVx+=a.x;b.externalVy+=a.y;syncMotion(b);b.holePullX=(b.holePullX||0)+a.x;b.holePullY=(b.holePullY||0)+a.y
+   const a=arenaPlayerDelta(h,b,scale,dt);ensureMotion(b);b.externalVx+=a.x;b.externalVy+=a.y;syncMotion(b);b.holePullX=(b.holePullX||0)+a.x;b.holePullY=(b.holePullY||0)+a.y
   }
-  for(let i=bowShots.length-1;i>=0;i--){const p=bowShots[i];if(Math.hypot(p.x-h.x,p.y-h.y)<=h.r){bowShots.splice(i,1);growHole(h,1,scale);continue}if(!p.stuck){const a=holePull(h,p.x,p.y,scale);p.vx+=a.x*dt;p.vy+=a.y*dt}}
+  for(let i=bowShots.length-1;i>=0;i--){const p=bowShots[i];if(Math.hypot(p.x-h.x,p.y-h.y)<=h.r){bowShots.splice(i,1);growHole(h,1,scale);continue}const a=arenaHoleField(h,p.x,p.y,scale,{mass:2});if(a.x||a.y){p.stuck=null;p.vx+=a.x*dt;p.vy+=a.y*dt}}
   for(let i=releasedRockets.length-1;i>=0;i--){const p=releasedRockets[i];if(Math.hypot(p.x-h.x,p.y-h.y)<=h.r){releasedRockets.splice(i,1);growHole(h,1,scale)}}
   for(const b of bodies){if(b.rocket&&Math.hypot(b.rocket.x-h.x,b.rocket.y-h.y)<=h.r){b.rocket=null;finishRocket(b,false);growHole(h,1,scale)}}
  }
  mergeHoles(blackHoles,scale);
 }
-function simulateArena(dt,gamepads){if(roundEnding?.shown)return;for(const p of rocketEffects)p.age+=dt;rocketEffects=rocketEffects.filter(p=>rocketFxFrame(p.age)>=0);captureVisuals();if(!mapEntering(mapGeometry))stepBlackHoles(dt,mapGeometry);if(mapGeometry){const old=mapGeometry.platforms.map(p=>({x:p.x,y:p.y,angle:p.angle}));advancePlatforms(mapGeometry,dt,bodies);for(const p of mapGeometry.platforms)p.previousPose=old[p.id];for(const b of bodies){if(b.eliminated)continue;const p=b.grounded?activePlatforms(mapGeometry).find(v=>v.id===b.platformId):null;if(p){ensureMotion(b);const before=surfaceAt({...p,...old[p.id]},b.r,b.surfaceU),q=surfaceAt(p,b.r,b.surfaceU),own=-before.ny*b.selfVx+before.nx*b.selfVy,external=-before.ny*b.externalVx+before.nx*b.externalVy,outward=before.nx*b.externalVx+before.ny*b.externalVy;attachSurface(b,p,q);setSurfaceMotion(b,q,own,external);if(outward>mapGeometry.scale*1.5){b.externalVx+=q.nx*outward;b.externalVy+=q.ny*outward;syncMotion(b)}}for(const mark of b.trail||[]){const platform=mapGeometry.platforms[mark.platformId];if(platform)transportPoint(mark,old[platform.id],platform)}if(b.trailPos&&p)transportPoint(b.trailPos,old[p.id],p)}}const entering=mapEntering(mapGeometry),f=floor();stepReleasedRocketVisuals(dt,width,height,mapGeometry,f);bodies.forEach(b=>{if(b.eliminated)return;const i=b.seat;const remote=onlineActive&&onlineRoom.role==='host'&&i===1,received=remote&&performance.now()-remoteInputAt<650?remoteInput:{},raw=remote?{...received,jump:!!(received.jump||remoteJump),slots:[0,1,2].map(j=>!!(received.slots?.[j]||remoteSlots[j]))}:readNetworkInput(i,gamepads);
+function simulateArena(dt,gamepads){if(roundEnding?.shown)return;for(const p of rocketEffects)p.age+=dt;rocketEffects=rocketEffects.filter(p=>rocketFxFrame(p.age)>=0);captureVisuals();if(!mapEntering(mapGeometry))stepBlackHoles(dt,mapGeometry);if(mapGeometry){const old=mapGeometry.platforms.map(p=>({x:p.x,y:p.y,angle:p.angle}));advancePlatforms(mapGeometry,dt,bodies);for(const p of mapGeometry.platforms)p.previousPose=old[p.id];for(const b of bodies){if(b.eliminated)continue;const p=b.grounded?activePlatforms(mapGeometry).find(v=>v.id===b.platformId):null;if(p){ensureMotion(b);const before=surfaceAt({...p,...old[p.id]},b.r,b.surfaceU),q=surfaceAt(p,b.r,b.surfaceU),own=-before.ny*b.selfVx+before.nx*b.selfVy,external=-before.ny*b.externalVx+before.nx*b.externalVy,outward=before.nx*b.externalVx+before.ny*b.externalVy;attachSurface(b,p,q);setSurfaceMotion(b,q,own,external);if(outward>mapGeometry.scale*1.5||((b.holePullX||b.holePullY)&&outward>0)){b.externalVx+=q.nx*outward;b.externalVy+=q.ny*outward;syncMotion(b)}}for(const mark of b.trail||[]){const platform=mapGeometry.platforms[mark.platformId];if(platform)transportPoint(mark,old[platform.id],platform)}if(b.trailPos&&p)transportPoint(b.trailPos,old[p.id],p)}}const entering=mapEntering(mapGeometry),f=floor();stepReleasedRocketVisuals(dt,width,height,mapGeometry,f);bodies.forEach(b=>{if(b.eliminated)return;const i=b.seat;const remote=onlineActive&&onlineRoom.role==='host'&&i===1,received=remote&&performance.now()-remoteInputAt<650?remoteInput:{},raw=remote?{...received,jump:!!(received.jump||remoteJump),slots:[0,1,2].map(j=>!!(received.slots?.[j]||remoteSlots[j]))}:readNetworkInput(i,gamepads);
  if(remote){remoteJump=false;remoteSlots=[false,false,false]}
  if(!remote)touchControls.consume(deviceSeats[i]);
  // The round intro consumes input so held buttons cannot accidentally cast.
