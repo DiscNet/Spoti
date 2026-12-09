@@ -54,3 +54,20 @@ export function closestGrowthTarget(ox,oy,dx,dy,range,players,platforms,holes,wa
  for(const p of holes||[])check(p,'hole',rayCircle(ox,oy,dx,dy,p.x,p.y,p.r));
  return {target,kind,distance,x:ox+dx*distance,y:oy+dy*distance}
 }
+
+// A level-water reflection is a second segment of the same virtual scale
+// effect, not a new cast. Share its total range and apply growth once.
+export function traceGrowthRay(ox,oy,dx,dy,range,players,platforms,holes,water,seat){
+ const first=closestGrowthTarget(ox,oy,dx,dy,range,players,platforms,holes,water,seat);
+ const waterDistance=Number.isFinite(water)&&dy>1e-9?(water-oy)/dy:Infinity;
+ if(first.target||waterDistance<0||waterDistance>=range||Math.abs(first.distance-waterDistance)>1e-7)
+  return {...first,bounce:null};
+ const bounce={x:first.x,y:water};
+ const remaining=range-waterDistance;
+ // A reflected ray may hit the casting character, just like another target.
+ const second=closestGrowthTarget(bounce.x,bounce.y,dx,-dy,remaining,players,platforms,holes,undefined,-1);
+ return {...second,distance:waterDistance+second.distance,bounce};
+}
+export function growthAimMotion(b){
+ return b.growthPhase==='enter'||b.growthPhase==='aim'?'draw':b.growthPhase==='fire'?'release':'idle';
+}

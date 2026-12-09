@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {GROWTH,GROWTH_KEYS,growthCurve,growthMultiplier,growTick,growthFrame,advanceGrowthCast,rayCircle,rayCapsule,closestGrowthTarget,ARENA_GROWTH_GAIN,growthFlareFrame,GROWTH_FLARE_FRAMES} from '../jelly/growth-ray.js';
+import {GROWTH,GROWTH_KEYS,growthCurve,growthMultiplier,growTick,growthFrame,advanceGrowthCast,rayCircle,rayCapsule,closestGrowthTarget,ARENA_GROWTH_GAIN,growthFlareFrame,GROWTH_FLARE_FRAMES,traceGrowthRay,growthAimMotion} from '../jelly/growth-ray.js';
 test('source fixed-point curve reproduces its key values',()=>{for(const [t,v] of GROWTH_KEYS)assert.ok(Math.abs(growthCurve(t)-v)<1e-9)});
 test('additive source curve grows normal and small objects differently',()=>{let a=1,b=1,sum=0;for(let i=1;i<=30;i++){sum+=growthCurve(i/60);a=growTick(a,i/60,GROWTH.multiplier);b=growTick(b,i/60,GROWTH.smallMultiplier)}assert.ok(a>1&&b>a);assert.ok(Math.abs(a-(1+sum*GROWTH.multiplier*ARENA_GROWTH_GAIN))<1e-8);assert.equal(growthMultiplier({mass:15,sizeFactor:1}),GROWTH.smallMultiplier);assert.equal(growthMultiplier({mass:40,sizeFactor:1}),GROWTH.multiplier);assert.equal(growthMultiplier({},true),GROWTH.playerMultiplier)});
 test('growth obeys bounded scale',()=>{assert.equal(growTick(5,.268516153,1.4),5);assert.equal(growTick(.1,.025938518,.8),.1)});
@@ -13,3 +13,10 @@ test('water stops the ray before an underwater object',()=>{const hit=closestGro
 
 test('arena growth gain is reduced while retaining the source curve',()=>{let a=1,b=1;for(let i=1;i<=30;i++){a=growTick(a,i/60,GROWTH.multiplier);b=growTick(b,i/60,GROWTH.smallMultiplier)}assert.ok(a>1.18&&a<1.21);assert.ok(b>1.32&&b<1.36)});
 test('flare frame timing reaches all source strips',()=>{for(let i=0;i<4;i++)assert.equal(growthFlareFrame((i+.5)*GROWTH.flareSeconds/4),i);assert.ok(GROWTH_FLARE_FRAMES.every(([y,h])=>y>=0&&y+h<=95))});
+
+test('water reflects the virtual ray upward within its original total range',()=>{const d=Math.SQRT1_2,h=traceGrowthRay(0,0,d,d,100,[],[],[],20,0);assert.ok(Math.abs(h.bounce.x-20)<1e-8);assert.equal(h.bounce.y,20);assert.ok(h.y<20);assert.ok(Math.abs(h.distance-100)<1e-8)});
+test('reflected ray applies growth to a platform above the water',()=>{const d=Math.SQRT1_2,p={x:40,y:0,half:3,rad:2,angle:0};const h=traceGrowthRay(0,0,d,d,100,[],[p],[],20,0);assert.equal(h.target,p);assert.equal(h.kind,'platform');assert.ok(h.bounce&&h.distance<100)});
+test('direct contact stops the ray before water reflection',()=>{const d=Math.SQRT1_2,p={x:10,y:10,half:2,rad:2,angle:0};const h=traceGrowthRay(0,0,d,d,100,[],[p],[],20,0);assert.equal(h.target,p);assert.equal(h.bounce,null)});
+test('vertical reflected ray can return to casting character',()=>{const b={x:0,y:5,r:2,seat:0};const h=traceGrowthRay(0,10,0,1,100,[b],[],[],20,0);assert.equal(h.target,b);assert.equal(h.bounce.y,20)});
+test('ray misses water when pointing up or out of range',()=>{assert.equal(traceGrowthRay(0,0,0,-1,100,[],[],[],20,0).bounce,null);assert.equal(traceGrowthRay(0,0,0,1,10,[],[],[],20,0).bounce,null)});
+test('growth preparation and aim share bow draw motion, fire uses bow release',()=>{assert.equal(growthAimMotion({growthPhase:'enter'}),'draw');assert.equal(growthAimMotion({growthPhase:'aim'}),'draw');assert.equal(growthAimMotion({growthPhase:'fire'}),'release');assert.equal(growthAimMotion({growthPhase:'idle'}),'idle')});
