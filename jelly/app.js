@@ -1,7 +1,7 @@
 import {COLORS,DEFAULTS,settings,nextColor} from './logic.js';
 import {OnlineRoom,cleanLobby,cleanInput,normalizeCode,validCode} from './online.js?v=4';
 import {createTouchControls} from './touch-controls.js?v=2';
-import {preparePlatform,advancePlatforms,platformVelocityAt,platformContactImpulse,nudgeIslandForEffect,transportPoint,platformSnapshot,applyPlatformSnapshot,mapEntering,PLATFORM_RULES,PLATFORM_CARRY,carryPlatform} from './platform-physics.js?v=3';
+import {preparePlatform,advancePlatforms,platformVelocityAt,platformContactImpulse,nudgeIslandForEffect,transportPoint,platformSnapshot,applyPlatformSnapshot,mapEntering,PLATFORM_RULES,PLATFORM_CARRY,carryPlatform} from './platform-physics.js?v=4';
 let onlineActive=false,onlinePending=false,onlineAttempt=0,remoteInput={},remoteInputAt=0,remoteJump=false,remoteSlots=[false,false,false],lastNetworkAt=0,lastLobbyAt=0,guestSnapshotAt=0,guestRound=0,guestLobbyKey='',onlineMap='training',onlineStarting=false,onlinePhase=0,guestPhase=-1,networkInputKey='',lastInputSend=0,networkPing=null,predictionInput={};
 const onlineRoom=new OnlineRoom({connected:onlineConnected,message:onlineMessage,lost:onlineLost,status:onlineStatus,interrupted:onlineInterrupted,ping:onlinePing});
 const $=id=>document.getElementById(id),canvas=$('world'),ctx=canvas.getContext('2d'),keys=new Set(),choices=[0,1];let screen='home',prefs;try{prefs=settings(JSON.parse(localStorage.getItem('vimo:jelly:settings')))}catch{prefs={...DEFAULTS}}let width=innerWidth,height=innerHeight,bodies=[],last=performance.now(),audio=null,jumpPrev=[false,false];let bowShots=[],bowBursts=[],rocketEffects=[],releasedRockets=[];let mouseAim=null,mouseAbilityHeld=false,mouseAbilityTap=false;const SIM_DT=1/60;let simAccumulator=0;
@@ -425,7 +425,7 @@ function padInput(p){
  if(!p)return {};
  const leftStick=stick(p,0),rightStick=stick(p,2);
  const x=leftStick?.x||0,y=leftStick?.y||0;
- return {left:x<-.28||padButton(p,14),right:x>.28||padButton(p,15),up:y<-.28||padButton(p,12),down:y>.28||padButton(p,13),jump:padButton(p,0),slots:[padButton(p,2),padButton(p,3),padButton(p,1)],direction:rightStick||leftStick}
+ return {left:x<-.28||padButton(p,14),right:x>.28||padButton(p,15),up:y<-.28||padButton(p,12),down:y>.28||padButton(p,13),jump:padButton(p,0),slots:[padButton(p,2),padButton(p,3),padButton(p,1)],direction:rightStick||leftStick,move:padButton(p,12)||padButton(p,13)||padButton(p,14)||padButton(p,15)?null:leftStick}
 }
 function hasActiveSlot(slots,buttons,id){return Array.isArray(slots)&&Array.isArray(buttons)&&slots.some((v,i)=>v===id&&buttons[i])}
 let padStatusKey='';
@@ -977,7 +977,7 @@ function readNetworkInput(i,gamepads){
  const keyboard=id==='keyboard',touch=false,secondary=false,local=keyboard,pressed=code=>local&&keys.has(code),p=padInput(gamepads[i]);
  const first=keyboard&&(mouseAbilityHeld||mouseAbilityTap);
  const slots=[pressed(secondary?'KeyP':'KeyQ')||first,pressed(secondary?'KeyO':'KeyE'),pressed(secondary?'KeyL':'KeyR')].map((v,j)=>!!(v||p.slots?.[j]));
- return {left:!!(pressed(secondary?'ArrowLeft':'KeyA')||p.left),right:!!(pressed(secondary?'ArrowRight':'KeyD')||p.right),up:!!(pressed(secondary?'ArrowUp':'KeyW')||p.up),down:!!(pressed(secondary?'ArrowDown':'KeyS')||p.down),jump:!!(pressed(secondary?'Enter':'Space')||p.jump||(!mapGeometry&&pressed(secondary?'ArrowUp':'KeyW'))),slots,direction:p.direction||null,pointer:keyboard?mouseAim:null}
+ return {left:!!(pressed(secondary?'ArrowLeft':'KeyA')||p.left),right:!!(pressed(secondary?'ArrowRight':'KeyD')||p.right),up:!!(pressed(secondary?'ArrowUp':'KeyW')||p.up),down:!!(pressed(secondary?'ArrowDown':'KeyS')||p.down),jump:!!(pressed(secondary?'Enter':'Space')||p.jump||(!mapGeometry&&pressed(secondary?'ArrowUp':'KeyW'))),slots,move:p.move||null,direction:p.direction||null,pointer:keyboard?mouseAim:null}
 }
 // ControlPlatform: only the currently attached island is driven; input is
 // consumed by the ability, not by ordinary locomotion.
