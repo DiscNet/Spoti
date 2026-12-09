@@ -1,0 +1,72 @@
+// Level6: source archive MonoBehaviours GameSessionHandler (268),
+// BoplBody (247–252), AnimateVelocity (294–299), StickyRoundedRectangle.
+// Curve keys are the recovered AnimationCurve time/value/tangent samples.
+// This is a floating-platform browser approximation, not Unity's DetPhysics solver.
+export const MAP_ENTRY_KEYS=Object.freeze([
+ [0,0,4.964,4.964],[.2159,1.072,1.261,1.261],
+ [.4528,.9577,.03211,.03211],[.5764,1.016,.01585,.01585],
+ [.7105,.9904,.02894,.02894],[.8333,1.003,.01327,.01327],
+ [.9398,.9988,-.01076,-.01076],[.9994,1,.0174,.0174]
+].map(Object.freeze));
+export const PLATFORM_RULES=Object.freeze({entrySeconds:2,maxDelay:.3,entryRadius:100,positionSpring:10,positionDamping:3,largeMass:40,smallMass:15,friction:.3,rotationSpring:18,rotationDamping:5,maxOffset:2.5,maxAngle:.22});
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+export function entryCurve(t){
+ t=clamp(t,0,1);
+ if(t>=MAP_ENTRY_KEYS.at(-1)[0])return 1;
+ for(let i=1;i<MAP_ENTRY_KEYS.length;i++){const a=MAP_ENTRY_KEYS[i-1],b=MAP_ENTRY_KEYS[i];if(t>b[0])continue;
+  const d=b[0]-a[0],u=(t-a[0])/d,u2=u*u,u3=u2*u;
+  return (2*u3-3*u2+1)*a[1]+(u3-2*u2+u)*d*a[3]+(-2*u3+3*u2)*b[1]+(u3-u2)*d*b[2]
+ }return 1
+}
+export function setPlatformPose(p,x,y,angle){
+ p.x=x;p.y=y;p.angle=angle;const c=Math.cos(angle),s=Math.sin(angle);
+ p.ax=x-c*p.half;p.ay=y-s*p.half;p.bx=x+c*p.half;p.by=y+s*p.half
+}
+export function preparePlatform(p,map,w,h){
+ const k=PLATFORM_RULES;
+ p.homeX=p.x;p.homeY=p.y;p.homeAngle=p.angle;p.mass=p.id===0?k.largeMass:k.smallMass;
+ const dx=p.x-w/2,dy=p.y-h/2,len=Math.hypot(dx,dy)||1;
+ p.entryX=p.x+dx/len*k.entryRadius*map.scale;p.entryY=p.y+dy/len*k.entryRadius*map.scale;
+ p.delay=(p.id*37%7)/6*k.maxDelay;
+ p.vx=p.vy=p.omega=p.loadX=p.loadY=p.loadTorque=0;
+ setPlatformPose(p,p.entryX,p.entryY,p.homeAngle);return p
+}
+export function advancePlatforms(map,dt,players=[]){
+ const k=PLATFORM_RULES;
+ if(map.intro<k.entrySeconds+k.maxDelay){
+  map.intro=Math.min(k.entrySeconds+k.maxDelay,map.intro+dt);
+  for(const p of map.platforms){const t=clamp((map.intro-p.delay)/k.entrySeconds,0,1),u=entryCurve(t);setPlatformPose(p,p.entryX+(p.homeX-p.entryX)*u,p.entryY+(p.homeY-p.entryY)*u,p.homeAngle)}
+  return false
+ }
+ for(const p of map.platforms){
+  let loadY=0,torque=0;
+  for(const b of players){if(b.eliminated||!b.grounded||b.platformId!==p.id)continue;const offset=clamp((b.x-p.x)/Math.max(1,p.half+p.rad),-1,1);loadY+=30*map.scale/p.mass;torque+=offset*6/p.mass}
+  p.vx+=(k.positionSpring*(p.homeX-p.x)-k.positionDamping*p.vx+p.loadX)*dt;
+  p.vy+=(k.positionSpring*(p.homeY-p.y)-k.positionDamping*p.vy+loadY+p.loadY)*dt;
+  p.omega+=(k.rotationSpring*(p.homeAngle-p.angle)-k.rotationDamping*p.omega+torque+p.loadTorque)*dt;
+  const limit=k.maxOffset*map.scale;
+  const x=clamp(p.x+p.vx*dt,p.homeX-limit,p.homeX+limit),y=clamp(p.y+p.vy*dt,p.homeY-limit,p.homeY+limit),angle=clamp(p.angle+p.omega*dt,p.homeAngle-k.maxAngle,p.homeAngle+k.maxAngle);
+  if(Math.abs(x-p.homeX)>=limit)p.vx=0;if(Math.abs(y-p.homeY)>=limit)p.vy=0;if(Math.abs(angle-p.homeAngle)>=k.maxAngle)p.omega=0;
+  setPlatformPose(p,x,y,angle);p.loadX=p.loadY=p.loadTorque=0
+ }
+ return true
+}
+export function platformContactImpulse(p,b,nx,ny,amount,scale){
+ if(!p||!Number.isFinite(amount))return;
+ const j=clamp(amount,0,15*scale)/p.mass;
+ p.vx-=nx*j;p.vy-=ny*j;
+ p.omega+=clamp(((b.x-p.x)*(-ny)-(b.y-p.y)*(-nx))/Math.max(1,p.half+p.rad),-1,1)*j/Math.max(1,scale)*.24
+}
+export function platformVelocityAt(p,x,y){return {x:p.vx-p.omega*(y-p.y),y:p.vy+p.omega*(x-p.x)}}
+export function transportPoint(point,old,p){
+ const delta=p.angle-old.angle,c=Math.cos(delta),s=Math.sin(delta),x=point.x-old.x,y=point.y-old.y;
+ point.x=p.x+x*c-y*s;point.y=p.y+x*s+y*c;if(Number.isFinite(point.angle))point.angle+=delta
+}
+export function platformSnapshot(map){return map?{intro:map.intro,poses:map.platforms.map(p=>[p.x,p.y,p.angle,p.vx,p.vy,p.omega])}:null}
+export function applyPlatformSnapshot(map,state){
+ if(!map||!state||!Number.isFinite(state.intro)||!Array.isArray(state.poses)||state.poses.length!==map.platforms.length||!state.poses.every(v=>Array.isArray(v)&&v.length===6&&v.every(n=>Number.isFinite(n)&&Math.abs(n)<1e5)))return false;
+ map.intro=clamp(state.intro,0,PLATFORM_RULES.entrySeconds+PLATFORM_RULES.maxDelay);
+ for(let i=0;i<map.platforms.length;i++){const p=map.platforms[i],[x,y,a,vx,vy,omega]=state.poses[i];setPlatformPose(p,x,y,a);p.vx=vx;p.vy=vy;p.omega=omega}
+ return true
+}
+export function mapEntering(map){return !!map&&map.intro<PLATFORM_RULES.entrySeconds+PLATFORM_RULES.maxDelay}
