@@ -2,7 +2,7 @@ import {COLORS,DEFAULTS,settings,nextColor} from './logic.js';
 import {OnlineRoom,cleanLobby,cleanInput,normalizeCode,validCode} from './online.js?v=7';
 import {resolveRoundLoadout} from './random-ability.js?v=2';
 import {beginAbilityTick,abilityHeld,chargeAbilitySlot,slotAbilityBusy} from './ability-slots.js?v=2';
-import {GROWTH,GROWTH_KEYS,growthMultiplier,growTick,growthFrame,advanceGrowthCast,closestGrowthTarget} from './growth-ray.js?v=1';
+import {GROWTH,GROWTH_KEYS,growthMultiplier,growTick,growthFrame,advanceGrowthCast,closestGrowthTarget,GROWTH_FLARE_FRAMES,growthFlareFrame} from './growth-ray.js?v=2';
 import {createTouchControls} from './touch-controls.js?v=2';
 import {preparePlatform,advancePlatforms,platformVelocityAt,platformContactImpulse,nudgeIslandForEffect,transportPoint,platformSnapshot,applyPlatformSnapshot,mapEntering,PLATFORM_RULES,PLATFORM_CARRY,carryPlatform,setPlatformSize} from './platform-physics.js?v=12';
 import {HOLE,makeHole,growHole,advanceHole,holePull,mergeHoles,activePlatforms,castFrame,playerHoleDelta,platformHoleAcceleration,arenaPlatformPull,arenaPlayerDelta,arenaHoleField} from './black-hole.js?v=6';
@@ -946,8 +946,8 @@ let arenaClipsPromise=null;
 function loadArenaClips(){
  if(arenaClipsPromise)return arenaClipsPromise;
  const load=async(name,w,h)=>{const im=new Image();im.src='./'+name+'.png';await im.decode();if(im.naturalWidth!==w||im.naturalHeight!==h)throw Error('Dimensões inválidas: '+name);return im};
- arenaClipsPromise=Promise.all([load('carry-web',348,106),load('spawn-web',300,177),load('black-hole-clap',240,141),load('growth-web',192,150)]).then(([carry,spawn,holeClap,growth])=>{
-  window.jellyBoplAirClips={...window.jellyBoplAirClips,carry,spawn,holeClap,growth};return {carry,spawn,holeClap,growth}
+ arenaClipsPromise=Promise.all([load('carry-web',348,106),load('spawn-web',300,177),load('black-hole-clap',240,141),load('growth-hd',640,498),load('growth-flare',532,95)]).then(([carry,spawn,holeClap,growth,growthFlare])=>{
+  window.jellyBoplAirClips={...window.jellyBoplAirClips,carry,spawn,holeClap,growth,growthFlare};return {carry,spawn,holeClap,growth,growthFlare}
  }).catch(error=>{arenaClipsPromise=null;throw error});
  return arenaClipsPromise
 }
@@ -1003,12 +1003,35 @@ function drawGrowthCast(b){
  if(!['enter','aim','fire'].includes(b.growthPhase))return false;
  const atlas=window.jellyPlayerAtlas?.(b.seat,'growth');if(!atlas)return false;
  const f=growthFrame(b.growthPhase,b.growthClock),v=visualPosition(b),unit=b.r/BOPL_PHYSICS.radius,dw=483*unit/60,dh=500*unit/60;
- ctx.save();ctx.translate(v.x,v.y);ctx.rotate(b.growthAim||0);ctx.drawImage(atlas,(f%4)*48,Math.floor(f/4)*50,48,50,-dw*.5,-dh*.5,dw,dh);ctx.restore();return true
+ ctx.save();ctx.translate(v.x,v.y);ctx.rotate(b.growthAim||0);ctx.drawImage(atlas,(f%4)*160,Math.floor(f/4)*166,160,166,-dw*.5,-dh*.5,dw,dh);ctx.restore();return true
 }
-// Canvas adaptation of the particle effects.
+// Original flare alpha masks, tinted for the growth variant.
+// Compose into the scene before the water captures its mirror.
+let growthFlareTint=null,growthFlareSource=null;
+function getGrowthFlare(){
+ const source=window.jellyBoplAirClips?.growthFlare;if(!source)return null;
+ if(growthFlareSource===source)return growthFlareTint;
+ growthFlareSource=source;const c=document.createElement('canvas');c.width=source.width;c.height=source.height;
+ const g=c.getContext('2d');g.drawImage(source,0,0);g.globalCompositeOperation='source-in';g.fillStyle='#a8ff40';g.fillRect(0,0,c.width,c.height);growthFlareTint=c;return c
+}
 function drawGrowthEffects(){
- for(const e of growthBeams){const t=Math.max(0,1-e.age/.33);ctx.save();ctx.globalAlpha=t*t;ctx.lineCap='round';ctx.strokeStyle='#b7ff55';ctx.lineWidth=8*t+1;ctx.beginPath();ctx.moveTo(e.x,e.y);ctx.lineTo(e.ex,e.ey);ctx.stroke();ctx.strokeStyle='#efffb0';ctx.lineWidth=2*t+1;ctx.stroke();if(e.hit){ctx.fillStyle='#dfff8a';ctx.beginPath();ctx.arc(e.ex,e.ey,7+14*(1-t),0,Math.PI*2);ctx.fill()}ctx.restore()}
- for(const p of [...activePlatforms(mapGeometry),...bodies])if(!p.eliminated&&p.growthGlow>0){const r=p.r||p.rad;ctx.save();ctx.globalAlpha=Math.min(1,p.growthGlow)*.27;ctx.fillStyle='#c6ff65';ctx.translate(p.x,p.y);if(p.rad){ctx.rotate(p.angle);ctx.beginPath();ctx.roundRect(-p.half-r,-r,(p.half+r)*2,r*2,r);ctx.fill()}else{ctx.beginPath();ctx.ellipse(0,0,r*1.5,r*1.25,0,0,Math.PI*2);ctx.fill()}ctx.restore()}
+ const flare=getGrowthFlare();
+ for(const e of growthBeams){
+  const t=Math.min(1,Math.max(0,e.age/GROWTH.flareSeconds)),dx=e.ex-e.x,dy=e.ey-e.y,len=Math.hypot(dx,dy),u=e.unit||mapGeometry?.scale||10;
+  if(len<.01)continue;
+  const frame=growthFlareFrame(e.age),[sy,sh]=GROWTH_FLARE_FRAMES[frame],h=u*.95;
+  ctx.save();ctx.translate(e.x,e.y);ctx.rotate(Math.atan2(dy,dx));ctx.globalAlpha=1-t*.65;
+  if(flare){ctx.drawImage(flare,0,sy,532,sh,0,-h*.5,len,h);if(frame===0){ctx.globalAlpha=.48;ctx.globalCompositeOperation='lighter';ctx.drawImage(flare,0,sy,532,sh,0,-h*.24,len,h*.48)}}
+  else {ctx.strokeStyle='#a8ff40';ctx.lineWidth=Math.max(1,u*.15*(1-t));ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(len,0);ctx.stroke()}
+  ctx.restore();
+  if(e.hit&&t<.7){const r=u*(.2+t*.75);ctx.save();ctx.globalAlpha=(1-t/.7)*.7;ctx.translate(e.ex,e.ey);ctx.fillStyle='#ceff75';for(let k=0;k<6;k++){const a=k*Math.PI/3+.3;ctx.beginPath();ctx.arc(Math.cos(a)*r,Math.sin(a)*r,Math.max(.6,u*.075*(1-t)),0,Math.PI*2);ctx.fill()}ctx.restore()}
+ }
+ // Subtle feedback instead of an opaque green silhouette.
+ for(const p of [...activePlatforms(mapGeometry),...bodies])if(!p.eliminated&&p.growthGlow>0){
+  const r=p.r||p.rad;ctx.save();ctx.globalAlpha=Math.min(1,p.growthGlow)*.20;ctx.strokeStyle='#c6ff65';ctx.lineWidth=Math.max(1,r*.06);ctx.translate(p.x,p.y);
+  if(p.rad){ctx.rotate(p.angle);ctx.beginPath();ctx.roundRect(-p.half-r,-r,(p.half+r)*2,r*2,r);ctx.stroke()}
+  else{ctx.beginPath();ctx.ellipse(0,0,r*1.38,r*1.15,0,0,Math.PI*2);ctx.stroke()}ctx.restore()
+ }
 }
 function drawAbilityHud(b){
  const slots=b.loadout||[null,null,null],radius=Math.max(8,Math.min(14,b.r*.94)),gap=radius*2.35;
@@ -1024,7 +1047,7 @@ function drawAbilityHud(b){
   ctx.restore()
  }
 }
-function draw(time){ctx.clearRect(0,0,width,height);ctx.fillStyle='#25213a';ctx.fillRect(0,0,width,height);const mobile=width<650,play=screen==='arena',t=prefs.reduce?0:time*.001;ctx.save();ctx.globalAlpha=.28;for(let i=0;i<8;i++){ctx.beginPath();ctx.arc(width*.8,height*.48,Math.max(width,height)*(.13+i*.09),0,Math.PI*2);ctx.strokeStyle=i%2?'#8d74bc':'#6e5b9c';ctx.lineWidth=1;ctx.stroke()}ctx.restore();if(play){const f=floor(),shake=sceneShakeOffset(rocketEffects,prefs.reduce||matchMedia('(prefers-reduced-motion: reduce)').matches);ctx.save();ctx.translate(shake.x,shake.y);if(mapGeometry){drawIsland(mapGeometry,time)}else{ctx.fillStyle='#3e2e58';ctx.fillRect(0,f,width,height-f);ctx.fillStyle='#c7afea';ctx.fillRect(0,f,width,5)}for(const b of bodies)if(!b.eliminated)drawTrail(b,f);for(const b of bodies){if(b.eliminated)continue;const visual=visualPosition(b);if(drawSpawnSprite(b)||drawGrowthCast(b)||drawHoleCast(b)||drawDash(b)||drawRocketCast(b)||drawBow(b)||drawCarrySprite(b))continue;const source=window.jellyLocalBoplAtlas||null;if(source!==b.spriteSource||(!b.spriteAtlas&&source)){b.spriteSource=source;b.spriteAtlas=window.jellyPlayerAtlas?.(b.seat)||null}const reduced=prefs.reduce||matchMedia('(prefers-reduced-motion: reduce)').matches;let clip=animationFrame(b,reduced),atlas=clip.name==='idle'?b.spriteAtlas:window.jellyPlayerAtlas?.(b.seat,clip.name);if(!atlas&&clip.name==='fall'){clip={name:'air',fw:230,fh:320,cols:5,frame:16,anchor:234};atlas=window.jellyPlayerAtlas?.(b.seat,'air')}if(!atlas){clip=animationFrame({...b,animState:'idle'},reduced);atlas=b.spriteAtlas}if(atlas){const {fw,fh,cols,frame,anchor}=clip,scale=mapGeometry?mapGeometry.scale*(b.sizeFactor||1)/(clip.name==='run'?55:60):b.r*2.35/130,dw=fw*scale,dh=fh*scale,contact=b.grounded?spriteContact(atlas,clip):anchor;ctx.save();ctx.translate(visual.x,visual.y);if(mapGeometry&&b.grounded)ctx.rotate(Math.atan2(b.nx,-b.ny));ctx.translate(0,b.r+(b.grounded?Math.min(1.5,scale*5):0));if(b.facing<0)ctx.scale(-1,1);ctx.drawImage(atlas,(frame%cols)*fw,Math.floor(frame/cols)*fh,fw,fh,-dw/2,-contact*scale,dw,dh);ctx.restore()}else blob(visual.x,visual.y,b.r,b.color,1+Math.min(.1,Math.abs(b.vy)/4000))}drawBowShots();drawRocketObjects();drawRocketEffects();if(mapGeometry)drawReflectiveWater(mapGeometry,time);drawRoundEffects();drawGrowthEffects();drawBlackHoles(time);ctx.restore();for(const b of bodies)if(!b.eliminated&&!spawning(b)&&!mapEntering(mapGeometry))drawAbilityHud(b);drawRoundResult(time);return}const x=mobile?width*.86:width*.76,y=mobile?height*.79:height*.62,r=mobile?width*.14:Math.min(width*.115,height*.22);ctx.globalAlpha=mobile?.45:1;ctx.fillStyle='#1d172a';ctx.beginPath();ctx.ellipse(x-r*.45,y+r*.8,r*2,r*.23,0,0,Math.PI*2);ctx.fill();blob(x-r*.9,y+Math.sin(t*1.4)*r*.05,r,'#bd9bfa',1+Math.sin(t*1.6)*.04);blob(x+r*.45,y+r*.2+Math.sin(t*1.8+2)*r*.06,r*.86,'#f8cd89',1+Math.sin(t*1.2+1)*.05);ctx.globalAlpha=1}
+function draw(time){ctx.clearRect(0,0,width,height);ctx.fillStyle='#25213a';ctx.fillRect(0,0,width,height);const mobile=width<650,play=screen==='arena',t=prefs.reduce?0:time*.001;ctx.save();ctx.globalAlpha=.28;for(let i=0;i<8;i++){ctx.beginPath();ctx.arc(width*.8,height*.48,Math.max(width,height)*(.13+i*.09),0,Math.PI*2);ctx.strokeStyle=i%2?'#8d74bc':'#6e5b9c';ctx.lineWidth=1;ctx.stroke()}ctx.restore();if(play){const f=floor(),shake=sceneShakeOffset(rocketEffects,prefs.reduce||matchMedia('(prefers-reduced-motion: reduce)').matches);ctx.save();ctx.translate(shake.x,shake.y);if(mapGeometry){drawIsland(mapGeometry,time)}else{ctx.fillStyle='#3e2e58';ctx.fillRect(0,f,width,height-f);ctx.fillStyle='#c7afea';ctx.fillRect(0,f,width,5)}for(const b of bodies)if(!b.eliminated)drawTrail(b,f);for(const b of bodies){if(b.eliminated)continue;const visual=visualPosition(b);if(drawSpawnSprite(b)||drawGrowthCast(b)||drawHoleCast(b)||drawDash(b)||drawRocketCast(b)||drawBow(b)||drawCarrySprite(b))continue;const source=window.jellyLocalBoplAtlas||null;if(source!==b.spriteSource||(!b.spriteAtlas&&source)){b.spriteSource=source;b.spriteAtlas=window.jellyPlayerAtlas?.(b.seat)||null}const reduced=prefs.reduce||matchMedia('(prefers-reduced-motion: reduce)').matches;let clip=animationFrame(b,reduced),atlas=clip.name==='idle'?b.spriteAtlas:window.jellyPlayerAtlas?.(b.seat,clip.name);if(!atlas&&clip.name==='fall'){clip={name:'air',fw:230,fh:320,cols:5,frame:16,anchor:234};atlas=window.jellyPlayerAtlas?.(b.seat,'air')}if(!atlas){clip=animationFrame({...b,animState:'idle'},reduced);atlas=b.spriteAtlas}if(atlas){const {fw,fh,cols,frame,anchor}=clip,scale=mapGeometry?mapGeometry.scale*(b.sizeFactor||1)/(clip.name==='run'?55:60):b.r*2.35/130,dw=fw*scale,dh=fh*scale,contact=b.grounded?spriteContact(atlas,clip):anchor;ctx.save();ctx.translate(visual.x,visual.y);if(mapGeometry&&b.grounded)ctx.rotate(Math.atan2(b.nx,-b.ny));ctx.translate(0,b.r+(b.grounded?Math.min(1.5,scale*5):0));if(b.facing<0)ctx.scale(-1,1);ctx.drawImage(atlas,(frame%cols)*fw,Math.floor(frame/cols)*fh,fw,fh,-dw/2,-contact*scale,dw,dh);ctx.restore()}else blob(visual.x,visual.y,b.r,b.color,1+Math.min(.1,Math.abs(b.vy)/4000))}drawBowShots();drawRocketObjects();drawRocketEffects();drawGrowthEffects();if(mapGeometry)drawReflectiveWater(mapGeometry,time);drawRoundEffects();drawBlackHoles(time);ctx.restore();for(const b of bodies)if(!b.eliminated&&!spawning(b)&&!mapEntering(mapGeometry))drawAbilityHud(b);drawRoundResult(time);return}const x=mobile?width*.86:width*.76,y=mobile?height*.79:height*.62,r=mobile?width*.14:Math.min(width*.115,height*.22);ctx.globalAlpha=mobile?.45:1;ctx.fillStyle='#1d172a';ctx.beginPath();ctx.ellipse(x-r*.45,y+r*.8,r*2,r*.23,0,0,Math.PI*2);ctx.fill();blob(x-r*.9,y+Math.sin(t*1.4)*r*.05,r,'#bd9bfa',1+Math.sin(t*1.6)*.04);blob(x+r*.45,y+r*.2+Math.sin(t*1.8+2)*r*.06,r*.86,'#f8cd89',1+Math.sin(t*1.2+1)*.05);ctx.globalAlpha=1}
 function animationFrame(body,reduced=false){
  const t=reduced?0:Math.max(0,body.animClock);
  switch(body.animState){
@@ -1142,9 +1165,9 @@ function updateGrowthCast(b,held,raw,dt,map){
  const state=advanceGrowthCast({phase:b.growthPhase,clock:b.growthClock,pending:b.growthPending},held,dt);
  b.growthPhase=state.phase;b.growthClock=state.clock;b.growthPending=state.pending;
  if(state.fire){
-  const unit=b.r/BOPL_PHYSICS.radius,dx=Math.cos(b.growthAim),dy=Math.sin(b.growthAim),ox=b.x+dx*GROWTH.offset*unit,oy=b.y+dy*GROWTH.offset*unit;
+  const unit=b.r/BOPL_PHYSICS.radius,dx=Math.cos(b.growthAim),dy=Math.sin(b.growthAim),ox=b.x+(dx*GROWTH.offset+dy*GROWTH.offsetY)*unit,oy=b.y+(dy*GROWTH.offset-dx*GROWTH.offsetY)*unit;
   const hit=closestGrowthTarget(ox,oy,dx,dy,GROWTH.range*(map?.scale||unit),bodies,activePlatforms(map),blackHoles,map?.water??floor(),b.seat);
-  growthBeams.push({x:ox,y:oy,ex:hit.x,ey:hit.y,age:0,hit:!!hit.target});
+  growthBeams.push({x:ox,y:oy,ex:hit.x,ey:hit.y,age:0,unit,hit:!!hit.target});
   if(hit.kind==='hole')growHole(hit.target,Math.max(.1,hit.target.mass*GROWTH.blackHoleFactor),map?.scale||unit);
   else if(hit.target){growthJobs.push({target:hit.target,kind:hit.kind,time:0,multiplier:growthMultiplier(hit.target,hit.kind==='player')})}
   ensureMotion(b);b.externalVx-=dx*GROWTH.recoil*unit;b.externalVy-=dy*GROWTH.recoil*unit;syncMotion(b);tone(760)
@@ -1154,7 +1177,7 @@ function updateGrowthCast(b,held,raw,dt,map){
 }
 function stepGrowth(dt,map){
  for(const beam of growthBeams)beam.age+=dt;
- growthBeams=growthBeams.filter(e=>e.age<.33).slice(-24);
+ growthBeams=growthBeams.filter(e=>e.age<GROWTH.flareSeconds).slice(-24);
  for(const b of bodies)b.growthGlow=Math.max(0,(b.growthGlow||0)-dt*2);
  for(const p of activePlatforms(map))p.growthGlow=Math.max(0,(p.growthGlow||0)-dt*2);
  for(const j of growthJobs){
