@@ -4,6 +4,7 @@ export function abilityInProgress(b){
  switch(b.loadout?.[b.activeAbilitySlot]){
   case 3:return !!b.dash;
   case 9:return b.carryPhase==='enter'||b.carryPhase==='channel';
+  case 18:return !!b.magnetPhase&&b.magnetPhase!=='idle';
   case 16:return b.bowPhase==='draw'||b.bowPhase==='release';
   case 24:return ['enter','fly','return'].includes(b.rocketPhase);
   case 25:return Number.isFinite(b.holeClock)&&b.holeClock>=0;
