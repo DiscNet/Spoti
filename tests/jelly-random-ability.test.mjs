@@ -10,3 +10,5 @@ test('new rounds draw again and may repeat the previous result',()=>{const selec
 test('empty pool and unavailable abilities are safe',()=>{assert.deepEqual(resolveRoundLoadout([RANDOM_ABILITY],[14,16,null]),[null,null,null]);});
 test('new enabled abilities enter pool automatically',()=>{assert.deepEqual(resolveRoundLoadout([14,11],[14,null,null],()=>0),[11,null,null]);});
 test('fixed slots and empty slots never consume a random draw',()=>{let calls=0;assert.deepEqual(resolveRoundLoadout(enabled,[3,16,null],()=>{calls++;return 0}),[3,16,null]);assert.equal(calls,0);});
+
+test('three manually selected copies persist into the arena',()=>{for(const id of [3,9,16,24,25,26,29])assert.deepEqual(resolveRoundLoadout([14,id],[id,id,id]),[id,id,id]);});

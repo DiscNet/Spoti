@@ -1,5 +1,5 @@
 import {COLORS,DEFAULTS,settings,nextColor} from './logic.js';
-import {OnlineRoom,cleanLobby,cleanInput,normalizeCode,validCode} from './online.js?v=8';
+import {OnlineRoom,cleanLobby,cleanInput,normalizeCode,validCode} from './online.js?v=9';
 import {ATOM,makeAtomMarker,atomMarkerFor,atomSwapPlan,validAtomMarker} from './atom.js?v=1';
 import {resolveRoundLoadout} from './random-ability.js?v=2';
 import {beginAbilityTick,abilityHeld,chargeAbilitySlot,slotAbilityBusy} from './ability-slots.js?v=2';

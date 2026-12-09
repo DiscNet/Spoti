@@ -12,7 +12,9 @@ test('lobby accepts only implemented unique abilities and valid player indexes',
  assert.deepEqual(cleanLobby(valid),valid);
  assert.equal(cleanLobby({...valid,color:99}),null);
  assert.equal(cleanLobby({...valid,team:-1}),null);
- assert.equal(cleanLobby({...valid,loadout:[3,3,null]}),null);
+ assert.deepEqual(cleanLobby({...valid,loadout:[3,3,null]}).loadout,[3,3,null]);
+ assert.deepEqual(cleanLobby({...valid,loadout:[24,24,24]}).loadout,[24,24,24]);
+ assert.deepEqual(cleanLobby({...valid,loadout:[29,29,29]}).loadout,[29,29,29]);
  assert.equal(cleanLobby({...valid,loadout:[99,null,null]}),null);
  assert.deepEqual(cleanLobby({...valid,loadout:[14,14,14]}).loadout,[14,14,14]);
  assert.deepEqual(cleanLobby({...valid,loadout:[14,3,14]}).loadout,[14,3,14]);
