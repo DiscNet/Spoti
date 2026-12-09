@@ -688,13 +688,9 @@ function drawRocketEffects(){
  for(const p of rocketEffects){const frame=rocketFxFrame(p.age);if(frame<0)continue;
  const size=p.size,h=size*399/409;ctx.drawImage(atlas,(frame%5)*409,Math.floor(frame/5)*399,409,399,p.x-size*ROCKET_ART.fx.x,p.y-h*(1-ROCKET_ART.fx.y),size,h)}
 }
-// Character lifecycle: UpdateSim exits on a new landing or loss of its
-// attached platform. The detached presentation has its own lifetime.
-function reconcileRocketCharacter(b,wasGrounded){
- if(!rocketActive(b))return false;
- if(wasGrounded===b.grounded)return false;
- detachRocketVisual(b);finishRocket(b,false);return true
-}
+// Jelly gameplay: landing or leaving a platform must not cancel an active
+// cast. Only updateRocket handles its normal release/return/end lifecycle.
+
 function drawRocketCast(b){
  if(!rocketActive(b))return false;
  const atlas=window.jellyPlayerAtlas?.(b.seat,'rocketCast');if(!atlas)return false;
@@ -971,7 +967,7 @@ function simulateArena(dt,gamepads){if(roundEnding?.shown)return;for(const p of 
  if(locked){ensureMotion(b);b.selfVx=0;b.selfVy=0;b.surfaceInputKey='';b.surfaceDirection=0;syncMotion(b)}
  updateBow(b,locked?{}:input,!locked&&hasActiveSlot(b.loadout,slotButtons,16),dt,locked?null:pointer);
  const movement=locked?{}:input;
- const respawned=mapGeometry?stepIsland(b,movement,dt,mapGeometry,width):(stepTraining(b,movement,dt,width,f),false);if(!respawned){reconcileRocketCharacter(b,wasGrounded);finishBowMovementOnLanding(b,wasGrounded);advanceAnimation(b,dt,wasGrounded);updateTrail(b,dt,wasGrounded,prefs.reduce||matchMedia('(prefers-reduced-motion: reduce)').matches)}else{b.bowPhase='idle';b.bowClock=0;b.bowPendingRelease=false;if(rocketActive(b))finishRocket(b)}jumpPrev[i]=!!jump});mouseAbilityTap=false;updateBowShots(dt);resolveRocketRoundEvents();updateRoundPresentation(dt);}
+ const respawned=mapGeometry?stepIsland(b,movement,dt,mapGeometry,width):(stepTraining(b,movement,dt,width,f),false);if(!respawned){finishBowMovementOnLanding(b,wasGrounded);advanceAnimation(b,dt,wasGrounded);updateTrail(b,dt,wasGrounded,prefs.reduce||matchMedia('(prefers-reduced-motion: reduce)').matches)}else{b.bowPhase='idle';b.bowClock=0;b.bowPendingRelease=false;if(rocketActive(b))finishRocket(b)}jumpPrev[i]=!!jump});mouseAbilityTap=false;updateBowShots(dt);resolveRocketRoundEvents();updateRoundPresentation(dt);}
 function onlineSeat(){return onlineRoom.role==='guest'?1:0}
 function defaultOnlineDevice(){return matchMedia('(pointer:coarse)').matches?'touch:0':'keyboard'}
 function onlineStatus(message){$('online-status').textContent=message;if(onlineActive){$('j-room-state').textContent=message;updateNetworkBadge()}}
