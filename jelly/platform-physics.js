@@ -90,8 +90,12 @@ export function advancePlatforms(map,dt,players=[]){
   p.vy+=(k.positionSpring*(p.homeY-p.y)-k.positionDamping*p.vy+loadY+p.loadY)*step;
   p.omega+=(k.rotationSpring*(p.homeAngle-p.angle)-k.rotationDamping*p.omega+torque+p.loadTorque)*step;
   const limit=k.maxOffset*map.scale;
-  const x=clamp(p.x+p.vx*step,p.homeX-limit,p.homeX+limit),y=clamp(p.y+p.vy*step,p.homeY-limit,p.homeY+limit),angle=clamp(p.angle+p.omega*step,p.homeAngle-k.maxAngle,p.homeAngle+k.maxAngle);
-  if(Math.abs(x-p.homeX)>=limit)p.vx=0;if(Math.abs(y-p.homeY)>=limit)p.vy=0;if(Math.abs(angle-p.homeAngle)>=k.maxAngle)p.omega=0;
+  // Bound free excursion without snapping a collision-displaced island
+  // through a neighbor: when outside the envelope allow gradual return.
+  const x=clamp(p.x+p.vx*step,Math.min(p.x,p.homeX-limit),Math.max(p.x,p.homeX+limit)),y=clamp(p.y+p.vy*step,Math.min(p.y,p.homeY-limit),Math.max(p.y,p.homeY+limit)),angle=clamp(p.angle+p.omega*step,p.homeAngle-k.maxAngle,p.homeAngle+k.maxAngle);
+  if((x<=p.homeX-limit&&p.vx<0)||(x>=p.homeX+limit&&p.vx>0))p.vx=0;
+  if((y<=p.homeY-limit&&p.vy<0)||(y>=p.homeY+limit&&p.vy>0))p.vy=0;
+  if(Math.abs(angle-p.homeAngle)>=k.maxAngle)p.omega=0;
   setPlatformPose(p,x,y,angle);
  }resolveIslandContacts(map.platforms,map.scale)}
  for(const p of map.platforms)p.loadX=p.loadY=p.loadTorque=0;
@@ -108,8 +112,18 @@ export function carryPlatform(p,b,input,dt,map,w){
  if(!Number.isFinite(x)||!Number.isFinite(y))return false;
  const len=Math.hypot(x,y);if(len<k.deadzone)x=y=0;else if(len>1){x/=len;y/=len}
  const t=clamp(dt*k.homeLerp,0,1),margin=k.edgeMargin*scale;
- p.homeX=clamp(p.x+(p.homeX-p.x)*t,margin,w-margin);
- p.homeY=Math.max(margin,p.y+(p.homeY-p.y)*t);
+ // Only the controlled body's rest pose may move. Reserve other islands'
+ // rest poses so a released island cannot permanently occupy their homes.
+ const proposed={...p,x:clamp(p.x+(p.homeX-p.x)*t,margin,w-margin),y:Math.max(margin,p.y+(p.homeY-p.y)*t),angle:p.homeAngle};
+ for(let pass=0;pass<12;pass++){let changed=false;
+  for(const other of map.platforms){if(other===p)continue;
+   const home={...other,x:other.homeX,y:other.homeY,angle:other.homeAngle};
+   const q=islandContact(proposed,home);if(!q)continue;
+   proposed.x-=q.nx*(q.depth+.02*scale);proposed.y-=q.ny*(q.depth+.02*scale);changed=true;
+  }if(!changed)break
+ }
+ proposed.x=clamp(proposed.x,margin,w-margin);proposed.y=Math.max(margin,proposed.y);
+ if(!map.platforms.some(other=>other!==p&&islandContact(proposed,{...other,x:other.homeX,y:other.homeY,angle:other.homeAngle}))){p.homeX=proposed.x;p.homeY=proposed.y}
  const ticks=dt*k.simulationHz,jx=x*k.impulse*ticks,jy=y*k.impulse*ticks;
  p.vx+=jx*scale/p.mass;p.vy+=jy*scale/p.mass;
  const rx=b.x-p.x,ry=b.y-p.y,d=Math.hypot(rx,ry)||1;
