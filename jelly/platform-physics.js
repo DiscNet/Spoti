@@ -26,9 +26,15 @@ export function setPlatformPose(p,x,y,angle){
  p.x=x;p.y=y;p.angle=angle;const c=Math.cos(angle),s=Math.sin(angle);
  p.ax=x-c*p.half;p.ay=y-s*p.half;p.bx=x+c*p.half;p.by=y+s*p.half
 }
+// Source inverse mass and inertia scale by the old/new scale ratio.
+export function setPlatformSize(p,size){
+ const next=clamp(size,.1,5),prior=p.sizeFactor||1,ratio=next/prior;
+ p.sizeFactor=next;p.rad*=ratio;p.half*=ratio;p.mass*=ratio;p.inertia*=ratio;
+ setPlatformPose(p,p.x,p.y,p.angle);return ratio
+}
 export function preparePlatform(p,map,w,h){
  const k=PLATFORM_RULES;
- p.homeX=p.x;p.homeY=p.y;p.homeAngle=p.angle;p.mass=p.id===0?k.largeMass:k.smallMass;p.inertia=p.id===0?PLATFORM_CARRY.largeInertia:PLATFORM_CARRY.smallInertia;
+ p.sizeFactor=1;p.homeX=p.x;p.homeY=p.y;p.homeAngle=p.angle;p.mass=p.id===0?k.largeMass:k.smallMass;p.inertia=p.id===0?PLATFORM_CARRY.largeInertia:PLATFORM_CARRY.smallInertia;
  const dx=p.x-w/2,dy=p.y-h/2,len=Math.hypot(dx,dy)||1;
  p.entryX=p.x+dx/len*k.entryRadius*map.scale;p.entryY=p.y+dy/len*k.entryRadius*map.scale;
  p.delay=(p.id*37%7)/6*k.maxDelay;
@@ -160,11 +166,12 @@ export function transportPoint(point,old,p){
  const delta=p.angle-old.angle,c=Math.cos(delta),s=Math.sin(delta),x=point.x-old.x,y=point.y-old.y;
  point.x=p.x+x*c-y*s;point.y=p.y+x*s+y*c;if(Number.isFinite(point.angle))point.angle+=delta
 }
-export function platformSnapshot(map){return map?{intro:map.intro,poses:map.platforms.map(p=>[p.x,p.y,p.angle,p.vx,p.vy,p.omega]),swallowed:map.platforms.filter(p=>p.swallowed).map(p=>p.id)}:null}
+export function platformSnapshot(map){return map?{intro:map.intro,poses:map.platforms.map(p=>[p.x,p.y,p.angle,p.vx,p.vy,p.omega]),sizes:map.platforms.map(p=>p.sizeFactor||1),swallowed:map.platforms.filter(p=>p.swallowed).map(p=>p.id)}:null}
 export function applyPlatformSnapshot(map,state){
  if(!map||!state||!Number.isFinite(state.intro)||!Array.isArray(state.poses)||state.poses.length!==map.platforms.length||!state.poses.every(v=>Array.isArray(v)&&v.length===6&&v.every(n=>Number.isFinite(n)&&Math.abs(n)<1e5)))return false;
+ if(state.sizes!==undefined&&(!Array.isArray(state.sizes)||state.sizes.length!==map.platforms.length||!state.sizes.every(n=>Number.isFinite(n)&&n>=.1&&n<=5)))return false;
  map.intro=clamp(state.intro,0,PLATFORM_RULES.entrySeconds+PLATFORM_RULES.maxDelay);
- for(let i=0;i<map.platforms.length;i++){const p=map.platforms[i],[x,y,a,vx,vy,omega]=state.poses[i];setPlatformPose(p,x,y,a);p.vx=vx;p.vy=vy;p.omega=omega;p.swallowed=Array.isArray(state.swallowed)&&state.swallowed.includes(p.id)}
+ for(let i=0;i<map.platforms.length;i++){const p=map.platforms[i],[x,y,a,vx,vy,omega]=state.poses[i];setPlatformSize(p,state.sizes?.[i]??1);setPlatformPose(p,x,y,a);p.vx=vx;p.vy=vy;p.omega=omega;p.swallowed=Array.isArray(state.swallowed)&&state.swallowed.includes(p.id)}
  return true
 }
 export function mapEntering(map){return !!map&&map.intro<PLATFORM_RULES.entrySeconds+PLATFORM_RULES.maxDelay}

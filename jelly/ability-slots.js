@@ -7,6 +7,7 @@ export function abilityInProgress(b){
   case 16:return b.bowPhase==='draw'||b.bowPhase==='release';
   case 24:return ['enter','fly','return'].includes(b.rocketPhase);
   case 25:return Number.isFinite(b.holeClock)&&b.holeClock>=0;
+  case 26:return ['enter','aim','fire'].includes(b.growthPhase);
   default:return false;
  }
 }

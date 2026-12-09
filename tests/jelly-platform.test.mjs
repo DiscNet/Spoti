@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {entryCurve,PLATFORM_RULES,PLATFORM_CARRY,carryPlatform,islandContact,resolveIslandContacts,setPlatformPose,preparePlatform,advancePlatforms,platformContactImpulse,platformVelocityAt,transportPoint,platformSnapshot,applyPlatformSnapshot,mapEntering} from '../jelly/platform-physics.js';
+import {entryCurve,PLATFORM_RULES,PLATFORM_CARRY,carryPlatform,islandContact,resolveIslandContacts,setPlatformPose,setPlatformSize,preparePlatform,advancePlatforms,platformContactImpulse,platformVelocityAt,transportPoint,platformSnapshot,applyPlatformSnapshot,mapEntering} from '../jelly/platform-physics.js';
 function sample(){const map={scale:10,intro:0,platforms:[{id:0,x:640,y:440,half:100,rad:30,angle:0},{id:1,x:320,y:180,half:30,rad:20,angle:.1}]};for(const p of map.platforms)preparePlatform(p,map,1280,720);return map}
 function advance(map,count,players=[]){for(let i=0;i<count;i++)advancePlatforms(map,1/60,players)}
 test('source entry curve arrives, overshoots and settles',()=>{assert.equal(entryCurve(0),0);assert.ok(entryCurve(.2159)>1);assert.ok(entryCurve(.4528)<1);assert.equal(entryCurve(1),1)});
@@ -24,3 +24,5 @@ test('displaced island returns gradually rather than teleporting',()=>{const m=s
 
 test('passive islands can transmit driven contact through a chain',()=>{const m=sample();advance(m,140);const [a,b]=m.platforms;const c={...b,id:2};m.platforms.push(c);setPlatformPose(a,400,300,0);setPlatformPose(b,580,300,0);setPlatformPose(c,680,300,0);for(const p of m.platforms){p.homeX=p.x;p.homeY=p.y;p.homeAngle=p.angle}for(let i=0;i<360;i++){carryPlatform(a,{x:a.x,y:a.y-a.rad},{right:true},1/60,m,1280);advancePlatforms(m,1/60)}assert.ok(b.homeX>585);assert.ok(c.homeX>685);for(let i=0;i<600;i++)advancePlatforms(m,1/60);assert.ok(c.x>685)});
 test('ordinary contact does not rebase passive rest positions',()=>{const m=sample();advance(m,140);const [a,b]=m.platforms;const home=b.homeX;setPlatformPose(a,b.x-80,b.y,0);resolveIslandContacts(m.platforms,m.scale);assert.equal(b.homeX,home)});
+
+test('growth scales platform geometry and mass and syncs to guests',()=>{const host=sample(),guest=sample();advance(host,140);const p=host.platforms[1],r=p.rad,m=p.mass,i=p.inertia;setPlatformSize(p,1.5);assert.equal(p.rad,r*1.5);assert.equal(p.mass,m*1.5);assert.equal(p.inertia,i*1.5);assert.equal(applyPlatformSnapshot(guest,platformSnapshot(host)),true);assert.equal(guest.platforms[1].rad,p.rad);assert.equal(guest.platforms[1].mass,p.mass);assert.equal(setPlatformSize(p,1.5),1)});
