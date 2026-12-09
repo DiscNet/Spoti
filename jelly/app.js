@@ -994,11 +994,15 @@ function updateCarry(b,held,input,dt,map,w){
  }
  if(!b.carryPhase||b.carryPhase==='idle')return false;
  if(!held||!p||p.id!==b.carryPlatformId||b.eliminated){finishCarry(b);return false}
- const q=surfaceAt(p,b.r,b.surfaceU);attachSurface(b,p,q);clearMotion(b);b.surfaceSpeed=0;
+ // Original ControlPlatform.UpdateSim damps the external velocity by .8
+ // per simulation tick, then resolves the ordinary sticky contact with zero input.
+ ensureMotion(b);b.selfVx=b.selfVy=0;const damping=Math.pow(.8,dt*PLATFORM_CARRY.simulationHz);b.externalVx*=damping;b.externalVy*=damping;syncMotion(b);
+ stepIsland(b,{},dt,map,w);
+ if(b.eliminated||!b.grounded||b.platformId!==p.id){finishCarry(b);return true}
  b.carryClock+=dt;
  if(b.carryPhase==='enter'&&b.carryClock>=PLATFORM_CARRY.entryTicks/60-1e-9)b.carryPhase='channel';
- b.carryMoving=b.carryPhase==='channel'&&carryPlatform(p,b,input,dt,map,w);
- if(b.y+b.r>=map.water+Math.max(b.r,10)){eliminateRoundPlayer(b,true);return true}
+ // The grab animation is separate from force application in UpdateSim.
+ b.carryMoving=carryPlatform(p,b,input,dt,map,w);
  return true
 }
 function simulateArena(dt,gamepads){if(roundEnding?.shown)return;for(const p of rocketEffects)p.age+=dt;rocketEffects=rocketEffects.filter(p=>rocketFxFrame(p.age)>=0);captureVisuals();if(mapGeometry){const entering=mapEntering(mapGeometry),old=mapGeometry.platforms.map(p=>({x:p.x,y:p.y,angle:p.angle}));advancePlatforms(mapGeometry,dt,bodies);for(const p of mapGeometry.platforms)p.previousPose=old[p.id];for(const b of bodies){if(b.eliminated)continue;const p=b.grounded?mapGeometry.platforms.find(v=>v.id===b.platformId):null;if(p){ensureMotion(b);const before=surfaceAt({...p,...old[p.id]},b.r,b.surfaceU),q=surfaceAt(p,b.r,b.surfaceU),own=-before.ny*b.selfVx+before.nx*b.selfVy,external=-before.ny*b.externalVx+before.nx*b.externalVy,outward=before.nx*b.externalVx+before.ny*b.externalVy;attachSurface(b,p,q);setSurfaceMotion(b,q,own,external);if(outward>mapGeometry.scale*1.5){b.externalVx+=q.nx*outward;b.externalVy+=q.ny*outward;syncMotion(b)}}for(const mark of b.trail||[]){const platform=mapGeometry.platforms[mark.platformId];if(platform)transportPoint(mark,old[platform.id],platform)}if(b.trailPos&&p)transportPoint(b.trailPos,old[p.id],p)}if(entering){for(const b of bodies)resetVisual(b);return}}const f=floor();stepReleasedRocketVisuals(dt,width,height,mapGeometry,f);bodies.forEach(b=>{if(b.eliminated)return;const i=b.seat;const remote=onlineActive&&onlineRoom.role==='host'&&i===1,received=remote&&performance.now()-remoteInputAt<650?remoteInput:{},raw=remote?{...received,jump:!!(received.jump||remoteJump),slots:[0,1,2].map(j=>!!(received.slots?.[j]||remoteSlots[j]))}:readNetworkInput(i,gamepads);
