@@ -2,7 +2,7 @@ import {COLORS,DEFAULTS,settings,nextColor} from './logic.js';
 import {OnlineRoom,cleanLobby,cleanInput,normalizeCode,validCode} from './online.js?v=7';
 import {resolveRoundLoadout} from './random-ability.js?v=2';
 import {beginAbilityTick,abilityHeld,chargeAbilitySlot,slotAbilityBusy} from './ability-slots.js?v=2';
-import {GROWTH,GROWTH_KEYS,growthMultiplier,growTick,growthFrame,advanceGrowthCast,traceGrowthRay,growthAimMotion,GROWTH_FLARE_FRAMES,growthFlareFrame} from './growth-ray.js?v=3';
+import {GROWTH,GROWTH_KEYS,growthMultiplier,growTick,growthFrame,advanceGrowthCast,traceGrowthCast,growthAimMotion,GROWTH_FLARE_FRAMES,growthFlareFrame} from './growth-ray.js?v=4';
 import {createTouchControls} from './touch-controls.js?v=2';
 import {preparePlatform,advancePlatforms,platformVelocityAt,platformContactImpulse,nudgeIslandForEffect,transportPoint,platformSnapshot,applyPlatformSnapshot,mapEntering,PLATFORM_RULES,PLATFORM_CARRY,carryPlatform,setPlatformSize} from './platform-physics.js?v=12';
 import {HOLE,makeHole,growHole,advanceHole,holePull,mergeHoles,activePlatforms,castFrame,playerHoleDelta,platformHoleAcceleration,arenaPlatformPull,arenaPlayerDelta,arenaHoleField} from './black-hole.js?v=6';
@@ -1170,11 +1170,10 @@ function updateGrowthCast(b,held,raw,dt,map){
  const state=advanceGrowthCast({phase:b.growthPhase,clock:b.growthClock,pending:b.growthPending},held,dt);
  b.growthPhase=state.phase;b.growthClock=state.clock;b.growthPending=state.pending;
  if(state.fire){
-  const unit=b.r/BOPL_PHYSICS.radius,dx=Math.cos(b.growthAim),dy=Math.sin(b.growthAim),ox=b.x+(dx*GROWTH.offset+dy*GROWTH.offsetY)*unit,oy=b.y+(dy*GROWTH.offset-dx*GROWTH.offsetY)*unit;
-  const hit=traceGrowthRay(ox,oy,dx,dy,GROWTH.range*(map?.scale||unit),bodies,activePlatforms(map),blackHoles,map?.water,b.seat);
+  const unit=b.r/BOPL_PHYSICS.radius,hit=traceGrowthCast(b,b.growthAim,unit,GROWTH.range*(map?.scale||unit),bodies,activePlatforms(map),blackHoles,map?.water),{dx,dy,origin:{x:ox,y:oy}}=hit;
   growthBeams.push({x:ox,y:oy,ex:hit.x,ey:hit.y,bounce:hit.bounce,age:0,unit,hit:!!hit.target});
   if(hit.kind==='hole')growHole(hit.target,Math.max(.1,hit.target.mass*GROWTH.blackHoleFactor),map?.scale||unit);
-  else if(hit.target){growthJobs.push({target:hit.target,kind:hit.kind,time:0,multiplier:growthMultiplier(hit.target,hit.kind==='player')})}
+  else if(hit.target){const target=hit.selfHit?b:hit.target;growthJobs.push({target,kind:hit.kind,time:0,multiplier:growthMultiplier(target,hit.kind==='player')})}
   ensureMotion(b);b.externalVx-=dx*GROWTH.recoil*unit;b.externalVy-=dy*GROWTH.recoil*unit;syncMotion(b);tone(760)
  }
  if(state.done){chargeAbilitySlot(b,GROWTH.id,GROWTH.cooldown);return false}

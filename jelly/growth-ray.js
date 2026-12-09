@@ -55,6 +55,13 @@ export function closestGrowthTarget(ox,oy,dx,dy,range,players,platforms,holes,wa
  return {target,kind,distance,x:ox+dx*distance,y:oy+dy*distance}
 }
 
+// Include the actual casting body's geometry and handle a muzzle crossing
+// the water surface while the character is still above it.
+export function growthRayOrigin(b,dx,dy,unit,water){
+ let x=b.x+(dx*GROWTH.offset+dy*GROWTH.offsetY)*unit,y=b.y+(dy*GROWTH.offset-dx*GROWTH.offsetY)*unit;
+ if(Number.isFinite(water)&&dy>1e-9&&b.y<=water&&y>water){const t=(water-b.y)/(y-b.y);x=b.x+(x-b.x)*t;y=water}
+ return {x,y};
+}
 // A level-water reflection is a second segment of the same virtual scale
 // effect, not a new cast. Share its total range and apply growth once.
 export function traceGrowthRay(ox,oy,dx,dy,range,players,platforms,holes,water,seat){
@@ -65,8 +72,13 @@ export function traceGrowthRay(ox,oy,dx,dy,range,players,platforms,holes,water,s
  const bounce={x:first.x,y:water};
  const remaining=range-waterDistance;
  // A reflected ray may hit the casting character, just like another target.
- const second=closestGrowthTarget(bounce.x,bounce.y,dx,-dy,remaining,players,platforms,holes,undefined,-1);
- return {...second,distance:waterDistance+second.distance,bounce};
+ const second=closestGrowthTarget(bounce.x,bounce.y,dx,-dy,remaining,players,platforms,holes,undefined,null);
+ return {...second,distance:waterDistance+second.distance,bounce,selfHit:second.kind==='player'&&second.target?.seat===seat};
+}
+export function traceGrowthCast(b,angle,unit,range,players,platforms,holes,water){
+ const dx=Math.cos(angle),dy=Math.sin(angle),origin=growthRayOrigin(b,dx,dy,unit,water);
+ const targets=(players||[]).filter(p=>p.seat!==b.seat).concat(b);
+ return {...traceGrowthRay(origin.x,origin.y,dx,dy,range,targets,platforms,holes,water,b.seat),origin,dx,dy};
 }
 export function growthAimMotion(b){
  return b.growthPhase==='enter'||b.growthPhase==='aim'?'draw':b.growthPhase==='fire'?'release':'idle';
