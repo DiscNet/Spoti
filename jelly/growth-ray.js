@@ -12,7 +12,7 @@ export function growthCurve(t){
 }
 // Arena-only balancing: three accepted increases per player per round.
 export const PLAYER_GROWTH_LIMIT=3;
-export const PLAYER_GROWTH_BOOST=1.2;
+export const PLAYER_GROWTH_BOOST=1.8;
 export function reserveGrowth(target,kind){
  if(!target||target.eliminated||target.swallowed)return false;
  if(kind!=='player')return true;
