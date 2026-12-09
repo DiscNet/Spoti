@@ -515,7 +515,19 @@ function spriteContact(atlas,clip){
 // RemoteRocket AnimationData (sharedassets0.assets object 2089).
 // Frame IDs and durations were verified against the serialized asset.
 // Motion remains a fictional screen-space arcade implementation.
-const ROCKET_TIMING=Object.freeze({cooldown:4,enterTicks:18,settleTicks:18,steerTicks:6,spriteTicks:5});
+// Visual manifest: Bopl_Foguete_Controlavel(1).zip, dados/animacoes.json and sprites.json.
+// Game-only animation timings; existing web arcade motion remains independent.
+const ROCKET_TIMING=Object.freeze({cooldown:4,enterTicks:18,settleTicks:18,returnTicks:5,steerTicks:6,spriteTicks:5});
+const ROCKET_ART=Object.freeze({cast:{x:.5399098992347717,y:.2846935987472534,ppu:60},body:{x:.5,y:.5,ppu:60},flame:{x:.5,y:0,ppu:55},fx:{x:.48893895745277405,y:.3970000147819519,ppu:20}});
+function rocketFlameFrame(age,releaseAge){
+ const tick=Math.max(0,Math.floor((releaseAge===undefined?age:releaseAge)*60+1e-7));
+ return tick<10?Math.floor(tick/5):2+Math.floor((tick-10)/5)%5
+}
+function rocketCastOrigin(b){
+ const nx=b.grounded&&Number.isFinite(b.nx)?b.nx:0,ny=b.grounded&&Number.isFinite(b.ny)?b.ny:-1;
+ const offset=b.r*2.4;
+ return {x:b.x+nx*offset,y:b.y+ny*offset,dx:nx,dy:ny,goalX:nx,goalY:ny,spriteAngle:Math.atan2(ny,nx)+Math.PI/2}
+}
 const ROCKET_CLIPS=Object.freeze({
  enter:[0,1,2],enterToIdle:[3,4,5],idle:[6],
  idleToRight:[7,8],right:[8],rightToIdle:[7,9],
@@ -525,7 +537,7 @@ function rocketActive(b){return b.rocketPhase==='enter'||b.rocketPhase==='fly'||
 function setRocketClip(b,name){b.rocketClip=name;b.rocketClipClock=0}
 function rocketCastFrame(b){
  const frames=ROCKET_CLIPS[b.rocketClip]||ROCKET_CLIPS.idle;
- return frames[Math.min(frames.length-1,Math.floor((b.rocketClipClock||0)*60/6+1e-7))]
+ return frames[Math.min(frames.length-1,Math.floor((b.rocketClipClock||0)*60/(b.rocketClip==='idle'?5:6)+1e-7))]
 }
 function stepRocketAnimation(b,dt,side){
  b.rocketClipClock=(b.rocketClipClock||0)+dt;
@@ -558,7 +570,7 @@ function advanceRocketVisual(p,dt,side){
  const frameDuration=ROCKET_TIMING.spriteTicks/60;
  while(p.visualClock+1e-9>=frameDuration){
   p.visualClock=Math.max(0,p.visualClock-frameDuration);
-  p.visualFrame=((p.visualFrame||0)+1)%6
+  p.visualFrame=Math.min(5,(p.visualFrame||0)+1)
  }
 }
 
@@ -583,7 +595,7 @@ function rocketTouchesPlayer(p){
 }
 function stepRocketObject(p,dt,input,map,w,h,ground){
  const x=Number(!!input.right)-Number(!!input.left),y=Number(!!input.down)-Number(!!input.up);
- const d=input.rocketDirection||((x||y)?{x,y}:null);
+ const cursor=input.rocketPointer;const d=input.rocketDirection||((x||y)?{x,y}:cursor?{x:cursor.x-p.x,y:cursor.y-p.y}:null);
  p.turn=d&&Math.abs(d.x)>.2?Math.sign(d.x):0;
  advanceRocketVisual(p,dt,p.turn);
  easeArcadeMovement(p,dt,d);
@@ -630,7 +642,7 @@ function updateRocket(b,held,input,dt,map,w,h,ground){
  // Button release is not a collision or an explosion event.
  if(b.rocketPhase==='return'){
   b.rocketClock+=dt;b.rocketClipClock+=dt;
-  if(b.rocketClock+1e-9>=6/60)finishRocket(b,false);
+  if(b.rocketClock+1e-9>=ROCKET_TIMING.returnTicks/60)finishRocket(b,false);
   return
  }
  // SparkShot.OldUpdate skips state 0 (the initial enter animation).
@@ -639,7 +651,7 @@ function updateRocket(b,held,input,dt,map,w,h,ground){
  }
  if(b.rocketPhase==='enter'){
   b.rocketClock+=dt;b.rocketClipClock+=dt;
-  if(b.rocketClock+1e-9>=ROCKET_TIMING.enterTicks/60){b.rocketPhase='fly';b.rocketClock=0;setRocketClip(b,'enterToIdle');b.rocket={x:b.x,y:b.y-b.r*2.4,r:b.r,seat:b.seat,dx:0,dy:-1,goalX:0,goalY:-1,spriteAngle:0,age:0,turn:0,visualClip:'left',visualFrame:0,visualClock:0}}
+  if(b.rocketClock+1e-9>=ROCKET_TIMING.enterTicks/60){b.rocketPhase='fly';b.rocketClock=0;setRocketClip(b,'enterToIdle');b.rocket={...rocketCastOrigin(b),r:b.r,seat:b.seat,color:b.color,age:0,turn:0,visualClip:'left',visualFrame:0,visualClock:0};tone(520)}
  }else if(b.rocketPhase==='fly'){
   b.rocketClock+=dt;
   const result=stepRocketObject(b.rocket,dt,input,map,w,h,ground);
@@ -671,7 +683,7 @@ function rocketFxFrame(age){
 function drawRocketEffects(){
  const atlas=window.jellyBoplAirClips?.rocketFx;if(!atlas)return;
  for(const p of rocketEffects){const frame=rocketFxFrame(p.age);if(frame<0)continue;
- const size=p.size;ctx.drawImage(atlas,(frame%5)*409,Math.floor(frame/5)*399,409,399,p.x-size/2,p.y-size*399/409/2,size,size*399/409)}
+ const size=p.size,h=size*399/409;ctx.drawImage(atlas,(frame%5)*409,Math.floor(frame/5)*399,409,399,p.x-size*ROCKET_ART.fx.x,p.y-h*(1-ROCKET_ART.fx.y),size,h)}
 }
 // Character lifecycle: UpdateSim exits on a new landing or loss of its
 // attached platform. The detached presentation has its own lifetime.
@@ -684,13 +696,13 @@ function drawRocketCast(b){
  if(!rocketActive(b))return false;
  const atlas=window.jellyPlayerAtlas?.(b.seat,'rocketCast');if(!atlas)return false;
  const frame=rocketCastFrame(b),scale=mapGeometry?mapGeometry.scale/60:b.r*2.35/130,fw=236,fh=226;
- ctx.save();const v=visualPosition(b);ctx.translate(v.x,v.y);if(mapGeometry&&b.grounded)ctx.rotate(Math.atan2(b.nx,-b.ny));ctx.translate(0,b.r);if(b.facing<0)ctx.scale(-1,1);ctx.drawImage(atlas,(frame%4)*fw,Math.floor(frame/4)*fh,fw,fh,-fw*scale/2,-fh*scale,fw*scale,fh*scale);ctx.restore();return true
+ ctx.save();const v=visualPosition(b);ctx.translate(v.x,v.y);if(mapGeometry&&b.grounded)ctx.rotate(Math.atan2(b.nx,-b.ny));if(b.facing<0)ctx.scale(-1,1);ctx.drawImage(atlas,(frame%4)*fw,Math.floor(frame/4)*fh,fw,fh,-fw*scale*ROCKET_ART.cast.x,-fh*scale*(1-ROCKET_ART.cast.y),fw*scale,fh*scale);ctx.restore();return true
 }
 function drawRocketObjects(){
  for(const b of [...bodies,...releasedRockets.map(p=>({rocket:p,seat:p.seat,color:p.color,r:p.r}))]){const p=b.rocket;if(!p)continue;const atlas=window.jellyPlayerAtlas?.(b.seat,'rocket');if(!atlas)continue;
  const frame=arcadeRocketFrame(p),scale=mapGeometry?mapGeometry.scale/60:b.r*2.35/130,fw=150,fh=123;
  ctx.save();const v=visualPosition(p);ctx.translate(v.x,v.y);ctx.rotate(visualSpriteAngle(p));const flame=window.jellyBoplAirClips?.rocketFlame;
- if(flame){const k=Math.floor(p.age*18)%11,stretch=p.releaseAge===undefined?.7:1.15+.5*Math.min(1,p.releaseAge/.14),ww=236*scale*.7,hh=230*scale*stretch;ctx.save();ctx.translate(0,fh*scale*.39);ctx.rotate(Math.PI);ctx.drawImage(flame,(k%4)*236,Math.floor(k/4)*230,236,230,-ww/2,-hh,ww,hh);ctx.restore()}
+ if(flame){const k=rocketFlameFrame(p.age,p.releaseAge),stretch=p.releaseAge===undefined?1:1.4,flameScale=scale*ROCKET_ART.body.ppu/ROCKET_ART.flame.ppu,ww=236*flameScale*.65,hh=230*flameScale*stretch;ctx.save();ctx.translate(0,fh*scale*.39);ctx.rotate(Math.PI);ctx.drawImage(flame,(k%4)*236,Math.floor(k/4)*230,236,230,-ww*ROCKET_ART.flame.x,-hh,ww,hh);ctx.restore()}
  ctx.drawImage(atlas,(frame%3)*fw,Math.floor(frame/3)*fh,fw,fh,-fw*scale/2,-fh*scale/2,fw*scale,fh*scale);
  ctx.restore()}
 }
@@ -947,7 +959,7 @@ function simulateArena(dt,gamepads){if(roundEnding?.shown)return;for(const p of 
  const jump=!!raw.jump,wasGrounded=b.grounded,input={left:raw.left,right:raw.right,up:raw.up,down:raw.down,jump:jump&&!jumpPrev[i]},slotButtons=raw.slots||[],pointer=raw.direction?{x:b.x+raw.direction.x*100,y:b.y+raw.direction.y*100}:raw.pointer||null,p={direction:raw.direction},rocketDirection=raw.direction||null;
  const dashOwnsTick=updateDash(b,hasActiveSlot(b.loadout,slotButtons,3),dashInput(input,pointer,b,raw.direction?p:null),dt,mapGeometry,width,f);
  if(dashOwnsTick){b.bowCooldown=Math.max(0,(b.bowCooldown||0)-dt);b.rocketCooldown=Math.max(0,(b.rocketCooldown||0)-dt);b.bowHeld=hasActiveSlot(b.loadout,slotButtons,16);b.rocketHeld=hasActiveSlot(b.loadout,slotButtons,24);jumpPrev[i]=!!jump;return}
- updateRocket(b,hasActiveSlot(b.loadout,slotButtons,24),{...input,rocketDirection},dt,mapGeometry,width,height,f);
+ updateRocket(b,hasActiveSlot(b.loadout,slotButtons,24),{...input,rocketDirection,rocketPointer:raw.pointer},dt,mapGeometry,width,height,f);
  const locked=rocketActive(b);
  // Block local locomotion and competing ability input while the cast owns controls.
  // External forces and ordinary gravity remain separate from player input.
