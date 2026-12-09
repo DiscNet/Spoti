@@ -51,17 +51,20 @@ export function platformHoleAcceleration(h,p,scale,controlled=false){
 // game-tuned field using closest capsule surface and a bounded local
 // component. The influence radius now follows the source multiplier (5). Values below are web calibration, not recovered Unity values.
 export const ARENA_HOLE_FIELD=Object.freeze({range:5,platformGain:16,playerGain:4,softening:2,platformMax:180,playerMax:220});
+export function fieldEase(t){t=clamp(t,0,1);return t*t*t*(t*(t*6-15)+10)}
 export function arenaHoleField(h,x,y,scale,{extent=0,mass=1,controlled=false,player=false}={}){
  const dx=h.x-x,dy=h.y-y,d=Math.hypot(dx,dy)/scale;
  if(!(d>1e-8)||!(scale>0)||!(mass>0))return {x:0,y:0};
  const radius=h.r/scale,dist=Math.max(HOLE.minDistance,d-extent/scale),reach=radius*ARENA_HOLE_FIELD.range;
  if(dist>=reach)return {x:0,y:0};
- const u=clamp(dist/reach,0,1),fade=(1-u*u)**2,gain=player?ARENA_HOLE_FIELD.playerGain:ARENA_HOLE_FIELD.platformGain;
+ const u=clamp(dist/reach,0,1),fade=1-fieldEase(u),ramp=fieldEase((h.age??.45)/.45),gain=player?ARENA_HOLE_FIELD.playerGain:ARENA_HOLE_FIELD.platformGain;
  const near=HOLE.G*h.mass/Math.pow(Math.max(1,dist),4);
  const far=HOLE.G*h.mass*gain/(dist*dist+ARENA_HOLE_FIELD.softening**2);
- const force=Math.min(player?ARENA_HOLE_FIELD.playerMax:ARENA_HOLE_FIELD.platformMax,(near+far)*fade/mass);
+ const max=player?ARENA_HOLE_FIELD.playerMax:ARENA_HOLE_FIELD.platformMax*15;
+ // Smooth saturation of the force before the mass response.
+ const force=max*Math.tanh((near+far)/max)*fade*ramp/mass;
  const a=force*scale*(controlled?HOLE.controlledPlatformMultiplier:1);
- return {x:dx/(d*scale)*a,y:dy/(d*scale)*a}
+ return {x:dx/(d*scale)*a,y:dy/(d*scale)*a,weight:fade*ramp}
 }
 export function arenaPlatformPull(h,p,scale,controlled=false){
  const ux=Math.cos(p.angle||0),uy=Math.sin(p.angle||0),projection=clamp((h.x-p.x)*ux+(h.y-p.y)*uy,-(p.half||0),p.half||0);
@@ -72,7 +75,7 @@ export function arenaPlatformPull(h,p,scale,controlled=false){
 }
 export function arenaPlayerDelta(h,b,scale,dt){
  const a=arenaHoleField(h,b.x,b.y,scale,{extent:b.r||0,player:true});
- return {x:a.x*dt,y:a.y*dt}
+ return {x:a.x*dt,y:a.y*dt,weight:a.weight||0}
 }
 export function mergeHoles(holes,scale){
  for(let i=0;i<holes.length;i++){for(let j=i+1;j<holes.length;){

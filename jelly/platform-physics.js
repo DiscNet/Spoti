@@ -95,11 +95,13 @@ export function advancePlatforms(map,dt,players=[]){
   for(const b of players){if(b.eliminated||!b.grounded||b.platformId!==p.id)continue;const offset=clamp((b.x-p.x)/Math.max(1,p.half+p.rad),-1,1);loadY+=30*map.scale/p.mass;torque+=offset*6/p.mass}
   // While inside a hole's field, do not let the web-only home spring
   // cancel the attraction. The ordinary spring resumes outside the field.
-  const spring=p.holePulled?0:k.positionSpring,drag=p.holePulled?.8:k.positionDamping;
+  const target=clamp(p.holeWeight??(p.holePulled?1:0),0,1);
+  p.holeBlend=(p.holeBlend||0)+(target-(p.holeBlend||0))*(1-Math.exp(-step*12));
+  const spring=k.positionSpring*(1-p.holeBlend),drag=k.positionDamping+(0.8-k.positionDamping)*p.holeBlend;
   p.vx+=(spring*(p.homeX-p.x)-drag*p.vx+p.loadX)*step;
   p.vy+=(spring*(p.homeY-p.y)-drag*p.vy+loadY+p.loadY)*step;
   p.omega+=(k.rotationSpring*(p.homeAngle-p.angle)-k.rotationDamping*p.omega+torque+p.loadTorque)*step;
-  const limit=p.holePulled?Infinity:k.maxOffset*map.scale;
+  const limit=(k.maxOffset+30*p.holeBlend)*map.scale;
   // Bound free excursion without snapping a collision-displaced island
   // through a neighbor: when outside the envelope allow gradual return.
   const x=clamp(p.x+p.vx*step,Math.min(p.x,p.homeX-limit),Math.max(p.x,p.homeX+limit)),y=clamp(p.y+p.vy*step,Math.min(p.y,p.homeY-limit),Math.max(p.y,p.homeY+limit)),angle=clamp(p.angle+p.omega*step,p.homeAngle-k.maxAngle,p.homeAngle+k.maxAngle);
@@ -112,7 +114,7 @@ export function advancePlatforms(map,dt,players=[]){
   // the final non-overlapping position rather than the old spring anchor.
   for(const p of map.platforms){if(p.transmittedPush&&!p.carryPush){const margin=PLATFORM_CARRY.edgeMargin*map.scale,w=p.transmittedPush.w;p.homeX=clamp(p.x,margin,w-margin);p.homeY=Math.max(margin,p.y)}}
  }
- for(const p of map.platforms){p.loadX=p.loadY=p.loadTorque=0;p.carryPush=null;p.transmittedPush=null;p.holePulled=false}
+ for(const p of map.platforms){p.loadX=p.loadY=p.loadTorque=0;p.carryPush=null;p.transmittedPush=null;p.holePulled=false;p.holeWeight=0}
  return true
 }
 // Original force application is a per-tick impulse (not a continuous force).

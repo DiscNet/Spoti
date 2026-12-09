@@ -1,9 +1,9 @@
 import {COLORS,DEFAULTS,settings,nextColor} from './logic.js';
 import {OnlineRoom,cleanLobby,cleanInput,normalizeCode,validCode} from './online.js?v=5';
 import {createTouchControls} from './touch-controls.js?v=2';
-import {preparePlatform,advancePlatforms,platformVelocityAt,platformContactImpulse,nudgeIslandForEffect,transportPoint,platformSnapshot,applyPlatformSnapshot,mapEntering,PLATFORM_RULES,PLATFORM_CARRY,carryPlatform} from './platform-physics.js?v=10';
-import {HOLE,makeHole,growHole,advanceHole,holePull,mergeHoles,activePlatforms,castFrame,playerHoleDelta,platformHoleAcceleration,arenaPlatformPull,arenaPlayerDelta,arenaHoleField} from './black-hole.js?v=4';
-import {renderHoleLens} from './black-hole-visual.js?v=3';
+import {preparePlatform,advancePlatforms,platformVelocityAt,platformContactImpulse,nudgeIslandForEffect,transportPoint,platformSnapshot,applyPlatformSnapshot,mapEntering,PLATFORM_RULES,PLATFORM_CARRY,carryPlatform} from './platform-physics.js?v=11';
+import {HOLE,makeHole,growHole,advanceHole,holePull,mergeHoles,activePlatforms,castFrame,playerHoleDelta,platformHoleAcceleration,arenaPlatformPull,arenaPlayerDelta,arenaHoleField} from './black-hole.js?v=5';
+import {renderHoleLens} from './black-hole-visual.js?v=4';
 let onlineActive=false,onlinePending=false,onlineAttempt=0,remoteInput={},remoteInputAt=0,remoteJump=false,remoteSlots=[false,false,false],lastNetworkAt=0,lastLobbyAt=0,guestSnapshotAt=0,guestRound=0,guestLobbyKey='',onlineMap='level6',onlineStarting=false,onlinePhase=0,guestPhase=-1,networkInputKey='',lastInputSend=0,networkPing=null,predictionInput={};
 const onlineRoom=new OnlineRoom({connected:onlineConnected,message:onlineMessage,lost:onlineLost,status:onlineStatus,interrupted:onlineInterrupted,ping:onlinePing});
 const $=id=>document.getElementById(id),canvas=$('world'),ctx=canvas.getContext('2d'),keys=new Set(),choices=[0,1];let screen='home',prefs;try{prefs=settings(JSON.parse(localStorage.getItem('vimo:jelly:settings')))}catch{prefs={...DEFAULTS}}let width=innerWidth,height=innerHeight,bodies=[],last=performance.now(),audio=null,jumpPrev=[false,false];let bowShots=[],bowBursts=[],rocketEffects=[],releasedRockets=[],blackHoles=[];let mouseAim=null,mouseAbilityHeld=false,mouseAbilityTap=false;const SIM_DT=1/60;let simAccumulator=0;
@@ -176,7 +176,7 @@ function stepTraining(b,input,dt,w,ground){
  ensureMotion(b);
  const scale=b.r/BOPL_PHYSICS.radius,axis=input.move?.x??(Number(!!input.right)-Number(!!input.left)),active=b.bowPhase!=='idle';
  if(b.grounded&&b.externalVy< -1e-6)b.grounded=false;
- if(b.grounded)b.externalVx=approach(b.externalVx,0,(b.holePullX||b.holePullY)?0:BOPL_PHYSICS.accel*scale*dt);
+ if(b.grounded)b.externalVx=approach(b.externalVx,0,(1-(b.holeWeight||0))*BOPL_PHYSICS.accel*scale*dt);
  if(active){
   if(b.grounded){b.selfVx=approach(b.selfVx,0,BOPL_PHYSICS.accel*scale*dt);b.selfVy=0;b.externalVy=0}
   else bowAirMovement(b,axis,dt,scale)
@@ -194,7 +194,7 @@ function stepIsland(b,input,dt,map,w){
  if(p){const contact=surfaceAt(p,b.r,b.surfaceU);const outward=b.externalVx*contact.nx+b.externalVy*contact.ny;
  // Tangential transport and rounding noise must not break a sticky contact.
  if(outward>Math.max(1,map.scale*1.5)){b.detachId=p.id;b.detachTime=.10;b.grounded=false;b.platformId=null;b.x+=contact.nx*.02*map.scale;b.y+=contact.ny*.02*map.scale;b.surfaceDirection=0;b.surfaceInputKey='';p=null}}
- if(p){const q=surfaceAt(p,b.r,b.surfaceU);const direction=surfaceInput(b,active?{}:input,q.nx,q.ny),target=direction*speed*(input.move?Math.min(1,Math.hypot(input.move.x,input.move.y)):1);const own=approach(-q.ny*b.selfVx+q.nx*b.selfVy,target,k.accel*map.scale*dt),external=approach(-q.ny*b.externalVx+q.nx*b.externalVy,0,(b.holePullX||b.holePullY)?0:k.accel*map.scale*dt);b.surfaceSpeed=own+external;
+ if(p){const q=surfaceAt(p,b.r,b.surfaceU);const direction=surfaceInput(b,active?{}:input,q.nx,q.ny),target=direction*speed*(input.move?Math.min(1,Math.hypot(input.move.x,input.move.y)):1);const own=approach(-q.ny*b.selfVx+q.nx*b.selfVy,target,k.accel*map.scale*dt),external=approach(-q.ny*b.externalVx+q.nx*b.externalVy,0,(1-(b.holeWeight||0))*k.accel*map.scale*dt);b.surfaceSpeed=own+external;
  if(active||!input.jump){const next=surfaceAt(p,b.r,b.surfaceU+b.surfaceSpeed*dt);attachSurface(b,p,next);setSurfaceMotion(b,next,own,external);if(direction)b.facing=direction;if(b.y+b.r>=map.water+Math.max(b.r,10)){eliminateRoundPlayer(b,true);return true}return false}
  b.detachId=p.id;b.detachTime=.10;b.grounded=false;b.platformId=null;const v=jumpVelocity(q,own,map.scale);b.selfVx=-q.ny*own*k.jumpKeptMomentum;b.selfVy=q.nx*own*k.jumpKeptMomentum;const carry=platformVelocityAt(p,q.x,q.y);platformContactImpulse(p,b,q.nx,q.ny,8*map.scale,map.scale);b.externalVx=v.vx-b.selfVx-q.ny*external+carry.x;b.externalVy=v.vy-b.selfVy+q.nx*external+carry.y;syncMotion(b);b.x+=q.nx*.02*map.scale;b.y+=q.ny*.02*map.scale;b.surfaceInputKey='';b.surfaceDirection=0;
  }
@@ -1086,7 +1086,7 @@ function updateHoleCast(b,held,dt,map){
  return true
 }
 function stepBlackHoles(dt,map){
- for(const b of bodies){b.holePullX=0;b.holePullY=0}
+ for(const b of bodies){b.holePullX=0;b.holePullY=0;b.holeWeight=0}
  if(!blackHoles.length)return;
  const scale=map?.scale||bodies[0]?.r/BOPL_PHYSICS.radius||10;
  for(const h of blackHoles)advanceHole(h,dt,scale);
@@ -1100,11 +1100,11 @@ function stepBlackHoles(dt,map){
     for(const b of bodies){if(b.platformId===p.id){b.grounded=false;b.platformId=null;b.surfaceSpeed=0;b.detachId=null;b.detachTime=0;ensureMotion(b);syncMotion(b)}}
     continue
    }
-   const controlled=bodies.some(b=>!b.eliminated&&b.platformId===p.id&&b.carryPhase&&b.carryPhase!=='idle');const a=arenaPlatformPull(h,p,scale,controlled);p.loadX+=a.x;p.loadY+=a.y;if(a.x||a.y)p.holePulled=true;
+   const controlled=bodies.some(b=>!b.eliminated&&b.platformId===p.id&&b.carryPhase&&b.carryPhase!=='idle');const a=arenaPlatformPull(h,p,scale,controlled);p.loadX+=a.x;p.loadY+=a.y;if(a.x||a.y){p.holePulled=true;p.holeWeight=Math.max(p.holeWeight||0,a.weight||0)}
   }
   for(const b of bodies){if(b.eliminated||spawning(b))continue;const d=Math.hypot(b.x-h.x,b.y-h.y);
    if(d<=h.r+b.r*.5){growHole(h,1,scale);eliminateRoundPlayer(b,false,'hole');continue}
-   const a=arenaPlayerDelta(h,b,scale,dt);ensureMotion(b);b.externalVx+=a.x;b.externalVy+=a.y;syncMotion(b);b.holePullX=(b.holePullX||0)+a.x;b.holePullY=(b.holePullY||0)+a.y
+   const a=arenaPlayerDelta(h,b,scale,dt);ensureMotion(b);b.externalVx+=a.x;b.externalVy+=a.y;syncMotion(b);b.holePullX=(b.holePullX||0)+a.x;b.holePullY=(b.holePullY||0)+a.y;b.holeWeight=Math.max(b.holeWeight,a.weight||0)
   }
   for(let i=bowShots.length-1;i>=0;i--){const p=bowShots[i];if(Math.hypot(p.x-h.x,p.y-h.y)<=h.r){bowShots.splice(i,1);growHole(h,1,scale);continue}const a=arenaHoleField(h,p.x,p.y,scale,{mass:2});if(a.x||a.y){p.stuck=null;p.vx+=a.x*dt;p.vy+=a.y*dt}}
   for(let i=releasedRockets.length-1;i>=0;i--){const p=releasedRockets[i];if(Math.hypot(p.x-h.x,p.y-h.y)<=h.r){releasedRockets.splice(i,1);growHole(h,1,scale)}}
