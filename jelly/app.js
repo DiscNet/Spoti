@@ -1,6 +1,6 @@
 import {COLORS,DEFAULTS,settings,nextColor} from './logic.js';
 import {OnlineRoom,cleanLobby,cleanInput,normalizeCode,validCode} from './online.js?v=3';
-import {createTouchControls} from './touch-controls.js?v=1';
+import {createTouchControls} from './touch-controls.js?v=2';
 let onlineActive=false,onlinePending=false,onlineAttempt=0,remoteInput={},remoteInputAt=0,remoteJump=false,remoteSlots=[false,false,false],lastNetworkAt=0,lastLobbyAt=0,guestSnapshotAt=0,guestRound=0,guestLobbyKey='',onlineMap='training',onlineStarting=false,onlinePhase=0,guestPhase=-1,networkInputKey='',lastInputSend=0,networkPing=null,predictionInput={};
 const onlineRoom=new OnlineRoom({connected:onlineConnected,message:onlineMessage,lost:onlineLost,status:onlineStatus,interrupted:onlineInterrupted,ping:onlinePing});
 const $=id=>document.getElementById(id),canvas=$('world'),ctx=canvas.getContext('2d'),keys=new Set(),choices=[0,1];let screen='home',prefs;try{prefs=settings(JSON.parse(localStorage.getItem('vimo:jelly:settings')))}catch{prefs={...DEFAULTS}}let width=innerWidth,height=innerHeight,bodies=[],last=performance.now(),audio=null,jumpPrev=[false,false];let bowShots=[],bowBursts=[],rocketEffects=[],releasedRockets=[];let mouseAim=null,mouseAbilityHeld=false,mouseAbilityTap=false;const SIM_DT=1/60;let simAccumulator=0;
@@ -403,7 +403,7 @@ const touchControls=createTouchControls($('j-touch-controls'));
 function claimDevice(slots,id){if(slots.includes(id))return -1;const seat=slots.indexOf(null);if(seat>=0)slots[seat]=id;return seat}
 function releaseDevice(slots,seat){if(seat<0||seat>=slots.length||slots[seat]===null)return false;slots[seat]=null;return true}
 function notifyRoster(){window.jellyLobbyUpdate?.([...deviceSeats]);padStatusKey='';if(onlineActive)updateOnlineUI()}
-function joinDevice(id){if(screen!=='setup')return -1;if(onlineActive){const seat=onlineSeat();if(!id.startsWith('pad:')&&deviceSeats[seat]?.startsWith('pad:'))return -1;deviceSeats[seat]=id;notifyRoster();updateOnlineUI();return seat}const seat=claimDevice(deviceSeats,id);if(seat>=0){notifyRoster();document.querySelector('.j-slot[data-seat="'+seat+'"] .j-card button:not([disabled])')?.focus();tone(620)}return seat}
+function joinDevice(id){if(screen!=='setup')return -1;if(id?.startsWith('touch:')){id='touch:0';if(!onlineActive&&deviceSeats.includes(id))return -1;}if(onlineActive){const seat=onlineSeat();if(!id.startsWith('pad:')&&deviceSeats[seat]?.startsWith('pad:'))return -1;deviceSeats[seat]=id;notifyRoster();updateOnlineUI();return seat}const seat=claimDevice(deviceSeats,id);if(seat>=0){notifyRoster();document.querySelector('.j-slot[data-seat="'+seat+'"] .j-card button:not([disabled])')?.focus();tone(620)}return seat}
 function leaveDevice(seat){if(screen!=='setup')return false;if(onlineActive){if(seat!==onlineSeat())return false;deviceSeats[seat]=defaultOnlineDevice();notifyRoster();updateOnlineUI();return true}if(releaseDevice(deviceSeats,seat)){notifyRoster();return true}return false}
 window.jellyJoinDevice=joinDevice;window.jellyLeaveDevice=leaveDevice;window.jellyDeviceRoster=()=>[...deviceSeats];
 function assignPads(connected,slots){return slots.map(id=>typeof id==='string'&&id.startsWith('pad:')?connected.find(p=>p?.connected&&p.mapping==='standard'&&'pad:'+p.index===id)||null:null)}
