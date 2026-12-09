@@ -1,0 +1,10 @@
+import test from 'node:test';import assert from 'node:assert/strict';
+import {jumpSelfVelocity,airSelfX} from '../jelly/jump-motion.js';
+const k={maxSpeed:19,jumpStrength:45,jumpExtraXStrength:.6,jumpKeptMomentum:1,jumpNormalScaleFactor:1,airAccel:3};
+const eps=(a,b)=>assert.ok(Math.abs(a-b)<1e-8,`${a} != ${b}`);
+test('flat ground jump retains running velocity and vertical strength',()=>assert.deepEqual(jumpSelfVelocity({nx:0,ny:-1},19,1,k),{x:19,y:-45}));
+test('left and right wall jump are symmetric and respect original normal',()=>{const a=jumpSelfVelocity({nx:1,ny:0},0,1,k),b=jumpSelfVelocity({nx:-1,ny:0},0,1,k);eps(a.x,27);eps(a.y,-45);eps(b.x,-27);eps(b.y,-45)});
+test('edge kick decays in air instead of persisting as external velocity',()=>{let x=jumpSelfVelocity({nx:1,ny:0},0,1,k).x;for(let i=0;i<30;i++)x=airSelfX(x,0,1,k);assert.ok(x<.5)});
+test('held movement approaches ordinary speed, not speed plus edge kick',()=>{let x=jumpSelfVelocity({nx:1,ny:0},0,1,k).x;for(let i=0;i<90;i++)x=airSelfX(x,1,1,k);assert.ok(Math.abs(x-19)<.001)});
+test('inverted platform normal retains source jump behavior',()=>{const v=jumpSelfVelocity({nx:0,ny:1},0,1,k);eps(v.x,0);eps(v.y,0)});
+test('air input reversal slows the edge kick immediately',()=>{let x=27;for(let i=0;i<8;i++)x=airSelfX(x,-1,1,k);assert.ok(x<0)});

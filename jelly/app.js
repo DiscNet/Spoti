@@ -1,3 +1,4 @@
+import {jumpSelfVelocity,airSelfX} from './jump-motion.js?v=1';
 import {practiceSeat,practiceRespawnReady,practiceInput} from './practice.js?v=1';
 import {COLORS,DEFAULTS,settings,nextColor} from './logic.js';
 import {OnlineRoom,cleanLobby,cleanInput,normalizeCode,validCode} from './online.js?v=10';
@@ -148,10 +149,7 @@ function surfaceInput(b,input,nx,ny){const x=Number(!!input.right)-Number(!!inpu
  }return b.surfaceDirection
 }
 function approach(v,target,amount){return v+Math.max(-amount,Math.min(amount,target-v))}
-function jumpVelocity(q,tangentSpeed,scale){
- const k=BOPL_PHYSICS,up=Math.max(0,Math.min(1,(1-q.ny)/k.jumpNormalScaleFactor));
- return {vx:-q.ny*tangentSpeed*k.jumpKeptMomentum+q.nx*k.jumpExtraXStrength*k.jumpStrength*scale,vy:q.nx*tangentSpeed*k.jumpKeptMomentum-up*k.jumpStrength*scale}
-}
+function jumpVelocity(q,tangentSpeed,scale){return jumpSelfVelocity(q,tangentSpeed,scale,BOPL_PHYSICS)}
 // Character movement adaptation. Own motion and external effects are
 // separate channels; vx/vy are the derived world velocity used by rendering.
 // The original Unity fixed-point solver and detachment predicates are not ported.
@@ -171,8 +169,7 @@ function bowAirMovement(b,axis,dt,scale){
  const k=BOPL_PHYSICS,m=BOW_MOTION,phase=aimMotionPhase(b),active=phase!=='idle',drawing=phase==='draw',ticks=k.ticks*dt;
  const gravityScale=active?m.gravityModifier:k.gravityModifier;
  b.externalVy+=(k.gravityPerTick*scale-(b.selfVy+b.externalVy)*k.gravityPerTick/k.maxFallSpeed)*gravityScale*ticks;
- const damping=k.airAccel/(k.maxSpeed+k.airAccel);
- if(!drawing)b.selfVx+=(axis*k.airAccel*scale-b.selfVx*damping)*Math.min(1,ticks)*(active?m.airControlBlend:1);
+ if(!drawing)b.selfVx=airSelfX(b.selfVx,axis,scale,k,ticks,active?m.airControlBlend:1);
  if(active){const max=(drawing?m.maxSlowMoSpeed:k.maxSpeed)*scale,mag=Math.hypot(b.selfVx,b.selfVy);if(mag>max){b.selfVx*=max/mag;b.selfVy*=max/mag}}
  syncMotion(b)
 }
@@ -203,10 +200,16 @@ function stepIsland(b,input,dt,map,w){
  if(outward>Math.max(1,map.scale*1.5)){b.detachId=p.id;b.detachTime=.10;b.grounded=false;b.platformId=null;b.x+=contact.nx*.02*map.scale;b.y+=contact.ny*.02*map.scale;b.surfaceDirection=0;b.surfaceInputKey='';p=null}}
  if(p){const q=surfaceAt(p,b.r,b.surfaceU);const direction=surfaceInput(b,active?{}:input,q.nx,q.ny),target=direction*speed*(input.move?Math.min(1,Math.hypot(input.move.x,input.move.y)):1);const own=approach(-q.ny*b.selfVx+q.nx*b.selfVy,target,k.accel*map.scale*dt),external=approach(-q.ny*b.externalVx+q.nx*b.externalVy,0,(1-(b.holeWeight||0))*k.accel*map.scale*dt);b.surfaceSpeed=own+external;
  if(active||!input.jump){const next=surfaceAt(p,b.r,b.surfaceU+b.surfaceSpeed*dt);attachSurface(b,p,next);setSurfaceMotion(b,next,own,external);if(direction)b.facing=direction;if(b.y+b.r>=map.water+Math.max(b.r,10)){eliminateRoundPlayer(b,true);return true}return false}
- b.detachId=p.id;b.detachTime=.10;b.grounded=false;b.platformId=null;const v=jumpVelocity(q,own,map.scale);b.selfVx=-q.ny*own*k.jumpKeptMomentum;b.selfVy=q.nx*own*k.jumpKeptMomentum;const carry=platformVelocityAt(p,q.x,q.y);platformContactImpulse(p,b,q.nx,q.ny,8*map.scale,map.scale);b.externalVx=v.vx-b.selfVx-q.ny*external+carry.x;b.externalVy=v.vy-b.selfVy+q.nx*external+carry.y;syncMotion(b);b.x+=q.nx*.02*map.scale;b.y+=q.ny*.02*map.scale;b.surfaceInputKey='';b.surfaceDirection=0;
+ b.detachId=p.id;b.detachTime=.10;b.grounded=false;b.platformId=null;
+ // Original Jump writes the entire jump vector to selfImposedVelocity.
+ // Preserve genuine platform/external motion separately; never store the edge jump impulse there.
+ const v=jumpVelocity(q,own,map.scale);b.selfVx=v.x;b.selfVy=v.y;
+ const carry=platformVelocityAt(p,q.x,q.y);platformContactImpulse(p,b,q.nx,q.ny,8*map.scale,map.scale);
+ b.externalVx=-q.ny*external+carry.x;b.externalVy=q.nx*external+carry.y;syncMotion(b);
+ b.x+=q.nx*.02*map.scale;b.y+=q.ny*.02*map.scale;b.surfaceInputKey='';b.surfaceDirection=0;b.surfaceSpeed=0;p=null;
  }
- // The original AddGravityFactor and AirealMovement apply per-tick damping.
- if(!p)bowAirMovement(b,axis,dt,map.scale);else {b.externalVy+=(k.gravityPerTick*k.gravityModifier*map.scale-b.vy*k.gravityPerTick/k.maxFallSpeed)*k.ticks*dt;syncMotion(b)}
+ // All airborne ticks, including the takeoff tick, use the same movement integration.
+ bowAirMovement(b,axis,dt,map.scale);
  const ox=b.x,oy=b.y,dx=b.vx*dt,dy=b.vy*dt;
  const islandTravel=Math.max(0,...map.platforms.map(p=>p.previousPose?Math.hypot(p.x-p.previousPose.x,p.y-p.previousPose.y)+Math.abs(p.angle-p.previousPose.angle)*(p.half+p.rad):0));
  const steps=Math.min(96,Math.max(1,Math.ceil((Math.hypot(dx,dy)+islandTravel)/Math.max(.5,b.r*.22))));
