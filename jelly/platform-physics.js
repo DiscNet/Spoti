@@ -57,6 +57,16 @@ export function platformContactImpulse(p,b,nx,ny,amount,scale){
  p.vx-=nx*j;p.vy-=ny*j;
  p.omega+=clamp(((b.x-p.x)*(-ny)-(b.y-p.y)*(-nx))/Math.max(1,p.half+p.rad),-1,1)*j/Math.max(1,scale)*.24
 }
+// Stylized island recoil for a Jelly Arena scene-effect overlap.
+// Use the existing spring animation to carry the collider and recover its pose.
+export function nudgeIslandForEffect(p,e,scale){
+ if(!p||!e||!Number.isFinite(scale)||scale<=0)return;
+ const dx=p.x-e.x,dy=p.y-e.y,dir=Math.hypot(dx,dy)>1?Math.atan2(dy,dx):Math.PI/2;
+ const motion=p.id===0?6:10;
+ p.vx+=Math.cos(dir)*motion*scale;
+ p.vy+=Math.sin(dir)*motion*scale;
+ p.omega+=Math.max(-1,Math.min(1,(e.x-p.x)/Math.max(1,p.half+p.rad)))*.65;
+}
 export function platformVelocityAt(p,x,y){return {x:p.vx-p.omega*(y-p.y),y:p.vy+p.omega*(x-p.x)}}
 export function transportPoint(point,old,p){
  const delta=p.angle-old.angle,c=Math.cos(delta),s=Math.sin(delta),x=point.x-old.x,y=point.y-old.y;
