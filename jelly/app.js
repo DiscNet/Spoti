@@ -1,4 +1,4 @@
-import {crushPair} from './crush.js?v=1';
+import {crushPair,snapshotCrushPlatforms,advanceCrush} from './crush.js?v=2';
 import {jumpSelfVelocity,airSelfX} from './jump-motion.js?v=1';
 import {practiceSeat,practiceRespawnReady,practiceInput} from './practice.js?v=1';
 import {COLORS,DEFAULTS,settings,nextColor} from './logic.js';
@@ -193,20 +193,19 @@ function stepTraining(b,input,dt,w,ground){
  syncMotion(b);b.x=Math.max(b.r,Math.min(w-b.r,b.x+b.vx*dt));b.y+=b.vy*dt;
  if(b.y+b.r>=ground){b.y=ground-b.r;b.selfVy=b.externalVy=0;b.grounded=true;syncMotion(b)}else b.grounded=false
 }
-function checkArenaCrush(b,map){
- if(!map||mapEntering(map)||b.eliminated||spawning(b))return false;
- if(!crushPair(b,activePlatforms(map)))return false;
+function checkArenaCrush(b,map,previous,previousRadius,dt){
+ if(!map||mapEntering(map)||b.eliminated||spawning(b)){delete b.crushState;return false}
+ if(!advanceCrush(b,activePlatforms(map),previous,previousRadius,dt))return false;
  eliminateRoundPlayer(b,false,'crush');return true
 }
 function stepIsland(b,input,dt,map,w){
- if(checkArenaCrush(b,map))return true;
  ensureMotion(b);const axis=input.move?.x??(Number(!!input.right)-Number(!!input.left)),k=BOPL_PHYSICS,speed=k.maxSpeed*map.scale,active=aimMotionPhase(b)!=='idle';b.detachTime=Math.max(0,(b.detachTime||0)-dt);
  let p=b.grounded?activePlatforms(map).find(v=>v.id===b.platformId):null;
  if(p){const contact=surfaceAt(p,b.r,b.surfaceU);const outward=b.externalVx*contact.nx+b.externalVy*contact.ny;
  // Tangential transport and rounding noise must not break a sticky contact.
  if(outward>Math.max(1,map.scale*1.5)){b.detachId=p.id;b.detachTime=.10;b.grounded=false;b.platformId=null;b.x+=contact.nx*.02*map.scale;b.y+=contact.ny*.02*map.scale;b.surfaceDirection=0;b.surfaceInputKey='';p=null}}
  if(p){const q=surfaceAt(p,b.r,b.surfaceU);const direction=surfaceInput(b,active?{}:input,q.nx,q.ny),target=direction*speed*(input.move?Math.min(1,Math.hypot(input.move.x,input.move.y)):1);const own=approach(-q.ny*b.selfVx+q.nx*b.selfVy,target,k.accel*map.scale*dt),external=approach(-q.ny*b.externalVx+q.nx*b.externalVy,0,(1-(b.holeWeight||0))*k.accel*map.scale*dt);b.surfaceSpeed=own+external;
- if(active||!input.jump){const next=surfaceAt(p,b.r,b.surfaceU+b.surfaceSpeed*dt);attachSurface(b,p,next);setSurfaceMotion(b,next,own,external);if(direction)b.facing=direction;if(checkArenaCrush(b,map))return true;if(b.y+b.r>=map.water+Math.max(b.r,10)){eliminateRoundPlayer(b,true);return true}return false}
+ if(active||!input.jump){const next=surfaceAt(p,b.r,b.surfaceU+b.surfaceSpeed*dt);attachSurface(b,p,next);setSurfaceMotion(b,next,own,external);if(direction)b.facing=direction;if(b.y+b.r>=map.water+Math.max(b.r,10)){eliminateRoundPlayer(b,true);return true}return false}
  b.detachId=p.id;b.detachTime=.10;b.grounded=false;b.platformId=null;
  // Original Jump writes the entire jump vector to selfImposedVelocity.
  // Preserve genuine platform/external motion separately; never store the edge jump impulse there.
@@ -228,16 +227,9 @@ function stepIsland(b,input,dt,map,w){
   // grazing underside contacts, but never captures a separated outward jump.
   if(q.gap>slop||(q.gap>=-slop&&normalSpeed>0))continue;
   if(!best||q.gap<best.gap){best=q;hit=candidate}}
- // Before snapping onto a single platform, check simultaneous opposing
- // contacts at this swept position using the same interpolated poses.
- if(hit&&crushPair(b,activePlatforms(map).map(candidate=>{
-  const prev=candidate.previousPose;
-  return prev?{...candidate,x:prev.x+(candidate.x-prev.x)*t,y:prev.y+(candidate.y-prev.y)*t,angle:prev.angle+(candidate.angle-prev.angle)*t}:candidate
- }))){eliminateRoundPlayer(b,false,'crush');return true}
  if(hit)best=surfaceAt(hit,b.r,best.u);
  if(hit){const carry=platformVelocityAt(hit,best.x,best.y);const approachSpeed=Math.max(0,-((b.vx-carry.x)*best.nx+(b.vy-carry.y)*best.ny));platformContactImpulse(hit,b,best.nx,best.ny,approachSpeed*.12,map.scale);const own=Math.max(-speed,Math.min(speed,-best.ny*b.selfVx+best.nx*b.selfVy)),external=-best.ny*(b.externalVx-carry.x)+best.nx*(b.externalVy-carry.y);b.surfaceInputKey='';b.surfaceDirection=0;b.detachId=null;b.detachTime=0;attachSurface(b,hit,best);setSurfaceMotion(b,best,own,external);resetVisual(b);break}}
  if(!b.grounded){b.nx=0;b.ny=-1;b.x=Math.max(b.r,Math.min(w-b.r,b.x))}
- if(checkArenaCrush(b,map))return true;
  if(b.y+b.r>=map.water+Math.max(b.r,10)){eliminateRoundPlayer(b,true);return true}return false
 }
 function capsulePath(g,p){g.beginPath();g.moveTo(p.ax,p.ay);g.lineTo(p.bx,p.by)}
@@ -1457,7 +1449,7 @@ function stepAtoms(dt,map){
  atomMarkers=atomMarkers.filter(p=>p.y<(map?.water??height)+p.r&&p.x>-p.r*4&&p.x<width+p.r*4&&p.y>-p.r*4&&!bodies.find(b=>b.seat===p.seat)?.eliminated&&!blackHoles.some(h=>Math.hypot(h.x-p.x,h.y-p.y)<h.r));
  for(const e of atomEffects)e.age+=dt;atomEffects=atomEffects.filter(e=>e.age<ATOM.effectDuration);
 }
-function simulateArena(dt,gamepads){if(roundEnding?.shown)return;for(const p of rocketEffects)p.age+=dt;rocketEffects=rocketEffects.filter(p=>rocketFxFrame(p.age)>=0);captureVisuals();if(!mapEntering(mapGeometry)){stepGrowth(dt,mapGeometry);stepBlackHoles(dt,mapGeometry);stepAtoms(dt,mapGeometry)}if(mapGeometry){const old=mapGeometry.platforms.map(p=>({x:p.x,y:p.y,angle:p.angle}));advancePlatforms(mapGeometry,dt,bodies);for(const p of mapGeometry.platforms)p.previousPose=old[p.id];for(const b of bodies){if(b.eliminated)continue;const p=b.grounded?activePlatforms(mapGeometry).find(v=>v.id===b.platformId):null;if(p){ensureMotion(b);const before=surfaceAt({...p,...old[p.id]},b.r,b.surfaceU),q=surfaceAt(p,b.r,b.surfaceU),own=-before.ny*b.selfVx+before.nx*b.selfVy,external=-before.ny*b.externalVx+before.nx*b.externalVy,outward=before.nx*b.externalVx+before.ny*b.externalVy;attachSurface(b,p,q);setSurfaceMotion(b,q,own,external);if(outward>mapGeometry.scale*1.5||((b.holePullX||b.holePullY)&&outward>0)){b.externalVx+=q.nx*outward;b.externalVy+=q.ny*outward;syncMotion(b)}}for(const mark of b.trail||[]){const platform=mapGeometry.platforms[mark.platformId];if(platform)transportPoint(mark,old[platform.id],platform)}if(b.trailPos&&p)transportPoint(b.trailPos,old[p.id],p)}}const entering=mapEntering(mapGeometry),f=floor();stepReleasedRocketVisuals(dt,width,height,mapGeometry,f);bodies.forEach(b=>{if(b.eliminated)return;const i=b.seat;const remote=onlineActive&&onlineRoom.role==='host'&&i===1,received=remote&&performance.now()-remoteInputAt<650?remoteInput:{},raw=remote?{...received,jump:!!(received.jump||remoteJump),slots:[0,1,2].map(j=>!!(received.slots?.[j]||remoteSlots[j]))}:readNetworkInput(i,gamepads);
+function simulateArena(dt,gamepads){if(roundEnding?.shown)return;const crushBefore=snapshotCrushPlatforms(mapGeometry?.platforms||[]),crushRadii=new Map(bodies.map(b=>[b,b.r]));for(const p of rocketEffects)p.age+=dt;rocketEffects=rocketEffects.filter(p=>rocketFxFrame(p.age)>=0);captureVisuals();if(!mapEntering(mapGeometry)){stepGrowth(dt,mapGeometry);stepBlackHoles(dt,mapGeometry);stepAtoms(dt,mapGeometry)}if(mapGeometry){const old=mapGeometry.platforms.map(p=>({x:p.x,y:p.y,angle:p.angle}));advancePlatforms(mapGeometry,dt,bodies);for(const p of mapGeometry.platforms)p.previousPose=old[p.id];for(const b of bodies){if(b.eliminated)continue;const p=b.grounded?activePlatforms(mapGeometry).find(v=>v.id===b.platformId):null;if(p){ensureMotion(b);const before=surfaceAt({...p,...old[p.id]},b.r,b.surfaceU),q=surfaceAt(p,b.r,b.surfaceU),own=-before.ny*b.selfVx+before.nx*b.selfVy,external=-before.ny*b.externalVx+before.nx*b.externalVy,outward=before.nx*b.externalVx+before.ny*b.externalVy;attachSurface(b,p,q);setSurfaceMotion(b,q,own,external);if(outward>mapGeometry.scale*1.5||((b.holePullX||b.holePullY)&&outward>0)){b.externalVx+=q.nx*outward;b.externalVy+=q.ny*outward;syncMotion(b)}}for(const mark of b.trail||[]){const platform=mapGeometry.platforms[mark.platformId];if(platform)transportPoint(mark,old[platform.id],platform)}if(b.trailPos&&p)transportPoint(b.trailPos,old[p.id],p)}}const entering=mapEntering(mapGeometry),f=floor();stepReleasedRocketVisuals(dt,width,height,mapGeometry,f);bodies.forEach(b=>{if(b.eliminated)return;const i=b.seat;const remote=onlineActive&&onlineRoom.role==='host'&&i===1,received=remote&&performance.now()-remoteInputAt<650?remoteInput:{},raw=remote?{...received,jump:!!(received.jump||remoteJump),slots:[0,1,2].map(j=>!!(received.slots?.[j]||remoteSlots[j]))}:readNetworkInput(i,gamepads);
  if(remote){remoteJump=false;remoteSlots=[false,false,false]}
  if(!remote&&!b.practiceDummy)touchControls.consume(deviceSeats[i]);
  beginAbilityTick(b,raw.slots,dt,entering||spawning(b)||b.magnetOwner!=null);
@@ -1483,7 +1475,7 @@ function simulateArena(dt,gamepads){if(roundEnding?.shown)return;for(const p of 
  if(locked){ensureMotion(b);b.selfVx=0;b.selfVy=0;b.surfaceInputKey='';b.surfaceDirection=0;syncMotion(b)}
  updateBow(b,locked?{}:input,!locked&&abilityHeld(b,16),dt,locked?null:pointer);
  const movement=locked?{}:input;
- const respawned=mapGeometry?stepIsland(b,movement,dt,mapGeometry,width):(stepTraining(b,movement,dt,width,f),false);if(!respawned){finishBowMovementOnLanding(b,wasGrounded);advanceAnimation(b,dt,wasGrounded);updateTrail(b,dt,wasGrounded,prefs.reduce||matchMedia('(prefers-reduced-motion: reduce)').matches)}else{b.bowPhase='idle';b.bowClock=0;b.bowPendingRelease=false;if(rocketActive(b))finishRocket(b)}jumpPrev[i]=!!jump});mouseAbilityTap=false;for(const b of bodies)checkArenaCrush(b,mapGeometry);updateBowShots(dt);resolveRocketRoundEvents();updateRoundPresentation(dt);}
+ const respawned=mapGeometry?stepIsland(b,movement,dt,mapGeometry,width):(stepTraining(b,movement,dt,width,f),false);if(!respawned){finishBowMovementOnLanding(b,wasGrounded);advanceAnimation(b,dt,wasGrounded);updateTrail(b,dt,wasGrounded,prefs.reduce||matchMedia('(prefers-reduced-motion: reduce)').matches)}else{b.bowPhase='idle';b.bowClock=0;b.bowPendingRelease=false;if(rocketActive(b))finishRocket(b)}jumpPrev[i]=!!jump});mouseAbilityTap=false;for(const b of bodies)checkArenaCrush(b,mapGeometry,crushBefore,crushRadii.get(b),dt);updateBowShots(dt);resolveRocketRoundEvents();updateRoundPresentation(dt);}
 function onlineSeat(){return onlineRoom.role==='guest'?1:0}
 function defaultOnlineDevice(){return matchMedia('(pointer:coarse)').matches?'touch:0':'keyboard'}
 function onlineStatus(message){$('online-status').textContent=message;if(onlineActive){$('j-room-state').textContent=message;updateNetworkBadge()}}
