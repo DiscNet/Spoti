@@ -1087,7 +1087,7 @@ function updateHoleCast(b,held,dt,map){
  if(b.grounded!==b.holeGrounded){b.holeClock=-1;return false}
  const old=b.holeClock;b.holeClock+=dt;
  if(old<HOLE.enterTicks/60-1e-9&&b.holeClock>=HOLE.enterTicks/60-1e-9){
-  const scale=map?.scale||b.r/BOPL_PHYSICS.radius,nx=b.grounded?b.nx:0,ny=b.grounded?b.ny:-1,face=b.holeFacing;
+  const scale=map?.scale||b.r/BOPL_PHYSICS.radius,nx=b.grounded&&map&&Number.isFinite(b.nx)?b.nx:0,ny=b.grounded&&map&&Number.isFinite(b.ny)?b.ny:-1,face=b.holeFacing;
   blackHoles.push(makeHole(b.x+(-ny*HOLE.offsetX*face+nx*HOLE.offsetY)*scale,b.y+(nx*HOLE.offsetX*face+ny*HOLE.offsetY)*scale,scale,b.seat));
   b.holeCooldown=HOLE.cooldown;
  }
