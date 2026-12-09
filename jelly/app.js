@@ -1069,40 +1069,41 @@ function drawAtomParticle(atlas,frame,x,y,w,angle,opacity){
 function drawAtoms(time){
  for(const p of atomMarkers){
   const r=Math.max(16,p.r*ATOM.markerRadius/ATOM.colliderRadius),t=prefs.reduce?0:p.age,fade=Math.min(1,p.age/.12);
-  const cyan=atomTintAtlas('#80ffff'),white=atomTintAtlas(null);
+  const cyan=atomTintAtlas('#8cfff1'),white=atomTintAtlas(null);
   ctx.save();ctx.translate(p.x,p.y);ctx.globalAlpha=fade;
   // Thin translucent spherical envelope; no solid fill or player-colored orbit.
   const shell=ctx.createRadialGradient(0,0,r*.15,0,0,r);
   shell.addColorStop(0,'rgba(70,240,255,0)');
   shell.addColorStop(.76,'rgba(70,240,255,.025)');
-  shell.addColorStop(.93,'rgba(75,255,246,.12)');
-  shell.addColorStop(.985,'rgba(123,255,250,.48)');
+  shell.addColorStop(.90,'rgba(75,255,246,.045)');
+  shell.addColorStop(.955,'rgba(75,255,246,.18)');
+  shell.addColorStop(.985,'rgba(123,255,250,.68)');
   shell.addColorStop(1,'rgba(110,255,250,.06)');
   ctx.fillStyle=shell;ctx.beginPath();ctx.arc(0,0,r,0,Math.PI*2);ctx.fill();
   ctx.save();ctx.beginPath();ctx.arc(0,0,r*.99,0,Math.PI*2);ctx.clip();
   // Project rotating points on a sphere; rear hemisphere is faint.
-  for(let i=0;i<54;i++){
-   const z=1-2*(i+.5)/54,lat=Math.sqrt(1-z*z),a=i*2.399963+t*.83;
+  for(let i=0;i<76;i++){
+   const z=1-2*(i+.5)/76,lat=Math.sqrt(1-z*z),a=i*2.399963+t*.67;
    const x=lat*Math.cos(a),depth=lat*Math.sin(a);
    const yy=z*.91+depth*.28,front=depth*.91-z*.28;
-   const alpha=(front>0?.48:.15)*(.72+.28*Math.sin(i*4.2+t*5));
-   const rot=-.32+Math.atan2(yy,x)*.18;
-   if(cyan)drawAtomParticle(cyan,t*12+i,x*r*.96,yy*r*.96,r*(.24+.10*Math.abs(front)),rot,fade*alpha);
+   const alpha=(front>0?.65:.20)*(.72+.28*Math.sin(i*4.2+t*5));
+   const rot=-.22+Math.atan2(yy,x)*.33;
+   if(cyan)drawAtomParticle(cyan,t*12+i,x*r*.96,yy*r*.96,r*(.19+.15*Math.abs(front)),rot,fade*alpha);
   }
   // Broken bright streaks near the silhouette retain the original aura texture.
   for(let i=0;i<18;i++){
    const a=i*Math.PI*2/18+t*.37;
-   if(cyan)drawAtomParticle(cyan,t*12+i,Math.cos(a)*r*.94,Math.sin(a)*r*.94,r*.32,a+Math.PI/2,fade*(.25+.18*Math.sin(i*3+t*4)));
+   if(cyan)drawAtomParticle(cyan,t*12+i,Math.cos(a)*r*.94,Math.sin(a)*r*.94,r*.37,a+Math.PI/2,fade*(.38+.21*Math.sin(i*3+t*4)));
   }
   ctx.restore();
-  const core=ctx.createRadialGradient(0,0,0,0,0,r*.19);
+  const core=ctx.createRadialGradient(0,0,0,0,0,r*.145);
   core.addColorStop(0,'#ffffdf');core.addColorStop(.30,'#efffba');core.addColorStop(.53,'rgba(141,255,230,.86)');core.addColorStop(1,'rgba(64,255,245,0)');
-  ctx.fillStyle=core;ctx.beginPath();ctx.arc(0,0,r*.19,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle=core;ctx.beginPath();ctx.arc(0,0,r*.145,0,Math.PI*2);ctx.fill();
   ctx.restore();
  }
  for(const e of atomEffects){
   const t=e.age/ATOM.effectDuration,k=1-t;if(k<=0)continue;
-  const atlas=atomTintAtlas(e.color),white=atomTintAtlas(null);
+  const atlas=atomTintAtlas('#8cfff1'),white=atomTintAtlas(null);
   if(!atlas)continue;
   if(Number.isFinite(e.ex)&&Number.isFinite(e.ey)){
    const dx=e.ex-e.x,dy=e.ey-e.y;

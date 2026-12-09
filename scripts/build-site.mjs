@@ -1,4 +1,4 @@
-import {mkdir,readdir,copyFile,cp,rm,writeFile} from 'node:fs/promises';
+import {mkdir,readdir,copyFile,cp,rm,writeFile,readFile} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
 import {join} from 'node:path';
 import {execFileSync} from 'node:child_process';
@@ -18,4 +18,22 @@ try {
   execFileSync('python3',['-m','pip','install','--disable-pip-version-check','--only-binary=:all:','--target',jellyDeps,'Pillow==12.0.0'],{stdio:'inherit',timeout:120000});
   execFileSync('python3',['scripts/build-jelly-assets.py',join(out,'jelly','assets')],{stdio:'inherit',timeout:360000,env:{...process.env,PYTHONPATH:jellyDeps}});
 } finally {await rm(jellyDeps,{recursive:true,force:true})}
+// Version the entire game output, including generated assets, on every build.
+const jellyHash=createHash('sha256');
+async function hashJelly(dir,prefix=''){
+ for(const entry of (await readdir(dir,{withFileTypes:true})).sort((a,b)=>a.name.localeCompare(b.name,'en'))){
+  const rel=prefix+entry.name,path=join(dir,entry.name);
+  if(entry.isDirectory())await hashJelly(path,rel+'/');
+  else if(entry.isFile()&&rel!=='version.json'){
+   const bytes=await readFile(path);jellyHash.update(rel+'\0'+bytes.length+'\0');jellyHash.update(bytes);
+  }
+ }
+}
+await hashJelly(join(out,'jelly'));
+const jellyVersion=jellyHash.digest('hex'),jellyIndex=join(out,'jelly','index.html');
+const jellyHtml=await readFile(jellyIndex,'utf8');
+if(!jellyHtml.includes('__JELLY_BUILD__'))throw Error('Missing Jelly version marker');
+await writeFile(jellyIndex,jellyHtml.replace('__JELLY_BUILD__',jellyVersion));
+await writeFile(join(out,'jelly','version.json'),JSON.stringify({version:jellyVersion})+'\n');
+console.log('Jelly build:',jellyVersion);
 console.log('Static site built in dist/');
