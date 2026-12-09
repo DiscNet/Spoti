@@ -63,6 +63,12 @@ export function resolveIslandContacts(platforms,scale){
   for(let i=0;i<platforms.length;i++)for(let j=i+1;j<platforms.length;j++){
    const a=platforms[i],b=platforms[j],q=islandContact(a,b);if(!q)continue;
    const {nx,ny,depth}=q,ia=1/a.mass,ib=1/b.mass,sum=ia+ib;
+   // Propagate active carrying only in the direction of the contact.
+   // A passive island adopts a new home when pushed, not when bumped
+   // by ordinary player weight or a momentary scene effect.
+   const ad=a.carryPush||a.transmittedPush,bd=b.carryPush||b.transmittedPush;
+   if(ad&&!b.carryPush&&ad.x*nx+ad.y*ny>.025)b.transmittedPush=ad;
+   if(bd&&!a.carryPush&&bd.x*nx+bd.y*ny<-.025)a.transmittedPush=bd;
    const separation=depth+Math.max(.002,scale*.0002);
    setPlatformPose(a,a.x-nx*separation*ia/sum,a.y-ny*separation*ia/sum,a.angle);
    setPlatformPose(b,b.x+nx*separation*ib/sum,b.y+ny*separation*ib/sum,b.angle);
@@ -97,8 +103,12 @@ export function advancePlatforms(map,dt,players=[]){
   if((y<=p.homeY-limit&&p.vy<0)||(y>=p.homeY+limit&&p.vy>0))p.vy=0;
   if(Math.abs(angle-p.homeAngle)>=k.maxAngle)p.omega=0;
   setPlatformPose(p,x,y,angle);
- }resolveIslandContacts(map.platforms,map.scale)}
- for(const p of map.platforms)p.loadX=p.loadY=p.loadTorque=0;
+ }resolveIslandContacts(map.platforms,map.scale);
+  // Rebase only after all contact corrections for this substep, preserving
+  // the final non-overlapping position rather than the old spring anchor.
+  for(const p of map.platforms){if(p.transmittedPush&&!p.carryPush){const margin=PLATFORM_CARRY.edgeMargin*map.scale,w=p.transmittedPush.w;p.homeX=clamp(p.x,margin,w-margin);p.homeY=Math.max(margin,p.y)}}
+ }
+ for(const p of map.platforms){p.loadX=p.loadY=p.loadTorque=0;p.carryPush=null;p.transmittedPush=null}
  return true
 }
 // Original force application is a per-tick impulse (not a continuous force).
@@ -112,18 +122,11 @@ export function carryPlatform(p,b,input,dt,map,w){
  if(!Number.isFinite(x)||!Number.isFinite(y))return false;
  const len=Math.hypot(x,y);if(len<k.deadzone)x=y=0;else if(len>1){x/=len;y/=len}
  const t=clamp(dt*k.homeLerp,0,1),margin=k.edgeMargin*scale;
- // Only the controlled body's rest pose may move. Reserve other islands'
- // rest poses so a released island cannot permanently occupy their homes.
- const proposed={...p,x:clamp(p.x+(p.homeX-p.x)*t,margin,w-margin),y:Math.max(margin,p.y+(p.homeY-p.y)*t),angle:p.homeAngle};
- for(let pass=0;pass<12;pass++){let changed=false;
-  for(const other of map.platforms){if(other===p)continue;
-   const home={...other,x:other.homeX,y:other.homeY,angle:other.homeAngle};
-   const q=islandContact(proposed,home);if(!q)continue;
-   proposed.x-=q.nx*(q.depth+.02*scale);proposed.y-=q.ny*(q.depth+.02*scale);changed=true;
-  }if(!changed)break
- }
- proposed.x=clamp(proposed.x,margin,w-margin);proposed.y=Math.max(margin,proposed.y);
- if(!map.platforms.some(other=>other!==p&&islandContact(proposed,{...other,x:other.homeX,y:other.homeY,angle:other.homeAngle}))){p.homeX=proposed.x;p.homeY=proposed.y}
+ // A driven island moves its own rest pose, and contact can transfer
+ // this displacement to the other islands in the same chain.
+ p.homeX=clamp(p.x+(p.homeX-p.x)*t,margin,w-margin);
+ p.homeY=Math.max(margin,p.y+(p.homeY-p.y)*t);
+ if(x||y)p.carryPush={x,y,w};
  const ticks=dt*k.simulationHz,jx=x*k.impulse*ticks,jy=y*k.impulse*ticks;
  p.vx+=jx*scale/p.mass;p.vy+=jy*scale/p.mass;
  const rx=b.x-p.x,ry=b.y-p.y,d=Math.hypot(rx,ry)||1;
