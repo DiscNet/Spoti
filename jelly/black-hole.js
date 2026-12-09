@@ -64,7 +64,8 @@ export function arenaHoleField(h,x,y,scale,{extent=0,mass=1,controlled=false,pla
  // Smooth saturation of the force before the mass response.
  const force=max*Math.tanh((near+far)/max)*fade*ramp/mass;
  const a=force*scale*(controlled?HOLE.controlledPlatformMultiplier:1);
- return {x:dx/(d*scale)*a,y:dy/(d*scale)*a,weight:fade*ramp}
+ if(!(a>0))return {x:0,y:0,weight:0};
+ return {x:dx/(d*scale)*a||0,y:dy/(d*scale)*a||0,weight:fade*ramp}
 }
 export function arenaPlatformPull(h,p,scale,controlled=false){
  const ux=Math.cos(p.angle||0),uy=Math.sin(p.angle||0),projection=clamp((h.x-p.x)*ux+(h.y-p.y)*uy,-(p.half||0),p.half||0);

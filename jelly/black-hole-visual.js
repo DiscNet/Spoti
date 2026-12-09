@@ -20,7 +20,7 @@ function createLens(){
   vec2 p=(uv-.5)*2.;float d=length(p),core=1./4.5;
   if(d>=1.){gl_FragColor=vec4(0.);return;}
   float t=clamp((d-core)/(1.-core),0.,1.);
-  float angle=atan(p.y,p.x);
+  float angle=d>.00001?atan(p.y,p.x):0.;
   float env=sin(3.14159265*t);env*=env;
   float amount=env*(1.-.35*t)*strength;
   float sr=d+.26*amount;
@@ -32,8 +32,8 @@ function createLens(){
   float edge=1.-v*v*v*(v*(v*6.-15.)+10.);
   vec3 col=mix(original,refracted,edge*strength);
   // Local emissive glow; no artificial circular border.
-  float hot=exp(-pow((d-core-.055)/.078,2.));
-  float bloom=exp(-pow((d-core-.09)/.175,2.));
+  float hd=(d-core-.055)/.078,bd=(d-core-.09)/.175;
+  float hot=exp(-hd*hd),bloom=exp(-bd*bd);
   col=mix(col,vec3(1.,.36,.015),bloom*.76*strength*edge);
   col=mix(col,vec3(1.,.84,.24),hot*.88*strength*edge);
   col=mix(col,vec3(0.),1.-smoothstep(core-.009,core+.009,d));
