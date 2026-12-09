@@ -1066,17 +1066,17 @@ function drawAtomParticle(atlas,frame,x,y,w,angle,opacity){
 }
 function drawAtoms(time){
  for(const p of atomMarkers){
-  const r=p.r,t=prefs.reduce?0:p.age,fade=Math.min(1,p.age/.12);
+  const r=Math.max(12,p.r*2.15),t=prefs.reduce?0:p.age,fade=Math.min(1,p.age/.08);
   const atlas=atomTintAtlas(p.color),white=atomTintAtlas(null);
   if(!atlas)continue;
   // The original particle texture supplies the glow and streak shape, not Canvas ellipses.
   for(let i=0;i<9;i++){
    const a=i*Math.PI*2/9+t*1.8,phase=t*12+i*.77,dist=r*(.65+.25*Math.sin(i*2.399+t*2));
    const x=p.x+Math.cos(a)*dist,y=p.y+Math.sin(a)*dist;
-   drawAtomParticle(atlas,phase,x,y,r*2.7,a+Math.PI/2,fade*.85);
-   drawAtomParticle(white,phase,x,y,r*1.65,a+Math.PI/2,fade*.7);
+   drawAtomParticle(atlas,phase,x,y,r*2.7,a+Math.PI/2,fade);
+   drawAtomParticle(white,phase,x,y,r*1.65,a+Math.PI/2,fade*.95);
   }
-  drawAtomParticle(white,Math.floor(t*12),p.x,p.y,r*2.1,t*.7,fade*.9);
+  drawAtomParticle(white,Math.floor(t*12),p.x,p.y,r*2.1,t*.7,fade);
  }
  for(const e of atomEffects){
   const t=e.age/ATOM.effectDuration,k=1-t;if(k<=0)continue;
@@ -1086,12 +1086,12 @@ function drawAtoms(time){
    const dx=e.ex-e.x,dy=e.ey-e.y;
    for(let i=0;i<18;i++){
     const u=(i+.5)/18,side=Math.sin(i*2.399+t*5)*e.r*.28*k;
-    drawAtomParticle(atlas,t*12+i,e.x+dx*u+side,e.y+dy*u-side,e.r*.85,Math.atan2(dy,dx),k*k);
+    drawAtomParticle(atlas,t*12+i,e.x+dx*u+side,e.y+dy*u-side,Math.max(10,e.r*1.45),Math.atan2(dy,dx),k);
    }
   }
   for(let i=0;i<14;i++){
    const a=i*2.399963+t*2,d=e.r*(.2+1.4*t)*(1+(i%3)*.12);
-   drawAtomParticle(i%3===0?white:atlas,t*12+i,e.x+Math.cos(a)*d,e.y+Math.sin(a)*d,e.r*(.65+.5*k),a,k*k);
+   drawAtomParticle(i%3===0?white:atlas,t*12+i,e.x+Math.cos(a)*d,e.y+Math.sin(a)*d,Math.max(10,e.r*(1.1+.85*k)),a,k);
   }
  }
 }
