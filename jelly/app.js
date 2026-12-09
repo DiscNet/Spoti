@@ -1,6 +1,7 @@
 import {COLORS,DEFAULTS,settings,nextColor} from './logic.js';
 import {OnlineRoom,cleanLobby,cleanInput,normalizeCode,validCode} from './online.js?v=6';
 import {resolveRoundLoadout} from './random-ability.js?v=2';
+import {beginAbilityTick,abilityHeld,chargeAbilitySlot,slotAbilityBusy} from './ability-slots.js?v=1';
 import {createTouchControls} from './touch-controls.js?v=2';
 import {preparePlatform,advancePlatforms,platformVelocityAt,platformContactImpulse,nudgeIslandForEffect,transportPoint,platformSnapshot,applyPlatformSnapshot,mapEntering,PLATFORM_RULES,PLATFORM_CARRY,carryPlatform} from './platform-physics.js?v=11';
 import {HOLE,makeHole,growHole,advanceHole,holePull,mergeHoles,activePlatforms,castFrame,playerHoleDelta,platformHoleAcceleration,arenaPlatformPull,arenaPlayerDelta,arenaHoleField} from './black-hole.js?v=6';
@@ -66,7 +67,7 @@ function canvasPointer(clientX,clientY,rect,w,h){return rect.width&&rect.height?
 addEventListener('pointermove',e=>{if(screen==='arena'&&e.pointerType==='mouse')mouseAim=canvasPointer(e.clientX,e.clientY,canvas.getBoundingClientRect(),width,height)});
 function cancelMouseAbility(){
  mouseAbilityHeld=false;mouseAbilityTap=false;mouseAim=null;
- for(const b of bodies){if(b.bowPhase==='draw'){b.bowPhase='idle';b.bowClock=0;b.bowPendingRelease=false;b.bowLockedCharge=0}b.bowHeld=false;if(rocketActive(b))finishRocket(b);b.rocketHeld=false;finishCarry(b);b.carryHeld=false;b.holeHeld=false;b.holeClock=-1}
+ for(const b of bodies){if(b.bowPhase==='draw'){b.bowPhase='idle';b.bowClock=0;b.bowPendingRelease=false;b.bowLockedCharge=0}if(rocketActive(b))finishRocket(b);finishCarry(b);b.holeClock=-1}
 }
 addEventListener('pointerdown',e=>{
  if(screen!=='arena'||e.pointerType!=='mouse'||e.button!==0||e.target.closest('button,a,input,select,textarea,[role="button"]'))return;
@@ -404,7 +405,7 @@ function showRoundResult(winner){
 }
 function drawRoundResult(){/* The result presentation is now a separate DOM scene. */}
 function show(id){if(!['home','online','setup','settings','controls','arena','credits','language'].includes(id))return;if(id==='home'&&(onlineActive||onlinePending))endOnline();if(onlineActive&&onlineRoom.role==='guest'&&id==='arena'&&!onlineStarting)return;if(id==='home'&&screen==='setup'){deviceSeats.fill(null);notifyRoster()}if(id!=='arena'){resetRoundPresentation();roundScores=[0,0];roundSerial=1}touchControls.clear();screen=id;if(id==='arena'||onlineActive||document.body.classList.contains('j-online-arena'))size(true);if(onlineActive&&onlineRoom.role==='host'&&id==='setup'){onlinePhase++;onlineRoom.send('setup',{phase:onlinePhase})}if(onlineActive&&onlineRoom.role==='host'&&id==='arena')onlinePhase++;simAccumulator=0;last=performance.now();keys.clear();cancelMouseAbility();jumpPrev=[false,false];for(const s of document.querySelectorAll('.screen')){s.hidden=s.id!==id;s.classList.toggle('active',s.id===id)}$('footer-hint').textContent=id==='arena'?'MOUSE ESQ.: HABILIDADE 1 · Q / P: ARCO · ESC VOLTAR':'↑ ↓ SELECIONAR · ENTER CONFIRMAR';if(id==='arena'){spawn();if(onlineActive&&onlineRoom.role==='host')sendOnlineSnapshot(true)}else requestAnimationFrame(()=>document.querySelector('#'+id+' button:not([disabled])')?.focus({preventScroll:true}));tone(520)}
-function spawn(skipEntry=false){resetRoundPresentation();simAccumulator=0;previousVisuals=new WeakMap();visualAlpha=1;bowShots=[];bowBursts=[];rocketEffects=[];releasedRockets=[];blackHoles=[];mapGeometry=makeMap(width,height);if(skipEntry&&mapGeometry)advancePlatforms(mapGeometry,PLATFORM_RULES.entrySeconds+PLATFORM_RULES.maxDelay,[]);const r=mapGeometry?mapGeometry.scale*BOPL_PHYSICS.radius:Math.max(9,Math.min(26,height*.028,width*.035));const roundLoadouts=choices.map((_,i)=>onlineActive&&onlineRoom.role==='guest'?[null,null,null]:resolveRoundLoadout(window.jellyEnabledAbilities?.(i)||[],window.jellyPlayerLoadout?.(i)));bodies=choices.map((n,i)=>({x:width*(i?.67:.33),y:floor()-r,vx:0,vy:0,selfVx:0,selfVy:0,externalVx:0,externalVy:0,r,grounded:true,seat:i,color:window.jellyPlayerColor?.(i)||document.querySelector('.j-slot[data-seat="'+i+'"]')?.dataset.jSelectedColor||COLORS[n].color,spriteAtlas:window.jellyPlayerAtlas?.(i)||null,spriteSource:window.jellyLocalBoplAtlas||null,facing:1,animState:'idle',animClock:0,trail:[],trailX:null,trailGrounded:true,platformId:null,trailPlatform:null,loadout:roundLoadouts[i],team:window.jellyPlayerTeam?.(i)||{id:i,color:COLORS[n].color},bowEquipped:roundLoadouts[i].includes(16),bowPhase:'idle',bowClock:0,bowHeld:false,bowPendingRelease:false,bowLockedCharge:0,bowAim:0,bowCooldown:0,dash:null,dashHeld:false,dashCooldown:0,rocketPhase:'idle',rocketClock:0,rocketCooldown:0,rocketHeld:false,rocketClip:'idle',rocketClipClock:0,rocketEnterGrounded:false,rocket:null,carryPhase:'idle',carryClock:0,carryCooldown:0,carryHeld:false,carryMoving:false,holeClock:-1,holeCooldown:0,holeHeld:false,holeGrounded:false,spawnClock:spawnStartClock(mapGeometry)})).filter(b=>onlineActive||deviceSeats[b.seat]);if(!onlineActive&&bodies.length===1&&!mapGeometry)bodies[0].x=width*.5;if(mapGeometry)for(const b of bodies)resetOnIsland(b,mapGeometry);for(const b of bodies){window.jellyPlayerAtlas?.(b.seat,'spawn');window.jellyPlayerAtlas?.(b.seat,'carry');window.jellyPlayerAtlas?.(b.seat,'holeClap')}const label=$('arena-map-name');if(label)label.textContent=(!onlineActive&&bodies.length===1?'TREINO SOLO · ':'')+'ILHAS VERDES · LEVEL 6'}function floor(){return height*(onlineActive?.79:matchMedia('(pointer:coarse)').matches?.72:.79)}
+function spawn(skipEntry=false){resetRoundPresentation();simAccumulator=0;previousVisuals=new WeakMap();visualAlpha=1;bowShots=[];bowBursts=[];rocketEffects=[];releasedRockets=[];blackHoles=[];mapGeometry=makeMap(width,height);if(skipEntry&&mapGeometry)advancePlatforms(mapGeometry,PLATFORM_RULES.entrySeconds+PLATFORM_RULES.maxDelay,[]);const r=mapGeometry?mapGeometry.scale*BOPL_PHYSICS.radius:Math.max(9,Math.min(26,height*.028,width*.035));const roundLoadouts=choices.map((_,i)=>onlineActive&&onlineRoom.role==='guest'?[null,null,null]:resolveRoundLoadout(window.jellyEnabledAbilities?.(i)||[],window.jellyPlayerLoadout?.(i)));bodies=choices.map((n,i)=>({x:width*(i?.67:.33),y:floor()-r,vx:0,vy:0,selfVx:0,selfVy:0,externalVx:0,externalVy:0,r,grounded:true,seat:i,color:window.jellyPlayerColor?.(i)||document.querySelector('.j-slot[data-seat="'+i+'"]')?.dataset.jSelectedColor||COLORS[n].color,spriteAtlas:window.jellyPlayerAtlas?.(i)||null,spriteSource:window.jellyLocalBoplAtlas||null,facing:1,animState:'idle',animClock:0,trail:[],trailX:null,trailGrounded:true,platformId:null,trailPlatform:null,loadout:roundLoadouts[i],slotCooldowns:[0,0,0],slotHeld:[false,false,false],activeAbilitySlot:null,abilityPressed:false,team:window.jellyPlayerTeam?.(i)||{id:i,color:COLORS[n].color},bowEquipped:roundLoadouts[i].includes(16),bowPhase:'idle',bowClock:0,bowPendingRelease:false,bowLockedCharge:0,bowAim:0,dash:null,rocketPhase:'idle',rocketClock:0,rocketClip:'idle',rocketClipClock:0,rocketEnterGrounded:false,rocket:null,carryPhase:'idle',carryClock:0,carryMoving:false,holeClock:-1,holeGrounded:false,spawnClock:spawnStartClock(mapGeometry)})).filter(b=>onlineActive||deviceSeats[b.seat]);if(!onlineActive&&bodies.length===1&&!mapGeometry)bodies[0].x=width*.5;if(mapGeometry)for(const b of bodies)resetOnIsland(b,mapGeometry);for(const b of bodies){window.jellyPlayerAtlas?.(b.seat,'spawn');window.jellyPlayerAtlas?.(b.seat,'carry');window.jellyPlayerAtlas?.(b.seat,'holeClap')}const label=$('arena-map-name');if(label)label.textContent=(!onlineActive&&bodies.length===1?'TREINO SOLO · ':'')+'ILHAS VERDES · LEVEL 6'}function floor(){return height*(onlineActive?.79:matchMedia('(pointer:coarse)').matches?.72:.79)}
 document.addEventListener('click',e=>{const el=e.target.closest('[data-go],[data-color]');if(!el)return;if(el.dataset.go)show(el.dataset.go);else{const i=Number(el.dataset.color);choices[i]=nextColor(choices[i],Number(el.dataset.dir),choices[1-i]);avatars();tone(620)}});
 $('start').addEventListener('click',()=>{if(screen!=='setup'||$('start').disabled||$('start').hidden||!window.jellyMapTextures?.long||!window.jellyMapTextures?.small)return;if(!onlineActive){const joined=deviceSeats.map((id,i)=>id?i:null).filter(i=>i!==null);if(!joined.length||!joined.every(i=>window.jellyReadLobby?.(i)?.ready))return}if(onlineActive){if(onlineRoom.role!=='host'||!onlineRoom.connected||![0,1].every(i=>window.jellyReadLobby?.(i)?.ready))return;sendOnlineLobby(true)}show('arena')});$('volume').addEventListener('input',e=>{prefs.volume=Number(e.target.value);apply()});$('volume').addEventListener('change',()=>tone());$('sound').addEventListener('change',e=>{prefs.sound=e.target.checked;apply();tone()});$('reduce').addEventListener('change',e=>{prefs.reduce=e.target.checked;apply()});$('defaults').addEventListener('click',()=>{prefs={...DEFAULTS};apply();tone()});$('full').addEventListener('click',async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch{$('footer-hint').textContent='TELA CHEIA INDISPONÍVEL'}});document.addEventListener('fullscreenchange',()=>{$('full').setAttribute('aria-label',document.fullscreenElement?'Sair da tela cheia':'Alternar tela cheia')});
 function nav(delta){const list=[...document.querySelectorAll('#'+screen+' button:not([disabled]),#'+screen+' a[href],#'+screen+' input')].filter(el=>!el.closest('[hidden]')&&el.getClientRects().length);if(!list.length)return;const i=list.indexOf(document.activeElement);list[(i+delta+list.length)%list.length]?.focus()}
@@ -569,7 +570,7 @@ function stepRocketAnimation(b,dt,side){
 function finishRocket(b,showEffect=false){
  if(!rocketActive(b))return;
  if(showEffect&&b.rocket)spawnRocketSceneEffect(b.rocket,b.r);
- b.rocket=null;b.rocketPhase='idle';b.rocketClock=0;b.rocketClipClock=0;b.rocketClip='idle';b.rocketCooldown=ROCKET_TIMING.cooldown;
+ b.rocket=null;b.rocketPhase='idle';b.rocketClock=0;b.rocketClipClock=0;b.rocketClip='idle';chargeAbilitySlot(b,24,ROCKET_TIMING.cooldown);
 }
 // Source: RemoteRocket AnimationData #2089, rocketL and rocketR.
 // Both contain six frames, each five simulation ticks. Missile.SteerAnimation
@@ -652,9 +653,9 @@ function stepReleasedRocketVisuals(dt,w,h,map,ground){
  }
 }
 function updateRocket(b,held,input,dt,map,w,h,ground){
- b.rocketCooldown=Math.max(0,(b.rocketCooldown||0)-dt);
- const pressed=held&&!b.rocketHeld;b.rocketHeld=held;
- if(pressed&&b.rocketPhase==='idle'&&!b.rocketCooldown&&b.loadout?.includes(24)&&b.bowPhase==='idle'&&window.jellyBoplAirClips?.rocket){
+ 
+ const pressed=held&&b.abilityPressed;
+ if(pressed&&b.rocketPhase==='idle'&&b.loadout?.includes(24)&&b.bowPhase==='idle'&&window.jellyBoplAirClips?.rocket){
   b.rocketPhase='enter';b.rocketClock=0;setRocketClip(b,'enter');
   // SparkShot.OnEnterAbility preserves the airborne velocity channels.
   ensureMotion(b);b.rocketEnterGrounded=b.grounded;syncMotion(b)
@@ -794,11 +795,11 @@ function dashWaterDistance(y,dy,water,max){return dy>0&&y+dy*max>water?Math.max(
   b.dash=null;resetVisual(b);
  }
  function updateDash(b,held,raw,dt,map,w,ground){
-  b.dashCooldown=Math.max(0,(b.dashCooldown||0)-dt);
-  const pressed=held&&!b.dashHeld;b.dashHeld=held;
-  if(pressed&&!b.dash&&!b.dashCooldown&&b.loadout?.includes(DASH.id)&&b.bowPhase==='idle'&&!rocketActive(b)){
+  
+  const pressed=held&&b.abilityPressed;
+  if(pressed&&!b.dash&&b.loadout?.includes(DASH.id)&&b.bowPhase==='idle'&&!rocketActive(b)){
    b.dash={phase:'anticipation',elapsed:0,dir:dashAim(raw),x:b.x,y:b.y,counter:0,distance:0};
-   b.dashCooldown=DASH.cooldown+SIM_DT;b.grounded=false;b.platformId=null;b.detachId=null;b.detachTime=0;
+   chargeAbilitySlot(b,3,DASH.cooldown+SIM_DT);b.grounded=false;b.platformId=null;b.detachId=null;b.detachTime=0;
    b.surfaceSpeed=0;b.surfaceInputKey='';b.surfaceDirection=0;b.nx=0;b.ny=-1;clearMotion(b);resetVisual(b);dashWhoosh();return true
   }
   const d=b.dash;if(!d)return false;
@@ -857,16 +858,16 @@ function dashWaterDistance(y,dy,water,max){return dy>0&&y+dy*max>water?Math.max(
  }
  
 function updateBow(b,input,held,dt,pointer=null){
- b.bowCooldown=Math.max(0,(b.bowCooldown||0)-dt);
- if(!b.bowEquipped||!window.jellyBoplAirClips?.bow){b.bowHeld=held;return}
- const pressed=held&&!b.bowHeld,released=!held&&b.bowHeld;b.bowHeld=held;
- if(pressed&&b.bowPhase==='idle'&&!b.bowCooldown&&!rocketActive(b)){b.bowPhase='draw';b.bowClock=0;b.bowPendingRelease=false;b.bowLockedCharge=0;b.bowAim=b.facing<0?Math.PI:0;beginBowMotion(b)}
+ 
+ if(!b.bowEquipped||!window.jellyBoplAirClips?.bow)return;
+ const pressed=held&&b.abilityPressed,released=!held&&b.bowPhase==='draw';
+ if(pressed&&b.bowPhase==='idle'&&!rocketActive(b)){b.bowPhase='draw';b.bowClock=0;b.bowPendingRelease=false;b.bowLockedCharge=0;b.bowAim=b.facing<0?Math.PI:0;beginBowMotion(b)}
  if(b.bowPhase==='draw'){
   const x=Number(!!input.right)-Number(!!input.left),y=Number(!!input.down)-Number(!!input.up);
   if(pointer){const dx=pointer.x-b.x,dy=pointer.y-b.y;if(Math.hypot(dx,dy)>1)b.bowAim=Math.atan2(dy,dx)}else if(x||y)b.bowAim=Math.atan2(y,x);
   b.bowClock+=dt;
   if(released&&!b.bowPendingRelease){b.bowPendingRelease=true;b.bowLockedCharge=b.bowClock}
-  if(b.bowPendingRelease&&b.bowClock>=BOW_TIMING.minDraw){b.bowPendingRelease=false;const a=b.bowAim,u=mapGeometry?.scale||b.r/.76,gameSpeed=bowGameSpeed(b.bowLockedCharge);bowShots.push({seat:b.seat,x:b.x+Math.cos(a)*b.r*2.6,y:b.y+Math.sin(a)*b.r*2.6,a,age:0,u,vx:Math.cos(a)*gameSpeed*u+(b.vx||0),vy:Math.sin(a)*gameSpeed*u+(b.vy||0),stuck:null});const own=bowShots.filter(p=>p.seat===b.seat);if(own.length>20)bowShots.splice(bowShots.indexOf(own[0]),1);b.bowReleaseGround=b.grounded;b.bowPhase='release';b.bowClock=0;b.bowCooldown=BOW_TIMING.cooldown}
+  if(b.bowPendingRelease&&b.bowClock>=BOW_TIMING.minDraw){b.bowPendingRelease=false;const a=b.bowAim,u=mapGeometry?.scale||b.r/.76,gameSpeed=bowGameSpeed(b.bowLockedCharge);bowShots.push({seat:b.seat,x:b.x+Math.cos(a)*b.r*2.6,y:b.y+Math.sin(a)*b.r*2.6,a,age:0,u,vx:Math.cos(a)*gameSpeed*u+(b.vx||0),vy:Math.sin(a)*gameSpeed*u+(b.vy||0),stuck:null});const own=bowShots.filter(p=>p.seat===b.seat);if(own.length>20)bowShots.splice(bowShots.indexOf(own[0]),1);b.bowReleaseGround=b.grounded;b.bowPhase='release';b.bowClock=0;chargeAbilitySlot(b,16,BOW_TIMING.cooldown)}
  }else if(b.bowPhase==='release'){b.bowClock+=dt;if(b.bowClock>=(b.bowReleaseGround?BOW_TIMING.groundRelease:BOW_TIMING.release)){b.bowPhase='idle';b.bowClock=0;b.bowPendingRelease=false}}
 }
 // Virtual arrow behavior adapted from Arrow.UpdateSim, Arrow.OnCollide and
@@ -1000,12 +1001,12 @@ function drawAbilityHud(b){
  const slots=b.loadout||[null,null,null],radius=Math.max(8,Math.min(14,b.r*.94)),gap=radius*2.35;
  const v=visualPosition(b),cx=Math.max(gap+radius+2,Math.min(width-gap-radius-2,v.x)),cy=Math.max(radius+8,v.y-b.r*2.7-radius);
  for(let i=0;i<3;i++){
-  const id=slots[i],img=getHudImage(id),x=cx+(i-1)*gap,y=cy+(i===1?-radius*.62:0),busy=id===16?(b.bowCooldown>0||b.bowPhase!=='idle'):id===24?(b.rocketCooldown>0||rocketActive(b)):id===3?(b.dashCooldown>0||dashActive(b)):id===PLATFORM_CARRY.id?(b.carryCooldown>0||b.carryPhase!=='idle'):id===HOLE.id?(b.holeCooldown>0||holeActive(b)):false;
+  const id=slots[i],img=getHudImage(id),x=cx+(i-1)*gap,y=cy+(i===1?-radius*.62:0),busy=slotAbilityBusy(b,i);
   ctx.save();ctx.globalAlpha=id===null?.35:busy?.63:1;ctx.fillStyle=busy?'#6d7681':(b.team?.color||b.color);ctx.strokeStyle='#263846';ctx.lineWidth=1.4;
   ctx.beginPath();ctx.arc(x,y,radius,0,Math.PI*2);ctx.fill();ctx.stroke();
   if(img?.complete&&img.naturalWidth){if(busy)ctx.filter='grayscale(1)';ctx.drawImage(img,x-radius*1.15,y-radius*1.15,radius*2.3,radius*2.3);ctx.filter='none'}
-  if(id===16&&b.bowPhase==='draw'){ctx.strokeStyle='#f5ff91';ctx.lineWidth=2;ctx.beginPath();ctx.arc(x,y,radius-1,-Math.PI/2,-Math.PI/2+Math.PI*2*bowCharge(b.bowPendingRelease?b.bowLockedCharge:b.bowClock));ctx.stroke()}
-  const recharge=id===3?b.dashCooldown:id===24?b.rocketCooldown:id===PLATFORM_CARRY.id?b.carryCooldown:id===HOLE.id?b.holeCooldown:b.bowCooldown,total=id===3?DASH.cooldown:id===24?ROCKET_TIMING.cooldown:id===PLATFORM_CARRY.id?PLATFORM_CARRY.cooldown:id===HOLE.id?HOLE.cooldown:BOW_TIMING.cooldown;
+  if(id===16&&b.activeAbilitySlot===i&&b.bowPhase==='draw'){ctx.strokeStyle='#f5ff91';ctx.lineWidth=2;ctx.beginPath();ctx.arc(x,y,radius-1,-Math.PI/2,-Math.PI/2+Math.PI*2*bowCharge(b.bowPendingRelease?b.bowLockedCharge:b.bowClock));ctx.stroke()}
+  const recharge=b.slotCooldowns?.[i]||0,total=id===3?DASH.cooldown:id===24?ROCKET_TIMING.cooldown:id===PLATFORM_CARRY.id?PLATFORM_CARRY.cooldown:id===HOLE.id?HOLE.cooldown:BOW_TIMING.cooldown;
   if(busy&&recharge>0){ctx.strokeStyle='#effaff';ctx.lineWidth=2;ctx.beginPath();ctx.arc(x,y,radius-1,-Math.PI/2,-Math.PI/2+Math.PI*2*(1-Math.min(1,recharge/total)));ctx.stroke()}
   ctx.restore()
  }
@@ -1041,13 +1042,13 @@ function readNetworkInput(i,gamepads){
 // consumed by the ability, not by ordinary locomotion.
 function finishCarry(b){
  if(!b.carryPhase||b.carryPhase==='idle')return;
- b.carryPhase='idle';b.carryClock=0;b.carryMoving=false;b.carryCooldown=PLATFORM_CARRY.cooldown;
+ b.carryPhase='idle';b.carryClock=0;b.carryMoving=false;chargeAbilitySlot(b,9,PLATFORM_CARRY.cooldown);
 }
 function updateCarry(b,held,input,dt,map,w){
- b.carryCooldown=Math.max(0,(b.carryCooldown||0)-dt);
- const pressed=held&&!b.carryHeld;b.carryHeld=held;
+ 
+ const pressed=held&&b.abilityPressed;
  const p=b.grounded&&activePlatforms(map).find(p=>p.id===b.platformId);
- if(b.carryPhase==='idle'&&pressed&&p&&!b.carryCooldown&&b.loadout?.includes(PLATFORM_CARRY.id)&&b.bowPhase==='idle'&&!rocketActive(b)&&!b.dash){
+ if(b.carryPhase==='idle'&&pressed&&p&&b.loadout?.includes(PLATFORM_CARRY.id)&&b.bowPhase==='idle'&&!rocketActive(b)&&!b.dash){
   b.carryPhase='enter';b.carryClock=0;b.carryPlatformId=p.id;clearMotion(b);b.surfaceSpeed=0;b.surfaceInputKey='';b.surfaceDirection=0
  }
  if(!b.carryPhase||b.carryPhase==='idle')return false;
@@ -1069,9 +1070,9 @@ function updateCarry(b,held,input,dt,map,w){
 // three-frame recovery; no repeated casts while held.
 function holeActive(b){return Number.isFinite(b.holeClock)&&b.holeClock>=0}
 function updateHoleCast(b,held,dt,map){
- b.holeCooldown=Math.max(0,(b.holeCooldown||0)-dt);
- const pressed=held&&!b.holeHeld;b.holeHeld=held;
- if(pressed&&!holeActive(b)&&!b.holeCooldown&&b.loadout?.includes(HOLE.id)&&!b.dash&&!rocketActive(b)&&b.bowPhase==='idle'&&(!b.carryPhase||b.carryPhase==='idle')){
+ 
+ const pressed=held&&b.abilityPressed;
+ if(pressed&&!holeActive(b)&&b.loadout?.includes(HOLE.id)&&!b.dash&&!rocketActive(b)&&b.bowPhase==='idle'&&(!b.carryPhase||b.carryPhase==='idle')){
   b.holeClock=0;b.holeGrounded=b.grounded;b.holeFacing=b.facing||1;
   ensureMotion(b);if(!b.grounded){b.selfVx*=HOLE.airDamping;b.selfVy*=HOLE.airDamping;b.externalVx*=HOLE.airDamping;b.externalVy*=HOLE.airDamping;syncMotion(b)}
  }
@@ -1081,7 +1082,7 @@ function updateHoleCast(b,held,dt,map){
  if(old<HOLE.enterTicks/60-1e-9&&b.holeClock>=HOLE.enterTicks/60-1e-9){
   const scale=map?.scale||b.r/BOPL_PHYSICS.radius,nx=b.grounded&&map&&Number.isFinite(b.nx)?b.nx:0,ny=b.grounded&&map&&Number.isFinite(b.ny)?b.ny:-1,face=b.holeFacing;
   blackHoles.push(makeHole(b.x+(-ny*HOLE.offsetX*face+nx*HOLE.offsetY)*scale,b.y+(nx*HOLE.offsetX*face+ny*HOLE.offsetY)*scale,scale,b.seat));
-  b.holeCooldown=HOLE.cooldown;
+  chargeAbilitySlot(b,25,HOLE.cooldown);
  }
  if(b.holeClock>=(HOLE.enterTicks+HOLE.exitTicks)/60-1e-9){b.holeClock=-1;return false}
  return true
@@ -1116,21 +1117,22 @@ function stepBlackHoles(dt,map){
 function simulateArena(dt,gamepads){if(roundEnding?.shown)return;for(const p of rocketEffects)p.age+=dt;rocketEffects=rocketEffects.filter(p=>rocketFxFrame(p.age)>=0);captureVisuals();if(!mapEntering(mapGeometry))stepBlackHoles(dt,mapGeometry);if(mapGeometry){const old=mapGeometry.platforms.map(p=>({x:p.x,y:p.y,angle:p.angle}));advancePlatforms(mapGeometry,dt,bodies);for(const p of mapGeometry.platforms)p.previousPose=old[p.id];for(const b of bodies){if(b.eliminated)continue;const p=b.grounded?activePlatforms(mapGeometry).find(v=>v.id===b.platformId):null;if(p){ensureMotion(b);const before=surfaceAt({...p,...old[p.id]},b.r,b.surfaceU),q=surfaceAt(p,b.r,b.surfaceU),own=-before.ny*b.selfVx+before.nx*b.selfVy,external=-before.ny*b.externalVx+before.nx*b.externalVy,outward=before.nx*b.externalVx+before.ny*b.externalVy;attachSurface(b,p,q);setSurfaceMotion(b,q,own,external);if(outward>mapGeometry.scale*1.5||((b.holePullX||b.holePullY)&&outward>0)){b.externalVx+=q.nx*outward;b.externalVy+=q.ny*outward;syncMotion(b)}}for(const mark of b.trail||[]){const platform=mapGeometry.platforms[mark.platformId];if(platform)transportPoint(mark,old[platform.id],platform)}if(b.trailPos&&p)transportPoint(b.trailPos,old[p.id],p)}}const entering=mapEntering(mapGeometry),f=floor();stepReleasedRocketVisuals(dt,width,height,mapGeometry,f);bodies.forEach(b=>{if(b.eliminated)return;const i=b.seat;const remote=onlineActive&&onlineRoom.role==='host'&&i===1,received=remote&&performance.now()-remoteInputAt<650?remoteInput:{},raw=remote?{...received,jump:!!(received.jump||remoteJump),slots:[0,1,2].map(j=>!!(received.slots?.[j]||remoteSlots[j]))}:readNetworkInput(i,gamepads);
  if(remote){remoteJump=false;remoteSlots=[false,false,false]}
  if(!remote)touchControls.consume(deviceSeats[i]);
+ beginAbilityTick(b,raw.slots,dt,entering||spawning(b));
  // The round intro consumes input so held buttons cannot accidentally cast.
- if(entering||spawning(b)){if(spawning(b)&&window.jellyBoplAirClips?.spawn)b.spawnClock=Math.min(SPAWN_DURATION,b.spawnClock+dt);jumpPrev[i]=!!raw.jump;b.dashHeld=hasActiveSlot(b.loadout,raw.slots||[],3);b.carryHeld=hasActiveSlot(b.loadout,raw.slots||[],9);b.holeHeld=hasActiveSlot(b.loadout,raw.slots||[],25);b.bowHeld=hasActiveSlot(b.loadout,raw.slots||[],16);b.rocketHeld=hasActiveSlot(b.loadout,raw.slots||[],24);return}
+ if(entering||spawning(b)){if(spawning(b)&&window.jellyBoplAirClips?.spawn)b.spawnClock=Math.min(SPAWN_DURATION,b.spawnClock+dt);jumpPrev[i]=!!raw.jump;return}
  const jump=!!raw.jump,wasGrounded=b.grounded,input={left:raw.left,right:raw.right,up:raw.up,down:raw.down,move:raw.move||null,jump:jump&&!jumpPrev[i]},slotButtons=raw.slots||[],pointer=raw.direction?{x:b.x+raw.direction.x*100,y:b.y+raw.direction.y*100}:raw.pointer||null,p={direction:raw.direction},rocketDirection=raw.direction||null;
- const holeOwnsTick=updateHoleCast(b,hasActiveSlot(b.loadout,slotButtons,HOLE.id),dt,mapGeometry);
- if(holeOwnsTick){b.dashCooldown=Math.max(0,(b.dashCooldown||0)-dt);b.carryCooldown=Math.max(0,(b.carryCooldown||0)-dt);b.bowCooldown=Math.max(0,(b.bowCooldown||0)-dt);b.rocketCooldown=Math.max(0,(b.rocketCooldown||0)-dt);b.dashHeld=hasActiveSlot(b.loadout,slotButtons,3);b.carryHeld=hasActiveSlot(b.loadout,slotButtons,9);b.bowHeld=hasActiveSlot(b.loadout,slotButtons,16);b.rocketHeld=hasActiveSlot(b.loadout,slotButtons,24);if(mapGeometry)stepIsland(b,{},dt,mapGeometry,width);else stepTraining(b,{},dt,width,f);advanceAnimation(b,dt,wasGrounded);jumpPrev[i]=!!jump;return}
- const carryOwnsTick=updateCarry(b,hasActiveSlot(b.loadout,slotButtons,PLATFORM_CARRY.id),input,dt,mapGeometry,width);
- if(carryOwnsTick){b.dashCooldown=Math.max(0,(b.dashCooldown||0)-dt);b.bowCooldown=Math.max(0,(b.bowCooldown||0)-dt);b.rocketCooldown=Math.max(0,(b.rocketCooldown||0)-dt);b.dashHeld=hasActiveSlot(b.loadout,slotButtons,3);b.bowHeld=hasActiveSlot(b.loadout,slotButtons,16);b.rocketHeld=hasActiveSlot(b.loadout,slotButtons,24);advanceAnimation(b,dt,wasGrounded);updateTrail(b,dt,wasGrounded,prefs.reduce||matchMedia('(prefers-reduced-motion: reduce)').matches);jumpPrev[i]=!!jump;return}
- const dashOwnsTick=updateDash(b,hasActiveSlot(b.loadout,slotButtons,3),dashInput(input,pointer,b,raw.direction?p:null),dt,mapGeometry,width,f);
- if(dashOwnsTick){b.bowCooldown=Math.max(0,(b.bowCooldown||0)-dt);b.rocketCooldown=Math.max(0,(b.rocketCooldown||0)-dt);b.bowHeld=hasActiveSlot(b.loadout,slotButtons,16);b.rocketHeld=hasActiveSlot(b.loadout,slotButtons,24);jumpPrev[i]=!!jump;return}
- updateRocket(b,hasActiveSlot(b.loadout,slotButtons,24),{...input,rocketDirection,rocketPointer:raw.pointer},dt,mapGeometry,width,height,f);
+ const holeOwnsTick=updateHoleCast(b,abilityHeld(b,25),dt,mapGeometry);
+ if(holeOwnsTick){if(mapGeometry)stepIsland(b,{},dt,mapGeometry,width);else stepTraining(b,{},dt,width,f);advanceAnimation(b,dt,wasGrounded);jumpPrev[i]=!!jump;return}
+ const carryOwnsTick=updateCarry(b,abilityHeld(b,9),input,dt,mapGeometry,width);
+ if(carryOwnsTick){advanceAnimation(b,dt,wasGrounded);updateTrail(b,dt,wasGrounded,prefs.reduce||matchMedia('(prefers-reduced-motion: reduce)').matches);jumpPrev[i]=!!jump;return}
+ const dashOwnsTick=updateDash(b,abilityHeld(b,3),dashInput(input,pointer,b,raw.direction?p:null),dt,mapGeometry,width,f);
+ if(dashOwnsTick){jumpPrev[i]=!!jump;return}
+ updateRocket(b,abilityHeld(b,24),{...input,rocketDirection,rocketPointer:raw.pointer},dt,mapGeometry,width,height,f);
  const locked=rocketActive(b);
  // Block local locomotion and competing ability input while the cast owns controls.
  // External forces and ordinary gravity remain separate from player input.
  if(locked){ensureMotion(b);b.selfVx=0;b.selfVy=0;b.surfaceInputKey='';b.surfaceDirection=0;syncMotion(b)}
- updateBow(b,locked?{}:input,!locked&&hasActiveSlot(b.loadout,slotButtons,16),dt,locked?null:pointer);
+ updateBow(b,locked?{}:input,!locked&&abilityHeld(b,16),dt,locked?null:pointer);
  const movement=locked?{}:input;
  const respawned=mapGeometry?stepIsland(b,movement,dt,mapGeometry,width):(stepTraining(b,movement,dt,width,f),false);if(!respawned){finishBowMovementOnLanding(b,wasGrounded);advanceAnimation(b,dt,wasGrounded);updateTrail(b,dt,wasGrounded,prefs.reduce||matchMedia('(prefers-reduced-motion: reduce)').matches)}else{b.bowPhase='idle';b.bowClock=0;b.bowPendingRelease=false;if(rocketActive(b))finishRocket(b)}jumpPrev[i]=!!jump});mouseAbilityTap=false;updateBowShots(dt);resolveRocketRoundEvents();updateRoundPresentation(dt);}
 function onlineSeat(){return onlineRoom.role==='guest'?1:0}
@@ -1182,7 +1184,7 @@ function sendOnlineLobby(force=false){
 }
 function sendOnlineSnapshot(force=false){
  if(!onlineActive||onlineRoom.role!=='host'||!onlineRoom.connected||screen!=='arena')return;
- const fields=['seat','x','y','vx','vy','r','color','team','loadout','grounded','platformId','surfaceU','surfaceSpeed','nx','ny','facing','animState','animClock','visualEpoch','eliminated','bowPhase','bowClock','bowPendingRelease','bowLockedCharge','bowReleaseGround','bowAim','bowCooldown','dash','dashCooldown','rocketPhase','rocketClip','rocketClipClock','rocketCooldown','rocket','carryPhase','carryClock','carryCooldown','carryMoving','carryTangent','carryNormal','spawnClock','holeClock','holeCooldown','holeGrounded','holeFacing'];
+ const fields=['seat','x','y','vx','vy','r','color','team','loadout','slotCooldowns','activeAbilitySlot','grounded','platformId','surfaceU','surfaceSpeed','nx','ny','facing','animState','animClock','visualEpoch','eliminated','bowPhase','bowClock','bowPendingRelease','bowLockedCharge','bowReleaseGround','bowAim','dash','rocketPhase','rocketClip','rocketClipClock','rocket','carryPhase','carryClock','carryMoving','carryTangent','carryNormal','spawnClock','holeClock','holeGrounded','holeFacing'];
  const players=bodies.map(b=>{const out={};for(const k of fields)if(b[k]!==undefined)out[k]=b[k];out.trail=b.trail.slice(-12).map(({x,y,r,age,angle,platformId,landing,color})=>({x,y,r,age,angle,platformId,landing,color}));return out});
  const winner=roundEnding?.shown?(bodies.filter(b=>!b.eliminated).length===1?bodies.find(b=>!b.eliminated).seat:null):null;
  onlineRoom.send('snapshot',{phase:onlinePhase,map:selectedMap,serial:roundSerial,platformState:platformSnapshot(mapGeometry),players,shots:bowShots,bursts:bowBursts,rockets:releasedRockets,holes:blackHoles,effects:rocketEffects,roundFx,ending:roundEnding,causes:[...roundCauses],scores:roundScores,winner},!force)
