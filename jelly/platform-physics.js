@@ -61,7 +61,7 @@ export function resolveIslandContacts(platforms,scale){
  for(let iteration=0;iteration<10;iteration++){
   let any=false;
   for(let i=0;i<platforms.length;i++)for(let j=i+1;j<platforms.length;j++){
-   const a=platforms[i],b=platforms[j],q=islandContact(a,b);if(!q)continue;
+   const a=platforms[i],b=platforms[j];if(a.swallowed||b.swallowed)continue;const q=islandContact(a,b);if(!q)continue;
    const {nx,ny,depth}=q,ia=1/a.mass,ib=1/b.mass,sum=ia+ib;
    // Propagate active carrying only in the direction of the contact.
    // A passive island adopts a new home when pushed, not when bumped
@@ -86,10 +86,11 @@ export function advancePlatforms(map,dt,players=[]){
   for(const p of map.platforms){const t=clamp((map.intro-p.delay)/k.entrySeconds,0,1),u=entryCurve(t);setPlatformPose(p,p.entryX+(p.homeX-p.entryX)*u,p.entryY+(p.homeY-p.entryY)*u,p.homeAngle)}
   return false
  }
- const travel=Math.max(0,...map.platforms.map(p=>(Math.hypot(p.vx,p.vy)+Math.abs(p.omega)*(p.half+p.rad))*dt));
- const stepCount=Math.min(32,Math.max(1,Math.ceil(travel/Math.max(.5,Math.min(...map.platforms.map(p=>p.rad))*.25)),Math.ceil(dt*120)));
+ const living=map.platforms.filter(p=>!p.swallowed);if(!living.length)return true;
+ const travel=Math.max(0,...living.map(p=>(Math.hypot(p.vx,p.vy)+Math.abs(p.omega)*(p.half+p.rad))*dt));
+ const stepCount=Math.min(32,Math.max(1,Math.ceil(travel/Math.max(.5,Math.min(...living.map(p=>p.rad))*.25)),Math.ceil(dt*120)));
  const step=dt/stepCount;
- for(let sub=0;sub<stepCount;sub++){for(const p of map.platforms){
+ for(let sub=0;sub<stepCount;sub++){for(const p of living){
   let loadY=0,torque=0;
   for(const b of players){if(b.eliminated||!b.grounded||b.platformId!==p.id)continue;const offset=clamp((b.x-p.x)/Math.max(1,p.half+p.rad),-1,1);loadY+=30*map.scale/p.mass;torque+=offset*6/p.mass}
   p.vx+=(k.positionSpring*(p.homeX-p.x)-k.positionDamping*p.vx+p.loadX)*step;
@@ -116,7 +117,7 @@ export function advancePlatforms(map,dt,players=[]){
 // Canvas coordinates are scaled from the source world units; angular units
 // remain radians. The browser spring/limits are retained as approximations.
 export function carryPlatform(p,b,input,dt,map,w){
- if(!p||!b||!map||!Number.isFinite(dt)||dt<=0)return false;
+ if(!p||p.swallowed||!b||!map||!Number.isFinite(dt)||dt<=0)return false;
  const k=PLATFORM_CARRY,scale=map.scale;
  let x=input.move?.x??(Number(!!input.right)-Number(!!input.left)),y=input.move?.y??(Number(!!input.down)-Number(!!input.up));
  if(!Number.isFinite(x)||!Number.isFinite(y))return false;
@@ -154,11 +155,11 @@ export function transportPoint(point,old,p){
  const delta=p.angle-old.angle,c=Math.cos(delta),s=Math.sin(delta),x=point.x-old.x,y=point.y-old.y;
  point.x=p.x+x*c-y*s;point.y=p.y+x*s+y*c;if(Number.isFinite(point.angle))point.angle+=delta
 }
-export function platformSnapshot(map){return map?{intro:map.intro,poses:map.platforms.map(p=>[p.x,p.y,p.angle,p.vx,p.vy,p.omega])}:null}
+export function platformSnapshot(map){return map?{intro:map.intro,poses:map.platforms.map(p=>[p.x,p.y,p.angle,p.vx,p.vy,p.omega]),swallowed:map.platforms.filter(p=>p.swallowed).map(p=>p.id)}:null}
 export function applyPlatformSnapshot(map,state){
  if(!map||!state||!Number.isFinite(state.intro)||!Array.isArray(state.poses)||state.poses.length!==map.platforms.length||!state.poses.every(v=>Array.isArray(v)&&v.length===6&&v.every(n=>Number.isFinite(n)&&Math.abs(n)<1e5)))return false;
  map.intro=clamp(state.intro,0,PLATFORM_RULES.entrySeconds+PLATFORM_RULES.maxDelay);
- for(let i=0;i<map.platforms.length;i++){const p=map.platforms[i],[x,y,a,vx,vy,omega]=state.poses[i];setPlatformPose(p,x,y,a);p.vx=vx;p.vy=vy;p.omega=omega}
+ for(let i=0;i<map.platforms.length;i++){const p=map.platforms[i],[x,y,a,vx,vy,omega]=state.poses[i];setPlatformPose(p,x,y,a);p.vx=vx;p.vy=vy;p.omega=omega;p.swallowed=Array.isArray(state.swallowed)&&state.swallowed.includes(p.id)}
  return true
 }
 export function mapEntering(map){return !!map&&map.intro<PLATFORM_RULES.entrySeconds+PLATFORM_RULES.maxDelay}
