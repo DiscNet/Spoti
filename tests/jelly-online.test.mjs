@@ -17,6 +17,7 @@ test('lobby accepts only implemented unique abilities and valid player indexes',
  assert.deepEqual(cleanLobby({...valid,loadout:[14,14,14]}).loadout,[14,14,14]);
  assert.deepEqual(cleanLobby({...valid,loadout:[14,3,14]}).loadout,[14,3,14]);
  assert.deepEqual(cleanLobby({...valid,loadout:[26,14,3]}).loadout,[26,14,3]);
+ assert.deepEqual(cleanLobby({...valid,loadout:[29,14,3]}).loadout,[29,14,3]);
  assert.equal(cleanLobby({...valid,loadout:[3,null,null]}).ready,true);
 });
 test('remote inputs are constrained to game input and canonical viewport',()=>{
