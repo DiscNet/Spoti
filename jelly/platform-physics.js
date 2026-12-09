@@ -11,7 +11,7 @@ export const MAP_ENTRY_KEYS=Object.freeze([
 // ControlPlatform prefab (sharedassets0.assets #2170), Ability #2158,
 // ControlPlatform.UpdateSim (984), DPhysicsRoundedRect.AddForceAtPosition
 // (729), PhysTools.ApplyImpulseToBody (824), level6 BoplBody #247–252.
-export const PLATFORM_CARRY=Object.freeze({id:9,impulse:10,homeLerp:2,edgeMargin:5,largeInertia:400,smallInertia:50,entryTicks:10,cooldown:1,simulationHz:60,deadzone:.2});
+export const PLATFORM_CARRY=Object.freeze({id:9,impulse:10,homeLerp:2,edgeMargin:5,largeInertia:400,smallInertia:50,entryTicks:10,cooldown:1,simulationHz:60,deadzone:.4/10});
 export const PLATFORM_RULES=Object.freeze({entrySeconds:2,maxDelay:.3,entryRadius:100,positionSpring:10,positionDamping:3,largeMass:40,smallMass:15,friction:.3,rotationSpring:18,rotationDamping:5,maxOffset:2.5,maxAngle:.22});
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 export function entryCurve(t){
