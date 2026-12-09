@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {HOLE,makeHole,growHole,advanceHole,holePull,mergeHoles,activePlatforms,castFrame,holeTargetRadius} from '../jelly/black-hole.js';
+import {HOLE,makeHole,growHole,advanceHole,holePull,mergeHoles,activePlatforms,castFrame,holeTargetRadius,growthCurve,playerHoleDelta,platformHoleAcceleration} from '../jelly/black-hole.js';
 test('source cast timing matches three enter and three exit frames',()=>{assert.equal(castFrame(0),0);assert.equal(castFrame(5/60),1);assert.equal(castFrame(15/60),3);assert.equal(castFrame(29/60),5)});
 test('source growth radius scales with mass and world scale',()=>{assert.ok(holeTargetRadius(40,10)>holeTargetRadius(15,10));assert.equal(holeTargetRadius(15,20),2*holeTargetRadius(15,10))});
 test('hole attraction is radial and limited to its influence area',()=>{const h=makeHole(100,100,10,0);h.r=20;assert.ok(holePull(h,130,100,10).x<0);assert.equal(holePull(h,300,100,10).x,0);assert.equal(holePull(h,100,100,10).x,0)});
@@ -8,3 +8,8 @@ test('gravity falloff includes extra distance normalization',()=>{const h=makeHo
 test('absorption increases mass and radius without discontinuity',()=>{const h=makeHole(0,0,10,0);advanceHole(h,1,10);const r=h.r;growHole(h,15,10);assert.equal(h.mass,31);assert.equal(h.r,r);advanceHole(h,1,10);assert.ok(h.r>r)});
 test('overlapping holes merge with source growth bonus',()=>{const a=makeHole(0,0,10,0),b=makeHole(0,0,10,1);const holes=[a,b];mergeHoles(holes,10);assert.equal(holes.length,1);assert.equal(holes[0].mass,41)});
 test('absorbed islands do not participate in active geometry',()=>{assert.equal(activePlatforms({platforms:[{id:0,swallowed:true},{id:1}]}).length,1);assert.equal(activePlatforms(null).length,0)});
+
+test('source animation selects all twelve ground and air frames',()=>{assert.equal(castFrame(0,false),6);assert.equal(castFrame(15/60,false),9);assert.equal(castFrame(29/60,false),11)});
+test('source Hermite growth overshoots and settles at the serialized end',()=>{assert.equal(growthCurve(0),0);assert.ok(growthCurve(.3)>1);assert.equal(growthCurve(.65),1)});
+test('player uses per-tick external velocity force rather than rigid body integration',()=>{const h=makeHole(0,0,10,0);h.r=20;const f=holePull(h,30,0,10),d=playerHoleDelta(h,30,0,10,1/60);assert.ok(Math.abs(d.x-f.x*HOLE.playerForce*35)<1e-9)});
+test('rounded platform uses squared-distance gate and inverse mass',()=>{const h=makeHole(0,0,10,0);h.r=20;const a=platformHoleAcceleration(h,{x:20,y:0,mass:15},10),b=platformHoleAcceleration(h,{x:20,y:0,mass:40},10),c=platformHoleAcceleration(h,{x:20,y:0,mass:15},10,true);assert.ok(Math.abs(a.x/b.x-40/15)<1e-9);assert.ok(Math.abs(c.x/a.x-.1)<1e-9);assert.equal(platformHoleAcceleration(h,{x:40,y:0,mass:15},10).x,0)});

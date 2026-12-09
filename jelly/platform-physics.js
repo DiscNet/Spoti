@@ -96,7 +96,7 @@ export function advancePlatforms(map,dt,players=[]){
   p.vx+=(k.positionSpring*(p.homeX-p.x)-k.positionDamping*p.vx+p.loadX)*step;
   p.vy+=(k.positionSpring*(p.homeY-p.y)-k.positionDamping*p.vy+loadY+p.loadY)*step;
   p.omega+=(k.rotationSpring*(p.homeAngle-p.angle)-k.rotationDamping*p.omega+torque+p.loadTorque)*step;
-  const limit=k.maxOffset*map.scale;
+  const limit=(p.holePulled?Math.max(2.5,Math.hypot(p.x-p.homeX,p.y-p.homeY)/map.scale+2.5):k.maxOffset)*map.scale;
   // Bound free excursion without snapping a collision-displaced island
   // through a neighbor: when outside the envelope allow gradual return.
   const x=clamp(p.x+p.vx*step,Math.min(p.x,p.homeX-limit),Math.max(p.x,p.homeX+limit)),y=clamp(p.y+p.vy*step,Math.min(p.y,p.homeY-limit),Math.max(p.y,p.homeY+limit)),angle=clamp(p.angle+p.omega*step,p.homeAngle-k.maxAngle,p.homeAngle+k.maxAngle);
@@ -109,7 +109,7 @@ export function advancePlatforms(map,dt,players=[]){
   // the final non-overlapping position rather than the old spring anchor.
   for(const p of map.platforms){if(p.transmittedPush&&!p.carryPush){const margin=PLATFORM_CARRY.edgeMargin*map.scale,w=p.transmittedPush.w;p.homeX=clamp(p.x,margin,w-margin);p.homeY=Math.max(margin,p.y)}}
  }
- for(const p of map.platforms){p.loadX=p.loadY=p.loadTorque=0;p.carryPush=null;p.transmittedPush=null}
+ for(const p of map.platforms){p.loadX=p.loadY=p.loadTorque=0;p.carryPush=null;p.transmittedPush=null;p.holePulled=false}
  return true
 }
 // Original force application is a per-tick impulse (not a continuous force).
