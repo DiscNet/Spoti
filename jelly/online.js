@@ -19,8 +19,10 @@ export function cleanLobby(x){
 export function cleanInput(x){
  const unit=v=>Number.isFinite(v)?Math.max(-1,Math.min(1,v)):0;
  const direction=x?.direction?{x:unit(x.direction.x),y:unit(x.direction.y)}:null;
+ const move=x?.move&&Number.isFinite(x.move.x)&&Number.isFinite(x.move.y)?{x:unit(x.move.x),y:unit(x.move.y)}:null;
+ if(move){const length=Math.hypot(move.x,move.y);if(length>1){move.x/=length;move.y/=length}}
  const pointer=x?.pointer&&Number.isFinite(x.pointer.x)&&Number.isFinite(x.pointer.y)?{x:Math.max(0,Math.min(1280,x.pointer.x)),y:Math.max(0,Math.min(720,x.pointer.y))}:null;
- return {left:x?.left===true,right:x?.right===true,up:x?.up===true,down:x?.down===true,jump:x?.jump===true,slots:[0,1,2].map(i=>x?.slots?.[i]===true),direction,pointer}
+ return {left:x?.left===true,right:x?.right===true,up:x?.up===true,down:x?.down===true,jump:x?.jump===true,slots:[0,1,2].map(i=>x?.slots?.[i]===true),direction,pointer,move}
 }
 export class OnlineRoom{
  constructor(callbacks){this.cb=callbacks;this.generation=0;this.peer=null;this.conn=null;this.fast=null;this.role=null;this.code='';this.connected=false;this.recovering=false;this.remoteId=null;this.seq=0;this.received={};this.ping=null;this.retries=0;this.retryTimer=null;this.graceTimer=null;this.timer=null;this.heartbeat=null;this.everConnected=false}
