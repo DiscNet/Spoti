@@ -1,7 +1,7 @@
 import {COLORS,DEFAULTS,settings,nextColor} from './logic.js';
 import {OnlineRoom,cleanLobby,cleanInput,normalizeCode,validCode} from './online.js?v=3';
 import {createTouchControls} from './touch-controls.js?v=2';
-import {preparePlatform,advancePlatforms,platformVelocityAt,platformContactImpulse,transportPoint,platformSnapshot,applyPlatformSnapshot,mapEntering,PLATFORM_RULES} from './platform-physics.js?v=1';
+import {preparePlatform,advancePlatforms,platformVelocityAt,platformContactImpulse,nudgeIslandForEffect,transportPoint,platformSnapshot,applyPlatformSnapshot,mapEntering,PLATFORM_RULES} from './platform-physics.js?v=2';
 let onlineActive=false,onlinePending=false,onlineAttempt=0,remoteInput={},remoteInputAt=0,remoteJump=false,remoteSlots=[false,false,false],lastNetworkAt=0,lastLobbyAt=0,guestSnapshotAt=0,guestRound=0,guestLobbyKey='',onlineMap='training',onlineStarting=false,onlinePhase=0,guestPhase=-1,networkInputKey='',lastInputSend=0,networkPing=null,predictionInput={};
 const onlineRoom=new OnlineRoom({connected:onlineConnected,message:onlineMessage,lost:onlineLost,status:onlineStatus,interrupted:onlineInterrupted,ping:onlinePing});
 const $=id=>document.getElementById(id),canvas=$('world'),ctx=canvas.getContext('2d'),keys=new Set(),choices=[0,1];let screen='home',prefs;try{prefs=settings(JSON.parse(localStorage.getItem('vimo:jelly:settings')))}catch{prefs={...DEFAULTS}}let width=innerWidth,height=innerHeight,bodies=[],last=performance.now(),audio=null,jumpPrev=[false,false];let bowShots=[],bowBursts=[],rocketEffects=[],releasedRockets=[];let mouseAim=null,mouseAbilityHeld=false,mouseAbilityTap=false;const SIM_DT=1/60;let simAccumulator=0;
@@ -580,12 +580,17 @@ function advanceRocketVisual(p,dt,side){
 
 // Cartoon movement easing in screen space, not a physical propulsion model.
 function easeArcadeMovement(p,dt,d){
+ // Canvas arcade animation: blend the display heading over a wide arc
+ // without shrinking the sprite's movement during a reversal.
  if(d&&Math.hypot(d.x,d.y)>.2){
   const magnitude=Math.hypot(d.x,d.y);p.goalX=d.x/magnitude;p.goalY=d.y/magnitude;
  }else if(!Number.isFinite(p.goalX)){p.goalX=p.dx;p.goalY=p.dy}
- const blend=1-Math.exp(-dt*9);
- p.dx+=(p.goalX-p.dx)*blend;p.dy+=(p.goalY-p.dy)*blend;
- if(Math.hypot(p.dx,p.dy)>.06)p.spriteAngle=Math.atan2(p.dy,p.dx)+Math.PI/2;
+ const current=Math.atan2(p.dy,p.dx),target=Math.atan2(p.goalY,p.goalX);
+ let delta=Math.atan2(Math.sin(target-current),Math.cos(target-current));
+ if(Math.abs(Math.abs(delta)-Math.PI)<.00001)delta=(p.arcSide||1)*Math.PI;
+ else if(Math.abs(delta)>.001)p.arcSide=Math.sign(delta);
+ const angle=current+delta*(1-Math.exp(-dt*2.5));
+ p.dx=Math.cos(angle);p.dy=Math.sin(angle);p.spriteAngle=angle+Math.PI/2;
 }
 // Cosmetic scene overlap uses a portion of the displayed sprite rather
 // than an invisible zero-size point. No player hit or damage logic.
@@ -669,6 +674,7 @@ function updateRocket(b,held,input,dt,map,w,h,ground){
 function spawnRocketSceneEffect(p,r){rocketEffects.push({x:p.x,y:p.y,age:0,size:r*15,pendingRound:true})}
 function resolveRocketRoundEvents(){
  for(const e of rocketEffects){if(!e.pendingRound)continue;e.pendingRound=false;
+  if(mapGeometry)for(const p of mapGeometry.platforms){if(nearestSurface(p,e.size*.5,e.x,e.y).gap<=0)nudgeIslandForEffect(p,e,mapGeometry.scale)}
   for(const b of bodies){if(!b.eliminated&&Math.hypot(b.x-e.x,b.y-e.y)<=e.size/2+b.r)eliminateRoundPlayer(b,false,'rocket')}
  }
 }
