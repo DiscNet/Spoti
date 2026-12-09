@@ -35,6 +35,44 @@ export function preparePlatform(p,map,w,h){
  p.vx=p.vy=p.omega=p.loadX=p.loadY=p.loadTorque=0;
  setPlatformPose(p,p.entryX,p.entryY,p.homeAngle);return p
 }
+// Capsule contact: separating axes from both segment normals and endpoint
+// pairs. Resolve overlap in inverse-mass proportions; velocity response uses
+// a shared normal and the existing platform masses. Web solver, not DetPhysics.
+export function islandContact(a,b){
+ const dx=b.x-a.x,dy=b.y-a.y;
+ if(Math.hypot(dx,dy)>=a.half+a.rad+b.half+b.rad)return null;
+ const au={x:Math.cos(a.angle),y:Math.sin(a.angle)},bu={x:Math.cos(b.angle),y:Math.sin(b.angle)};
+ const ends=(p,u)=>[-1,1].map(k=>({x:p.x+k*p.half*u.x,y:p.y+k*p.half*u.y}));
+ const ae=ends(a,au),be=ends(b,bu);
+ const nearest=(q,p,u)=>{const t=clamp((q.x-p.x)*u.x+(q.y-p.y)*u.y,-p.half,p.half);return {x:p.x+t*u.x,y:p.y+t*u.y}};
+ const axes=[{x:-au.y,y:au.x},{x:-bu.y,y:bu.x},{x:dx,y:dy}];
+ for(const q of ae){const v=nearest(q,b,bu);axes.push({x:v.x-q.x,y:v.y-q.y})}
+ for(const q of be){const v=nearest(q,a,au);axes.push({x:q.x-v.x,y:q.y-v.y})}
+ let best=null;
+ for(const v of axes){const len=Math.hypot(v.x,v.y);if(len<1e-8)continue;let nx=v.x/len,ny=v.y/len;
+  const d=dx*nx+dy*ny,ra=a.rad+a.half*Math.abs(au.x*nx+au.y*ny),rb=b.rad+b.half*Math.abs(bu.x*nx+bu.y*ny),depth=ra+rb-Math.abs(d);
+  if(depth<=0)return null;
+  if(d<0){nx=-nx;ny=-ny}
+  if(!best||depth<best.depth)best={nx,ny,depth};
+ }
+ return best
+}
+export function resolveIslandContacts(platforms,scale){
+ for(let iteration=0;iteration<10;iteration++){
+  let any=false;
+  for(let i=0;i<platforms.length;i++)for(let j=i+1;j<platforms.length;j++){
+   const a=platforms[i],b=platforms[j],q=islandContact(a,b);if(!q)continue;
+   const {nx,ny,depth}=q,ia=1/a.mass,ib=1/b.mass,sum=ia+ib;
+   const separation=depth+Math.max(.002,scale*.0002);
+   setPlatformPose(a,a.x-nx*separation*ia/sum,a.y-ny*separation*ia/sum,a.angle);
+   setPlatformPose(b,b.x+nx*separation*ib/sum,b.y+ny*separation*ib/sum,b.angle);
+   const closing=(b.vx-a.vx)*nx+(b.vy-a.vy)*ny;
+   if(closing<0){const impulse=-closing/sum;a.vx-=nx*impulse*ia;a.vy-=ny*impulse*ia;b.vx+=nx*impulse*ib;b.vy+=ny*impulse*ib}
+   any=true;
+  }
+  if(!any)break;
+ }
+}
 export function advancePlatforms(map,dt,players=[]){
  const k=PLATFORM_RULES;
  if(map.intro<k.entrySeconds+k.maxDelay){
@@ -42,17 +80,21 @@ export function advancePlatforms(map,dt,players=[]){
   for(const p of map.platforms){const t=clamp((map.intro-p.delay)/k.entrySeconds,0,1),u=entryCurve(t);setPlatformPose(p,p.entryX+(p.homeX-p.entryX)*u,p.entryY+(p.homeY-p.entryY)*u,p.homeAngle)}
   return false
  }
- for(const p of map.platforms){
+ const travel=Math.max(0,...map.platforms.map(p=>(Math.hypot(p.vx,p.vy)+Math.abs(p.omega)*(p.half+p.rad))*dt));
+ const stepCount=Math.min(32,Math.max(1,Math.ceil(travel/Math.max(.5,Math.min(...map.platforms.map(p=>p.rad))*.25)),Math.ceil(dt*120)));
+ const step=dt/stepCount;
+ for(let sub=0;sub<stepCount;sub++){for(const p of map.platforms){
   let loadY=0,torque=0;
   for(const b of players){if(b.eliminated||!b.grounded||b.platformId!==p.id)continue;const offset=clamp((b.x-p.x)/Math.max(1,p.half+p.rad),-1,1);loadY+=30*map.scale/p.mass;torque+=offset*6/p.mass}
-  p.vx+=(k.positionSpring*(p.homeX-p.x)-k.positionDamping*p.vx+p.loadX)*dt;
-  p.vy+=(k.positionSpring*(p.homeY-p.y)-k.positionDamping*p.vy+loadY+p.loadY)*dt;
-  p.omega+=(k.rotationSpring*(p.homeAngle-p.angle)-k.rotationDamping*p.omega+torque+p.loadTorque)*dt;
+  p.vx+=(k.positionSpring*(p.homeX-p.x)-k.positionDamping*p.vx+p.loadX)*step;
+  p.vy+=(k.positionSpring*(p.homeY-p.y)-k.positionDamping*p.vy+loadY+p.loadY)*step;
+  p.omega+=(k.rotationSpring*(p.homeAngle-p.angle)-k.rotationDamping*p.omega+torque+p.loadTorque)*step;
   const limit=k.maxOffset*map.scale;
-  const x=clamp(p.x+p.vx*dt,p.homeX-limit,p.homeX+limit),y=clamp(p.y+p.vy*dt,p.homeY-limit,p.homeY+limit),angle=clamp(p.angle+p.omega*dt,p.homeAngle-k.maxAngle,p.homeAngle+k.maxAngle);
+  const x=clamp(p.x+p.vx*step,p.homeX-limit,p.homeX+limit),y=clamp(p.y+p.vy*step,p.homeY-limit,p.homeY+limit),angle=clamp(p.angle+p.omega*step,p.homeAngle-k.maxAngle,p.homeAngle+k.maxAngle);
   if(Math.abs(x-p.homeX)>=limit)p.vx=0;if(Math.abs(y-p.homeY)>=limit)p.vy=0;if(Math.abs(angle-p.homeAngle)>=k.maxAngle)p.omega=0;
-  setPlatformPose(p,x,y,angle);p.loadX=p.loadY=p.loadTorque=0
- }
+  setPlatformPose(p,x,y,angle);
+ }resolveIslandContacts(map.platforms,map.scale)}
+ for(const p of map.platforms)p.loadX=p.loadY=p.loadTorque=0;
  return true
 }
 // Original force application is a per-tick impulse (not a continuous force).
