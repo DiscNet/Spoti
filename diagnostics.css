@@ -63,3 +63,42 @@ body.diagnostics-route{background:#131019}.vimo-diagnostics{--diag-surface:#1c17
 @media(max-width:1050px){.diag-distribution,.diag-utilization,.diag-load-card,.diag-transfer-card{grid-column:span 6}.diag-donut-layout{grid-template-columns:minmax(0,1fr);gap:12px}.diag-distribution .diag-ring{max-width:240px}.diag-legend{grid-template-columns:repeat(2,minmax(0,1fr))}.diag-ring strong{font-size:clamp(12px,2vw,19px)}}
 @media(max-width:700px){.diag-chart-grid{grid-template-columns:1fr}.diag-distribution,.diag-utilization,.diag-load-card,.diag-transfer-card,.diag-wide{grid-column:1/-1}.diag-chart-card{padding:20px 16px}.diag-donut-layout{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}.diag-legend{grid-template-columns:1fr}.diag-legend>button{padding:4px;min-height:44px}.diag-legend strong{font-size:13px}.diag-ring strong{font-size:clamp(12px,3.5vw,20px)}.diag-columns{min-height:260px}.diag-columns .diag-bar-track{min-height:180px}.diag-bar-track{height:28px}.diag-history{height:210px}}
 @media(max-width:380px){.diag-donut-layout{grid-template-columns:1fr}.diag-distribution .diag-ring{max-width:210px}.diag-legend{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* Vimo telemetry / kinetic editorial system. Distinct data colors, angular floating panels. */
+.vimo-diagnostics{--diag-accent:#b59aff;--diag-memory:#b59aff;--diag-storage:#59d8c1;--diag-fps:#81aaff;--diag-network:#ffb876;--diag-surface:#1c1725;background:#120f19}
+.vimo-diagnostics:before{height:640px;background-image:linear-gradient(#b59aff09 1px,transparent 1px),linear-gradient(90deg,#b59aff09 1px,transparent 1px);background-size:42px 42px;mask-image:linear-gradient(#000,transparent)}
+.diag-heading{position:relative;display:grid;grid-template-columns:minmax(0,1.4fr) minmax(180px,.7fr);align-items:center;gap:14px 28px;min-height:220px;margin-bottom:26px}
+.diag-intro{position:relative;z-index:1;min-width:0}.diag-edition{color:#786a91;letter-spacing:.12em}.diag-heading h1{font-size:clamp(38px,6vw,84px);line-height:.98}.diag-heading h1 em{color:#c6a5ff}
+.diag-kinetic{position:relative;min-width:0;display:grid;place-items:center;isolation:isolate;overflow:visible}
+.diag-kinetic:before{content:'';position:absolute;inset:5% 10%;background:radial-gradient(ellipse,#7549e533,transparent 70%);z-index:-1;pointer-events:none}
+.diag-kinetic-plane{width:min(100%,380px);position:relative}.diag-orbit{width:100%;height:auto;display:block;overflow:visible}
+.diag-kinetic-caption{position:absolute;bottom:0;right:0;color:#ad9acb;font-size:9px;letter-spacing:.16em}
+.diag-orbit-core,.diag-orbit-a,.diag-orbit-b,.diag-orbit-c{transform-box:fill-box;transform-origin:center}
+.diag-orbit-core{animation:diag-drift-core 7.5s ease-in-out infinite}.diag-orbit-a{animation:diag-drift-a 5.4s ease-in-out infinite}.diag-orbit-b{animation:diag-drift-b 6.7s ease-in-out infinite}.diag-orbit-c{animation:diag-drift-c 8.4s ease-in-out infinite}
+@keyframes diag-drift-core{0%,100%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-9px) rotate(3deg)}}
+@keyframes diag-drift-a{0%,100%{transform:translate(0,0) rotate(0)}50%{transform:translate(13px,-9px) rotate(12deg)}}
+@keyframes diag-drift-b{0%,100%{transform:translate(0,0) rotate(0)}50%{transform:translate(-12px,9px) rotate(-14deg)}}
+@keyframes diag-drift-c{0%,100%{transform:translateY(0)}50%{transform:translateY(11px)}}
+.vimo-diagnostics:not([data-ambient=on]) .diag-orbit g{animation-play-state:paused}
+.diag-actions{grid-column:1/-1;border-top:1px solid #cbb2fa18;padding-top:14px;justify-content:flex-end}.diag-state{margin-right:auto}
+.diag-summary,.diag-chart-grid,.diag-grid{background:none;border:0;gap:clamp(12px,1.5vw,22px);margin-bottom:24px}
+.diag-summary article,.diag-chart-card,.diag-grid article{border:1px solid #ffffff0c;box-shadow:0 10px 24px #08060d35;background:var(--diag-surface);border-radius:0}
+.diag-summary article{position:relative;isolation:isolate;overflow:hidden;min-height:180px;border-top:2px solid var(--metric);background:linear-gradient(135deg,var(--tint),transparent 67%),#1c1725;transition:background .25s,border-color .25s,box-shadow .25s}
+.diag-metric-memory{--metric:var(--diag-memory);--tint:#b59aff19}.diag-metric-storage{--metric:var(--diag-storage);--tint:#59d8c119}.diag-metric-fps{--metric:var(--diag-fps);--tint:#81aaff19}.diag-metric-network{--metric:var(--diag-network);--tint:#ffb87619}
+.diag-metric-label{display:flex;justify-content:space-between;align-items:center;gap:8px;color:var(--metric)}
+.diag-metric-label span{color:#e1d9eb;font-size:13px}.diag-metric-label svg{width:24px;height:24px;flex:none;stroke:currentColor;stroke-width:1.5;fill:none;transition:transform .35s cubic-bezier(.2,.7,.2,1)}
+.diag-summary article:hover{border-color:var(--metric);box-shadow:0 12px 28px #08060d65}.diag-metric:hover .diag-metric-label svg{transform:translateY(-3px) rotate(-6deg)}
+.diag-summary article>strong{color:var(--metric);font-size:clamp(26px,3.2vw,44px);line-height:1.1}.diag-metric .diag-meter i{background:var(--metric)}.diag-metric #diag-fps-chart{color:var(--metric)}
+.diag-response-detail{display:flex;gap:8px;justify-content:space-between;align-items:center;border-top:1px solid #ffffff14;padding-top:9px}.diag-response-detail strong{font-size:14px;color:#f0eaf6}
+.diag-chart-card{--section-accent:#b59aff;transition:border-color .25s,box-shadow .3s,background .25s}.diag-distribution{--section-accent:#b59aff}.diag-utilization{--section-accent:#59d8c1}.diag-load-card{--section-accent:#ffb876}.diag-transfer-card{--section-accent:#ec87c1}.diag-wide{--section-accent:#b59aff}
+.diag-chart-card:before{background:var(--section-accent);height:2px}.diag-chart-card:hover,.diag-chart-card:focus-within{border-color:color-mix(in srgb,var(--section-accent) 40%,transparent);box-shadow:0 16px 36px #08060d55;background:#201a2a}
+.diag-chart-head .diag-kicker{color:var(--section-accent);letter-spacing:.16em}.diag-chart-head h2{font-weight:590}.diag-chart-head>small{color:#bcb0cb}
+.diag-bar-row{transition:opacity .18s,background .2s,translate .25s cubic-bezier(.2,.7,.2,1)}.diag-bar-row strong{color:var(--bar-accent)}.diag-bar-row:hover{translate:3px 0}.diag-columns .diag-bar-row:hover{translate:0 -3px}
+.diag-bar-track i{box-shadow:inset 0 1px 0 #ffffff48}.diag-bar-row[data-missing=true] strong,.diag-bar-row[data-zero=true] strong{color:#b7a9c4}
+.diag-ring-svg{overflow:visible}.diag-arc{transition:stroke-dasharray .65s cubic-bezier(.2,.7,.2,1),stroke-dashoffset .65s cubic-bezier(.2,.7,.2,1),opacity .2s,stroke-width .25s}
+.diag-ring:hover .diag-arc{stroke-width:26}.diag-legend>button{transition:translate .2s,background .18s,border-color .18s}.diag-legend>button:hover,.diag-legend>button[aria-pressed=true]{translate:3px 0}
+#diag-heap-ring [data-diag=heapPct]{color:var(--diag-memory)}#diag-storage-ring [data-diag=storagePct]{color:var(--diag-storage)}
+.diag-grid>article h2{border-left:2px solid var(--diag-accent);padding-left:10px}.diag-grid>article:nth-child(2) h2{border-color:var(--diag-network)}.diag-grid>article:nth-child(3) h2{border-color:var(--diag-fps)}.diag-grid>article:nth-child(4) h2{border-color:var(--diag-storage)}
+@media(min-width:1051px){.diag-summary{grid-template-columns:repeat(12,minmax(0,1fr));align-items:stretch}.diag-summary article:nth-child(1){grid-column:span 4}.diag-summary article:nth-child(2){grid-column:span 3}.diag-summary article:nth-child(3){grid-column:span 3}.diag-summary article:nth-child(4){grid-column:span 2}.diag-metric-network>strong{font-size:clamp(22px,2.5vw,34px)}.diag-utilization{margin-top:24px}.diag-load-card{margin-bottom:24px}}
+@media(max-width:700px){.diag-heading{grid-template-columns:1fr;min-height:0;gap:10px}.diag-kinetic{justify-self:end;width:min(60%,220px);margin-top:-4px}.diag-actions{justify-content:flex-start}.diag-state{margin-right:0;flex:1}.diag-summary article{min-height:142px;padding:12px;gap:9px}.diag-summary article>strong{font-size:clamp(20px,6vw,30px)}.diag-metric-label span{font-size:12px}.diag-metric-label svg{width:19px;height:19px}.diag-response-detail{flex-wrap:wrap;gap:4px}.diag-edition{display:none}.diag-chart-grid,.diag-grid,.diag-summary{gap:12px}}
+.vimo-diagnostics[data-motion=off] .diag-bar-row:hover,.vimo-diagnostics[data-motion=off] .diag-legend>button{translate:none}.vimo-diagnostics[data-motion=off] .diag-metric-label svg{transform:none}
