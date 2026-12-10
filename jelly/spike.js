@@ -1,5 +1,5 @@
-import {capsuleLineInterval} from './crush.js?v=2';
-import {islandContact,setPlatformPose,platformVelocityAt} from './platform-physics.js?v=13';
+import {capsuleLineInterval} from './crush.js?v=3';
+import {islandContact,setPlatformPose,platformVelocityAt} from './platform-physics.js?v=14';
 // Cartoon arena obstacle, attached to its platform. Source AnimationData #2095.
 // Original sprite size 256×850, 95 pixels/unit, pivot (0.545802474, 0.828136981).
 // The visible extent starts at the opposite capsule boundary. Contact geometry is adapted to the Canvas solver.
@@ -9,16 +9,16 @@ export function spikeAnchor(body,p,unit,slot){
  if(!body.grounded||body.platformId!==p.id||p.swallowed||!(unit>0)||!Number.isFinite(body.nx)||!Number.isFinite(body.ny))return null;
  const c=Math.cos(p.angle),s=Math.sin(p.angle),dx=body.x-p.x,dy=body.y-p.y;
  const localX=dx*c+dy*s,nx=-(body.nx*c+body.ny*s),ny=-(-body.nx*s+body.ny*c),len=Math.hypot(nx,ny)||1,scale=p.sizeFactor||1;
- return {seat:body.seat,slot,platformId:p.id,localX:Math.max(-p.half,Math.min(p.half,localX))/scale,nx:nx/len,ny:ny/len,baseUnit:unit/scale,age:0};
+ return {seat:body.seat,slot,platformId:p.id,localX:Math.max(-p.half,Math.min(p.half,localX))/scale,localY:Math.max(-(p.halfY||0),Math.min(p.halfY||0,-dx*s+dy*c))/scale,nx:nx/len,ny:ny/len,baseUnit:unit/scale,age:0};
 }
 export function spikePose(spike,p){
  if(!p||p.swallowed||p.id!==spike.platformId)return null;
- const size=p.sizeFactor||1,c=Math.cos(p.angle),s=Math.sin(p.angle),ax=Math.max(-p.half,Math.min(p.half,spike.localX*size));
+ const size=p.sizeFactor||1,c=Math.cos(p.angle),s=Math.sin(p.angle),ax=Math.max(-p.half,Math.min(p.half,spike.localX*size)),ay=Math.max(-(p.halfY||0),Math.min(p.halfY||0,(spike.localY||0)*size));
  // Trace across the whole support, including its opposite rounded end.
  // Merely adding one radius to the original end puts the root inside a long island.
- const range=capsuleLineInterval({x:0,y:0,angle:0,half:p.half,rad:p.rad},{x:ax,y:0},spike.nx,spike.ny);
+ const range=capsuleLineInterval({x:0,y:0,angle:0,half:p.half,halfY:p.halfY,rad:p.rad},{x:ax,y:ay},spike.nx,spike.ny);
  if(!range)return null;
- const x=ax+spike.nx*range[1],y=spike.ny*range[1],fullLength=SPIKE.extent*spike.baseUnit*size;
+ const x=ax+spike.nx*range[1],y=ay+spike.ny*range[1],fullLength=SPIKE.extent*spike.baseUnit*size;
  return {x:p.x+x*c-y*s,y:p.y+x*s+y*c,nx:spike.nx*c-spike.ny*s,ny:spike.nx*s+spike.ny*c,length:fullLength*Math.min(1,Math.max(0,spike.age/.12)),fullLength,halfWidth:SPIKE.width*spike.baseUnit*size};
 }
 export function replaceSpike(list,s){return [...list.filter(v=>v.seat!==s.seat||v.slot!==s.slot),s]}

@@ -1,3 +1,5 @@
+import {roundedContact} from './rounded-rect.js?v=1';
+import {resizeDimensions} from './platform-transform.js?v=1';
 // Level6: source archive MonoBehaviours GameSessionHandler (268),
 // BoplBody (247–252), AnimateVelocity (294–299), StickyRoundedRectangle.
 // Curve keys are the recovered AnimationCurve time/value/tangent samples.
@@ -29,7 +31,7 @@ export function setPlatformPose(p,x,y,angle){
 // Source inverse mass and inertia scale by the old/new scale ratio.
 export function setPlatformSize(p,size){
  const next=clamp(size,.1,5),prior=p.sizeFactor||1,ratio=next/prior;
- p.sizeFactor=next;p.rad*=ratio;p.half*=ratio;p.mass*=ratio;p.inertia*=ratio;
+ p.sizeFactor=next;if(p.created){resizeDimensions(p,p.half*ratio/p.worldUnit,p.halfY*ratio/p.worldUnit,p.rad*ratio/p.worldUnit,p.worldUnit);setPlatformPose(p,p.x,p.y,p.angle);return ratio}p.rad*=ratio;p.half*=ratio;p.mass*=ratio;p.inertia*=ratio;
  setPlatformPose(p,p.x,p.y,p.angle);return ratio
 }
 export function preparePlatform(p,map,w,h){
@@ -45,6 +47,7 @@ export function preparePlatform(p,map,w,h){
 // pairs. Resolve overlap in inverse-mass proportions; velocity response uses
 // a shared normal and the existing platform masses. Web solver, not DetPhysics.
 export function islandContact(a,b){
+ if(a.halfY>0||b.halfY>0)return roundedContact(a,b);
  const dx=b.x-a.x,dy=b.y-a.y;
  if(Math.hypot(dx,dy)>=a.half+a.rad+b.half+b.rad)return null;
  const au={x:Math.cos(a.angle),y:Math.sin(a.angle)},bu={x:Math.cos(b.angle),y:Math.sin(b.angle)};
@@ -93,7 +96,7 @@ export function advancePlatforms(map,dt,players=[],extraContacts=null){
   return false
  }
  const living=map.platforms.filter(p=>!p.swallowed);if(!living.length)return true;
- const travel=Math.max(0,...living.map(p=>(Math.hypot(p.vx,p.vy)+Math.abs(p.omega)*(p.half+p.rad))*dt));
+ const travel=Math.max(0,...living.map(p=>(Math.hypot(p.vx,p.vy)+Math.abs(p.omega)*(p.half+(p.halfY||0)+p.rad))*dt));
  const stepCount=Math.min(32,Math.max(1,Math.ceil(travel/Math.max(.5,Math.min(...living.map(p=>p.rad))*.25)),Math.ceil(dt*120)));
  const step=dt/stepCount;
  for(let sub=0;sub<stepCount;sub++){for(const p of living){
@@ -167,12 +170,15 @@ export function transportPoint(point,old,p){
  const delta=p.angle-old.angle,c=Math.cos(delta),s=Math.sin(delta),x=point.x-old.x,y=point.y-old.y;
  point.x=p.x+x*c-y*s;point.y=p.y+x*s+y*c;if(Number.isFinite(point.angle))point.angle+=delta
 }
-export function platformSnapshot(map){return map?{intro:map.intro,poses:map.platforms.map(p=>[p.x,p.y,p.angle,p.vx,p.vy,p.omega]),sizes:map.platforms.map(p=>p.sizeFactor||1),swallowed:map.platforms.filter(p=>p.swallowed).map(p=>p.id)}:null}
+export function platformSnapshot(map){if(!map)return null;const base=map.platforms.slice(0,map.baseCount??map.platforms.length),created=map.platforms.slice(base.length);const state={intro:map.intro,poses:base.map(p=>[p.x,p.y,p.angle,p.vx,p.vy,p.omega]),sizes:base.map(p=>p.sizeFactor||1),swallowed:base.filter(p=>p.swallowed).map(p=>p.id)};if(created.length)state.created=created.map(p=>({id:p.id,x:p.x,y:p.y,angle:p.angle,vx:p.vx,vy:p.vy,omega:p.omega,half:p.half,halfY:p.halfY,rad:p.rad,mass:p.mass,inertia:p.inertia,sizeFactor:p.sizeFactor,ownerSeat:p.ownerSeat,ownerSlot:p.ownerSlot,color:p.color,swallowed:!!p.swallowed}));return state}
 export function applyPlatformSnapshot(map,state){
- if(!map||!state||!Number.isFinite(state.intro)||!Array.isArray(state.poses)||state.poses.length!==map.platforms.length||!state.poses.every(v=>Array.isArray(v)&&v.length===6&&v.every(n=>Number.isFinite(n)&&Math.abs(n)<1e5)))return false;
- if(state.sizes!==undefined&&(!Array.isArray(state.sizes)||state.sizes.length!==map.platforms.length||!state.sizes.every(n=>Number.isFinite(n)&&n>=.1&&n<=5)))return false;
+ const baseCount=map?.baseCount??map?.platforms.length;
+ if(!map||!state||!Number.isFinite(state.intro)||!Array.isArray(state.poses)||state.poses.length!==baseCount||!state.poses.every(v=>Array.isArray(v)&&v.length===6&&v.every(n=>Number.isFinite(n)&&Math.abs(n)<1e5)))return false;
+ if(state.sizes!==undefined&&(!Array.isArray(state.sizes)||state.sizes.length!==baseCount||!state.sizes.every(n=>Number.isFinite(n)&&n>=.1&&n<=5)))return false;
+ const created=state.created??[];if(!Array.isArray(created)||created.length>32-baseCount||!created.every((p,i)=>p&&p.id===baseCount+i&&[p.x,p.y,p.angle,p.vx,p.vy,p.omega,p.half,p.halfY,p.rad,p.mass,p.inertia,p.sizeFactor].every(v=>Number.isFinite(v)&&Math.abs(v)<1e6)&&p.half>0&&p.halfY>0&&p.rad>0&&p.mass>0&&p.inertia>0&&p.sizeFactor>=.1&&p.sizeFactor<=5&&[0,1].includes(p.ownerSeat)&&[0,1,2].includes(p.ownerSlot)&&/^#[0-9a-f]{6}$/i.test(p.color)))return false;
  map.intro=clamp(state.intro,0,PLATFORM_RULES.entrySeconds+PLATFORM_RULES.maxDelay);
- for(let i=0;i<map.platforms.length;i++){const p=map.platforms[i],[x,y,a,vx,vy,omega]=state.poses[i];setPlatformSize(p,state.sizes?.[i]??1);setPlatformPose(p,x,y,a);p.vx=vx;p.vy=vy;p.omega=omega;p.swallowed=Array.isArray(state.swallowed)&&state.swallowed.includes(p.id)}
+ for(let i=0;i<baseCount;i++){const p=map.platforms[i],[x,y,a,vx,vy,omega]=state.poses[i];setPlatformSize(p,state.sizes?.[i]??1);setPlatformPose(p,x,y,a);p.vx=vx;p.vy=vy;p.omega=omega;p.swallowed=Array.isArray(state.swallowed)&&state.swallowed.includes(p.id)}
+ map.platforms.length=baseCount;for(const q of created){const p={...q,created:true,worldUnit:map.scale,homeX:q.x,homeY:q.y,homeAngle:q.angle,loadX:0,loadY:0,loadTorque:0};setPlatformPose(p,q.x,q.y,q.angle);map.platforms.push(p)}
  return true
 }
 export function mapEntering(map){return !!map&&map.intro<PLATFORM_RULES.entrySeconds+PLATFORM_RULES.maxDelay}

@@ -5,6 +5,7 @@ export function abilityInProgress(b){
   case 3:return !!b.dash;
   case 9:return b.carryPhase==='enter'||b.carryPhase==='channel';
   case 15:return b.spikePhase==='cast'||b.spikePhase==='recover';
+  case 21:return Number.isInteger(b.formState)&&b.formState>=0&&b.formState<=3;
   case 18:return !!b.magnetPhase&&b.magnetPhase!=='idle';
   case 16:return b.bowPhase==='draw'||b.bowPhase==='release';
   case 24:return ['enter','fly','return'].includes(b.rocketPhase);

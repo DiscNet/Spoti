@@ -1,8 +1,10 @@
+import {roundedNearest,roundedLineInterval} from './rounded-rect.js?v=1';
 // Jelly Canvas: geometric pinch detection and temporal confirmation.
 // These tolerances are game-port calibration, not original Unity constants.
 export const CRUSH_RULE=Object.freeze({opposition:-.90,contactSlop:.03,maxGapRatio:.55,minClosureRatio:.18,holdSeconds:.10,openingTolerance:.001});
 export function capsuleCrushContact(b,p){
  if(!p||p.swallowed||!Number.isFinite(b.r)||b.r<=0)return null;
+ if(p.halfY>0){const q=roundedNearest(p,b.r,b.x,b.y);return {id:p.id,nx:q.nx,ny:q.ny,gap:q.gap}}
  const ux=Math.cos(p.angle),uy=Math.sin(p.angle);
  const dx=b.x-p.x,dy=b.y-p.y,t=Math.max(-p.half,Math.min(p.half,dx*ux+dy*uy));
  const x=dx-t*ux,y=dy-t*uy,d=Math.hypot(x,y);
@@ -13,6 +15,7 @@ export function capsuleCrushContact(b,p){
 // The capsule is the union of its central rectangle and two end circles.
 export function capsuleLineInterval(p,origin,nx,ny){
  if(!p||p.swallowed)return null;
+ if(p.halfY>0)return roundedLineInterval(p,origin,nx,ny);
  const c=Math.cos(p.angle),s=Math.sin(p.angle),dx=origin.x-p.x,dy=origin.y-p.y;
  const x=dx*c+dy*s,y=-dx*s+dy*c,vx=nx*c+ny*s,vy=-nx*s+ny*c;
  const ranges=[];let lo=-Infinity,hi=Infinity,valid=true;
@@ -49,7 +52,7 @@ export function crushPair(body,platforms){
 // Snapshot prior collider geometry so translation, rotation and actual growth
 // are distinguished from the avatar simply walking into a stationary gap.
 export function snapshotCrushPlatforms(platforms){
- return new Map(platforms.map(({id,x,y,angle,rad,half,swallowed})=>[id,{id,x,y,angle,rad,half,swallowed}]));
+ return new Map(platforms.map(({id,x,y,angle,rad,half,halfY,swallowed})=>[id,{id,x,y,angle,rad,half,halfY,swallowed}]));
 }
 export function advanceCrush(body,platforms,previous,previousRadius,dt){
  const k=CRUSH_RULE,r=body.r,pair=crushPair(body,platforms);

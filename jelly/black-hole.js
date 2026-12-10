@@ -1,3 +1,4 @@
+import {roundedGap} from './rounded-rect.js?v=1';
 // Jelly Arena: independent Canvas adaptation informed by the supplied Unity
 // BlackHole (TypeDef 93), BlackHoleClap (94), prefab #2142 and clip #2078.
 // All coordinates are exclusively virtual game-world units.
@@ -71,7 +72,7 @@ export function arenaPlatformPull(h,p,scale,controlled=false){
  const ux=Math.cos(p.angle||0),uy=Math.sin(p.angle||0),projection=clamp((h.x-p.x)*ux+(h.y-p.y)*uy,-(p.half||0),p.half||0);
  const cx=p.x+ux*projection,cy=p.y+uy*projection;
  const centerDistance=Math.hypot(h.x-p.x,h.y-p.y);
- const gap=Math.max(0,Math.hypot(h.x-cx,h.y-cy)-(p.rad||0));
+ const gap=Math.max(0,p.halfY>0?roundedGap(p,0,h.x,h.y):Math.hypot(h.x-cx,h.y-cy)-(p.rad||0));
  return arenaHoleField(h,p.x,p.y,scale,{extent:Math.max(0,centerDistance-gap),mass:p.mass,controlled})
 }
 export function arenaPlayerDelta(h,b,scale,dt){

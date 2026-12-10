@@ -1,7 +1,9 @@
+import {roundedGap} from './rounded-rect.js?v=1';
 // Browser capsule sweep: counterpart to the original three-ray terrain limiter.
 // Source: StickyRoundedRectangle.maxMovementAllowed / moveAlongSurface.
 // Unlike the original fixed-point raycasts, the sweep checks the full circular avatar.
 export function capsuleGap(p,r,x,y){
+ if(p.halfY>0)return roundedGap(p,r,x,y);
  const c=Math.cos(p.angle),s=Math.sin(p.angle),dx=x-p.x,dy=y-p.y;
  const lx=dx*c+dy*s,ly=-dx*s+dy*c;
  const px=Math.max(-p.half,Math.min(p.half,lx)),d=Math.hypot(lx-px,ly);

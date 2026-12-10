@@ -1,3 +1,4 @@
+import {roundedLineInterval} from './rounded-rect.js?v=1';
 // Growth ray: sharedassets0 #1354, ShootScaleChange #2539,
 // GunTransform #2277, Ability #2182, ScaleChanger #2596.
 export const GROWTH=Object.freeze({id:26,prepareTicks:35,fireTicks:20,cooldown:2.5,range:100,offset:2.46,offsetY:.35,recoil:.35,playerMultiplier:.800000011920929,multiplier:.800000011920929,smallMultiplier:1.399999976158142,smallInverseMass:.05000000074505806,minScale:.1,maxScale:5,flareSeconds:1/3,blackHoleFactor:.01999999955});
@@ -49,6 +50,7 @@ export function rayCircle(ox,oy,dx,dy,cx,cy,r){
  const t=-b-Math.sqrt(d);return t>=0?t:Infinity
 }
 export function rayCapsule(ox,oy,dx,dy,p){
+ if(p.halfY>0){const q=roundedLineInterval(p,{x:ox,y:oy},dx,dy);return q&&q[1]>=0?Math.max(0,q[0]):Infinity}
  const c=Math.cos(p.angle),s=Math.sin(p.angle),x=(ox-p.x)*c+(oy-p.y)*s,y=-(ox-p.x)*s+(oy-p.y)*c,u=dx*c+dy*s,v=-dx*s+dy*c,L=p.half,r=p.rad;
  let best=Math.min(rayCircle(x,y,u,v,-L,0,r),rayCircle(x,y,u,v,L,0,r));
  if(Math.abs(x)<=L&&Math.abs(y)<=r)return 0;
