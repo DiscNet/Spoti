@@ -1,3 +1,4 @@
+import {isAvatarName,avatarType,preserveGif,AVATAR_BYTES} from './profile-avatar.js?v=1';
 const $=id=>document.getElementById(id);
 const isProfile=document.body.dataset.page==='profile';
 let navigating=false,initialLoadSignal=null;
@@ -253,7 +254,6 @@ if(isProfile){
 }
 on('close-viewer','click',()=>$('viewer').close());on('viewer','close',clearPreview);
 // Private profile: user-editable metadata is presentation only, never authorization.
-function isAvatarName(n){return typeof n==='string'&&/^vimo-avatar-[a-f0-9-]{36}\.(webp|jpg)$/.test(n)}
 function isCoverName(n){return typeof n==='string'&&/^vimo-cover-[a-f0-9-]{36}\.(webp|jpg)$/.test(n)}
 const OPTIONS={accent:['violet','cyan','amber','rose','mono'],preset:['aurora','orbit','ribbon','grid','minimal'],shape:['round','soft','square'],motion:['full','subtle','off'],view:['grid','list'],sort:['recent','oldest','name','size']};
 const choice=(v,allowed,fallback)=>allowed.includes(v)?v:fallback;
@@ -289,7 +289,7 @@ async function getProfileImage(name,generation){
  let objectUrl=null;
  try{
   const blob=await authed('/storage/v1/object/authenticated/'+storagePath('image',name),{raw:true});
-  if(generation!==epoch||!user||!['image/webp','image/jpeg'].includes(blob.type)||blob.size>2*1024*1024)return null;
+  if(generation!==epoch||!user||!(isAvatarName(name)?blob.type===avatarType(name):isCoverName(name)&&['image/webp','image/jpeg'].includes(blob.type))||blob.size>AVATAR_BYTES)return null;
   objectUrl=URL.createObjectURL(blob);
   // Decode before revealing the profile rather than waiting for an eventual first paint.
   const img=new Image();img.src=objectUrl;
@@ -349,17 +349,24 @@ on('remove-cover','click',()=>{if(busy)return;clearCoverDraft();coverDraft='remo
 async function prepareImage(kind){
  const file=$(kind==='avatar'?'profile-photo':'profile-cover').files[0];if(!file||busy)return;const generation=epoch;setBusy(true);
  try{
-  const blob=await normalizeProfileImage(file,kind==='avatar'?512:1600,kind==='avatar'?512:480);
+   let blob;
+  if(kind==='avatar'&&file.type==='image/gif'){
+   // Keep the original bytes: Canvas would discard animation frames.
+   blob=await preserveGif(file);
+   const url=URL.createObjectURL(blob),img=new Image();let timer;
+   try{img.src=url;await Promise.race([img.decode(),new Promise((_,reject)=>{timer=setTimeout(()=>reject(err('Não foi possível abrir o GIF.')),5000)})]);}
+   finally{clearTimeout(timer);URL.revokeObjectURL(url)}
+  }else blob=await normalizeProfileImage(file,kind==='avatar'?512:1600,kind==='avatar'?512:480);
   if(epoch!==generation||!user)return;
   if(kind==='avatar'){clearAvatarDraft();avatarDraft=blob;profileDraftUrl=URL.createObjectURL(blob)}
   else{clearCoverDraft();coverDraft=blob;coverDraftUrl=URL.createObjectURL(blob)}
-  previewProfile();message('profile-status','Imagem pronta para salvar.')
+  previewProfile();message('profile-status',blob.type==='image/gif'?'GIF animado pronto para salvar.':'Imagem pronta para salvar.')
  }catch(e){message('profile-status',e.message||'Não foi possível abrir a imagem.')}finally{if(epoch===generation)setBusy(false)}
 }
 on('profile-photo','change',()=>prepareImage('avatar'));on('profile-cover','change',()=>prepareImage('cover'));
 async function deleteProfileImage(name){if(!(isAvatarName(name)||isCoverName(name))||!user)return;await authed('/storage/v1/object/'+encodeURIComponent(cfg.bucket),{method:'DELETE',body:{prefixes:[user.id+'/image/'+name]}})}
 async function uploadProfileImage(kind,blob){
- const fileName='vimo-'+kind+'-'+crypto.randomUUID()+(blob.type==='image/webp'?'.webp':'.jpg');
+ const fileName='vimo-'+kind+'-'+crypto.randomUUID()+(kind==='avatar'&&blob.type==='image/gif'?'.gif':blob.type==='image/webp'?'.webp':'.jpg');
  const form=new FormData();form.append('cacheControl','0');form.append('',blob,fileName);
  await authed('/storage/v1/object/'+storagePath('image',fileName),{method:'POST',body:form,headers:{'x-upsert':'false'}});
  return fileName

@@ -6,7 +6,7 @@
  const initials=name=>name.trim().split(/\s+/).slice(0,2).map(x=>[...x][0]||'').join('').toUpperCase()||'V';
  function draw(state){
   if(avatarUrl){URL.revokeObjectURL(avatarUrl);avatarUrl=null}
-  if(state?.avatar&&typeof state.avatar.base64==='string'&&state.avatar.base64.length<=2800000&&['image/jpeg','image/webp'].includes(state.avatar.type)){
+  if(state?.avatar&&typeof state.avatar.base64==='string'&&state.avatar.base64.length<=2800000&&['image/jpeg','image/webp','image/gif'].includes(state.avatar.type)){
    try{const raw=atob(state.avatar.base64);avatarUrl=URL.createObjectURL(new Blob([Uint8Array.from(raw,c=>c.charCodeAt(0))],{type:state.avatar.type}))}catch{}
   }
   for(const link of links){

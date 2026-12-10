@@ -1,3 +1,4 @@
+import {isAvatarName,avatarType,validGifHeader,AVATAR_BYTES} from '../../profile-avatar.js';
 // Store only the rotating refresh token in a host-only HttpOnly cookie.
 // Access tokens are kept in memory by the account page.
 const COOKIE='__Secure-vimo_refresh', PATH='/api/library-session', TTL=30*24*60*60;
@@ -48,15 +49,15 @@ export default async function handler(req,res){
    const meta=u.user_metadata||{},name=typeof meta.vimo_display_name==='string'?meta.vimo_display_name.trim().slice(0,48):'';
    const shape=['round','soft','square'].includes(meta.vimo_shape)?meta.vimo_shape:'round';
    let avatar=null;
-   if(typeof meta.vimo_avatar==='string'&&/^vimo-avatar-[a-f0-9-]{36}\.(webp|jpg)$/.test(meta.vimo_avatar)){
+   if(isAvatarName(meta.vimo_avatar)){
     try{
      const response=await get('/storage/v1/object/authenticated/vimo-library/'+encodeURIComponent(u.id)+'/image/'+encodeURIComponent(meta.vimo_avatar));
      const type=(response.headers.get('content-type')||'').split(';')[0];
      const length=Number(response.headers.get('content-length')||0);
-     if(response.ok&&['image/webp','image/jpeg'].includes(type)&&length<=2*1024*1024){
+     if(response.ok&&type===avatarType(meta.vimo_avatar)&&length<=AVATAR_BYTES){
       const reader=response.body.getReader();let total=0;const chunks=[];
-      for(;;){const {done,value}=await reader.read();if(done)break;total+=value.byteLength;if(total>2*1024*1024){await reader.cancel();break}chunks.push(Buffer.from(value))}
-      if(total>0&&total<=2*1024*1024)avatar={type,base64:Buffer.concat(chunks).toString('base64')}
+      for(;;){const {done,value}=await reader.read();if(done)break;total+=value.byteLength;if(total>AVATAR_BYTES){await reader.cancel();break}chunks.push(Buffer.from(value))}
+      if(total>0&&total<=AVATAR_BYTES){const bytes=Buffer.concat(chunks);if(type!=='image/gif'||validGifHeader(bytes))avatar={type,base64:bytes.toString('base64')}}
      }
     }catch{/* Initials are the intentional fallback. */}
    }
