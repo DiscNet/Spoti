@@ -1,4 +1,4 @@
-import {mkdir,readdir,copyFile,cp,rm,writeFile,readFile} from 'node:fs/promises';
+import {mkdir,readdir,copyFile,cp,rm,writeFile,readFile,stat} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
 import {join} from 'node:path';
 import {execFileSync} from 'node:child_process';
@@ -36,4 +36,15 @@ if(!jellyHtml.includes('__JELLY_BUILD__'))throw Error('Missing Jelly version mar
 await writeFile(jellyIndex,jellyHtml.replace('__JELLY_BUILD__',jellyVersion));
 await writeFile(join(out,'jelly','version.json'),JSON.stringify({version:jellyVersion})+'\n');
 console.log('Jelly build:',jellyVersion);
+// Public build manifest: static output only, no environment secrets or user data.
+const manifest={schema:1,builtAt:new Date().toISOString(),version:/^[a-f0-9]{40}$/i.test(process.env.VERCEL_GIT_COMMIT_SHA||'')?process.env.VERCEL_GIT_COMMIT_SHA.slice(0,12):null,files:0,bytes:0,groups:{site:0,assets:0,games:0,vendor:0}};
+async function countStatic(dir,group='site'){
+ for(const entry of await readdir(dir,{withFileTypes:true})){
+  const path=join(dir,entry.name);
+  if(entry.isDirectory()){const next=dir===out?(['jelly','ps2'].includes(entry.name)?'games':entry.name==='assets'?'assets':entry.name==='vendor'?'vendor':'site'):group;await countStatic(path,next)}
+  else if(entry.isFile()){const size=(await stat(path)).size;manifest.files++;manifest.bytes+=size;manifest.groups[group]+=size}
+ }
+}
+await countStatic(out);
+await writeFile(join(out,'site-diagnostics.json'),JSON.stringify(manifest)+'\n');
 console.log('Static site built in dist/');
