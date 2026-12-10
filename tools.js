@@ -10,7 +10,7 @@ function activate(tab,focus=false){
  for(const t of tabs){
   const active=t===tab,panel=el(t.getAttribute('aria-controls'));t.hidden=t.dataset.category!==tab.dataset.category;
   t.setAttribute('aria-selected',String(active));t.tabIndex=active?0:-1;panel.hidden=!active;
-  if(!active){for(const media of panel.querySelectorAll('audio,video'))media.pause();if(window.gsap){window.gsap.killTweensOf(panel);window.gsap.set(panel,{clearProps:'opacity,transform'});}}
+  if(!active){for(const media of panel.querySelectorAll('audio,video'))if(media.id!=='player')media.pause();if(window.gsap){window.gsap.killTweensOf(panel);window.gsap.set(panel,{clearProps:'opacity,transform'});}}
  }
  if(previous!==tab&&window.gsap&&document.documentElement.dataset.motion==='playing'&&!document.hidden&&!matchMedia('(prefers-reduced-motion: reduce)').matches)
   window.gsap.fromTo(el(tab.getAttribute('aria-controls')),{y:5,opacity:.64},{y:0,opacity:1,duration:.48,ease:'power3.out',overwrite:'auto',clearProps:'opacity,transform'});
