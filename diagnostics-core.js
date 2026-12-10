@@ -13,3 +13,12 @@ export function resourceStats(entries,origin){
 }
 export function frameRate(frames,elapsed){return number(frames)!==null&&elapsed>0?Math.round(frames*1000/elapsed):null}
 export function validBuild(v){return !!v&&v.schema===1&&typeof v.builtAt==='string'&&Number.isFinite(Date.parse(v.builtAt))&&Number.isSafeInteger(v.files)&&v.files>=0&&Number.isSafeInteger(v.bytes)&&v.bytes>=0&&['site','assets','games','vendor'].every(k=>Number.isSafeInteger(v.groups?.[k])&&v.groups[k]>=0)&&Object.values(v.groups).reduce((a,b)=>a+b,0)===v.bytes}
+
+export function segments(values){const nums=values.map(number);if(nums.some(v=>v===null))return null;const total=nums.reduce((a,b)=>a+b,0);if(total<=0)return null;return nums.map(v=>100*v/total)}
+export function barRatios(values){const nums=values.map(number),max=Math.max(0,...nums.filter(v=>v!==null));return nums.map(v=>v===null?null:max>0?100*v/max:0)}
+export function resourceGroups(entries,origin){
+ const groups={Scripts:0,Estilos:0,Imagens:0,Mídia:0,API:0,Outros:0};let known=0;
+ for(const r of entries){let same=false;try{same=new URL(r.name).origin===origin}catch{}if(!same&&!r.transferSize&&!r.decodedBodySize)continue;const size=number(r.transferSize);if(size===null)continue;known++;const type=r.initiatorType||'',k=type==='script'?'Scripts':type==='css'||type==='link'&&/\.css(?:[?#]|$)/i.test(r.name)?'Estilos':type==='img'||type==='image'?'Imagens':['audio','video'].includes(type)?'Mídia':['fetch','xmlhttprequest'].includes(type)?'API':'Outros';groups[k]+=size}
+ return known?groups:null
+}
+export function seriesPoints(values,width,height){const nums=values.map(number);if(!nums.length||nums.some(v=>v===null))return [];const top=Math.max(1,...nums);return nums.map((v,i)=>[i*width/Math.max(1,nums.length-1),height-2-v/top*(height-4)])}
