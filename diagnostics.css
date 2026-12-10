@@ -102,3 +102,64 @@ body.diagnostics-route{background:#131019}.vimo-diagnostics{--diag-surface:#1c17
 @media(min-width:1051px){.diag-summary{grid-template-columns:repeat(12,minmax(0,1fr));align-items:stretch}.diag-summary article:nth-child(1){grid-column:span 4}.diag-summary article:nth-child(2){grid-column:span 3}.diag-summary article:nth-child(3){grid-column:span 3}.diag-summary article:nth-child(4){grid-column:span 2}.diag-metric-network>strong{font-size:clamp(22px,2.5vw,34px)}.diag-utilization{margin-top:24px}.diag-load-card{margin-bottom:24px}}
 @media(max-width:700px){.diag-heading{grid-template-columns:1fr;min-height:0;gap:10px}.diag-kinetic{justify-self:end;width:min(60%,220px);margin-top:-4px}.diag-actions{justify-content:flex-start}.diag-state{margin-right:0;flex:1}.diag-summary article{min-height:142px;padding:12px;gap:9px}.diag-summary article>strong{font-size:clamp(20px,6vw,30px)}.diag-metric-label span{font-size:12px}.diag-metric-label svg{width:19px;height:19px}.diag-response-detail{flex-wrap:wrap;gap:4px}.diag-edition{display:none}.diag-chart-grid,.diag-grid,.diag-summary{gap:12px}}
 .vimo-diagnostics[data-motion=off] .diag-bar-row:hover,.vimo-diagnostics[data-motion=off] .diag-legend>button{translate:none}.vimo-diagnostics[data-motion=off] .diag-metric-label svg{transform:none}
+
+/* Glass telemetry / optical layers. Deliberately angular surfaces; no UI corner rounding. */
+.vimo-diagnostics{--glass-edge:#e9ddff24;--glass-surface:#211b2bd9;--glass-reflect:#faf5ff12;background:#110e18;perspective:1500px}
+.diag-content,.diag-top{position:relative;z-index:1}
+.diag-atmosphere{position:absolute;inset:0 0 auto;height:min(1080px,110vh);overflow:hidden;pointer-events:none;z-index:-1;isolation:isolate}
+.diag-aura{position:absolute;width:70%;height:75%;background:radial-gradient(ellipse,var(--aura),transparent 70%);opacity:.8;animation:diag-aura-shift 15s ease-in-out infinite alternate;animation-play-state:paused}
+.diag-aura-violet{--aura:#7546be70;top:-32%;right:-18%}
+.diag-aura-mint{--aura:#287f7760;top:33%;left:-36%;animation-duration:19s;animation-direction:alternate-reverse}
+.diag-aura-amber{--aura:#9a554c50;top:48%;right:-40%;animation-duration:23s}
+.vimo-diagnostics[data-atmosphere=on] .diag-aura{animation-play-state:running}
+@keyframes diag-aura-shift{0%{transform:translate3d(-4%,-5%,0) scale(.95)}100%{transform:translate3d(7%,9%,0) scale(1.12)}}
+.diag-summary,.diag-chart-grid,.diag-grid{perspective:1400px;gap:clamp(14px,1.8vw,26px)}
+.diag-summary article,.diag-chart-card,.diag-grid article{position:relative;isolation:isolate;border:1px solid var(--glass-edge);border-top-color:#e9ddff35;border-left-color:#e9ddff2b;border-radius:0;background:linear-gradient(142deg,#ffffff0c,transparent 45%),#211b2bf5;box-shadow:0 14px 40px #07050c55,inset 0 1px 0 #ffffff0c;overflow:hidden;transform-origin:center;transition:border-color .22s,box-shadow .22s,background .25s}
+@supports ((backdrop-filter:blur(16px)) or (-webkit-backdrop-filter:blur(16px))){
+ .diag-summary article,.diag-chart-card,.diag-grid article{background:linear-gradient(142deg,var(--glass-reflect),transparent 45%),var(--glass-surface);backdrop-filter:blur(20px) saturate(125%);-webkit-backdrop-filter:blur(20px) saturate(125%)}
+ .diag-summary article{background:linear-gradient(132deg,var(--tint),transparent 72%),var(--glass-surface)}
+}
+.diag-summary article:after,.diag-chart-card:after,.diag-grid article:after{content:'';position:absolute;inset:0;pointer-events:none;z-index:-1;background:linear-gradient(115deg,#ffffff0a,transparent 28%,transparent 75%,#c6a5ff08);box-shadow:inset 0 -1px #ffffff08}
+.diag-summary article{border-top:2px solid var(--metric)}
+.diag-spotlight{position:absolute;z-index:-1;inset:-45%;pointer-events:none;opacity:0;background:radial-gradient(ellipse at center,color-mix(in srgb,var(--metric,var(--section-accent,#b59aff)) 19%,transparent),transparent 53%);transition:opacity .22s;transform:translate3d(0,0,0)}
+.diag-summary article[data-tilting=true],.diag-chart-card[data-tilting=true]{z-index:2;border-color:color-mix(in srgb,var(--metric,var(--section-accent,#b59aff)) 55%,transparent);box-shadow:0 18px 46px #05030b70,inset 0 1px #ffffff1c}
+.diag-summary article:hover,.diag-chart-card:hover,.diag-chart-card:focus-within{background:linear-gradient(142deg,#ffffff10,transparent 55%),#251e32e8}
+.diag-actions button,.diag-scrub button,.diag-legend>button{position:relative;isolation:isolate;overflow:hidden;background:#ffffff05;border-color:#e9ddff24;box-shadow:inset 0 1px #ffffff0b;transition:transform .2s cubic-bezier(.2,.8,.2,1),border-color .2s,background .2s,box-shadow .2s}
+.diag-actions button:before,.diag-scrub button:before,.diag-legend>button:before{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(115deg,#b59aff25,#b59aff04);transform:scaleX(0);transform-origin:left;transition:transform .35s cubic-bezier(.2,.7,.2,1)}
+.diag-actions button:hover,.diag-scrub button:hover,.diag-legend>button:hover{transform:translateY(-2px);border-color:#b59aff70;box-shadow:0 5px 18px #6c49a824}
+.diag-actions button:active,.diag-scrub button:active,.diag-legend>button:active{transform:scale(.975)}
+.diag-actions button[aria-pressed=true]:before,.diag-scrub button[aria-pressed=true]:before,.diag-legend>button[aria-pressed=true]:before{transform:scaleX(1)}
+.diag-state{background:#e9ddff08;border:1px solid #e9ddff18;padding:8px 12px;box-shadow:inset 0 1px #ffffff0a}
+.diag-meter{position:relative;overflow:visible;background:#08060d55;box-shadow:inset 0 1px 2px #0004}
+.diag-meter i{background:linear-gradient(90deg,color-mix(in srgb,var(--metric) 65%,#35254e),var(--metric));transition:transform .65s cubic-bezier(.2,.8,.2,1)}
+.diag-meter[data-filled=true] i:after{content:'';position:absolute;right:0;top:0;bottom:0;width:10%;background:linear-gradient(90deg,transparent,#fff9);animation:diag-tip 2.8s ease-in-out infinite;animation-play-state:paused}
+.vimo-diagnostics[data-measuring=on] .diag-meter[data-filled=true] i:after{animation-play-state:running}
+@keyframes diag-tip{0%,100%{opacity:.32}50%{opacity:.95}}
+.diag-bar-track i{background-image:linear-gradient(180deg,#ffffff24,transparent 60%,#0002)!important;box-shadow:inset 0 1px #ffffff38}
+.diag-ring-svg{filter:drop-shadow(0 4px 9px #0004)}
+.diag-spatial-scene{height:clamp(170px,21vw,300px);width:100%;position:relative;perspective:650px;transform-style:preserve-3d}
+.diag-kinetic-plane{perspective:900px;transform-style:preserve-3d}
+.diag-spatial-orbit{position:absolute;inset:18% 9%;border:1px solid #b59aff36;border-radius:50%;transform:rotate(-19deg);pointer-events:none}
+.diag-spatial-orbit.orbit-two{inset:12% 18%;transform:rotate(34deg);border-color:#59d8c12b}
+.diag-spatial-cross{position:absolute;inset:12% 2%;background:linear-gradient(90deg,transparent 49.8%,#c6a5ff20 50%,transparent 50.2%),linear-gradient(transparent 49.8%,#c6a5ff20 50%,transparent 50.2%);mask-image:radial-gradient(ellipse,#000,transparent 74%);pointer-events:none}
+.diag-float{position:absolute;transform-style:preserve-3d;animation:diag-object-drift 7s ease-in-out infinite;animation-play-state:paused}
+.diag-float-main{left:50%;top:43%;--drift:12px;--tilt:8deg;--spin:14deg}
+.diag-float-a{left:10%;top:20%;--drift:9px;--tilt:-8deg;--spin:8deg;animation-duration:5.6s;animation-delay:-2s}
+.diag-float-b{left:80%;top:58%;--drift:14px;--tilt:9deg;--spin:-16deg;animation-duration:8.4s;animation-delay:-3s}
+.diag-float-c{left:80%;top:10%;--drift:8px;--tilt:-7deg;--spin:9deg;animation-duration:6.7s}
+.diag-float-d{left:18%;top:76%;--drift:5px;--tilt:4deg;--spin:-8deg;animation-duration:9.1s;animation-delay:-4s}
+.vimo-diagnostics[data-ambient=on] .diag-float{animation-play-state:running}
+@keyframes diag-object-drift{0%,100%{transform:translate3d(0,0,0) rotateZ(calc(var(--tilt) * -.5))}50%{transform:translate3d(5px,calc(var(--drift) * -1),12px) rotateZ(var(--tilt))}}
+.diag-cube{--edge:clamp(72px,9vw,118px);--half:calc(var(--edge)/2);--cube-color:#b59aff;position:absolute;left:calc(var(--half)*-1);top:calc(var(--half)*-1);width:var(--edge);height:var(--edge);transform-style:preserve-3d;transform:rotateX(-27deg) rotateY(36deg);animation:diag-cube-turn 10s ease-in-out infinite;animation-play-state:paused}
+.diag-cube-small{--edge:clamp(30px,4vw,52px);--cube-color:#59d8c1;animation-duration:8.3s;animation-direction:reverse}
+.vimo-diagnostics[data-ambient=on] .diag-cube{animation-play-state:running}
+@keyframes diag-cube-turn{0%,100%{transform:rotateX(-27deg) rotateY(36deg)}50%{transform:rotateX(-18deg) rotateY(61deg)}}
+.diag-face{position:absolute;inset:0;border:1px solid color-mix(in srgb,var(--cube-color) 85%,white);background:linear-gradient(145deg,color-mix(in srgb,var(--cube-color) 33%,transparent),#1c152536 75%);box-shadow:inset 0 0 16px color-mix(in srgb,var(--cube-color) 15%,transparent);backface-visibility:visible}
+.diag-face.front{transform:translateZ(var(--half))}.diag-face.back{transform:rotateY(180deg) translateZ(var(--half))}.diag-face.left{transform:rotateY(-90deg) translateZ(var(--half))}.diag-face.right{transform:rotateY(90deg) translateZ(var(--half))}.diag-face.top{transform:rotateX(90deg) translateZ(var(--half));background:linear-gradient(135deg,#ffffff36,color-mix(in srgb,var(--cube-color) 23%,transparent))}.diag-face.bottom{transform:rotateX(-90deg) translateZ(var(--half))}
+.diag-glass-sphere{width:clamp(30px,4.5vw,62px);aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 30% 24%,#fff9 0, #ffdda45e 15%,#e2945c42 46%,#623d513a 70%,#fbb87b95 94%);border:1px solid #ffddb37d;box-shadow:inset 0 0 12px #fbd8b44d,0 10px 22px #05030845}
+.diag-sphere-small{width:18px;background:radial-gradient(circle at 30% 25%,#fff9,#b59aff66 35%,#5a398f77 70%,#b59aff99);border-color:#d7c1ff70}
+.diag-glass-prism{width:clamp(23px,3vw,42px);aspect-ratio:1;transform:rotate(35deg) skew(-9deg);border:1px solid #ffc3e4a0;background:linear-gradient(140deg,#ffb4d8a0,#a94f8855 55%,#e392c04d);box-shadow:7px 7px 0 #b85e923b,inset 0 1px #fff8}
+.diag-kinetic-caption{bottom:-10px;right:0}.diag-kinetic:before{background:radial-gradient(ellipse,#7549e53b,transparent 70%)}
+@media(max-width:700px),(hover:none){.diag-summary article,.diag-chart-card,.diag-grid article{-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}.diag-summary,.diag-chart-grid,.diag-grid{perspective:none}.diag-kinetic{width:min(66%,245px)}.diag-spatial-scene{height:140px}.diag-cube{--edge:62px}.diag-cube-small{--edge:32px}.diag-aura{animation-duration:25s}.diag-spotlight{display:none}.diag-float{--drift:5px}.diag-actions button:hover,.diag-scrub button:hover,.diag-legend>button:hover{transform:none}}
+.vimo-diagnostics[data-motion=off] .diag-spotlight{opacity:0!important}.vimo-diagnostics[data-motion=off] .diag-summary article,.vimo-diagnostics[data-motion=off] .diag-chart-card{rotate:none!important;translate:none!important}.vimo-diagnostics[data-motion=off] .diag-actions button:hover,.vimo-diagnostics[data-motion=off] .diag-scrub button:hover,.vimo-diagnostics[data-motion=off] .diag-legend>button:hover{transform:none}
+@media(prefers-reduced-motion:reduce){.diag-float,.diag-cube,.diag-aura,.diag-meter i:after{animation:none!important}}
