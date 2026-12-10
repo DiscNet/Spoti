@@ -35,17 +35,25 @@ if(panel){
  const SVG='http://www.w3.org/2000/svg',ringNodes=new Map();
  function ring(id,values,label,colors=palette){
   const node=document.getElementById(id),arcs=ringArcs(values),parts=segments(values);let record=ringNodes.get(id);
-  if(!record){const svg=document.createElementNS(SVG,'svg');svg.setAttribute('viewBox','0 0 120 120');svg.setAttribute('aria-hidden','true');svg.classList.add('diag-ring-svg');const track=document.createElementNS(SVG,'circle');for(const [k,v] of Object.entries({cx:60,cy:60,r:52,fill:'none',stroke:'#352c40','stroke-width':12}))track.setAttribute(k,v);svg.append(track);node.prepend(svg);record={svg,circles:[]};ringNodes.set(id,record)}
+  if(!record){const svg=document.createElementNS(SVG,'svg');svg.setAttribute('viewBox','0 0 120 120');svg.setAttribute('aria-hidden','true');svg.classList.add('diag-ring-svg');const track=document.createElementNS(SVG,'circle');for(const [k,v] of Object.entries({cx:60,cy:60,r:46,fill:'none',stroke:'#352c40','stroke-width':24}))track.setAttribute(k,v);svg.append(track);node.prepend(svg);record={svg,circles:[]};ringNodes.set(id,record)}
   if(!arcs){for(const circle of record.circles)circle.setAttribute('stroke-dasharray','0 100');node.setAttribute('aria-label',label+': indisponível');return}
-  arcs.forEach((arc,i)=>{let circle=record.circles[i];if(!circle){circle=document.createElementNS(SVG,'circle');for(const [k,v] of Object.entries({cx:60,cy:60,r:52,fill:'none','stroke-width':12,pathLength:100,transform:'rotate(-90 60 60)','stroke-dasharray':'0 100'}))circle.setAttribute(k,v);circle.classList.add('diag-arc');record.svg.append(circle);record.circles[i]=circle}circle.setAttribute('stroke',colors[i%colors.length]);circle.setAttribute('stroke-dashoffset',String(arc.offset));circle.setAttribute('stroke-dasharray',Math.max(0,arc.length-.2)+' '+(100-Math.max(0,arc.length-.2)));});
+  arcs.forEach((arc,i)=>{let circle=record.circles[i];if(!circle){circle=document.createElementNS(SVG,'circle');for(const [k,v] of Object.entries({cx:60,cy:60,r:46,fill:'none','stroke-width':24,pathLength:100,transform:'rotate(-90 60 60)','stroke-dasharray':'0 100'}))circle.setAttribute(k,v);circle.classList.add('diag-arc');record.svg.append(circle);record.circles[i]=circle}circle.setAttribute('stroke',colors[i%colors.length]);circle.setAttribute('stroke-dashoffset',String(arc.offset));circle.setAttribute('stroke-dasharray',Math.max(0,arc.length-.2)+' '+(100-Math.max(0,arc.length-.2)));});
   for(let i=arcs.length;i<record.circles.length;i++)record.circles[i].setAttribute('stroke-dasharray','0 100');
   node.setAttribute('aria-label',label+': '+parts.map(v=>v.toFixed(1)+'%').join(' / '));
  }
  function ratioRing(id,key,used,total,label){const pct=percent(used,total);set(key,pct===null?'—':pct.toFixed(1).replace('.',',')+'%');ring(id,pct===null?[null]:[pct,100-pct],label,['#b69ae9','#3a3048'])}
  function bars(id,rows,format){
-  const node=document.getElementById(id),ratios=barRatios(rows.map(r=>r[1]));
-  if(node.children.length!==rows.length){node.replaceChildren();rows.forEach(([label],i)=>{const row=document.createElement('div'),head=document.createElement('div'),name=document.createElement('span'),num=document.createElement('strong'),track=document.createElement('div'),fill=document.createElement('i');row.className='diag-bar-row';name.textContent=label;head.append(name,num);track.className='diag-bar-track';fill.style.background=palette[i%palette.length];track.append(fill);row.append(head,track);node.append(row)})}
-  rows.forEach(([label,value],i)=>{const row=node.children[i],num=row.querySelector('strong'),fill=row.querySelector('i');const text=value===null?'Indisponível':format(value);if(num.textContent!==text)num.textContent=text;fill.style.transform='scaleX('+((ratios[i]??0)/100)+')';row.title=label+': '+text});
+  const node=document.getElementById(id),ratios=barRatios(rows.map(r=>r[1])),vertical=node.classList.contains('diag-columns');
+  if(node.children.length!==rows.length){node.replaceChildren();rows.forEach(([label],i)=>{
+   const row=document.createElement('div'),head=document.createElement('div'),name=document.createElement('span'),num=document.createElement('strong'),track=document.createElement('div'),fill=document.createElement('i');
+   row.className='diag-bar-row';name.textContent=label;head.append(name,num);track.className='diag-bar-track';fill.style.background=palette[i%palette.length];track.append(fill);row.append(head,track);node.append(row);
+  })}
+  rows.forEach(([label,value],i)=>{
+   const row=node.children[i],num=row.querySelector('strong'),fill=row.querySelector('i'),text=value===null?'Indisponível':format(value),ratio=ratios[i];
+   if(num.textContent!==text)num.textContent=text;
+   row.dataset.missing=String(value===null);row.dataset.zero=String(value===0);row.title=label+': '+text;
+   fill.style.transform=(vertical?'scaleY(':'scaleX(')+((ratio??0)/100)+')';
+  });
  }
  let selectedSlice=-1;
  function selectSlice(index,vals,names,parts){selectedSlice=index;const rec=ringNodes.get('diag-build-ring');rec?.circles.forEach((c,i)=>{c.style.opacity=index===-1||index===i?'1':'.22'});const ring=document.getElementById('diag-build-ring');ring.querySelector('[data-diag="buildRingTotal"]').textContent=bytes(index===-1?vals.reduce((a,b)=>a+b,0):vals[index]);ring.querySelector('div small').textContent=index===-1?'Total':names[index];for(const [i,b] of [...document.querySelectorAll('#diag-build-legend button')].entries())b.setAttribute('aria-pressed',String(i===index))}
