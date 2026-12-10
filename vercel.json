@@ -169,6 +169,15 @@
           "value": "no-cache, must-revalidate"
         }
       ]
+    },
+    {
+      "source": "/diagnostico",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-cache"
+        }
+      ]
     }
   ],
   "buildCommand": "node scripts/build-site.mjs",
@@ -209,6 +218,10 @@
     {
       "source": "/perfil",
       "destination": "/perfil.html"
+    },
+    {
+      "source": "/diagnostico",
+      "destination": "/index.html"
     }
   ]
 }

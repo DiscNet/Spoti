@@ -22,3 +22,7 @@ export function resourceGroups(entries,origin){
  return known?groups:null
 }
 export function seriesPoints(values,width,height){const nums=values.map(number);if(!nums.length||nums.some(v=>v===null))return [];const top=Math.max(1,...nums);return nums.map((v,i)=>[i*width/Math.max(1,nums.length-1),height-2-v/top*(height-4)])}
+
+export function isDiagnosticsRoute(path){return /^\/diagnostico\/?$/.test(path)}
+export function ringArcs(values){const parts=segments(values);if(!parts)return null;let offset=0;return parts.map(p=>{const arc={length:p,offset:-offset};offset+=p;return arc})}
+export function sampleIndex(value,length){return length>0?Math.max(0,Math.min(length-1,Math.round(Number(value)||0))):-1}
