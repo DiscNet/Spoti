@@ -1,8 +1,6 @@
-# Magnet Gun / Ímã — Jelly implementation
-- Original public behavior: https://steamcommunity.com/app/1686940/eventcomments/715612604938092304/ and https://bopl-battle.fandom.com/wiki/Magnet_Gun
-- Original supplied archive: MagnetGun Texture2D, 1024×2048 BC7, streaming offset 0x077fb7c0 in sharedassets0.assets.resS; icon index 18 verified visually.
-- Five-second cooldown documented. Remaining timings, direction cone, smoothing and speed are web-game estimates, not recovered Unity constants. Sprite crops selected visually; not a complete extraction of the animation state machine.
-- Supports current arena entities; platforms remain fixed. Abilities not implemented in Jelly are outside scope. Released rockets use existing arcade movement.
-- Host simulates; snapshots replicate visible state. Visual/physics parity and browser playtesting remain pending.
-
-- Build fix: three source frames are bundled in a 321×89 indexed PNG (reduced resolution and palette), extracted from the original archive offline. Rendering retains original world-space dimensions. No remote raw magnet texture request during deploy.
+# Magnet Gun / Ímã — source-informed Jelly revision
+Source: supplied Bopl_Magnetic_Extraido.zip and Bopl_Magnetic_Instrucoes_Gerais.md, MagnetGun component 2420, Ability 2414, AnimationData 2060.
+- State flow: entering, prepulling, pulling, locked, paused, exiting. 28/8/17 frame-tick durations, ten-second channel, five-second slot cooldown; capture resets timer.
+- Directional band, nearest capture circle, wall-limited reach, source Hermite curve, polar retention, ownership transfer and parry circles.
+- Source sprite metadata (39 frames), nine clips; compact 420x360 indexed PNG at 15% source frame resolution, source pivots and PPU preserved. Red details not colorized by the existing green material filter.
+- Arena-specific integration remains approximate for impulse/rigid-body/ragdoll/rocket categories, moving wall torque, local gravity and recoil. Not an exact reconstruction of original fixed-point code. Other original object types not yet available in Jelly. FSB5 sound clips and serialized particle effects not ported; existing tones and Canvas effects retained. No external asset downloads added.

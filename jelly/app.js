@@ -1,12 +1,12 @@
 import {sweepSurfaceTravel,gapPush} from './gap-motion.js?v=1';
-import {crushPair,snapshotCrushPlatforms,advanceCrush} from './crush.js?v=2';
+import {capsuleLineInterval,crushPair,snapshotCrushPlatforms,advanceCrush} from './crush.js?v=2';
 import {jumpSelfVelocity,airSelfX} from './jump-motion.js?v=1';
 import {practiceSeat,practiceRespawnReady,practiceInput} from './practice.js?v=1';
 import {COLORS,DEFAULTS,settings,nextColor} from './logic.js';
 import {OnlineRoom,cleanLobby,cleanInput,normalizeCode,validCode} from './online.js?v=10';
 import {ATOM,makeAtomMarker,atomMarkerFor,atomSwapPlan,validAtomMarker} from './atom.js?v=1';
 import {resolveRoundLoadout} from './random-ability.js?v=2';
-import {MAGNET,magnetActive,magnetTip,magnetPick,magnetFollow,magnetPose} from './magnet.js?v=2';
+import {MAGNET,magnetActive,magnetChanneling,magnetPulling,magnetTip,magnetBand,magnetPickup,magnetFollow,magnetCurve,magnetFrame,MAGNET_SPRITES} from './magnet.js?v=3';
 import {beginAbilityTick,abilityHeld,chargeAbilitySlot,slotAbilityBusy} from './ability-slots.js?v=3';
 import {GROWTH,GROWTH_KEYS,growthMultiplier,reserveGrowth,growTick,growthFrame,advanceGrowthCast,traceGrowthCast,growthAimMotion,GROWTH_FLARE_FRAMES,growthFlareFrame} from './growth-ray.js?v=6';
 import {createTouchControls} from './touch-controls.js?v=2';
@@ -160,7 +160,7 @@ function ensureMotion(b){if(!Number.isFinite(b.selfVx)){b.selfVx=b.vx||0;b.selfV
 function syncMotion(b){b.vx=b.selfVx+b.externalVx;b.vy=b.selfVy+b.externalVy}
 function clearMotion(b){b.selfVx=b.selfVy=b.externalVx=b.externalVy=0;syncMotion(b)}
 function setSurfaceMotion(b,q,own,external=0){b.selfVx=-q.ny*own;b.selfVy=q.nx*own;b.externalVx=-q.ny*external;b.externalVy=q.nx*external;b.surfaceSpeed=own+external;syncMotion(b)}
-function aimMotionPhase(b){if(magnetActive(b))return 'draw';return growthAimMotion(b)!=='idle'?growthAimMotion(b):b.bowPhase||'idle'}
+function aimMotionPhase(b){if(magnetChanneling(b))return 'magnet';return growthAimMotion(b)!=='idle'?growthAimMotion(b):b.bowPhase||'idle'}
 function beginBowMotion(b){
  ensureMotion(b);
  if(!b.grounded){b.selfVx*=BOW_MOTION.entryMomentum;b.selfVy*=BOW_MOTION.entryMomentum;b.externalVx*=BOW_MOTION.entryMomentum;b.externalVy*=BOW_MOTION.entryMomentum;syncMotion(b)}
@@ -172,7 +172,7 @@ function bowAirMovement(b,axis,dt,scale){
  const gravityScale=active?m.gravityModifier:k.gravityModifier;
  b.externalVy+=(k.gravityPerTick*scale-(b.selfVy+b.externalVy)*k.gravityPerTick/k.maxFallSpeed)*gravityScale*ticks;
  if(!drawing)b.selfVx=airSelfX(b.selfVx,axis,scale,k,ticks,active?m.airControlBlend:1);
- if(active){const max=(drawing?m.maxSlowMoSpeed:k.maxSpeed)*scale,mag=Math.hypot(b.selfVx,b.selfVy);if(mag>max){b.selfVx*=max/mag;b.selfVy*=max/mag}}
+ if(active){const max=(drawing||phase==='magnet'?m.maxSlowMoSpeed:k.maxSpeed)*scale,mag=Math.hypot(b.selfVx,b.selfVy);if(mag>max){b.selfVx*=max/mag;b.selfVy*=max/mag}}
  syncMotion(b)
 }
 function finishBowMovementOnLanding(b,wasGrounded){
@@ -360,7 +360,8 @@ function resetRoundPresentation(){roundFx=[];roundEnding=null;roundCauses.clear(
 function eliminateRoundPlayer(b,water=false,cause=water?'water':'other'){
  if(b.eliminated||roundEnding?.shown)return;
  if(!practiceActive)showEliminationPortrait(b,cause);
- if(practiceActive){b.practiceDelay=1.2;for(const owner of bodies)if(magnetTargets.get(owner)?.object===b)magnetDrop(owner,false);growthJobs=growthJobs.filter(job=>job.target!==b)}
+ for(const owner of bodies)if(magnetTargets.get(owner)?.object===b){magnetForget(owner);if(magnetActive(owner))owner.magnetPhase='pulling'}
+ if(practiceActive){b.practiceDelay=1.2;growthJobs=growthJobs.filter(job=>job.target!==b)}
  finishMagnet(b);b.eliminated=true;roundFx.push({seat:b.seat,x:b.x,y:water&&mapGeometry?mapGeometry.water:b.y,r:b.r,water,age:0,color:b.color});
  clearMotion(b);finishCarry(b);b.holeClock=-1;b.growthPhase='idle';b.trail=[];b.dash=null;b.bowPhase='idle';b.bowPendingRelease=false;if(rocketActive(b))finishRocket(b,false);
 }
@@ -1115,77 +1116,113 @@ function drawAtomParticle(atlas,frame,x,y,w,angle,opacity){
 // TeleportIndicator: spherical cyan field surrounding a compact luminous core.
 // Reference proportions follow the field radius, not the small physical collider.
 // Original MagnetGun atlas, decoded during the build; visual/game integration.
-const magnetAtlas=new Image();magnetAtlas.src='./assets/magnet-compact.png?v=1';
+// Original 39-frame compact sprite sheet with source pivots and independent layers.
+const magnetAtlas=new Image();magnetAtlas.src='./assets/magnet-frames.png?v=1';
 magnetAtlas.onload=()=>{window.jellyBoplAirClips={...window.jellyBoplAirClips,magnet:magnetAtlas}};
 const magnetTargets=new WeakMap();
-function magnetEntities(b){
+function magnetEntities(b,map){
  return [...bodies.filter(p=>p!==b&&!p.eliminated&&!spawning(p)).map(object=>({object,kind:'player'})),
  ...atomMarkers.map(object=>({object,kind:'marker'})),...bowShots.map(object=>({object,kind:'arrow'})),
  ...releasedRockets.map(object=>({object,kind:'rocket'})),
- ...blackHoles.filter(p=>p.mass<=HOLE.mass+1e-6).map(object=>({object,kind:'hole'}))]
+ ...blackHoles.filter(p=>p.mass>0).map(object=>({object,kind:'hole'})),
+ ...activePlatforms(map).filter(p=>p.id!==b.platformId).map(object=>({object,kind:'wall'}))]
 }
-function magnetWall(a,p,map){const d=Math.hypot(p.x-a.x,p.y-a.y),steps=Math.max(1,Math.ceil(d/Math.max(2,(map?.scale||10)*.35)));
- for(let i=1;i<steps;i++){const t=i/steps,x=a.x+(p.x-a.x)*t,y=a.y+(p.y-a.y)*t;if(activePlatforms(map).some(v=>nearestSurface(v,0,x,y).gap<0))return true}return false
+function magnetReach(origin,angle,map,max){
+ const nx=Math.cos(angle),ny=Math.sin(angle);let reach=max;
+ for(const p of activePlatforms(map)){const span=capsuleLineInterval(p,origin,nx,ny);if(span&&span[1]>=0)reach=Math.min(reach,Math.max(0,span[0]))}
+ return reach
 }
+function magnetWall(a,p,map){const d=Math.hypot(p.x-a.x,p.y-a.y);return d>1e-6&&magnetReach(a,Math.atan2(p.y-a.y,p.x-a.x),map,d)<d-.01}
 function magnetSetVelocity(p,kind,vx,vy){
  if(kind==='player'){ensureMotion(p);p.selfVx=p.selfVy=0;p.externalVx=vx;p.externalVy=vy;syncMotion(p);p.grounded=false;p.platformId=null;p.detachTime=.1;p.surfaceSpeed=0;p.surfaceDirection=0;p.surfaceInputKey=''}
- else if(kind==='rocket'){const a=Math.atan2(vy,vx);p.dx=Math.cos(a);p.dy=Math.sin(a);p.goalX=p.dx;p.goalY=p.dy;p.spriteAngle=a+Math.PI/2}
+ else if(kind==='rocket'){if(Math.hypot(vx,vy)<1e-8)return;const a=Math.atan2(vy,vx);p.dx=Math.cos(a);p.dy=Math.sin(a);p.goalX=p.dx;p.goalY=p.dy;p.spriteAngle=a+Math.PI/2}
  else {p.vx=vx;p.vy=vy;if(kind==='arrow'){p.stuck=null;if(Math.hypot(vx,vy)>0)p.a=Math.atan2(vy,vx)}}
 }
+function magnetForget(b){const target=magnetTargets.get(b);if(target&&target.object.magnetOwner===b.seat)delete target.object.magnetOwner;magnetTargets.delete(b);b.magnetHolding=false;return target}
 function magnetDrop(b,send=false){
- const target=magnetTargets.get(b);if(!target)return;
- const {object:p,kind}=target;delete p.magnetOwner;magnetTargets.delete(b);b.magnetHolding=false;
- if(p.eliminated)return;
+ const target=magnetForget(b);if(!target)return;
+ const {object:p,kind}=target;if(p.eliminated)return;
+ // Distinct virtual entity responses. Web velocity conversion is calibrated
+ // to the existing game solver; the Unity impulse/ragdoll solver is not present.
  if(send&&kind==='arrow')p.seat=b.seat;
- const unit=mapGeometry?.scale||b.r/BOPL_PHYSICS.radius,angle=b.magnetAim||0,speed=send?unit*(kind==='player'?MAGNET.playerSpeed:MAGNET.objectSpeed):0;
+ const unit=mapGeometry?.scale||b.r/BOPL_PHYSICS.radius,angle=b.magnetAim||0;
+ const speed=send?unit*({player:24,marker:20,arrow:35,rocket:25,hole:30}[kind]||0):0;
  magnetSetVelocity(p,kind,Math.cos(angle)*speed,Math.sin(angle)*speed);resetVisual(p);
 }
-function finishMagnet(b){magnetDrop(b,false);if(magnetActive(b))chargeAbilitySlot(b,MAGNET.id,MAGNET.cooldown);b.magnetPhase='idle';b.magnetClock=0;b.magnetHolding=false}
+function finishMagnet(b){magnetDrop(b,false);if(magnetActive(b)&&!b.magnetCharged)chargeAbilitySlot(b,MAGNET.id,MAGNET.cooldown);b.magnetPhase='idle';b.magnetClock=0;b.magnetPullTime=0;b.magnetHolding=false;b.magnetCharged=false}
+function magnetExit(b,send,unit){
+ if(b.magnetPhase==='exiting')return;
+ const captured=magnetTargets.has(b);magnetDrop(b,send&&captured);b.magnetPhase='exiting';b.magnetClock=0;
+ if(!b.magnetCharged){chargeAbilitySlot(b,MAGNET.id,MAGNET.cooldown);b.magnetCharged=true}
+ // Small arcade recoil in the existing self-motion channel. Original
+ // KnockBack=50 is not a directly interchangeable Canvas velocity.
+ ensureMotion(b);if(send&&captured&&!b.grounded){b.selfVx-=Math.cos(b.magnetAim)*unit*5;b.selfVy-=Math.sin(b.magnetAim)*unit*5;syncMotion(b)}
+ tone(captured?520:260)
+}
+function magnetPause(b){magnetDrop(b,false);b.magnetPhase='paused';b.magnetClock=0;tone(220)}
+function magnetPullEntity(e,b,angle,dt,unit,mult){
+ const p=e.object,dx=-Math.cos(angle),dy=-Math.sin(angle),ticks=dt*60;
+ if(e.kind==='player'){ensureMotion(p);p.externalVx+=dx*MAGNET.playerPull*unit*ticks*mult;p.externalVy+=dy*MAGNET.playerPull*unit*ticks*mult;syncMotion(p)}
+ else if(e.kind==='wall'){p.loadX+=(dx*MAGNET.wallPull*unit*mult)/Math.max(1,p.mass);p.loadY+=(dy*MAGNET.wallPull*unit*mult)/Math.max(1,p.mass)}
+ else if(e.kind==='rocket'){const x=p.dx+dx*.12*ticks*mult,y=p.dy+dy*.12*ticks*mult;magnetSetVelocity(p,e.kind,x,y)}
+ else {const gain=e.kind==='hole'?MAGNET.blackHolePull:e.kind==='arrow'?MAGNET.projectilePull/100:MAGNET.pull/100;
+  if(e.kind==='arrow')p.stuck=null;p.vx=(p.vx||0)+dx*gain*unit*ticks*mult;p.vy=(p.vy||0)+dy*gain*unit*ticks*mult}
+}
 function updateMagnet(b,held,raw,dt,map){
- if(held&&b.abilityPressed&&!magnetActive(b)){b.magnetPhase='enter';b.magnetClock=0;b.magnetAim=b.facing<0?Math.PI:0;b.magnetHolding=false;beginBowMotion(b)}
+ if(held&&b.abilityPressed&&!magnetActive(b)){b.magnetPhase='entering';b.magnetClock=0;b.magnetPullTime=0;b.magnetVisualTime=0;b.magnetCharged=false;b.magnetAim=b.facing<0?Math.PI:0;b.magnetHolding=false;beginBowMotion(b);tone(430)}
  if(!magnetActive(b))return false;
- if(!held){magnetDrop(b,b.magnetPhase==='pull');finishMagnet(b);return false}
+ const unit=map?.scale||b.r/BOPL_PHYSICS.radius,scaled=b.r/BOPL_PHYSICS.radius;
+ b.magnetClock+=dt;b.magnetVisualTime=(b.magnetVisualTime||0)+dt;
+ if(b.magnetPhase==='exiting'){if(b.magnetClock>=MAGNET.exit-1e-8){finishMagnet(b);return false}return true}
  const d=raw.direction||(raw.pointer?{x:raw.pointer.x-b.x,y:raw.pointer.y-b.y}:raw.move||{x:Number(!!raw.right)-Number(!!raw.left),y:Number(!!raw.down)-Number(!!raw.up)});
- if(d&&Math.hypot(d.x,d.y)>.1)b.magnetAim=Math.atan2(d.y,d.x);
- b.magnetClock+=dt;const unit=map?.scale||b.r/BOPL_PHYSICS.radius,angle=b.magnetAim||0,tip=magnetTip(b,angle);
- if(b.magnetPhase==='enter'&&b.magnetClock>=MAGNET.enter){b.magnetPhase='pull';b.magnetClock=0}
- if(b.magnetPhase==='pull'&&b.magnetClock>=MAGNET.hold){magnetDrop(b,false);b.magnetPhase='overload';b.magnetClock=0;tone(220)}
- if(b.magnetPhase==='overload'&&b.magnetClock>=MAGNET.overload)b.magnetPhase='spent';
- if(b.magnetPhase!=='pull')return true;
- const entries=magnetEntities(b),target=magnetTargets.get(b);
- if(target&&!entries.some(e=>e.object===target.object)){magnetDrop(b,false);return true}
+ if(d&&Math.hypot(d.x,d.y)>(raw.pointer?2:MAGNET.deadzone))b.magnetAim=Math.atan2(d.y,d.x);
+ if(!held){magnetExit(b,b.magnetPhase==='locked',unit);return true}
+ if(b.magnetPhase==='entering'){if(b.magnetClock<MAGNET.enter-1e-8)return true;b.magnetPhase='prepulling';b.magnetClock=0}
+ if(b.magnetPhase==='prepulling'&&b.magnetClock>=MAGNET.prepull-1e-8){b.magnetPhase='pulling';b.magnetClock=0}
+ if(b.magnetPhase==='paused')return true;
+ b.magnetPullTime+=dt;
+ if(b.magnetPullTime>=MAGNET.hold){magnetPause(b);return true}
+ const angle=b.magnetAim||0,tip=magnetTip(b,angle,scaled),entries=magnetEntities(b,map),target=magnetTargets.get(b);
  if(target){
-  const p=target.object,r=p.r||unit*.28,goal={x:tip.x+Math.cos(angle)*r,y:tip.y+Math.sin(angle)*r};
-  if(magnetWall(tip,goal,map)||activePlatforms(map).some(v=>nearestSurface(v,r,goal.x,goal.y).gap<0)){magnetDrop(b,false);return true}
-  const pos=magnetFollow(p,goal,dt);p.x=pos.x;p.y=pos.y;magnetSetVelocity(p,target.kind,0,0);resetVisual(p);return true
+  const p=target.object,r=p.r||scaled*.28;
+  if(!entries.some(e=>e.object===p)||p.magnetOwner!==b.seat||((p.x-b.x)**2+(p.y-b.y)**2)/Math.max(1e-8,unit*unit)>MAGNET.maxLockDist){magnetForget(b);b.magnetPhase='pulling';b.magnetClock=0;return true}
+  const reach=magnetReach(b,angle,map,Math.hypot(tip.x-b.x,tip.y-b.y)+r),len=Math.min(Math.hypot(tip.x-b.x,tip.y-b.y),Math.max(0,reach-r));
+  const goal={x:b.x+Math.cos(angle)*len,y:b.y+Math.sin(angle)*len};
+  const pos=magnetFollow(p,goal,b,dt);
+  if(!magnetWall(p,pos,map)&&!activePlatforms(map).some(v=>nearestSurface(v,r,pos.x,pos.y).gap<-.01)){p.x=pos.x;p.y=pos.y}
+  magnetSetVelocity(p,target.kind,0,0);resetVisual(p);return true
  }
- const other=entries.find(e=>e.kind==='player'&&e.object.magnetPhase==='pull'&&Math.hypot(e.object.x-b.x,e.object.y-b.y)<(b.r+e.object.r)*2.6);
- if(other){const p=other.object,a=Math.atan2(p.y-b.y,p.x-b.x);magnetDrop(b,false);magnetDrop(p,false);magnetSetVelocity(b,'player',-Math.cos(a)*unit*5,-Math.sin(a)*unit*5);magnetSetVelocity(p,'player',Math.cos(a)*unit*5,Math.sin(a)*unit*5);b.magnetPhase=p.magnetPhase='overload';b.magnetClock=p.magnetClock=0;return true}
- const e=magnetPick(tip,angle,entries.filter(e=>e.kind!=='player'||!magnetActive(e.object)),unit,(a,p)=>magnetWall(a,p,map));
- if(!e)return true;
- const p=e.object,r=p.r||unit*.28,dist=Math.hypot(p.x-tip.x,p.y-tip.y);
- if(dist<=r+unit*MAGNET.capture){
-  p.magnetOwner=b.seat;magnetTargets.set(b,e);b.magnetHolding=true;
-  if(e.kind==='player'){finishMagnet(p);finishCarry(p);p.bowPhase='idle';p.dash=null;p.holeClock=-1;p.growthPhase='idle';if(rocketActive(p))finishRocket(p,false)}
-  magnetSetVelocity(p,e.kind,0,0);tone(740)
- }else{
-  const a=Math.atan2(tip.y-p.y,tip.x-p.x);
-  if(e.kind==='rocket'){magnetSetVelocity(p,e.kind,Math.cos(a),Math.sin(a))}
-  else {const speed=unit*Math.min(16,Math.max(4,dist/unit*2));magnetSetVelocity(p,e.kind,Math.cos(a)*speed,Math.sin(a)*speed)}
+ if(b.magnetPhase==='locked'){b.magnetPhase='pulling';b.magnetClock=0}
+ if(!magnetPulling(b))return true;
+ // Circle-based parry between simultaneously channeling virtual avatars.
+ for(const p of bodies){if(p===b||p.eliminated||!magnetPulling(p))continue;const other=magnetTip(p,p.magnetAim||0,p.r/BOPL_PHYSICS.radius);
+  if(Math.hypot(other.x-tip.x,other.y-tip.y)<=MAGNET.pickupRadius*(scaled+p.r/BOPL_PHYSICS.radius)){
+   magnetPause(b);magnetPause(p);const a=Math.atan2(p.y-b.y,p.x-b.x);ensureMotion(b);ensureMotion(p);
+   b.externalVx-=Math.cos(a)*unit*MAGNET.parry;b.externalVy-=Math.sin(a)*unit*MAGNET.parry;p.externalVx+=Math.cos(a)*unit*MAGNET.parry;p.externalVy+=Math.sin(a)*unit*MAGNET.parry;syncMotion(b);syncMotion(p);return true
+  }
  }
- return true
+ const reach=magnetReach(tip,angle,map,Math.hypot(width,height)*2),mult=magnetCurve(b.magnetPullTime/MAGNET.hold);
+ const valid=entries.filter(e=>e.kind!=='player'||!magnetActive(e.object));
+ for(const e of magnetBand(tip,angle,valid,unit,reach,(a,p,e)=>e.kind!=='wall'&&magnetWall(a,p,map)))magnetPullEntity(e,b,angle,dt,unit,mult);
+ const pickup=magnetPickup(tip,valid,scaled,(a,p)=>magnetWall(a,p,map));if(!pickup)return true;
+ const p=pickup.object;
+ if(p.magnetOwner!=null){const previous=bodies.find(v=>v.seat===p.magnetOwner);if(previous){magnetForget(previous);previous.magnetPhase='pulling';previous.magnetClock=0}else delete p.magnetOwner}
+ if(pickup.kind==='player'){finishMagnet(p);finishCarry(p);p.bowPhase='idle';p.dash=null;p.holeClock=-1;p.growthPhase='idle';if(rocketActive(p))finishRocket(p,false)}
+ p.magnetOwner=b.seat;magnetTargets.set(b,pickup);b.magnetHolding=true;b.magnetPhase='locked';b.magnetClock=0;b.magnetPullTime=0;
+ magnetSetVelocity(p,pickup.kind,0,0);tone(740);return true
 }
 function drawMagnet(b){
  if(!magnetActive(b))return false;
  const atlas=window.jellyPlayerAtlas?.(b.seat,'magnet')||(magnetAtlas.complete&&magnetAtlas.naturalWidth?magnetAtlas:null);
  if(!atlas)return false;
- const [sx,sy,sw,sh,ow,oh]=magnetPose(b.magnetPhase,b.magnetClock||0),v=visualPosition(b),u=b.r/BOPL_PHYSICS.radius,angle=b.magnetAim||0;
+ const v=visualPosition(b),u=b.r/BOPL_PHYSICS.radius,angle=b.magnetAim||0,phase=b.magnetPhase,clock=b.magnetClock||0,visual=b.magnetVisualTime||clock;
+ const frame=(id)=>{const f=MAGNET_SPRITES[id];if(!f)return;const [sx,sy,sw,sh,w,h,px,py]=f;ctx.drawImage(atlas,sx,sy,sw,sh,-w*px*u/50,-h*(1-py)*u/50,w*u/50,h*u/50)};
  ctx.save();ctx.translate(v.x,v.y);ctx.rotate(angle);if(Math.cos(angle)<0)ctx.scale(1,-1);
- ctx.drawImage(atlas,sx,sy,sw,sh,-ow*u/120,-oh*u/120,ow*u/60,oh*u/60);
- if(b.magnetPhase==='pull'){
-  const clock=prefs.reduce?0:b.magnetClock||0;ctx.strokeStyle='#a5ffff';ctx.lineWidth=Math.max(1,u*.11);
-  for(let i=0;i<5;i++){const t=((clock*2.5+i/5)%1),x=u*(2.1+(1-t)*2.7),r=u*(.28+(1-t)*.6);ctx.globalAlpha=(1-t)*.65;ctx.beginPath();ctx.arc(x,0,r,-Math.PI*.62,Math.PI*.62);ctx.stroke()}
- }
+ if(phase==='entering')frame(magnetFrame('enter',clock,false));
+ else if(phase==='prepulling')frame(magnetFrame('prepull',clock,false));
+ else if(phase==='exiting')frame(magnetFrame('exit',clock,false));
+ else {const slow=phase==='paused'||phase==='locked';frame(magnetFrame('magnet'+(slow?'_slow':''),visual));frame(magnetFrame('idle',visual));frame(magnetFrame('battery',Math.max(0,b.magnetPullTime||0)/MAGNET.hold*.79,false));frame(magnetFrame('magnetTOP'+(slow?'_slow':''),visual))}
+ if(magnetPulling(b)){const t=prefs.reduce?0:visual;ctx.strokeStyle='#a5ffff';ctx.lineWidth=Math.max(1,u*.08);for(let i=0;i<5;i++){const k=((t*2.5+i/5)%1),x=u*(4.2+(1-k)*2.7),r=u*(.28+(1-k)*.6);ctx.globalAlpha=(1-k)*.55;ctx.beginPath();ctx.arc(x,0,r,-Math.PI*.62,Math.PI*.62);ctx.stroke()}}
  ctx.restore();return true
 }
 
@@ -1469,7 +1506,7 @@ function simulateArena(dt,gamepads){if(roundEnding?.shown)return;const crushBefo
  if(entering||spawning(b)){if(spawning(b)&&window.jellyBoplAirClips?.spawn)b.spawnClock=Math.min(SPAWN_DURATION,b.spawnClock+dt);jumpPrev[i]=!!raw.jump;return}
  const jump=!!raw.jump,wasGrounded=b.grounded,input={left:raw.left,right:raw.right,up:raw.up,down:raw.down,move:raw.move||null,jump:jump&&!jumpPrev[i]},slotButtons=raw.slots||[],pointer=raw.direction?{x:b.x+raw.direction.x*100,y:b.y+raw.direction.y*100}:raw.pointer||null,p={direction:raw.direction},rocketDirection=raw.direction||null;
  const magnetOwnsTick=updateMagnet(b,abilityHeld(b,MAGNET.id),raw,dt,mapGeometry);
- if(magnetOwnsTick){if(mapGeometry)stepIsland(b,{},dt,mapGeometry,width);else stepTraining(b,{},dt,width,f);advanceAnimation(b,dt,wasGrounded);jumpPrev[i]=!!jump;return}
+ if(magnetOwnsTick){const motion={...input,jump:false};if(mapGeometry)stepIsland(b,motion,dt,mapGeometry,width);else stepTraining(b,motion,dt,width,f);advanceAnimation(b,dt,wasGrounded);jumpPrev[i]=!!jump;return}
  updateAtom(b,dt,mapGeometry);
  const growthOwnsTick=updateGrowthCast(b,abilityHeld(b,GROWTH.id),raw,dt,mapGeometry);
  if(growthOwnsTick){const movement={...input,jump:false};const ended=mapGeometry?stepIsland(b,movement,dt,mapGeometry,width):(stepTraining(b,movement,dt,width,f),false);if(!ended){advanceAnimation(b,dt,wasGrounded);updateTrail(b,dt,wasGrounded,prefs.reduce||matchMedia('(prefers-reduced-motion: reduce)').matches)}jumpPrev[i]=!!jump;return}
@@ -1536,7 +1573,7 @@ function sendOnlineLobby(force=false){
 }
 function sendOnlineSnapshot(force=false){
  if(!onlineActive||onlineRoom.role!=='host'||!onlineRoom.connected||screen!=='arena')return;
- const fields=['seat','x','y','vx','vy','r','sizeFactor','growthCount','growthPhase','growthClock','growthAim','growthGlow','magnetPhase','magnetClock','magnetAim','magnetHolding','magnetOwner','color','team','loadout','slotCooldowns','activeAbilitySlot','grounded','platformId','surfaceU','surfaceSpeed','nx','ny','facing','animState','animClock','visualEpoch','eliminated','bowPhase','bowClock','bowPendingRelease','bowLockedCharge','bowReleaseGround','bowAim','dash','rocketPhase','rocketClip','rocketClipClock','rocket','carryPhase','carryClock','carryMoving','carryTangent','carryNormal','spawnClock','holeClock','holeGrounded','holeFacing'];
+ const fields=['seat','x','y','vx','vy','r','sizeFactor','growthCount','growthPhase','growthClock','growthAim','growthGlow','magnetPhase','magnetClock','magnetPullTime','magnetVisualTime','magnetAim','magnetHolding','magnetOwner','color','team','loadout','slotCooldowns','activeAbilitySlot','grounded','platformId','surfaceU','surfaceSpeed','nx','ny','facing','animState','animClock','visualEpoch','eliminated','bowPhase','bowClock','bowPendingRelease','bowLockedCharge','bowReleaseGround','bowAim','dash','rocketPhase','rocketClip','rocketClipClock','rocket','carryPhase','carryClock','carryMoving','carryTangent','carryNormal','spawnClock','holeClock','holeGrounded','holeFacing'];
  const players=bodies.map(b=>{const out={};for(const k of fields)if(b[k]!==undefined)out[k]=b[k];out.trail=b.trail.slice(-12).map(({x,y,r,age,angle,platformId,landing,color})=>({x,y,r,age,angle,platformId,landing,color}));return out});
  const winner=roundEnding?.shown?(bodies.filter(b=>!b.eliminated).length===1?bodies.find(b=>!b.eliminated).seat:null):null;
  onlineRoom.send('snapshot',{phase:onlinePhase,map:selectedMap,serial:roundSerial,platformState:platformSnapshot(mapGeometry),players,shots:bowShots,bursts:bowBursts,rockets:releasedRockets,holes:blackHoles,growthBeams,atomMarkers,atomEffects,effects:rocketEffects,roundFx,ending:roundEnding,causes:[...roundCauses],scores:roundScores,winner},!force)
