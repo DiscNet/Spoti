@@ -13,7 +13,7 @@ export function normalizeCode(value){return String(value||'').replace(/[\s-]/g,'
 export function validCode(value){return /^\d{6}$/.test(value)}
 export function cleanLobby(x){
  if(!x||!Number.isInteger(x.color)||x.color<0||x.color>11||!Number.isInteger(x.team)||x.team<0||x.team>3||!Array.isArray(x.loadout)||x.loadout.length!==3)return null;
- const a=x.loadout;if(a.some(v=>v!==null&&![3,9,14,16,18,24,25,26,29,35].includes(v)))return null;
+ const a=x.loadout;if(a.some(v=>v!==null&&![3,9,14,15,16,18,24,25,26,29].includes(v)))return null;
  return {color:x.color,team:x.team,loadout:[...a],ready:x.ready===true}
 }
 export function cleanInput(x){

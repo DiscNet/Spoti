@@ -2,13 +2,13 @@ import {sweepSurfaceTravel,gapPush} from './gap-motion.js?v=1';
 import {capsuleLineInterval,crushPair,snapshotCrushPlatforms,advanceCrush} from './crush.js?v=2';
 import {jumpSelfVelocity,airSelfX} from './jump-motion.js?v=1';
 import {practiceSeat,practiceRespawnReady,practiceInput} from './practice.js?v=1';
-import {SPIKE,spikeFrame,spikeAnchor,spikePose,replaceSpike,spikeTouches,validSpike} from './spike.js?v=1';
+import {SPIKE,SPIKE_ART,spikeFrame,spikeAnchor,spikePose,replaceSpike,spikeTouches,validSpike} from './spike.js?v=2';
 import {COLORS,DEFAULTS,settings,nextColor} from './logic.js';
-import {OnlineRoom,cleanLobby,cleanInput,normalizeCode,validCode} from './online.js?v=11';
+import {OnlineRoom,cleanLobby,cleanInput,normalizeCode,validCode} from './online.js?v=12';
 import {ATOM,makeAtomMarker,atomMarkerFor,atomSwapPlan,validAtomMarker} from './atom.js?v=1';
 import {resolveRoundLoadout} from './random-ability.js?v=2';
 import {MAGNET,magnetActive,magnetChanneling,magnetPulling,magnetTip,magnetBand,magnetPickup,magnetFollow,magnetCurve,magnetFrame,MAGNET_SPRITES} from './magnet.js?v=3';
-import {beginAbilityTick,abilityHeld,chargeAbilitySlot,slotAbilityBusy} from './ability-slots.js?v=4';
+import {beginAbilityTick,abilityHeld,chargeAbilitySlot,slotAbilityBusy} from './ability-slots.js?v=5';
 import {GROWTH,GROWTH_KEYS,growthMultiplier,reserveGrowth,growTick,growthFrame,advanceGrowthCast,traceGrowthCast,growthAimMotion,GROWTH_FLARE_FRAMES,growthFlareFrame} from './growth-ray.js?v=6';
 import {createTouchControls} from './touch-controls.js?v=2';
 import {preparePlatform,advancePlatforms,platformVelocityAt,platformContactImpulse,nudgeIslandForEffect,transportPoint,platformSnapshot,applyPlatformSnapshot,mapEntering,PLATFORM_RULES,PLATFORM_CARRY,carryPlatform,setPlatformSize} from './platform-physics.js?v=12';
@@ -79,7 +79,7 @@ function cancelMouseAbility(){
 }
 addEventListener('pointerdown',e=>{
  if(screen!=='arena'||e.pointerType!=='mouse'||e.button!==0||e.target.closest('button,a,input,select,textarea,[role="button"]'))return;
- const seat=deviceSeats.indexOf('keyboard');if(seat<0||![3,9,16,18,24,25,26,29,35].includes(bodies.find(b=>b.seat===seat)?.loadout?.[0]))return;
+ const seat=deviceSeats.indexOf('keyboard');if(seat<0||![3,9,15,16,18,24,25,26,29].includes(bodies.find(b=>b.seat===seat)?.loadout?.[0]))return;
  mouseAim=canvasPointer(e.clientX,e.clientY,canvas.getBoundingClientRect(),width,height);
  mouseAbilityHeld=true;mouseAbilityTap=true;e.preventDefault()
 });
@@ -282,6 +282,7 @@ function drawIsland(map,time){
  const t=prefs.reduce?0:time*.00012;
  const skyTexture=window.jellyMapTextures?.sky;if(skyTexture){const scale=Math.max(width/skyTexture.width,map.water/skyTexture.height),dw=skyTexture.width*scale,dh=skyTexture.height*scale;ctx.drawImage(skyTexture,(width-dw)/2,(map.water-dh)/2,dw,dh)}else for(let i=0;i<7;i++){const x=((width*(i*.23+.06)+t*width*.07)%(width*1.2))-width*.1,y=height*(.18+(i%3)*.085),r=map.scale*(3.8+(i%3));ctx.fillStyle='#f5fcffb8';ctx.beginPath();ctx.ellipse(x,y,r*1.9,r*.48,0,0,Math.PI*2);ctx.ellipse(x-r*.8,y-r*.24,r*.75,r*.57,0,0,Math.PI*2);ctx.ellipse(x+r*.3,y-r*.35,r*.85,r*.66,0,0,Math.PI*2);ctx.fill()}
 
+ drawSpikes(map);
  for(const p of activePlatforms(map)){const tex=window.jellyMapTextures?.[p.id===0?'long':'small'];if(!tex)continue;ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.angle);const bounds=p.id===0?{w:2048,h:462,cx:1025.5,cy:232,vw:1971,vh:410}:{w:939,h:594,cx:470.5,cy:297,vw:751,vh:346};const sx=map.scale*(p.sizeFactor||1)/(p.id===0?45.770896911621094:64),sy=sx;ctx.drawImage(tex,-bounds.cx*sx,-bounds.cy*sy,bounds.w*sx,bounds.h*sy);ctx.restore()}
 
 }
@@ -334,7 +335,7 @@ const ROUND_CAUSE_LABELS={water:'Água',arrow:'Flecha',rocket:'Explosão',hole:'
 function roundCauseFace(cause){return cause==='water'?'worried':'sad'}
 let eliminationCorner=null,roundCauses=new Map();
 function roundCauseBadge(cause){
- if(cause==='spike')return '<img alt="" src="./assets/menu/spike.svg">';
+ if(cause==='spike')return '<img alt="" src="./assets/menu/ability-15.png">';
  if(cause==='arrow'||cause==='rocket'||cause==='hole')return '<img alt="" src="./assets/menu/ability-'+(cause==='arrow'?16:cause==='hole'?25:24)+'.png">';
  if(cause==='crush')return '<span class="j-cause-water" title="Esmagamento" aria-hidden="true">↕</span>';
  if(cause==='water')return '<span class="j-cause-water" aria-hidden="true">≈</span>';
@@ -985,7 +986,7 @@ function drawBowShots(){
 const abilityHudImages=new Map();
 function getHudImage(id){
  if(id===null)return null;
- if(!abilityHudImages.has(id)){const img=new Image();img.src=id===SPIKE.id?'./assets/menu/spike.svg':'./assets/menu/ability-'+id+'.png';abilityHudImages.set(id,img)}
+ if(!abilityHudImages.has(id)){const img=new Image();img.src='./assets/menu/ability-'+id+'.png';abilityHudImages.set(id,img)}
  return abilityHudImages.get(id)
 }
 // ControlPlatform texture #206 and AnimationData #2080 from the supplied archive.
@@ -1295,7 +1296,7 @@ function drawAbilityHud(b){
   ctx.restore()
  }
 }
-function draw(time){ctx.clearRect(0,0,width,height);ctx.fillStyle='#25213a';ctx.fillRect(0,0,width,height);const mobile=width<650,play=screen==='arena',t=prefs.reduce?0:time*.001;ctx.save();ctx.globalAlpha=.28;for(let i=0;i<8;i++){ctx.beginPath();ctx.arc(width*.8,height*.48,Math.max(width,height)*(.13+i*.09),0,Math.PI*2);ctx.strokeStyle=i%2?'#8d74bc':'#6e5b9c';ctx.lineWidth=1;ctx.stroke()}ctx.restore();if(play){const f=floor(),shake=sceneShakeOffset(rocketEffects,prefs.reduce||matchMedia('(prefers-reduced-motion: reduce)').matches);ctx.save();ctx.translate(shake.x,shake.y);if(mapGeometry){drawIsland(mapGeometry,time)}else{ctx.fillStyle='#3e2e58';ctx.fillRect(0,f,width,height-f);ctx.fillStyle='#c7afea';ctx.fillRect(0,f,width,5)}for(const b of bodies)if(!b.eliminated)drawTrail(b,f);for(const b of bodies){if(b.eliminated)continue;const visual=visualPosition(b);if(drawSpawnSprite(b)||drawSpikeCast(b)||drawMagnet(b)||drawGrowthCast(b)||drawHoleCast(b)||drawDash(b)||drawRocketCast(b)||drawBow(b)||drawCarrySprite(b))continue;const source=window.jellyLocalBoplAtlas||null;if(source!==b.spriteSource||(!b.spriteAtlas&&source)){b.spriteSource=source;b.spriteAtlas=window.jellyPlayerAtlas?.(b.seat)||null}const reduced=prefs.reduce||matchMedia('(prefers-reduced-motion: reduce)').matches;let clip=animationFrame(b,reduced),atlas=clip.name==='idle'?b.spriteAtlas:window.jellyPlayerAtlas?.(b.seat,clip.name);if(!atlas&&clip.name==='fall'){clip={name:'air',fw:230,fh:320,cols:5,frame:16,anchor:234};atlas=window.jellyPlayerAtlas?.(b.seat,'air')}if(!atlas){clip=animationFrame({...b,animState:'idle'},reduced);atlas=b.spriteAtlas}if(atlas){const {fw,fh,cols,frame,anchor}=clip,scale=mapGeometry?mapGeometry.scale*(b.sizeFactor||1)/(clip.name==='run'?55:60):b.r*2.35/130,dw=fw*scale,dh=fh*scale,contact=b.grounded?spriteContact(atlas,clip):anchor;ctx.save();ctx.translate(visual.x,visual.y);if(mapGeometry&&b.grounded)ctx.rotate(Math.atan2(b.nx,-b.ny));ctx.translate(0,b.r+(b.grounded?Math.min(1.5,scale*5):0));if(b.facing<0)ctx.scale(-1,1);ctx.drawImage(atlas,(frame%cols)*fw,Math.floor(frame/cols)*fh,fw,fh,-dw/2,-contact*scale,dw,dh);ctx.restore()}else blob(visual.x,visual.y,b.r,b.color,1+Math.min(.1,Math.abs(b.vy)/4000))}drawSpikes();drawBowShots();drawRocketObjects();drawRocketEffects();drawGrowthEffects();drawAtoms(time);if(mapGeometry)drawReflectiveWater(mapGeometry,time);drawRoundEffects();drawBlackHoles(time);ctx.restore();for(const b of bodies)if(!b.eliminated&&!spawning(b)&&!mapEntering(mapGeometry)){if(b.practiceDummy)drawPracticeLabel(b);else drawAbilityHud(b)}drawRoundResult(time);return}const x=mobile?width*.86:width*.76,y=mobile?height*.79:height*.62,r=mobile?width*.14:Math.min(width*.115,height*.22);ctx.globalAlpha=mobile?.45:1;ctx.fillStyle='#1d172a';ctx.beginPath();ctx.ellipse(x-r*.45,y+r*.8,r*2,r*.23,0,0,Math.PI*2);ctx.fill();blob(x-r*.9,y+Math.sin(t*1.4)*r*.05,r,'#bd9bfa',1+Math.sin(t*1.6)*.04);blob(x+r*.45,y+r*.2+Math.sin(t*1.8+2)*r*.06,r*.86,'#f8cd89',1+Math.sin(t*1.2+1)*.05);ctx.globalAlpha=1}
+function draw(time){ctx.clearRect(0,0,width,height);ctx.fillStyle='#25213a';ctx.fillRect(0,0,width,height);const mobile=width<650,play=screen==='arena',t=prefs.reduce?0:time*.001;ctx.save();ctx.globalAlpha=.28;for(let i=0;i<8;i++){ctx.beginPath();ctx.arc(width*.8,height*.48,Math.max(width,height)*(.13+i*.09),0,Math.PI*2);ctx.strokeStyle=i%2?'#8d74bc':'#6e5b9c';ctx.lineWidth=1;ctx.stroke()}ctx.restore();if(play){const f=floor(),shake=sceneShakeOffset(rocketEffects,prefs.reduce||matchMedia('(prefers-reduced-motion: reduce)').matches);ctx.save();ctx.translate(shake.x,shake.y);if(mapGeometry){drawIsland(mapGeometry,time)}else{ctx.fillStyle='#3e2e58';ctx.fillRect(0,f,width,height-f);ctx.fillStyle='#c7afea';ctx.fillRect(0,f,width,5)}for(const b of bodies)if(!b.eliminated)drawTrail(b,f);for(const b of bodies){if(b.eliminated)continue;const visual=visualPosition(b);if(drawSpawnSprite(b)||drawSpikeCast(b)||drawMagnet(b)||drawGrowthCast(b)||drawHoleCast(b)||drawDash(b)||drawRocketCast(b)||drawBow(b)||drawCarrySprite(b))continue;const source=window.jellyLocalBoplAtlas||null;if(source!==b.spriteSource||(!b.spriteAtlas&&source)){b.spriteSource=source;b.spriteAtlas=window.jellyPlayerAtlas?.(b.seat)||null}const reduced=prefs.reduce||matchMedia('(prefers-reduced-motion: reduce)').matches;let clip=animationFrame(b,reduced),atlas=clip.name==='idle'?b.spriteAtlas:window.jellyPlayerAtlas?.(b.seat,clip.name);if(!atlas&&clip.name==='fall'){clip={name:'air',fw:230,fh:320,cols:5,frame:16,anchor:234};atlas=window.jellyPlayerAtlas?.(b.seat,'air')}if(!atlas){clip=animationFrame({...b,animState:'idle'},reduced);atlas=b.spriteAtlas}if(atlas){const {fw,fh,cols,frame,anchor}=clip,scale=mapGeometry?mapGeometry.scale*(b.sizeFactor||1)/(clip.name==='run'?55:60):b.r*2.35/130,dw=fw*scale,dh=fh*scale,contact=b.grounded?spriteContact(atlas,clip):anchor;ctx.save();ctx.translate(visual.x,visual.y);if(mapGeometry&&b.grounded)ctx.rotate(Math.atan2(b.nx,-b.ny));ctx.translate(0,b.r+(b.grounded?Math.min(1.5,scale*5):0));if(b.facing<0)ctx.scale(-1,1);ctx.drawImage(atlas,(frame%cols)*fw,Math.floor(frame/cols)*fh,fw,fh,-dw/2,-contact*scale,dw,dh);ctx.restore()}else blob(visual.x,visual.y,b.r,b.color,1+Math.min(.1,Math.abs(b.vy)/4000))}drawBowShots();drawRocketObjects();drawRocketEffects();drawGrowthEffects();drawAtoms(time);if(mapGeometry)drawReflectiveWater(mapGeometry,time);drawRoundEffects();drawBlackHoles(time);ctx.restore();for(const b of bodies)if(!b.eliminated&&!spawning(b)&&!mapEntering(mapGeometry)){if(b.practiceDummy)drawPracticeLabel(b);else drawAbilityHud(b)}drawRoundResult(time);return}const x=mobile?width*.86:width*.76,y=mobile?height*.79:height*.62,r=mobile?width*.14:Math.min(width*.115,height*.22);ctx.globalAlpha=mobile?.45:1;ctx.fillStyle='#1d172a';ctx.beginPath();ctx.ellipse(x-r*.45,y+r*.8,r*2,r*.23,0,0,Math.PI*2);ctx.fill();blob(x-r*.9,y+Math.sin(t*1.4)*r*.05,r,'#bd9bfa',1+Math.sin(t*1.6)*.04);blob(x+r*.45,y+r*.2+Math.sin(t*1.8+2)*r*.06,r*.86,'#f8cd89',1+Math.sin(t*1.2+1)*.05);ctx.globalAlpha=1}
 function animationFrame(body,reduced=false){
  const t=reduced?0:Math.max(0,body.animClock);
  switch(body.animState){
@@ -1354,6 +1355,10 @@ function updateCarry(b,held,input,dt,map,w){
 // BlackHoleClap: a press triggers the three-frame anticipation and
 // three-frame recovery; no repeated casts while held.
 function holeActive(b){return Number.isFinite(b.holeClock)&&b.holeClock>=0}
+// Source-derived SpikeSpriteLongRounded (#120/609) and Spike_C (#174).
+const spikeAtlas=new Image();
+spikeAtlas.onload=()=>{window.jellyBoplAirClips={...window.jellyBoplAirClips,spike:spikeAtlas}};
+spikeAtlas.src='./assets/spike-web.png?v=1';
 // Spike uses the existing virtual arena lifecycle and slot state.
 function finishSpike(b){b.spikePhase='idle';b.spikeClock=0;b.spikeAnchor=null}
 function updateSpike(b,dt,map){
@@ -1379,21 +1384,25 @@ function stepSpikes(dt,map){
   for(const b of bodies){if(b.eliminated||spawning(b))continue;if(spikeTouches(q,b))eliminateRoundPlayer(b,false,'spike')}
  }
 }
-function drawSpikes(){
- for(const s of spikes){const q=spikePose(s,activePlatforms(mapGeometry).find(p=>p.id===s.platformId));if(!q||q.length<=0)continue;
-  ctx.save();ctx.translate(q.x,q.y);ctx.rotate(Math.atan2(q.ny,q.nx));const l=q.length,w=q.halfWidth;
-  ctx.lineJoin='round';ctx.lineWidth=Math.max(1,w*.22);ctx.strokeStyle='#304b60';ctx.fillStyle='#c7e9f4';
-  ctx.beginPath();ctx.moveTo(0,-w);ctx.lineTo(l*.85,-w);ctx.quadraticCurveTo(l*.95,-w*.7,l,0);ctx.quadraticCurveTo(l*.95,w*.7,l*.85,w);ctx.lineTo(0,w);ctx.closePath();ctx.fill();ctx.stroke();
-  ctx.fillStyle='#83adc6';ctx.beginPath();ctx.moveTo(w,0);ctx.lineTo(l*.96,0);ctx.lineTo(l*.83,w*.7);ctx.lineTo(w,w*.7);ctx.closePath();ctx.fill();
-  ctx.fillStyle='#536579';ctx.fillRect(-w*.25,-w*1.3,w*.65,w*2.6);ctx.restore();
+function drawSpikes(map=mapGeometry){
+ if(!spikeAtlas.complete||spikeAtlas.naturalWidth!==256)return;
+ const a=SPIKE_ART.sprite;
+ for(const s of spikes){const q=spikePose(s,activePlatforms(map).find(p=>p.id===s.platformId));if(!q||q.length<=0)continue;
+  const full=q.length/a.pivotY,wide=full*a.w/a.h;
+  ctx.save();ctx.translate(q.x,q.y);ctx.rotate(Math.atan2(q.ny,q.nx));
+  // The packed sprite is rotated 90 degrees: root at left, tip at right.
+  // Keep the original pivot, and draw before islands to bury the root.
+  ctx.drawImage(spikeAtlas,a.sx,a.sy,a.sw,a.sh,-full*(1-a.pivotY),-wide*(1-a.pivotX),full,wide);
+  ctx.restore()
  }
 }
 function drawSpikeCast(b){
- if(!b.spikePhase||b.spikePhase==='idle')return false;
- const v=visualPosition(b),f=spikeFrame(b.spikePhase,prefs.reduce?0:b.spikeClock),r=b.r,squash=[1,.91,.72,.61,.65,.84,1.13,1][f];
- ctx.save();ctx.translate(v.x,v.y);if(b.grounded)ctx.rotate(Math.atan2(b.nx,-b.ny));ctx.scale(1/squash,squash);blob(0,r*(1/squash-1),r,b.color,1);ctx.restore();return true
+ if(!b.spikePhase||b.spikePhase==='idle'||!spikeAtlas.complete||spikeAtlas.naturalWidth!==256)return false;
+ window.jellyBoplAirClips??={};if(window.jellyBoplAirClips.spike!==spikeAtlas)window.jellyBoplAirClips.spike=spikeAtlas;
+ const atlas=window.jellyPlayerAtlas?.(b.seat,'spike')||spikeAtlas,a=SPIKE_ART.cast,v=visualPosition(b),f=spikeFrame(b.spikePhase,prefs.reduce?0:b.spikeClock),unit=b.r/BOPL_PHYSICS.radius,w=a.w*unit/a.ppu,h=a.h*unit/a.ppu;
+ ctx.save();ctx.translate(v.x,v.y);if(b.grounded)ctx.rotate(Math.atan2(b.nx,-b.ny));if(b.facing<0)ctx.scale(-1,1);
+ ctx.drawImage(atlas,(f%4)*a.stride,Math.floor(f/4)*a.stride,a.sw,a.sh,-w*a.pivotX,-h*(1-a.pivotY),w,h);ctx.restore();return true
 }
-
 function updateHoleCast(b,held,dt,map){
  
  const pressed=held&&b.abilityPressed;
