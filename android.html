@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#111016">
+<title>Android Runtime · VimoBr</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<style>
+:root{color-scheme:dark;--bg:#100f15;--panel:#1a1721;--ink:#f5f2fa;--muted:#b9b0c6;--accent:#c6a4ff;--line:#ffffff19;font:15px/1.5 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 75% 0,#28203b 0,transparent 48%),var(--bg);color:var(--ink);min-height:100vh}a{color:inherit}button,a.action{font:inherit;cursor:pointer;border:1px solid var(--line);border-radius:9px;background:#ffffff08;color:var(--ink);padding:10px 14px;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:8px}button:focus-visible,a:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:3px}button:disabled{opacity:.45;cursor:default}.primary{background:var(--accent)!important;color:#211337!important;border-color:transparent!important;font-weight:650}header{border-bottom:1px solid var(--line);background:#100f15aa;backdrop-filter:blur(20px)}.bar{max-width:1240px;margin:auto;display:flex;align-items:center;justify-content:space-between;padding:14px clamp(16px,4vw,44px);gap:10px}.brand{font-size:19px;font-weight:700;text-decoration:none;letter-spacing:-.8px}.brand b{color:var(--accent)}.eyebrow{font-size:11px;letter-spacing:.15em;text-transform:uppercase;color:var(--accent);font-weight:650}.shell{max-width:1240px;margin:auto;padding:clamp(20px,4vw,48px)}h1{font-size:clamp(32px,5.2vw,62px);line-height:1.05;font-weight:650;letter-spacing:-.055em;margin:10px 0 12px}h2{margin:0 0 9px;font-size:18px;font-weight:620;letter-spacing:-.025em}p{margin:0 0 12px;color:var(--muted)}.intro{max-width:730px}.layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(280px,340px);gap:18px;margin-top:28px}.stage,.control{border:1px solid var(--line);border-radius:14px;background:var(--panel);min-width:0}.stage{display:flex;flex-direction:column;min-height:500px;overflow:hidden}.stage-head{padding:14px 17px;border-bottom:1px solid var(--line);display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}.stage-head h2{margin:0}.stage-body{background:#0b0a10;flex:1;display:grid;place-items:center;padding:18px;min-height:440px;position:relative}.placeholder{max-width:365px;text-align:center}.phone-icon{width:76px;height:126px;border:1px solid #a98ce580;border-radius:17px;margin:0 auto 24px;padding:8px;display:grid;place-items:center;box-shadow:0 0 36px #b38eff20;background:linear-gradient(155deg,#32274a,#1a1623);color:var(--accent)}.placeholder strong{font-size:21px;letter-spacing:-.04em;display:block;margin-bottom:8px}.placeholder p{font-size:13px}.stage-body iframe{display:block;border:0;width:min(100%,var(--frame-w,360px));height:var(--frame-h,680px);max-width:100%;background:#08080b}.stage-body:fullscreen{width:100%;height:100%;padding:0}.stage-body:fullscreen iframe{height:100%;width:100%}.stage-foot{padding:12px 17px;min-height:49px;border-top:1px solid var(--line);font-size:12px;color:var(--muted)}.control{padding:20px;align-self:start}.control section+section{border-top:1px solid var(--line);padding-top:18px;margin-top:18px}.control p{font-size:13px}.stack{display:grid;gap:8px}.buttons{display:flex;flex-wrap:wrap;gap:8px}.control select{font:inherit;color:var(--ink);background:#15121b;border:1px solid var(--line);border-radius:8px;padding:9px;width:100%}.control label{display:block;font-size:12px;color:var(--muted);margin-bottom:5px}.small{font-size:12px}.status{display:inline-flex;gap:7px;align-items:center;font-size:12px;color:var(--muted)}.status:before{content:"";width:7px;height:7px;border-radius:50%;background:#aaa}.status[data-state="loading"]:before{background:#e4bd77}.status[data-state="connected"]:before{background:#a9d5b1}.app-row{display:grid;grid-template-columns:1fr 1fr;gap:8px}.app-row button{text-align:left;justify-content:flex-start}.fine{margin-top:16px;font-size:12px;color:var(--muted)}[hidden]{display:none!important}@media(max-width:800px){.layout{grid-template-columns:1fr}.stage{min-height:400px}.stage-body{min-height:350px;padding:8px}.stage-body iframe{height:min(var(--frame-h,680px),80vh)}.control{padding:16px}}@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<header><div class="bar"><a class="brand" href="/">VimoBr<b>.</b></a><span class="eyebrow">Arcade / Android</span><a href="/" class="action">Voltar ao site</a></div></header>
+<main class="shell">
+<div class="eyebrow">Runtime experimental · ARM64</div>
+<h1>Android no navegador.</h1>
+<p class="intro">Execute um sistema Android virtual no seu dispositivo. Nenhum servidor de emulação do VimoBr é necessário. O ambiente incorporado usa Vetro; o WasmDroid está disponível como motor alternativo em sua página oficial.</p>
+<div class="layout">
+<section class="stage" aria-label="Emulador Android">
+<div class="stage-head"><h2>Ambiente virtual</h2><span id="state" class="status" data-state="idle">Não iniciado</span><div class="buttons"><button id="full" type="button" disabled>Tela cheia</button><button id="stop" type="button" disabled>Encerrar</button></div></div>
+<div id="stage" class="stage-body"><div id="placeholder" class="placeholder"><div class="phone-icon" aria-hidden="true"><svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="5" y="2" width="14" height="20" rx="3"/><path d="M9 5h6m-5 14h4"/></svg></div><strong>Pronto para inicializar</strong><p>O primeiro carregamento do Vetro baixa aproximadamente 708 MiB. O motor recomenda Chrome ou Edge desktop e 8 GB de RAM.</p><button class="primary" id="start" type="button">Iniciar Android</button></div></div>
+<div class="stage-foot" id="notice" role="status" aria-live="polite">O download só começa quando você inicia o ambiente.</div>
+</section>
+<aside class="control" aria-label="Configurações e aplicativos">
+<section><h2>Configuração</h2><div class="stack"><div><label for="profile">Formato da tela</label><select id="profile"><option value="phone">Celular</option><option value="tablet">Tablet</option></select></div><div><label for="cores">Núcleos virtuais</label><select id="cores"><option value="auto">Automático</option><option value="1">1 núcleo</option><option value="2">2 núcleos</option><option value="4">4 núcleos</option></select></div></div><p class="small" style="margin-top:10px">Aplicado ao iniciar. O navegador pode limitar a quantidade efetiva.</p></section>
+<section><h2>Aplicativos de teste</h2><p>O snapshot de demonstração inclui dois jogos. Use os atalhos após iniciar.</p><div class="app-row"><button id="home" type="button" disabled>Início</button><button id="mines" type="button" disabled>Campo minado</button><button id="flow" type="button" disabled>Flowit</button><button id="mute" type="button" disabled>Alternar áudio</button></div></section>
+<section><h2>Importar APK próprio</h2><p>A interface incorporada não documenta importação direta de arquivos. Abra a interface completa do motor e use seu seletor de APK. Os arquivos não são enviados ao VimoBr.</p><div class="stack"><a class="action primary" href="https://wasmdroid.dev/" target="_blank" rel="noopener noreferrer">Abrir WasmDroid ↗</a><a class="action" href="https://1vcian.me/Vetro/app/" target="_blank" rel="noopener noreferrer">Abrir Vetro completo ↗</a></div><p class="small" style="margin-top:10px">WasmDroid: APK, XAPK, APKS e APKM ARM64. Vetro: APK ARM64. O modo incorporado é offline; aplicativos e jogos 3D podem não funcionar.</p></section>
+<section><h2>Sobre os motores</h2><p>Vetro · AOSP 15 / AGPL-3.0<br>WasmDroid · LineageOS 24 / MIT (repositório principal)</p><div class="stack"><a href="https://github.com/1vcian/Vetro/blob/main/docs/user/embedding.md" target="_blank" rel="noopener noreferrer">Documentação de integração ↗</a><a href="https://github.com/Aditya1404Sal/wasmdroid" target="_blank" rel="noopener noreferrer">Código do WasmDroid ↗</a></div></section>
+</aside>
+</div>
+<p class="fine">O emulador incorporado é fornecido pelo projeto Vetro, em um domínio independente. O desempenho e a persistência dependem do navegador, do armazenamento e do hardware. Use somente aplicativos que você tem autorização para executar.</p>
+</main>
+<script type="module">
+const $=id=>document.getElementById(id);
+const origin='https://1vcian.me';
+let frame=null,ready=false,timeout=null,pending=null;
+const controls=['home','mines','flow','mute'];
+function note(s){$('notice').textContent=s}
+function state(s,label){$('state').dataset.state=s;$('state').textContent=label}
+function setActive(on){for(const id of ['full','stop',...controls])$(id).disabled=!on;$('profile').disabled=on;$('cores').disabled=on;$('placeholder').hidden=on}
+function send(message){if(!frame)return;if(!ready){pending=message;note('Comando aguardando a inicialização do motor.');return}frame.contentWindow.postMessage(message,origin)}
+function start(){
+ if(frame)return;
+ const form=$('profile').value,cores=$('cores').value;
+ const url=new URL('/Vetro/app/',origin);url.searchParams.set('embed','1');url.searchParams.set('demo','1');url.searchParams.set('form',form);url.searchParams.set('cpus',cores);url.searchParams.set('net','offline');
+ frame=document.createElement('iframe');frame.title='Vetro — Android virtual';frame.allow='fullscreen';frame.allowFullscreen=true;frame.referrerPolicy='no-referrer';
+ frame.style.setProperty('--frame-w',form==='tablet'?'640px':'360px');frame.style.setProperty('--frame-h',form==='tablet'?'440px':'680px');
+ ready=false;pending=null;setActive(true);state('loading','Carregando motor');note('O Vetro está carregando o sistema. Acompanhe o progresso dentro da tela.');
+ frame.src=url.href;$('stage').append(frame);
+ timeout=setTimeout(()=>{if(!ready)note('O motor ainda não respondeu. Confira a conexão, a memória e o progresso na tela; se necessário, abra o Vetro completo.')},180000);
+}
+function stop(){if(!frame)return;clearTimeout(timeout);frame.remove();frame=null;ready=false;pending=null;setActive(false);state('idle','Encerrado');note('Sessão encerrada. Alterações não salvas pelo motor podem ser perdidas.')}
+window.addEventListener('message',event=>{
+ if(!frame||event.source!==frame.contentWindow||event.origin!==origin||!event.data||typeof event.data!=='object')return;
+ switch(event.data.type){
+ case 'vetro:ready':ready=true;clearTimeout(timeout);state('connected','Motor conectado');note('Motor conectado. O Android ainda pode estar inicializando; acompanhe a tela.');if(pending){const msg=pending;pending=null;send(msg)}break;
+ case 'vetro:screen':{const {width,height}=event.data;if(!Number.isFinite(width)||!Number.isFinite(height)||width<1||height<1||width>8192||height>8192)return;const longest=640,w=Math.round(longest*width/Math.max(width,height)),h=Math.round(longest*height/Math.max(width,height));frame.style.setProperty('--frame-w',w+'px');frame.style.setProperty('--frame-h',(h+40)+'px');break}
+ case 'vetro:save-refused':note('O motor não conseguiu salvar a sessão. Mantenha a página aberta para preservar alterações recentes.');break;
+ }
+});
+$('start').addEventListener('click',start);$('stop').addEventListener('click',()=>{if(document.fullscreenElement=== $('stage'))document.exitFullscreen().catch(()=>{});stop()});
+$('home').addEventListener('click',()=>send({type:'vetro:home'}));$('mines').addEventListener('click',()=>send({type:'vetro:open-app',app:'minesweeper'}));$('flow').addEventListener('click',()=>send({type:'vetro:open-app',app:'flowit'}));$('mute').addEventListener('click',()=>send({type:'vetro:mute'}));
+$('full').addEventListener('click',async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await $('stage').requestFullscreen()}catch{note('Tela cheia indisponível neste navegador.')}});
+window.addEventListener('pagehide',stop);
+</script>
+</body>
+</html>
