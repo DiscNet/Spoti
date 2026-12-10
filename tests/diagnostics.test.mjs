@@ -10,3 +10,5 @@ test('resource categories count real transfer bytes without opaque responses',()
 
 test('independent diagnostics route matches only the expected path and uses client navigation',()=>{assert.equal(isDiagnosticsRoute('/diagnostico'),true);assert.equal(isDiagnosticsRoute('/diagnostico/'),true);assert.equal(isDiagnosticsRoute('/'),false);assert.equal(isDiagnosticsRoute('/diagnostico-other'),false);const html=readFileSync(new URL('../index.html',import.meta.url),'utf8');assert.match(html,/href="\/diagnostico" id="vimo-open-diagnostics"/)});
 test('chart arcs use measured proportions and sample index stays in bounds',()=>{assert.deepEqual(ringArcs([25,75]),[{length:25,offset:-0},{length:75,offset:-25}]);assert.equal(ringArcs([null,5]),null);assert.equal(sampleIndex(99,3),2);assert.equal(sampleIndex(-2,3),0);assert.equal(sampleIndex(0,0),-1)});
+
+test('route history is distinct from the FPS sample buffer',()=>{const js=readFileSync(new URL('../diagnostics.js',import.meta.url),'utf8');assert.match(js,/window\.history\.pushState\(/);assert.match(js,/window\.history\.back\(/)});

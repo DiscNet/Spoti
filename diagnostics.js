@@ -13,8 +13,8 @@ if(panel){
   if(changed){cancelEntrance();window.scrollTo(0,0);if(show){if(focus)document.getElementById('diag-title').focus({preventScroll:true});if(canMotion()&&window.gsap){entryTween=window.gsap.fromTo(panel.querySelectorAll('.diag-heading,.diag-summary,.diag-chart-grid,.diag-grid'),{y:12,opacity:.35},{y:0,opacity:1,duration:.45,stagger:.055,ease:'power3.out',overwrite:'auto',clearProps:'transform,opacity'})}}else if(focus)toggle.focus({preventScroll:true})}
   sync();
  }
- function openDiagnostics(e){if(!normalClick(e))return;e.preventDefault();menu.close();if(!isDiagnosticsRoute(location.pathname))history.pushState({vimoDiagnosticsFrom:true},'','/diagnostico');showRoute(true)}
- function closeDiagnostics(e){if(!normalClick(e))return;e.preventDefault();if(history.state?.vimoDiagnosticsFrom){history.back()}else{history.replaceState(null,'','/');showRoute(true)}}
+ function openDiagnostics(e){if(!normalClick(e))return;e.preventDefault();menu.close();if(!isDiagnosticsRoute(location.pathname))window.history.pushState({vimoDiagnosticsFrom:true},'','/diagnostico');showRoute(true)}
+ function closeDiagnostics(e){if(!normalClick(e))return;e.preventDefault();if(window.history.state?.vimoDiagnosticsFrom){window.history.back()}else{window.history.replaceState(null,'','/');showRoute(true)}}
  toggle.addEventListener('click',()=>{if(!menu.open){menu.showModal();toggle.setAttribute('aria-expanded','true')}});
  document.getElementById('vimo-side-close').addEventListener('click',()=>menu.close());
  menu.addEventListener('close',()=>toggle.setAttribute('aria-expanded','false'));
