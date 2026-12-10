@@ -47,10 +47,10 @@
   <script src="/header.js" defer></script>
   <script src="/liquid-glass.js" defer></script>
   <script src="/request.js" defer></script>
-  <script src="/spoti.js?v=music-1" defer></script>
+  <script src="/spoti.js?v=music-2" defer></script>
   <script src="/tools.js?v=music-1" defer></script>
   <script type="module" src="/youtube.js?v=unified2"></script>
-  <script type="module" src="/media-search.js?v=unified2"></script>
+  <script type="module" src="/media-search.js?v=music-2"></script>
   <script type="module" src="/shazam.js"></script>
   <script type="module" src="/nick.js"></script>
   <script type="module" src="/arcade.js?v=n64-1"></script>
@@ -67,7 +67,7 @@
   <script type="module" src="/chat.js"></script>
   <script src="/assets/vendor/gsap-3.13.0.min.js" defer></script>
   <script type="module" src="/assets/turntable.js"></script>
-<link rel="stylesheet" href="/account-header.css?v=1"><link rel="stylesheet" href="/music-dock.css?v=1"><script type="module" src="/music-dock.js?v=1"></script><script src="/account-header.js?v=1" defer></script><style>#panel-jelly .bopl-cover{display:flex;align-items:center;justify-content:center;overflow:hidden;min-width:0;padding:0;background:none}#panel-jelly .bopl-cover img{display:block;width:100%;height:auto;max-width:100%;aspect-ratio:16/9;object-fit:contain;border-radius:8px}</style></head>
+<link rel="stylesheet" href="/account-header.css?v=1"><link rel="stylesheet" href="/music-dock.css?v=1"><script type="module" src="/music-dock.js?v=2"></script><script src="/account-header.js?v=1" defer></script><style>#panel-jelly .bopl-cover{display:flex;align-items:center;justify-content:center;overflow:hidden;min-width:0;padding:0;background:none}#panel-jelly .bopl-cover img{display:block;width:100%;height:auto;max-width:100%;aspect-ratio:16/9;object-fit:contain;border-radius:8px}</style></head>
 <body>
 <div class="site" id="site-content">
   <div class="ambient" aria-hidden="true"><div class="light"></div><div class="studio-fluted"><canvas class="studio-fluted-canvas" aria-hidden="true"></canvas></div><div class="studio-relief" aria-hidden="true"><canvas class="studio-relief-canvas"></canvas></div><div class="particles"><i style="--x:5%;--y:13%;--lag:-0s"></i><i style="--x:42%;--y:44%;--lag:-1.7s"></i><i style="--x:79%;--y:75%;--lag:-3.4s"></i><i style="--x:16%;--y:6%;--lag:-5.1s"></i><i style="--x:53%;--y:37%;--lag:-6.8s"></i><i style="--x:90%;--y:68%;--lag:-8.5s"></i><i style="--x:27%;--y:99%;--lag:-10.2s"></i><i style="--x:64%;--y:30%;--lag:-11.9s"></i><i style="--x:1%;--y:61%;--lag:-13.6s"></i><i style="--x:38%;--y:92%;--lag:-15.299999999999999s"></i><i style="--x:75%;--y:23%;--lag:-17s"></i><i style="--x:12%;--y:54%;--lag:-18.7s"></i><i style="--x:49%;--y:85%;--lag:-20.4s"></i><i style="--x:86%;--y:16%;--lag:-22.099999999999998s"></i></div></div>
@@ -140,7 +140,7 @@
                 </div>
         </div>
         <div class="mini-track-download"><span class="console-action-label">Arquivo de áudio</span><a id="download" class="download" download="vimobr.mp3" target="_blank" rel="noopener noreferrer"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-4-4 4 4 4-4M5 16v4h14v-4"/></svg> <span>Baixar MP3</span><small aria-hidden="true">↓</small></a></div>
-        <button type="button" id="music-save-track" class="audio-action" hidden>Salvar na biblioteca</button><audio id="player" preload="metadata" aria-label="Ouvir a faixa preparada" hidden></audio>
+        <button type="button" id="music-save-track" class="audio-action" hidden>Salvar MP3 na biblioteca</button><p id="music-save-feedback" role="status"></p><audio id="player" preload="metadata" aria-label="Ouvir a faixa preparada" hidden></audio>
       </section>
       <div class="art" aria-hidden="true">
         <div class="studio-halo"></div>
@@ -475,7 +475,7 @@
   <nav class="legal-links" aria-label="Informações legais"><a href="/privacidade.html">Privacidade</a><a href="/termos.html">Termos</a><button type="button" data-privacy-open>Preferências de privacidade</button></nav>
   </footer>
 </div>
-<aside id="music-dock" aria-label="Player musical"><div class="music-dock-inner"><img id="music-art" alt="" hidden><div class="music-info"><strong id="music-title">Minha música</strong><span id="music-artist">Biblioteca local</span></div><button type="button" id="music-prev" aria-label="Faixa anterior" disabled>‹</button><button type="button" id="music-play" aria-label="Reproduzir" disabled>▶</button><button type="button" id="music-next" aria-label="Próxima faixa" disabled>›</button><input id="music-seek" type="range" min="0" max="1000" value="0" aria-label="Posição da faixa" disabled><button type="button" id="music-toggle" aria-controls="music-library" aria-expanded="false">Biblioteca</button></div><section id="music-library" hidden><div class="music-library-head"><h2>Minhas músicas</h2><button type="button" id="music-close" aria-label="Fechar biblioteca">×</button></div><p class="music-note">Salve referências do Spotify ou importe arquivos de áudio autorizados do dispositivo. Os arquivos locais formam uma fila de reprodução contínua.</p><label class="music-import">Importar músicas<input type="file" id="music-files" accept="audio/*,.mp3,.m4a,.ogg,.wav,.flac" multiple></label><p id="music-feedback" role="status"></p><div id="music-list"></div></section></aside><aside id="ai-panel" popover="manual" aria-labelledby="ai-name">
+<aside id="music-dock" aria-label="Player musical"><div class="music-dock-inner"><img id="music-art" alt="" hidden><div class="music-info"><strong id="music-title">Minha música</strong><span id="music-artist">Biblioteca local</span></div><button type="button" id="music-prev" aria-label="Faixa anterior" disabled>‹</button><button type="button" id="music-play" aria-label="Reproduzir" disabled>▶</button><button type="button" id="music-next" aria-label="Próxima faixa" disabled>›</button><input id="music-seek" type="range" min="0" max="1000" value="0" aria-label="Posição da faixa" disabled><button type="button" id="music-toggle" aria-controls="music-library" aria-expanded="false">Biblioteca</button></div><section id="music-library" hidden><div class="music-library-head"><h2>Minhas músicas</h2><button type="button" id="music-close" aria-label="Fechar biblioteca">×</button></div><p class="music-note">Salve arquivos MP3 autorizados na biblioteca ou importe músicas do dispositivo. Os arquivos salvos tocam em sequência, sem preparar novamente.</p><label class="music-import">Importar músicas<input type="file" id="music-files" accept="audio/*,.mp3,.m4a,.ogg,.wav,.flac" multiple></label><p id="music-feedback" role="status"></p><div id="music-list"></div></section></aside><aside id="ai-panel" popover="manual" aria-labelledby="ai-name">
   <div class="ai-head"><div class="ai-heading"><span class="brand-mark"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12h3l2.5-5.5L11 18l3.4-14L18 16l2-4h2"/></svg></span><h2 id="ai-name">Vimo AI</h2></div><button type="button" class="icon-button" id="ai-close" popovertarget="ai-panel" popovertargetaction="hide" aria-label="Fechar Vimo AI"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div>
   <div class="ai-toolbar">
     <button type="button" id="ai-new"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg> Novo chat</button>

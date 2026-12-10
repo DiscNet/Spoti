@@ -2,6 +2,8 @@ const el = id => document.getElementById(id);
 let objectUrl;
 let failedUrl = null;
 let currentMusic = null;
+let currentPrepared = null;
+let failedAutoplay = false;
 function announceMusic(){document.dispatchEvent(new CustomEvent('vimo:music-track',{detail:currentMusic}));}
 
 function setTrackState(state) {
@@ -12,6 +14,7 @@ function setTrackState(state) {
 async function prepareTrack(url, autoplay = false) {
   if (el('submit').disabled) return;
   failedUrl = null;
+  failedAutoplay = autoplay;
   el('retry').hidden = true;
   el('submit').disabled = true;
   el('submit-label').textContent = 'Preparando…';
@@ -20,22 +23,6 @@ async function prepareTrack(url, autoplay = false) {
   el('url').removeAttribute('aria-invalid');
   el('url').readOnly = true;
   el('status').textContent = 'Preparando áudio…';
-  el('result').hidden = true;
-  el('track-details').open = false;
-  trackDurationHint = '';
-  el('track-cover').hidden = true;
-  el('track-cover').removeAttribute('src');
-  el('deck-track-cover').hidden = true;
-  el('deck-track-cover').removeAttribute('src');
-  el('track-play').disabled = true;
-  currentMusic=null;announceMusic();
-  el('player').pause();
-  el('player').removeAttribute('src');
-  el('player').load();
-  if (objectUrl) {
-    URL.revokeObjectURL(objectUrl);
-    objectUrl = null;
-  }
   try {
     const prepared = await postSpotiRequest('/api/spotify', {url}, () => {
       el('status').textContent = 'Preparando áudio…';
@@ -49,6 +36,22 @@ async function prepareTrack(url, autoplay = false) {
       if (!data?.audio) throw Object.assign(new Error('Áudio indisponível.'), {retryable:true});
       return {audio:data.audio,title:data.title||'Faixa preparada',artist:data.artist,durationLabel:data.durationLabel,album:data.album,cover:data.cover,releaseDate:data.releaseDate,trackNumber:data.trackNumber,explicit:data.explicit,spotifyUrl:data.spotifyUrl};
     }});
+  el('result').hidden = true;
+  el('track-details').open = false;
+  trackDurationHint = '';
+  el('track-cover').hidden = true;
+  el('track-cover').removeAttribute('src');
+  el('deck-track-cover').hidden = true;
+  el('deck-track-cover').removeAttribute('src');
+  el('track-play').disabled = true;
+  currentMusic=null;currentPrepared=null;announceMusic();
+  el('player').pause();
+  el('player').removeAttribute('src');
+  el('player').load();
+  if (objectUrl) {
+    URL.revokeObjectURL(objectUrl);
+    objectUrl = null;
+  }
     if (prepared.blob) objectUrl = URL.createObjectURL(prepared.blob);
     const audio=prepared.blob?objectUrl:prepared.audio,title=prepared.title;
     el('title').textContent = title;
@@ -71,12 +74,12 @@ async function prepareTrack(url, autoplay = false) {
     el('download').href = audio;
     el('result').hidden = false;
     el('status').textContent = 'Áudio pronto.';
-    currentMusic={kind:'spotify',id:url,url,title,artist,cover:el('track-cover').getAttribute('src')||'',durationLabel:trackDurationHint};announceMusic();
+    currentMusic={kind:'spotify',id:url,url,title,artist,cover:el('track-cover').getAttribute('src')||'',durationLabel:trackDurationHint};currentPrepared={id:url,blob:prepared.blob||null,audio:prepared.blob?null:prepared.audio};announceMusic();
     setTrackState('ready');
     if(autoplay)try{await el('player').play()}catch{el('status').textContent='Faixa pronta. Toque em reproduzir.'}
     return true;
   } catch (error) {
-    setTrackState('idle');
+    setTrackState(currentMusic?.kind==='spotify'?'ready':'idle');
     if (error.invalid) el('url').setAttribute('aria-invalid', 'true');
     el('status').textContent = error.message || 'Falha ao preparar o áudio.';
     if (error.allowManualRetry !== false) {
@@ -98,10 +101,10 @@ el('form').addEventListener('submit', event => {
 el('form').addEventListener('vimo:prepare',event=>{
  const url=event.detail?.url;
  if(!el('spotify-authorized')?.checked||typeof url!=='string'||!/^https:\/\/open\.spotify\.com\/track\/[A-Za-z0-9]{22}$/.test(url))return;
- prepareTrack(url);
+ prepareTrack(url,event.detail?.autoplay===true);
 });
 el('retry').addEventListener('click', () => {
-  if (failedUrl && el('spotify-authorized')?.checked) prepareTrack(failedUrl);
+  if (failedUrl && el('spotify-authorized')?.checked) prepareTrack(failedUrl,failedAutoplay);
 });
 el('url').addEventListener('input', () => {
   el('url').removeAttribute('aria-invalid');
@@ -114,16 +117,17 @@ el('player').addEventListener('error',()=>{if(!el('result').hidden)el('status').
 // Shared playback uses the existing media element, with one active source.
 window.VimoMusic=Object.freeze({
  current:()=>currentMusic?{...currentMusic}:null,
+ prepared:()=>currentPrepared&&currentMusic?.id===currentPrepared.id&&el('spotify-authorized')?.checked?{...currentPrepared}:null,
  prepareSaved:async url=>{
   if(!el('spotify-authorized')?.checked||!/^https:\/\/open\.spotify\.com\/track\/[A-Za-z0-9]{22}$/.test(url)||el('submit').disabled)return false;
   el('url').value=url;return !!(await prepareTrack(url,true));
  },
  playLocal:async item=>{
   if(el('submit').disabled||!(item?.blob instanceof Blob)||!item.blob.size)return false;
-  const a=el('player');a.pause();a.removeAttribute('src');a.load();
+  const a=el('player');currentPrepared=null;a.pause();a.removeAttribute('src');a.load();
   if(objectUrl)URL.revokeObjectURL(objectUrl);
   objectUrl=URL.createObjectURL(item.blob);a.src=objectUrl;
-  currentMusic={kind:'local',id:item.id,title:item.title,artist:item.artist||'',cover:''};
+  currentMusic={kind:'local',id:item.id,title:item.title,artist:item.artist||'',cover:item.cover||''};
   el('result').hidden=true;el('download').removeAttribute('href');setTrackState('idle');announceMusic();
   try{await a.play();return true}catch{return false}
  }
