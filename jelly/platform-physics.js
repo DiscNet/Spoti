@@ -85,7 +85,7 @@ export function resolveIslandContacts(platforms,scale){
   if(!any)break;
  }
 }
-export function advancePlatforms(map,dt,players=[]){
+export function advancePlatforms(map,dt,players=[],extraContacts=null){
  const k=PLATFORM_RULES;
  if(map.intro<k.entrySeconds+k.maxDelay){
   map.intro=Math.min(k.entrySeconds+k.maxDelay,map.intro+dt);
@@ -116,6 +116,7 @@ export function advancePlatforms(map,dt,players=[]){
   if(Math.abs(angle-p.homeAngle)>=k.maxAngle)p.omega=0;
   setPlatformPose(p,x,y,angle);
  }resolveIslandContacts(map.platforms,map.scale);
+  if(extraContacts){extraContacts(map.platforms,map.scale);resolveIslandContacts(map.platforms,map.scale)}
   // Rebase only after all contact corrections for this substep, preserving
   // the final non-overlapping position rather than the old spring anchor.
   for(const p of map.platforms){if(p.transmittedPush&&!p.carryPush){const margin=PLATFORM_CARRY.edgeMargin*map.scale,w=p.transmittedPush.w;p.homeX=clamp(p.x,margin,w-margin);p.homeY=Math.max(margin,p.y)}}
