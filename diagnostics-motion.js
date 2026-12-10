@@ -1,3 +1,4 @@
+import {LIQUID_MOTION} from './diagnostics-tokens.js?v=1';
 // Spatial interaction and animation lifecycle, independent from telemetry values.
 // Analytic critically damped spring: frame-rate-independent, no overshoot.
 export function springStep(position,velocity,target,dt,frequency=15){
@@ -22,14 +23,15 @@ export function mountDiagnosticMotion(panel,allowed){
  function render(t){
   raf=0;if(!running||!enabled()||!hover.matches){reset();return}
   const dt=last?Math.min(.05,(t-last)/1000):1/60;last=t;
-  const a=springStep(px,vx,goal.x,dt),b=springStep(py,vy,goal.y,dt);px=a.position;vx=a.velocity;py=b.position;vy=b.velocity;
+  const frequency=focused?LIQUID_MOTION.ui:LIQUID_MOTION.spatial;
+  const a=springStep(px,vx,goal.x,dt,frequency),b=springStep(py,vy,goal.y,dt,frequency);px=a.position;vx=a.velocity;py=b.position;vy=b.velocity;
   if(focused){
    // Individual rotate property composes with GSAP's entrance transform.
    const length=Math.hypot(px,py),axis=length>1e-5?(-py/length)+' '+(px/length)+' 0':'0 1 0';
-   focused.style.rotate=axis+' '+(Math.min(1,length)*2.6)+'deg';
+   focused.style.rotate=axis+' '+(Math.min(1,length)*LIQUID_MOTION.cardTilt)+'deg';
    focused.style.translate='0 '+(-Math.min(1,length)*3)+'px';
    const light=lights.get(focused);light.style.transform='translate3d('+px*42+'%,'+py*42+'%,0)';light.style.opacity=String(.55+Math.min(1,length)*.4);
-  }else if(heroVisible){plane.style.transform='translate3d('+px*16+'px,'+py*11+'px,0) rotateX('+(-py*8)+'deg) rotateY('+px*12+'deg)'}
+  }else if(heroVisible){plane.style.transform='translate3d('+px*16+'px,'+py*11+'px,0) rotateX('+(-py*LIQUID_MOTION.heroTiltX)+'deg) rotateY('+px*LIQUID_MOTION.heroTiltY+'deg)'}
   const moving=Math.abs(px-goal.x)+Math.abs(py-goal.y)+Math.abs(vx)+Math.abs(vy)>.001;
   if(moving)raf=requestAnimationFrame(render);
   else if(goal.x===0&&goal.y===0&&!heroTarget){clearCard(focused);focused=null;plane.style.removeProperty('transform');last=0}
@@ -45,14 +47,15 @@ export function mountDiagnosticMotion(panel,allowed){
  for(const card of surfaces){card.addEventListener('pointermove',e=>target(e,card),{passive:true});card.addEventListener('pointerleave',()=>settle(card),{passive:true})}
  hero.addEventListener('pointermove',e=>target(e,null),{passive:true});hero.addEventListener('pointerleave',()=>settle(null),{passive:true});
  const stopOnScroll=()=>{if(focused||heroTarget)reset()};
+ const resizeLens=()=>{stopOnScroll();const legend=panel.querySelector('#diag-build-legend');const index=[...legend.querySelectorAll('button')].findIndex(b=>b.getAttribute('aria-pressed')==='true');if(index>=0)selectLens(legend,index)};
  function suspend(){
   running=false;io?.disconnect();heroIO?.disconnect();backgroundIO?.disconnect();io=heroIO=backgroundIO=null;visible.clear();heroVisible=false;panel.dataset.ambient='off';panel.dataset.atmosphere='off';
-  reset();const gs=window.gsap;if(gs){gs.killTweensOf([plane,...blocks,panel.querySelector('#diag-build-ring')]);gs.set(blocks,{clearProps:'transform,opacity'});gs.set(panel.querySelector('#diag-build-ring'),{clearProps:'transform'})}
-  window.removeEventListener('scroll',stopOnScroll);window.removeEventListener('resize',stopOnScroll);
+  reset();const gs=window.gsap;if(gs){gs.killTweensOf([plane,...blocks,panel.querySelector('#diag-build-ring'),...panel.querySelectorAll('.diag-shared-lens')]);gs.set(blocks,{clearProps:'transform,opacity'});gs.set(panel.querySelector('#diag-build-ring'),{clearProps:'transform'})}
+  window.removeEventListener('scroll',stopOnScroll);window.removeEventListener('resize',resizeLens);
  }
  function sync(){
   if(!enabled()){suspend();return}if(running)return;running=true;const gs=window.gsap;
-  window.addEventListener('scroll',stopOnScroll,{passive:true});window.addEventListener('resize',stopOnScroll,{passive:true});
+  window.addEventListener('scroll',stopOnScroll,{passive:true});window.addEventListener('resize',resizeLens,{passive:true});
   if(typeof IntersectionObserver==='function'){
    heroIO=new IntersectionObserver(entries=>{heroVisible=entries.some(e=>e.isIntersecting);panel.dataset.ambient=heroVisible&&enabled()?'on':'off';if(!heroVisible&&heroTarget)reset()},{threshold:.05});heroIO.observe(hero);
    backgroundIO=new IntersectionObserver(entries=>{panel.dataset.atmosphere=entries.some(e=>e.isIntersecting)&&enabled()?'on':'off'},{threshold:0});backgroundIO.observe(panel.querySelector('.diag-heading'));
@@ -65,7 +68,9 @@ export function mountDiagnosticMotion(panel,allowed){
    },{threshold:.12});blocks.forEach(n=>io.observe(n));
   }else{heroVisible=true;panel.dataset.ambient='on';panel.dataset.atmosphere='on';blocks.forEach(n=>visible.add(n))}
  }
- function feedback(node){if(enabled()&&window.gsap&&node)window.gsap.fromTo(node,{scale:.985},{scale:1,duration:.45,ease:'back.out(1.25)',overwrite:'auto',clearProps:'transform'})}
+ function feedback(node){if(enabled()&&window.gsap&&node)window.gsap.fromTo(node,{scale:.985},{scale:1,duration:LIQUID_MOTION.feedback,ease:'back.out(1.25)',overwrite:'auto',clearProps:'transform'})}
+ // Single shared lens: translate and scale between real legend rows; never alters chart geometry.
+ function selectLens(legend,index){if(!legend)return;let lens=legend.querySelector('.diag-shared-lens');if(!lens){lens=document.createElement('span');lens.className='diag-shared-lens';lens.setAttribute('aria-hidden','true');legend.prepend(lens)}const row=legend.querySelectorAll('button')[index];if(!row){lens.style.opacity='0';return}const parent=legend.getBoundingClientRect(),r=row.getBoundingClientRect();if(!parent.width||!r.width)return;const x=row.offsetLeft,y=row.offsetTop;const sx=row.offsetWidth,sy=row.offsetHeight;const gs=window.gsap;if(gs&&enabled()){gs.to(lens,{x,y,scaleX:sx,scaleY:sy,opacity:1,duration:.52,ease:'back.out(1.04)',overwrite:true})}else{lens.style.transform='translate('+x+'px,'+y+'px) scale('+sx+','+sy+')';lens.style.opacity='1'}}
  hover.addEventListener('change',reset);
- return {sync,suspend,feedback};
+ return {sync,suspend,feedback,selectLens};
 }

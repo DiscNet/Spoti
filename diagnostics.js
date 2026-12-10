@@ -1,5 +1,6 @@
 import {number,bytes,ms,percent,navigationStats,resourceStats,frameRate,validBuild,segments,barRatios,resourceGroups,seriesPoints,isDiagnosticsRoute,ringArcs,sampleIndex} from './diagnostics-core.js?v=3';
-import {mountDiagnosticMotion} from './diagnostics-motion.js?v=2';
+import {mountDiagnosticMotion} from './diagnostics-motion.js?v=3';
+import {LIQUID_MOTION,DIAG_PALETTE,LOAD_PALETTE} from './diagnostics-tokens.js?v=1';
 const panel=document.getElementById('panel-diagnostics');
 if(panel){
  const menu=document.getElementById('vimo-side-menu'),toggle=document.getElementById('vimo-side-toggle'),site=document.getElementById('site-content'),back=document.getElementById('diag-back'),motionButton=document.getElementById('diag-motion');
@@ -12,7 +13,7 @@ if(panel){
   const show=isDiagnosticsRoute(location.pathname),changed=panel.hidden===show;
   if(show){if(menu.open)menu.close();const ai=document.getElementById('ai-panel');try{if(ai?.matches(':popover-open'))ai.hidePopover()}catch{}}
   site.hidden=show;panel.hidden=!show;document.body.classList.toggle('diagnostics-route',show);document.title=show?'Diagnóstico técnico — VimoBr':baseTitle;
-  if(changed){cancelEntrance();window.scrollTo(0,0);if(show){if(focus)document.getElementById('diag-title').focus({preventScroll:true});if(canMotion()&&window.gsap){entryTween=window.gsap.fromTo(panel.querySelectorAll('.diag-heading,.diag-summary,.diag-chart-grid,.diag-grid'),{x:-10,y:14,scale:.98,opacity:.25},{x:0,y:0,scale:1,opacity:1,duration:.68,stagger:.065,ease:'back.out(1.04)',overwrite:'auto',clearProps:'transform,opacity'})}}else if(focus)toggle.focus({preventScroll:true})}
+  if(changed){cancelEntrance();window.scrollTo(0,0);if(show){if(focus)document.getElementById('diag-title').focus({preventScroll:true});if(canMotion()&&window.gsap){entryTween=window.gsap.fromTo(panel.querySelectorAll('.diag-heading,.diag-summary,.diag-chart-grid,.diag-grid'),{x:-10,y:14,scale:.98,opacity:.25},{x:0,y:0,scale:1,opacity:1,duration:LIQUID_MOTION.reveal,stagger:.065,ease:'back.out(1.04)',overwrite:'auto',clearProps:'transform,opacity'})}}else if(focus)toggle.focus({preventScroll:true})}
   motion.sync();sync();
  }
  function openDiagnostics(e){if(!normalClick(e))return;e.preventDefault();menu.close();if(!isDiagnosticsRoute(location.pathname))window.history.pushState({vimoDiagnosticsFrom:true},'','/diagnostico');showRoute(true)}
@@ -33,8 +34,8 @@ if(panel){
  const state=document.getElementById('diag-state'),pause=document.getElementById('diag-pause'),refresh=document.getElementById('diag-refresh'),line=document.querySelector('#diag-fps-chart polyline');
  let active=false,paused=false,raf=0,timer=0,frames=0,start=0,history=[],heapHistory=[],generation=0,longTasks=0,errors=0,observer=null,controller=null,storagePending=false;
  const activeNow=()=>!panel.hidden&&isDiagnosticsRoute(location.pathname)&&!document.hidden&&!paused;
- const palette=['#b59aff','#59d8c1','#ffb876','#81aaff','#ec87c1','#a6a0b6'];
- const loadPalette=['#81aaff','#b59aff','#ffb876'];
+ const palette=DIAG_PALETTE;
+ const loadPalette=LOAD_PALETTE;
  const SVG='http://www.w3.org/2000/svg',ringNodes=new Map();
  function ring(id,values,label,colors=palette){
   const node=document.getElementById(id),arcs=ringArcs(values),parts=segments(values);let record=ringNodes.get(id);
@@ -44,7 +45,7 @@ if(panel){
   for(let i=arcs.length;i<record.circles.length;i++)record.circles[i].setAttribute('stroke-dasharray','0 100');
   node.setAttribute('aria-label',label+': '+parts.map(v=>v.toFixed(1)+'%').join(' / '));
  }
- function ratioRing(id,key,used,total,label){const pct=percent(used,total);set(key,pct===null?'—':pct.toFixed(1).replace('.',',')+'%');ring(id,pct===null?[null]:[pct,100-pct],label,[id==='diag-storage-ring'?'#59d8c1':'#b59aff','#352e40'])}
+ function ratioRing(id,key,used,total,label){const pct=percent(used,total);set(key,pct===null?'—':pct.toFixed(1).replace('.',',')+'%');ring(id,pct===null?[null]:[pct,100-pct],label,[id==='diag-storage-ring'?'#F6F4FF':'#A855F7','#282039'])}
  function bars(id,rows,format){
   const node=document.getElementById(id),ratios=barRatios(rows.map(r=>r[1])),vertical=node.classList.contains('diag-columns');
   if(node.children.length!==rows.length){node.replaceChildren();rows.forEach(([label],i)=>{
@@ -59,10 +60,10 @@ if(panel){
   });
  }
  let selectedSlice=-1;
- function selectSlice(index,vals,names,parts){selectedSlice=index;motion.feedback(panel.querySelector('#diag-build-ring'));const rec=ringNodes.get('diag-build-ring');rec?.circles.forEach((c,i)=>{c.style.opacity=index===-1||index===i?'1':'.22'});const ring=document.getElementById('diag-build-ring');ring.querySelector('[data-diag="buildRingTotal"]').textContent=bytes(index===-1?vals.reduce((a,b)=>a+b,0):vals[index]);ring.querySelector('div small').textContent=index===-1?'Total':names[index];for(const [i,b] of [...document.querySelectorAll('#diag-build-legend button')].entries())b.setAttribute('aria-pressed',String(i===index))}
+ function selectSlice(index,vals,names,parts){selectedSlice=index;motion.feedback(panel.querySelector('#diag-build-ring'));const rec=ringNodes.get('diag-build-ring');rec?.circles.forEach((c,i)=>{c.style.opacity=index===-1||index===i?'1':'.22'});const ring=document.getElementById('diag-build-ring');ring.querySelector('[data-diag="buildRingTotal"]').textContent=bytes(index===-1?vals.reduce((a,b)=>a+b,0):vals[index]);ring.querySelector('div small').textContent=index===-1?'Total':names[index];for(const [i,b] of [...document.querySelectorAll('#diag-build-legend button')].entries())b.setAttribute('aria-pressed',String(i===index));motion.selectLens(document.getElementById('diag-build-legend'),index)}
  function buildChart(b){
   const names=['Site principal','Assets','Jogos e emuladores','Bibliotecas'],vals=['site','assets','games','vendor'].map(k=>b.groups[k]),parts=segments(vals),legend=document.getElementById('diag-build-legend');
-  ring('diag-build-ring',vals,'Distribuição dos arquivos publicados');legend.replaceChildren();names.forEach((name,i)=>{const row=document.createElement('button'),dot=document.createElement('i'),label=document.createElement('span'),value=document.createElement('strong');row.type='button';dot.style.background=palette[i];label.textContent=name;value.textContent=bytes(vals[i])+(parts?' · '+parts[i].toFixed(1).replace('.',',')+'%':'');row.append(dot,label,value);row.addEventListener('click',()=>selectSlice(selectedSlice===i?-1:i,vals,names,parts));legend.append(row)});
+  ring('diag-build-ring',vals,'Distribuição dos arquivos publicados');legend.replaceChildren();names.forEach((name,i)=>{const row=document.createElement('button'),dot=document.createElement('i'),label=document.createElement('span'),value=document.createElement('strong');row.type='button';dot.style.background=palette[i];label.textContent=name;value.textContent=bytes(vals[i])+(parts?' · '+parts[i].toFixed(1).replace('.',',')+'%':'');row.append(dot,label,value);const check=document.createElementNS(SVG,'svg');check.setAttribute('viewBox','0 0 20 20');check.setAttribute('aria-hidden','true');check.classList.add('diag-selection-check');const tick=document.createElementNS(SVG,'path');tick.setAttribute('d','M4 10l4 4 8-8');tick.setAttribute('pathLength','1');check.append(tick);row.append(check);row.addEventListener('click',()=>selectSlice(selectedSlice===i?-1:i,vals,names,parts));legend.append(row)});
   selectSlice(-1,vals,names,parts);
  }
  const scrub=document.getElementById('diag-heap-scrub'),detail=document.getElementById('diag-heap-detail'),live=document.getElementById('diag-heap-live');let inspectLive=true;

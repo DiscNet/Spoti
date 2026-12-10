@@ -1,0 +1,82 @@
+/* VimoBR — scoped Liquid Glass. Source tokens adapted from supplied palette and utilities.
+   Four optical levels; underlying measurements, keyboard interaction and page routing unchanged.
+   Browser glass simulation: not Apple's proprietary native compositor. */
+.vimo-diagnostics{
+ --vimo-void:#050409;--vimo-obsidian:#0A0712;--vimo-white:#FFFFFF;--vimo-white-soft:#F6F4FF;--vimo-white-muted:#B4AEC9;
+ --vimo-purple-400:#C084FC;--vimo-purple-500:#A855F7;--vimo-purple-600:#8B5CF6;--vimo-purple-700:#7C3AED;
+ --lg-surface-base:rgba(18,12,32,.56);--lg-surface-elevated:rgba(24,16,44,.64);--lg-surface-option:rgba(14,10,26,.52);
+ --lg-blur-container:blur(28px) saturate(180%) brightness(1.08);--lg-blur-card:blur(20px) saturate(170%) brightness(1.04);--lg-blur-pill:blur(18px) saturate(180%) brightness(1.1);
+ --lg-rim-top-left:rgba(255,255,255,.28);--lg-rim-bottom-right:rgba(168,85,247,.32);
+ --lg-lens-inset:inset 0 1px 1px rgba(255,255,255,.28),inset 0 -10px 24px rgba(139,92,246,.12);
+ --lg-shadow-deep:0 28px 70px -15px rgba(0,0,0,.72);--lg-purple-glow:0 0 32px -4px rgba(168,85,247,.45);
+ --diag-memory:#C084FC;--diag-storage:#F6F4FF;--diag-fps:#B4AEC9;--diag-network:#A855F7;--diag-accent:#C084FC;
+ background:var(--vimo-void);color:var(--vimo-white-soft);
+}
+body.diagnostics-route{background:#050409}
+.vimo-diagnostics:before{height:100%;background-image:linear-gradient(#ffffff08 1px,transparent 1px),linear-gradient(90deg,#a855f708 1px,transparent 1px);background-size:48px 48px;mask-image:radial-gradient(ellipse at 50% 24%,#000 5%,transparent 80%)}
+.diag-atmosphere{height:min(1400px,145vh)}
+.diag-aura-violet{--aura:#7C3AED85}.diag-aura-mint{--aura:#8B5CF64F}.diag-aura-amber{--aura:#A855F74F}
+.diag-grain{position:absolute;inset:0;opacity:.025;pointer-events:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath fill='%23fff' filter='url(%23n)' d='M0 0h180v180H0z'/%3E%3C/svg%3E")}
+.diag-top{border-color:#ffffff14}.diag-heading h1{color:#fff;letter-spacing:-.025em}.diag-heading h1 em{color:#F6F4FF;font-style:italic}
+.diag-heading p,.diag-foot,.diag-chart-note,.diag-grid dt,.diag-summary small,.diag-chart-head small,.diag-kinetic-caption,.diag-kicker,.diag-top-label,.diag-state,.diag-metric-label span,.diag-legend,.diag-bar-row>div:first-child{color:#B4AEC9}
+.diag-edition{color:#C084FC}
+.diag-heading{grid-template-columns:minmax(0,1.55fr) minmax(180px,.85fr);min-height:270px}
+.diag-kinetic{justify-self:end;width:min(100%,460px);transform:translateX(4%)}
+.diag-kinetic-plane{width:100%}
+.diag-kinetic:before{background:radial-gradient(ellipse,#8B5CF63a,transparent 72%)}
+.diag-spatial-orbit,.diag-spatial-orbit.orbit-two{border-color:#C084FC45}
+.diag-cube{--cube-color:#C084FC}.diag-cube-small{--cube-color:#F6F4FF}
+.diag-glass-sphere{background:radial-gradient(circle at 28% 20%,#ffffffe0 0,#f6f4ff7a 12%,#a855f75e 38%,#100b2055 65%,#c084fc9e 92%);border-color:#f6f4ff8a;box-shadow:inset 0 0 15px #f6f4ff55,0 12px 24px #0006}
+.diag-sphere-small{background:radial-gradient(circle at 28% 20%,#fff9,#c084fc66 35%,#160b2e99 70%,#a855f799)}
+.diag-glass-prism{background:linear-gradient(140deg,#f6f4ff9c,#8b5cf655 55%,#a855f74d);border-color:#f6f4ff88;box-shadow:7px 7px 0 #7c3aed3b,inset 0 1px #fff8}
+.diag-lens-field{position:absolute;inset:0;pointer-events:none;transform-style:preserve-3d}
+.diag-lens-field i{position:absolute;left:50%;top:43%;width:72%;aspect-ratio:1;border:1px solid #ffffff38;border-radius:50%;box-shadow:inset 0 1px 1px #fff5,0 0 22px #8b5cf626;transform:translate(-50%,-50%) rotateX(61deg) rotateZ(12deg);animation:lg-ring-turn 15s ease-in-out infinite;animation-play-state:paused}
+.diag-lens-field i:nth-child(2){width:61%;transform:translate(-50%,-50%) rotateY(59deg) rotateZ(38deg);border-color:#a855f770;animation-duration:18s;animation-direction:reverse}
+.diag-lens-field i:nth-child(3){width:54%;transform:translate(-50%,-50%) rotateX(30deg) rotateY(36deg);border-color:#f6f4ff24;animation-duration:21s;animation-delay:-7s}
+.vimo-diagnostics[data-ambient=on] .diag-lens-field i{animation-play-state:running}
+@keyframes lg-ring-turn{0%,100%{rotate:0 1 0 -12deg}50%{rotate:0 1 0 16deg}}
+/* Level 1: substantial glass plates. Specular rim above; tinted inner lens below. */
+.diag-summary article,.diag-chart-card,.diag-grid article{border:1px solid #ffffff18;border-top-color:var(--lg-rim-top-left);border-left-color:#ffffff24;background:#100b1f;box-shadow:var(--lg-shadow-deep),var(--lg-lens-inset);border-radius:0}
+@supports ((backdrop-filter:blur(28px)) or (-webkit-backdrop-filter:blur(28px))){
+ .diag-chart-card,.diag-grid article{background:linear-gradient(145deg,#ffffff10,#8b5cf609 48%,#0a071299),var(--lg-surface-elevated);backdrop-filter:var(--lg-blur-container);-webkit-backdrop-filter:var(--lg-blur-container)}
+ .diag-summary article{background:linear-gradient(145deg,#ffffff0d,#8b5cf60b 52%,#05040960),var(--lg-surface-base);backdrop-filter:var(--lg-blur-card);-webkit-backdrop-filter:var(--lg-blur-card)}
+}
+.diag-summary article:after,.diag-chart-card:after,.diag-grid article:after{z-index:2;padding:1px;background:linear-gradient(135deg,#ffffff47, #ffffff10 32%,#a855f724 68%,#a855f752);box-shadow:none;mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);mask-composite:exclude;-webkit-mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);-webkit-mask-composite:xor}
+.diag-summary article:hover,.diag-chart-card:hover,.diag-chart-card:focus-within{background-color:#1a102d}
+.diag-summary article[data-tilting=true],.diag-chart-card[data-tilting=true]{border-color:#c084fc66;box-shadow:var(--lg-shadow-deep),var(--lg-lens-inset),0 0 32px -12px #a855f760}
+.diag-spotlight{inset:-35%;background:radial-gradient(ellipse at center,#ffffff19,#a855f719 32%,transparent 66%)}
+.diag-distribution,.diag-utilization,.diag-load-card,.diag-transfer-card,.diag-wide{--section-accent:#C084FC}
+.diag-summary article{border-top-color:#ffffff45}
+.diag-summary article>strong,.diag-chart-head>strong{color:#fff;font-variant-numeric:tabular-nums}
+.diag-metric-label svg{color:#C084FC}
+.diag-grid>article:nth-child(n) h2{border-color:#A855F7}
+.diag-chart-card:before{background:linear-gradient(90deg,#f6f4ff,#a855f7,transparent)}
+.diag-meter i,.diag-metric .diag-meter i{background:linear-gradient(90deg,#7C3AED,#A855F7 68%,#fff);box-shadow:0 0 16px #a855f74d}
+.diag-ring>div{color:#F6F4FF}
+.diag-ring-svg{filter:drop-shadow(0 4px 10px #8b5cf61c)}
+#diag-heap-ring [data-diag=heapPct],#diag-storage-ring [data-diag=storagePct]{color:#F6F4FF}
+.diag-metric #diag-fps-chart{color:#C084FC}
+.diag-bar-row strong{color:#F6F4FF}
+.diag-bar-track{background:#ffffff09}
+.diag-bar-track i{background-image:linear-gradient(180deg,#fff3,transparent 55%,#05040933)!important}
+/* Level 2: individual controls, shared liquid selection lens and animated check. */
+.diag-legend{position:relative;isolation:isolate}
+.diag-shared-lens{position:absolute;z-index:-1;left:0;top:0;width:1px;height:1px;transform-origin:0 0;opacity:0;pointer-events:none;background:linear-gradient(120deg,#ffffff14,#8b5cf62b,#a855f71a);box-shadow:inset 0 1px 0 #ffffff36;outline:1px solid #c084fc70}
+.diag-legend>button{position:relative;z-index:1;grid-template-columns:12px minmax(0,1fr) 18px;background:#0e0a1a55;min-height:54px;border:1px solid #ffffff13}
+.diag-legend>button[aria-pressed=true]{background:#8b5cf611;border-color:#c084fc55;box-shadow:inset 0 1px #fff2}
+.diag-selection-check{grid-column:3;grid-row:1/3;width:18px;height:18px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;opacity:0;transition:opacity .18s}
+.diag-selection-check path{stroke-dasharray:1;stroke-dashoffset:1;transition:stroke-dashoffset .4s cubic-bezier(.16,1,.3,1)}
+.diag-legend button[aria-pressed=true] .diag-selection-check{opacity:1}
+.diag-legend button[aria-pressed=true] .diag-selection-check path{stroke-dashoffset:0}
+/* Level 3: floating lens controls. Angular cards retained; badges use capsule radii. */
+.diag-state,.diag-actions button,.diag-scrub button{border:1px solid #ffffff25;background:linear-gradient(180deg,#ffffff13,#8b5cf611);box-shadow:inset 0 1px 0 #ffffff25,0 8px 20px -6px #0008;border-radius:6px;color:#F6F4FF}
+.diag-state{border-radius:999px;backdrop-filter:var(--lg-blur-pill)}
+.diag-state[data-live=true]:before{background:#C084FC;box-shadow:0 0 10px #A855F7}
+#diag-refresh{background:linear-gradient(135deg,#7C3AED,#8B5CF6 55%,#6D28D9);color:white;border-color:#ffffff47;box-shadow:inset 0 1px 1px #ffffff55,0 12px 30px -6px #8b5cf688}
+#diag-refresh:after{content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(110deg,transparent 20%,#ffffff45 48%,transparent 75%);transform:translateX(-150%);animation:lg-shimmer 6s ease-in-out infinite;animation-play-state:paused}
+.vimo-diagnostics[data-atmosphere=on] #diag-refresh:after{animation-play-state:running}
+@keyframes lg-shimmer{0%,75%{transform:translateX(-150%)}100%{transform:translateX(150%)}}
+.vimo-diagnostics button:focus-visible,.vimo-diagnostics a:focus-visible,.vimo-diagnostics input:focus-visible{outline:2px solid #C084FC;outline-offset:3px}
+.diag-scrub input{accent-color:#A855F7}
+@media(max-width:767px),(hover:none){.vimo-diagnostics{--lg-blur-container:blur(14px) saturate(155%);--lg-blur-card:blur(10px) saturate(145%);--lg-blur-pill:blur(8px) saturate(150%)}.diag-chart-card,.diag-grid article,.diag-summary article{backdrop-filter:var(--lg-blur-card);-webkit-backdrop-filter:var(--lg-blur-card)}.diag-lens-field i{animation:none}.diag-grain{display:none}.diag-kinetic{transform:none}.diag-heading{min-height:0;grid-template-columns:1fr}.diag-kinetic{width:min(70%,260px)}}
+@media(prefers-reduced-motion:reduce){.diag-lens-field i,#diag-refresh:after,.diag-selection-check path{animation:none!important;transition:none!important}}
