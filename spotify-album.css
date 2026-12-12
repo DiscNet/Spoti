@@ -17,3 +17,5 @@
 .spotify-album-action{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:6px 10px;border:1px solid var(--rule);border-radius:7px;text-decoration:none;color:var(--accent);background:var(--raised);font-size:12px;font-weight:600}
 .spotify-album-action:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
 @media(max-width:520px){#panel-spotify .spotify-album-result{padding:14px}.spotify-album-row{gap:6px}.spotify-album-action{padding:5px 7px}.spotify-album-head img{width:70px;height:70px}}
+
+#spotify-playlist-more{margin-top:14px;width:100%;cursor:pointer}#spotify-playlist-more:disabled{opacity:.55;cursor:wait}

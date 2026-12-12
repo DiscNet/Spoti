@@ -1,6 +1,6 @@
 import {guardRequest} from '../lib/request-guard.js';
 import { tokitoFetch } from '../lib/tokito.js';
-import { spotifyContent, albumEndpoint, normalizeAlbum } from '../lib/spotify-album.js';
+import { spotifyContent, albumEndpoint, normalizeAlbum, playlistEndpoint, normalizePlaylist, playlistLimit } from '../lib/spotify-album.js';
 
 const endpoint = 'https://api.okarunsystem.com.br/api/dl/spotify';
 const audioFields = ['url_audio_mp3', 'download', 'downloadUrl', 'download_url', 'downloadLink', 'download_link', 'mp3', 'mp3Url', 'mp3_url', 'audio', 'audioUrl', 'audio_url', 'streamUrl', 'stream_url'];
@@ -125,23 +125,24 @@ export default async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).json({ error: 'Método inválido.' });
   const key = process.env.OKARUN_API_KEY?.trim();
   if (!key) return res.status(503).json({ error: 'Token da Okarun não configurado.' });
-  let url, refresh, kind;
+  let url, refresh, kind, limit=20, complete=false;
   try {
     const raw = typeof req.body === 'string' ? JSON.parse(req.body) : req.body;
     const content=spotifyContent(raw?.url);
     if(!content)throw Error();
     url=content.url;kind=content.kind;
     refresh = raw.refresh === true;
-  } catch { return res.status(400).json({ error: 'Informe um link válido de uma faixa ou álbum do Spotify.' }); }
+    if(kind==='playlist'){limit=playlistLimit(raw.limit??20);complete=raw.complete===true;}
+  } catch { return res.status(400).json({ error: 'Informe um link válido de faixa, álbum ou playlist (limite de 1 a 1000).' }); }
 
   try {
-    const upstream = kind==='album'?albumEndpoint(url,key):new URL(endpoint);
+    const upstream = kind==='playlist'?playlistEndpoint(url,key,limit,complete):kind==='album'?albumEndpoint(url,key):new URL(endpoint);
     upstream.searchParams.set('apikey', key);
     upstream.searchParams.set('url', url);
     if(kind==='track')upstream.searchParams.set('limit', '1');
-    if (refresh) upstream.searchParams.set('refresh', 'true');
+    if (refresh&&kind!=='playlist') upstream.searchParams.set('refresh', 'true');
     const metadataPromise = kind==='track'?fetchTrackMetadata(url, key):Promise.resolve({});
-    const r = await tokitoFetch(upstream, kind==='album'?'application/json':'application/json, audio/mpeg, audio/*;q=0.9');
+    const r = await tokitoFetch(upstream, kind!=='track'?'application/json':'application/json, audio/mpeg, audio/*;q=0.9');
     if (!r.ok) {
       const retryAfter = r.headers.get('retry-after');
       if (retryAfter) res.setHeader('Retry-After', retryAfter);
@@ -178,6 +179,12 @@ export default async function handler(req, res) {
     catch { return res.status(502).json({ error: 'A Okarun não retornou JSON nem áudio.', source: 'okarun' }); }
     if (data?.success === false || data?.status === false || data?.error) {
       return res.status(502).json({ error: 'A Okarun não conseguiu preparar a faixa.', source: 'okarun', retryable: false });
+    }
+    if(kind==='playlist'){
+      const playlist=normalizePlaylist(data,key,url,limit);
+      if(!playlist)return res.status(502).json({error:'A Okarun não retornou uma lista de faixas reconhecida.',source:'okarun',retryable:false});
+      if(complete&&!playlist.complete)return res.status(502).json({error:'Não foi possível confirmar a listagem completa.',source:'okarun',retryable:false});
+      return res.json(playlist);
     }
     if(kind==='album'){
       const album=normalizeAlbum(data,key,url);
