@@ -1,6 +1,5 @@
 import {guardRequest} from '../lib/request-guard.js';
-import {put,del} from '@vercel/blob';
-import {randomUUID} from 'node:crypto';
+import {withTemporaryR2Image} from '../server/account/r2-temporary.js';
 import {lookup} from 'node:dns/promises';
 import {isIP} from 'node:net';
 const LIMIT=4_000_000;
@@ -40,30 +39,32 @@ export default async function handler(req,res){
   if(req.headers['sec-fetch-site']==='cross-site')return res.status(403).json({error:'Origem não permitida.'});
   const key=process.env.OKARUN_API_KEY?.trim();if(!key)return res.status(503).json({error:'Remoção de fundo não configurada.'});
   let body;try{body=typeof req.body==='string'?JSON.parse(req.body):req.body}catch{return res.status(400).json({error:'Solicitação inválida.'})}
-  let url=null,temporary=null;
+  let url=null,local=null;
   try{
     if(body?.file){
       if(typeof body.file!=='string'||body.file.length>4*Math.ceil(INPUT_LIMIT/3)||!/^[A-Za-z0-9+/]+={0,2}$/.test(body.file)||body.file.length%4!==0)return res.status(400).json({error:'Arquivo inválido ou acima de 3 MB.'});
       const bytes=Buffer.from(body.file,'base64'),type=mime(bytes);
       if(!type||bytes.length>INPUT_LIMIT||type!==body.type)return res.status(400).json({error:'Use PNG, JPG ou WebP de até 3 MB.'});
-      if(!process.env.BLOB_READ_WRITE_TOKEN)return res.status(503).json({error:'O armazenamento de arquivos não está configurado.'});
-      const ext=type==='image/jpeg'?'jpg':type.split('/')[1];
-      const stored=await put('removebg-temp/'+randomUUID()+'.'+ext,bytes,{access:'public',contentType:type,cacheControlMaxAge:60,addRandomSuffix:true,abortSignal:AbortSignal.timeout(12000)});
-      temporary=stored.url;url=temporary;
+      local={bytes,type};
     }else{
       url=await publicURL(body?.url);if(!url)return res.status(400).json({error:'Informe um link HTTPS público de imagem.'});
       if(/(?:^|\.)(?:youtube\.com|youtu\.be)$/i.test(new URL(url).hostname))return res.status(400).json({error:'Use o link direto de uma imagem, não de um vídeo.'});
       if(url.includes(key)||url.includes(encodeURIComponent(key)))return res.status(400).json({error:'Endereço inválido.'});
     }
+    const processImage=async url=>{
     const endpoint=new URL('https://api.okarunsystem.com.br/api/ia/removebg');
     endpoint.searchParams.set('apikey',key);endpoint.searchParams.set('url',url);
     const r=await fetch(endpoint,{redirect:'error',signal:AbortSignal.timeout(90000),headers:{Accept:'image/png,application/octet-stream;q=0.8'}});
-    if(!r.ok){const code=r.status;await r.body?.cancel();console.warn('Okarun removebg upstream',{status:code});return res.status(code===429?429:502).json({error:code===429?'Limite de processamento atingido.': 'O serviço não conseguiu remover o fundo.',upstreamStatus:code})}
+    if(!r.ok){const code=r.status;await r.body?.cancel();console.warn('Okarun removebg upstream',{status:code});return {status:code===429?429:502,error:{error:code===429?'Limite de processamento atingido.': 'O serviço não conseguiu remover o fundo.',upstreamStatus:code}}}
     const bytes=await read(r),type=mime(bytes),declared=(r.headers.get('content-type')||'').split(';')[0].trim().toLowerCase();
-    if(type!=='image/png'||(declared&&declared!=='image/png'&&declared!=='application/octet-stream')||bytes.length<33||bytes.toString('ascii',12,16)!=='IHDR')return res.status(502).json({error:'O serviço não retornou um PNG válido.'});
+    if(type!=='image/png'||(declared&&declared!=='image/png'&&declared!=='application/octet-stream')||bytes.length<33||bytes.toString('ascii',12,16)!=='IHDR')return {status:502,error:{error:'O serviço não retornou um PNG válido.'}};
     const w=bytes.readUInt32BE(16),h=bytes.readUInt32BE(20);
-    if(!w||!h||w*h>32000000)return res.status(502).json({error:'O resultado ultrapassou 32 megapixels.'});
-    res.setHeader('Content-Type','image/png');res.setHeader('Content-Length',bytes.length);return res.status(200).send(bytes);
-  }catch(e){console.warn('Okarun removebg failure',{name:e?.name});return res.status(502).json({error:e.message==='TOO_LARGE'?'O PNG ultrapassou 4 MB, limite do servidor.':e.name==='TimeoutError'?'O serviço demorou demais para responder.':'Não foi possível processar a imagem.'})}
-  finally{if(temporary)try{await del(temporary,{abortSignal:AbortSignal.timeout(7000)})}catch(e){console.warn('Removebg temporary file cleanup failed',{name:e?.name})}}
+    if(!w||!h||w*h>32000000)return {status:502,error:{error:'O resultado ultrapassou 32 megapixels.'}};
+    return {status:200,bytes};
+    };
+    // Cleanup happens before the HTTP response is committed, including upstream errors.
+    const result=local?await withTemporaryR2Image(local.bytes,local.type,processImage):await processImage(url);
+    if(result.error)return res.status(result.status).json(result.error);
+    res.setHeader('Content-Type','image/png');res.setHeader('Content-Length',result.bytes.length);return res.status(200).send(result.bytes);
+  }catch(e){console.warn('Okarun removebg failure',{name:e?.name});return res.status(e.name==='R2ConfigurationError'?503:502).json({error:e.name==='R2ConfigurationError'?'Armazenamento R2 não configurado.':e.message==='TOO_LARGE'?'O PNG ultrapassou 4 MB, limite do servidor.':e.name==='TimeoutError'?'O serviço demorou demais para responder.':'Não foi possível processar a imagem.'})}
 }
