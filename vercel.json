@@ -27,6 +27,9 @@
     },
     "api/account.js": {
       "maxDuration": 45
+    },
+    "api/uploaded.js": {
+      "maxDuration": 20
     }
   },
   "headers": [
@@ -258,6 +261,10 @@
     }
   ],
   "rewrites": [
+    {
+      "source": "/uploaded/:owner/:file",
+      "destination": "/api/uploaded?owner=:owner&file=:file"
+    },
     {
       "source": "/api/library-config",
       "destination": "/api/account?route=config"

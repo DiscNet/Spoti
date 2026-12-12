@@ -17,7 +17,7 @@ async function request(action,payload={}){
 }
 function validItem(item){
  if(!item||!(/^[a-f0-9-]{36}\.(jpg|jpeg|png|webp|gif)$/).test(item.id))return false;
- try{const url=new URL(item.url);return url.protocol==='https:'&&(url.hostname.endsWith('.public.blob.vercel-storage.com')||/^pub-[a-z0-9]+\.r2\.dev$/.test(url.hostname)||url.hostname==='cdn.vimobr.space')&&url.pathname.endsWith('/'+item.id)&&!url.search&&!url.hash}catch{return false}
+ try{const url=new URL(item.url);return url.protocol==='https:'&&(url.hostname.endsWith('.public.blob.vercel-storage.com')||/^pub-[a-z0-9]+\.r2\.dev$/.test(url.hostname)||url.hostname==='cdn.vimobr.space'||((url.hostname==='www.vimobr.space'||url.hostname==='vimobr.space')&&/^\/uploaded\/[a-f0-9]{32}\/[a-f0-9-]{36}\.(jpg|jpeg|png|webp|gif)$/.test(url.pathname)))&&url.pathname.endsWith('/'+item.id)&&!url.search&&!url.hash}catch{return false}
 }
 function resetFile(){selection++;if(previewUrl)URL.revokeObjectURL(previewUrl);previewUrl=null;file=null;extension='';ui.file.value='';ui.image.removeAttribute('src');ui.preview.hidden=true;ui.consent.checked=false;sync()}
 async function choose(candidate){

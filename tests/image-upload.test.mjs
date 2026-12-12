@@ -18,7 +18,7 @@ test('validates supported image signatures, extension and payload size',()=>{
 test('publishes real public URL with extension, random name and no raw account ID',async()=>{
  let captured;const store={list:async()=>({blobs:[]}),put:async(path,bytes,opts)=>{captured={path,bytes,opts};return {pathname:path,url:origin+path}}};
  const r=response();await imageUploadAction({body:good},r,user,store,'test-token');
- assert.equal(r.code,201);assert.ok(r.data.item.url.endsWith('.png'));assert.ok(!captured.path.includes(user.id));assert.equal(captured.opts.access,'public');assert.equal(captured.opts.contentType,'image/png');assert.equal(captured.opts.allowOverwrite,false);assert.deepEqual(captured.bytes,png);
+ assert.equal(r.code,201);assert.ok(r.data.item.url.endsWith('.png'));assert.equal(r.data.item.url,'https://www.vimobr.space/uploaded/'+captured.path.slice('vimo-public-images/'.length));assert.ok(!captured.path.includes(user.id));assert.equal(captured.opts.access,'public');assert.equal(captured.opts.contentType,'image/png');assert.equal(captured.opts.allowOverwrite,false);assert.deepEqual(captured.bytes,png);
 });
 test('requires explicit publication, valid account, token and available quota',async()=>{
  const store={list:async()=>({blobs:Array(MAX_IMAGES).fill({})})};

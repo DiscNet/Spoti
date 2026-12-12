@@ -1,5 +1,6 @@
 import {createHash,randomUUID} from 'node:crypto';
 import {createR2Store,isPublicImageUrl} from './r2-storage.js';
+import {uploadedUrl} from './uploaded-image.js';
 
 export const MAX_BYTES=3*1024*1024,MAX_IMAGES=30;
 const TYPES=Object.freeze({jpg:'image/jpeg',jpeg:'image/jpeg',png:'image/png',webp:'image/webp',gif:'image/gif'});
@@ -24,7 +25,7 @@ export function decodeImage(body={}){
 function publicItem(b,prefix){
  if(!validPath(b?.pathname,prefix))return null;
  if(!isPublicImageUrl(b.url,b.pathname))return null;
- return {id:b.pathname.slice(prefix.length),url:b.url,size:Number(b.size)||0,uploadedAt:b.uploadedAt||null};
+ return {id:b.pathname.slice(prefix.length),url:uploadedUrl(b.pathname),size:Number(b.size)||0,uploadedAt:b.uploadedAt||null};
 }
 export async function imageUploadAction(req,res,identity,store=createR2Store(),token=process.env.R2_SECRET_ACCESS_KEY){
  const respond=(status,data)=>res.status(status).json(data);
