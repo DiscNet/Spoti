@@ -27,7 +27,7 @@
    const a=field[(y*fw+x)*3+c],b=field[(y*fw+xx)*3+c],d=field[(yy*fw+x)*3+c],e=field[(yy*fw+xx)*3+c];
    return (a+(b-a)*dx)*(1-dy)+(d+(e-d)*dx)*dy;
  }
- return function render(time,out,spill){
+ return function render(time,out,spill,lightTheme=false){
    const phase=time*.22;
    const moving=blobs.map(([x,y,rx,ry,ax,ay,p],i)=>[x+ax*Math.sin(phase*(1+i*.085)+p),y+ay*Math.cos(phase*(.85+i*.11)+p*1.3),rx*(1+.21*Math.sin(phase*1.3+p)),ry*(1+.18*Math.cos(phase*.8+p))]);
    for(let y=0;y<fh;y++){
@@ -60,6 +60,7 @@
        out[p]=clamp(21+(r-21)*mult+light*(.7+r/255),0,255);
        out[p+1]=clamp(18+(g-18)*mult+light*(.7+g/255),0,255);
        out[p+2]=clamp(27+(b-27)*mult+light*(.8+b/255),0,255);
+       if(lightTheme){out[p]=clamp(250-out[p]*.29);out[p+1]=clamp(247-out[p+1]*.34);out[p+2]=clamp(255-out[p+2]*.17)}
        out[p+3]=255;
      }
    }
@@ -73,7 +74,7 @@
          const p=(y*w+x)*4;r+=out[p];g+=out[p+1];b+=out[p+2];n++;
        }
        // Match the constant tint on the glass surface (31%).
-       spill[i]=[Math.round(r/n*.69+12*.31),Math.round(g/n*.69+8*.31),Math.round(b/n*.69+19*.31)];
+       spill[i]=lightTheme?[Math.round(r/n*.88+250*.12),Math.round(g/n*.88+247*.12),Math.round(b/n*.88+255*.12)]:[Math.round(r/n*.69+12*.31),Math.round(g/n*.69+8*.31),Math.round(b/n*.69+19*.31)];
      }
    }
  };
@@ -86,7 +87,7 @@
        if(m.type==='init'){w=m.w;h=m.h;epoch=m.epoch;material=createMaterial(w,h,m.cssWidth,m.profile);return;}
        if(m.type!=='frame'||!material||m.epoch!==epoch)return;
        const begin=performance.now(),pixels=new Uint8ClampedArray(w*h*4),spill=m.spill?Array.from({length:9},()=>[21,18,27]):null;
-       material(m.time,pixels,spill);
+       material(m.time,pixels,spill,m.lightTheme);
        self.postMessage({type:'frame',epoch,w,h,pixels:pixels.buffer,spill,cost:performance.now()-begin},[pixels.buffer]);
      }catch{self.postMessage({type:'failed'})}
    };
@@ -123,7 +124,7 @@
    }
    try{
      if(typeof Worker==='function'){
-       worker=new Worker('/fluted.js');
+       worker=new Worker('/fluted.js?v=appearance1');
        pane.dataset.renderer='worker';
        worker.onerror=fallback;
        worker.onmessage=({data:m})=>{
@@ -169,10 +170,10 @@
        try{
          lastPaint=now;dirty=false;
          if(worker){
-           pending=true;worker.postMessage({type:'frame',epoch,time:elapsed,spill:updateSpill});
+           pending=true;worker.postMessage({type:'frame',epoch,time:elapsed,spill:updateSpill,lightTheme:document.documentElement.dataset.vimoTheme==='light'});
            timeout=setTimeout(fallback,2500);
          }else{
-           const begin=performance.now();draw(elapsed,imageData.data,updateSpill?spill:null);ctx.putImageData(imageData,0,0);
+           const begin=performance.now();draw(elapsed,imageData.data,updateSpill?spill:null,document.documentElement.dataset.vimoTheme==='light');ctx.putImageData(imageData,0,0);
            if(updateSpill)reflect(spill,now);
            pane.dataset.rendered='true';document.dispatchEvent(new Event('spoti:fluted-frame'));paintCost=paintCost*.8+(performance.now()-begin)*.2;
          }
@@ -199,6 +200,7 @@
    if('IntersectionObserver' in window){const observer=new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;sync()});observer.observe(pane);}
    for(const query of [contrast,transparency,forced,reduced])query.addEventListener?.('change',()=>{dirty=true;sync()});
    document.addEventListener('visibilitychange',sync);
+   document.addEventListener('vimo:theme',()=>{dirty=true;lastSpill=-Infinity;schedule()});
    document.addEventListener('spoti:motion',sync);
    window.addEventListener('pagehide',()=>{if(frame)cancelAnimationFrame(frame);frame=0;lastTick=0;clearTimeout(timeout)});
    window.addEventListener('pageshow',()=>{if(pending){pending=false;lastKey='';epoch++}invalidate()});

@@ -1,0 +1,53 @@
+
+/* VimoBr semantic palette and appearance controls. */
+html[data-vimo-theme="light"]{
+ color-scheme:light;--background:#f8f6fc;--bg:#f8f6fc;--surface:#ffffff;--panel:#ffffff;--raised:#ede7f6;--ink:#251b34;--muted:#655872;--subtle:#74677f;--accent:#7041a6;--purple:#7041a6;--on-accent:#fff;--focus:#8652c8;--outline:#aa9bbd;--rule:#69517e27;--line:#69517e25;--error:#a32838;
+ --glass-tint:rgb(253 250 255 / .48);--glass-rim:rgb(106 73 143 / .23);--glass-shadow:inset 0 1px 1px #fff,inset 0 -1px 1px #765a9c28,0 4px 12px #49315e1c;
+ --glass-bg:radial-gradient(ellipse at var(--glass-x,22%) var(--glass-y,0%),#fff9,transparent 65%),linear-gradient(145deg,#fff8,#e4d9f31a),var(--glass-tint);
+}
+html[data-vimo-theme="dark"]{color-scheme:dark}
+html[data-vimo-theme="light"] body{background:var(--background);color:var(--ink)}
+html[data-vimo-theme="light"] .site .studio-topbar{background:#fbf8ff}
+html[data-vimo-theme="light"] .site .ambient{background:radial-gradient(ellipse at 85% 25%,#d9c4f15c,transparent 48%),linear-gradient(125deg,#fff 0%,#f5f0fb 60%,#eee7f6)!important}
+html[data-vimo-theme="light"] .site .ambient .light{background:radial-gradient(ellipse at 75% 45%,#c5a0ec38,transparent 42%),radial-gradient(ellipse at 20% 62%,#c8b3e533,transparent 45%)!important}
+html[data-vimo-theme="light"] .site .ambient .studio-fluted{background-color:#e9e1f3;background-image:repeating-linear-gradient(90deg,#9f80c426 0px,#fff6 5px,transparent 15px,#b7a1d038 22px),linear-gradient(110deg,#fff,#d5c2eb,#f2eafa)}
+html[data-vimo-theme="light"] .site .studio-fluted-canvas{filter:none!important}
+html[data-vimo-theme="light"] .site .studio-fluted::after{background:rgb(250 247 255 / .12)}
+html[data-vimo-theme="light"] .site .studio-header::after,html[data-vimo-theme="light"] .studio-topbar::after{background:#765a9c25}
+html[data-vimo-theme="light"] .site .ambient .studio-relief{opacity:.22!important}
+html[data-vimo-theme="light"] .site .ambient .particles i{background:#8f67bd}
+html[data-vimo-theme="light"] .site .header-navigation :is(.category-tabs,.tool-tabs){--glass-tint:rgb(250 246 255 / .50);--glass-rim:#765b9a45}
+html[data-vimo-theme="light"] .site .header-navigation :is(.category-tabs,.tool-tabs):has(>.glass-frame[data-v7-pixels="ready"]){background:transparent!important}
+html[data-vimo-theme="light"] .site .header-navigation :is(.category-tabs,.tool-tabs)>.glass-frame[data-v7-pixels="ready"],html[data-vimo-theme="light"] .site :is(.category-tabs,.tool-tabs)>.glass-traveller[data-v7-pixels="ready"]{background:transparent!important}
+html[data-vimo-theme="light"] .site :is(.category-tabs,.tool-tabs)>:is(.category-tab,.tool-tab):not([hidden]){background:transparent!important;color:var(--muted);text-shadow:none}
+html[data-vimo-theme="light"] .site :is(.category-tabs,.tool-tabs)>:is(.category-tab,.tool-tab):is([aria-pressed=true],[aria-selected=true]){color:#241632}
+html[data-vimo-theme="light"] .site .header-glass-content :is(.context-copy,.context-icon,.motion){text-shadow:none}
+html[data-vimo-theme="light"] .site .header-glass-content .context-icon{filter:none}
+html[data-vimo-theme="light"] :is(.vimo-side-menu,.studio-utility-panel,.privacy-banner,#ai-panel,.music-dock-inner,#music-library){background:#fff;color:var(--ink);border-color:var(--rule)}
+html[data-vimo-theme="light"] :is(.primary:not(:disabled),.download){background:linear-gradient(150deg,#8d5ac5,#7041a6);color:#fff;border-color:#8c61be;box-shadow:0 3px 9px #59378730}
+html[data-vimo-theme="light"] :is(.primary:not(:disabled),.download):hover{background:#7948b5;color:#fff}
+html[data-vimo-theme="light"] :is(input,textarea,select){color:var(--ink)}
+html[data-vimo-theme="light"] :is(input,textarea)::placeholder{color:#80748b;opacity:1}
+html[data-vimo-theme="light"] .image-lab{--lab-paper:#faf8fd;--lab-muted:#655872;--lab-line:#69517e28;--lab-track:#c6b9d8}
+html[data-vimo-theme="light"] body[data-page=profile]{--ink:#251b34;--muted:#655872;--surface:#fff;--line:#69517e25;background:#f8f6fc}
+html[data-vimo-theme="light"] body[data-page=profile] header{background:#faf7fce8}
+html[data-vimo-theme="light"] .studio-hero{background:#fff}
+html[data-vimo-theme="light"] body[data-page=login]{background:radial-gradient(ellipse at 13% 22%,#e4d8f7,transparent 48%),#faf8fd}
+html[data-vimo-theme="light"] .legal-page{background:var(--background);color:var(--ink)}
+html[data-vimo-theme="light"] :is(.legal-page a,.legal-brand span,.legal-links a,.legal-links button){color:var(--accent)}
+html[data-vimo-theme="light"] .legal-brand{color:var(--ink)!important}
+html[data-vimo-theme="light"] :is(.vimo-diagnostics,.diag-content){color:var(--ink);--diag-surface:#fff;--diag-line:#69517e25;--glass-surface:#f7f2fbe8;--glass-edge:#69517e29}
+html[data-vimo-theme="light"] .vimo-diagnostics :is(.diag-summary article,.diag-grid article,.diag-chart-card){background:#fbf8ff;border-color:var(--rule)}
+html[data-vimo-theme="light"] .vimo-diagnostics :is(.diag-kicker,.diag-state,.diag-heading p,.diag-summary small,.diag-summary span){color:var(--muted)}
+.vimo-theme-settings{display:grid;gap:8px;padding:12px 0;min-width:0;color:var(--ink,#f3edf9)}
+.vimo-theme-heading{display:flex;justify-content:space-between;align-items:center;gap:12px;font-size:13px;font-weight:650}
+.vimo-theme-heading small{font-size:11px;color:var(--muted,#afa4bb);font-weight:500}
+.vimo-theme-field{display:grid;gap:5px;font:inherit;font-size:12px;color:var(--muted,#afa4bb)}
+.vimo-theme-field select{width:100%;min-height:44px;padding:8px 10px;font:inherit;color:var(--ink,#f3edf9);background:var(--surface,#24202b);border:1px solid var(--rule,var(--line,#ffffff25));border-radius:8px}
+.vimo-theme-field select:focus-visible,.vimo-theme-compact summary:focus-visible{outline:2px solid var(--focus,#c3a0ee);outline-offset:3px}
+.vimo-theme-field[hidden]{display:none!important}
+.vimo-theme-sr{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden;white-space:nowrap}
+.vimo-theme-compact{position:relative;flex:none}.vimo-theme-compact summary{display:grid;place-items:center;min-width:40px;min-height:40px;list-style:none;cursor:pointer;border:1px solid var(--line,#ffffff20);border-radius:7px;color:var(--ink,#f3edf9)}
+.vimo-theme-compact summary::-webkit-details-marker{display:none}
+.vimo-theme-compact>.vimo-theme-settings{position:absolute;right:0;top:calc(100% + 8px);width:min(250px,80vw);padding:14px;z-index:50;background:var(--panel,var(--surface,#211c29));border:1px solid var(--line,#ffffff20);border-radius:10px;box-shadow:0 8px 28px #160c2630}
+@media(forced-colors:active){.vimo-theme-settings,.vimo-theme-field select,.vimo-theme-compact summary{forced-color-adjust:auto}}

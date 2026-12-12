@@ -1,0 +1,33 @@
+/* VimoBr appearance — browser, personal, white and dark. */
+(()=>{
+ 'use strict';
+ const root=document.documentElement,system=matchMedia('(prefers-color-scheme: dark)');
+ const MODE='vimo.appearance.mode',PERSONAL='vimo.appearance.personal';
+ const validMode=v=>['browser','user','light','dark'].includes(v)?v:'browser';
+ const validTheme=v=>v==='light'?'light':'dark';
+ function read(key){try{return localStorage.getItem(key)}catch{return null}}
+ function write(key,value){try{localStorage.setItem(key,value)}catch{}}
+ let mode=validMode(read(MODE)),personal=validTheme(read(PERSONAL));
+ function resolve(mode,personal,dark){return mode==='browser'?(dark?'dark':'light'):mode==='user'?personal:mode}
+ function sync(){
+  const resolved=resolve(mode,personal,system.matches),changed=root.dataset.vimoTheme!==resolved;
+  root.dataset.vimoTheme=resolved;root.dataset.vimoThemeMode=mode;
+  const meta=document.querySelector('meta[name="theme-color"]');if(meta)meta.content=resolved==='light'?'#f8f6fc':'#15121b';
+  for(const el of document.querySelectorAll('[data-theme-mode]'))el.value=mode;
+  for(const el of document.querySelectorAll('[data-theme-personal]'))el.value=personal;
+  for(const el of document.querySelectorAll('[data-theme-personal-row]'))el.hidden=mode!=='user';
+  for(const el of document.querySelectorAll('[data-theme-current]'))el.textContent=resolved==='light'?'Branco':'Escuro';
+  if(changed)document.dispatchEvent(new Event('vimo:theme'));
+ }
+ function setMode(value){mode=validMode(value);write(MODE,mode);if(mode==='light'||mode==='dark'){personal=mode;write(PERSONAL,personal)}sync()}
+ function setPersonal(value){personal=validTheme(value);write(PERSONAL,personal);sync()}
+ window.VimoAppearance=Object.freeze({setMode,setPersonal,get:()=>({mode,personal,theme:resolve(mode,personal,system.matches)})});
+ sync();
+ if(system.addEventListener)system.addEventListener('change',()=>{if(mode==='browser')sync()});
+ else system.addListener(()=>{if(mode==='browser')sync()});
+ window.addEventListener('storage',e=>{if(e.key===MODE||e.key===PERSONAL||e.key===null){mode=validMode(read(MODE));personal=validTheme(read(PERSONAL));sync()}});
+ document.addEventListener('DOMContentLoaded',()=>{
+  document.addEventListener('change',e=>{if(e.target.matches('[data-theme-mode]'))setMode(e.target.value);else if(e.target.matches('[data-theme-personal]'))setPersonal(e.target.value)});
+  sync();
+ },{once:true});
+})();
