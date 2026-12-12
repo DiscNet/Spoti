@@ -1,6 +1,7 @@
 import {isAvatarName,avatarType,validGifHeader,AVATAR_BYTES} from '../../profile-avatar.js';
 import {teamAppearance,validCoverName} from '../../team-card-model.js';
 import {isAdmin} from './roles.js';
+import {loadManagedMembers,mergeMembers} from './team-management.js';
 // Server-only, curated membership. Use permanent account UUIDs, never a mutable username.
 // Public card identifiers are independent slugs, not auth UUIDs.
 export function parseMembers(raw){
@@ -20,9 +21,13 @@ export function parseMembers(raw){
 export function publicMember(member,user,adminIds=process.env.VIMO_ADMIN_IDS){
  if(!member||user?.id?.toLowerCase()!==member.userId)return null;
  const m=user.user_metadata||{};
- // Publication is an explicit, revocable choice. No fallback to email/login/real name.
- if(m.vimo_team_public!=='yes'||typeof m.vimo_display_name!=='string')return null;
- const name=m.vimo_display_name.trim().slice(0,48);if(!name)return null;
+ // Membership is independent of optional public personal information.
+ const shared=m.vimo_team_public==='yes'&&typeof m.vimo_display_name==='string'&&m.vimo_display_name.trim();
+ if(!shared){
+  const look=teamAppearance({});
+  return {id:member.id,kind:member.kind,role:member.role,name:member.kind==='developer'?'Desenvolvedor principal':'Colaborador',description:member.description,avatarName:null,coverName:null,ornament:look.ornament,effect:look.effect,plate:look.plate,prefix:look.prefix,finish:look.finish,nameFont:look.nameFont,intensity:look.intensity,accent:look.accent,preset:look.preset,shape:look.shape,motion:look.motion,layout:look.layout,frame:look.frame,tags:[],status:'',admin:false};
+ }
+ const name=m.vimo_display_name.trim().slice(0,48);
  const avatarName=m.vimo_team_avatar==='yes'&&isAvatarName(m.vimo_avatar)?m.vimo_avatar:null;
  const look=teamAppearance(m),coverName=look.showCover&&validCoverName(m.vimo_cover)?m.vimo_cover:null;
  return {id:member.id,kind:member.kind,role:member.role,description:look.description||member.description,name,avatarName,coverName,ornament:look.ornament,effect:look.effect,plate:look.plate,prefix:look.prefix,finish:look.finish,nameFont:look.nameFont,intensity:look.intensity,accent:look.accent,preset:look.preset,shape:look.shape,motion:look.motion,layout:look.layout,frame:look.frame,tags:look.tags,status:look.status,admin:look.showAdmin&&isAdmin(user,adminIds)};
@@ -30,9 +35,8 @@ export function publicMember(member,user,adminIds=process.env.VIMO_ADMIN_IDS){
 export default async function handler(req,res){
  res.setHeader('Cache-Control','no-store, max-age=0');res.setHeader('X-Content-Type-Options','nosniff');
  if(req.method!=='GET'){res.setHeader('Allow','GET');return res.status(405).json({error:'Método inválido.'})}
- const members=parseMembers(process.env.VIMO_TEAM_MEMBERS),avatarRoute=req.query?.route==='team-avatar',coverRoute=req.query?.route==='team-cover',imageRoute=avatarRoute||coverRoute;
+ const fixed=parseMembers(process.env.VIMO_TEAM_MEMBERS),avatarRoute=req.query?.route==='team-avatar',coverRoute=req.query?.route==='team-cover',imageRoute=avatarRoute||coverRoute;
  const missing=()=>res.status(404).json({error:'Imagem indisponível.'});
- if(!members.length)return imageRoute?missing():res.status(200).json({developer:null,collaborators:[]});
  const url=(process.env.SUPABASE_URL||'').trim().replace(/\/$/,''),secret=(process.env.SUPABASE_SERVER_KEY||'').trim();
  if(!/^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(url)||!secret.startsWith('sb_secret_'))return res.status(503).json({error:'Equipe indisponível.'});
  const get=path=>fetch(url+path,{headers:{apikey:secret},signal:AbortSignal.timeout(6500),redirect:'error',cache:'no-store'});
@@ -42,6 +46,9 @@ export default async function handler(req,res){
   const data=await r.json();return publicMember(member,data.user||data);
  }
  try{
+  const dynamic=imageRoute&&fixed.some(m=>m.id===req.query?.id)?{members:[]}:await loadManagedMembers();
+  const members=mergeMembers(fixed,dynamic.members);
+  if(!members.length)return imageRoute?missing():res.status(200).json({developer:null,collaborators:[]});
   if(imageRoute){
    const member=members.find(x=>x.id===req.query?.id);if(!member)return missing();
    const p=await load(member),filename=coverRoute?p?.coverName:p?.avatarName;if(!filename)return missing();

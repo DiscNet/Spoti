@@ -1,0 +1,11 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {managedMembers,mergeMembers,adminTeamAction} from '../server/account/team-management.js';
+import {publicMember} from '../server/account/team.js';
+const a='12345678-1234-1234-1234-123456789abc',b='abcdefab-1234-1234-1234-123456789abc',c='aaaaaaaa-1234-1234-1234-123456789abc';
+const fixed=[{userId:a,id:'dev',kind:'developer',role:'Desenvolvedor principal'}],env={VIMO_ADMIN_IDS:a,SUPABASE_URL:'https://demo.supabase.co',SUPABASE_SERVER_KEY:'sb_secret_example'};
+const mockRes=()=>({code:0,data:null,status(n){this.code=n;return this},json(x){this.data=x;return this}});
+test('membership preserves fixed developer and deduplicates',()=>{const list=managedMembers([{user_id:a,public_id:c},{user_id:b,public_id:c,username:'demo'}]);assert.equal(mergeMembers(fixed,list).length,2);assert.equal(mergeMembers(fixed,list)[0].kind,'developer')});
+test('automatic card does not expose private data',()=>{const card=publicMember({userId:b,id:'collab',kind:'collaborator',role:'Colaborador'},{id:b,email:'private@example.org',user_metadata:{vimo_display_name:'Private',vimo_team_description:'secret',vimo_team_avatar:'yes',vimo_avatar:'private.gif',vimo_team_admin:'yes'}},b);assert.equal(card.name,'Colaborador');assert.equal(card.avatarName,null);assert.equal(card.coverName,null);assert.equal(card.admin,false);assert.ok(!JSON.stringify(card).includes('Private'))});
+test('unauthorized requests and fixed role changes never reach database',async()=>{let called=0;const fetcher=async()=>{called++;throw Error('unexpected')};for(const [actor,action,target,code] of [[b,'team-search',b,403],[b,'team-add',b,403],[a,'team-remove',a,409]]){const r=mockRes();await adminTeamAction({body:{action,userId:target,query:'de'}},r,{id:actor},fixed,env,fetcher);assert.equal(r.code,code)}assert.equal(called,0)});
+test('add uses verified actor, not caller-supplied actor',async()=>{const r=mockRes(),calls=[];await adminTeamAction({body:{action:'team-add',userId:b,actor:c}},r,{id:a},fixed,env,async(url,opts)=>{calls.push(JSON.parse(opts.body));return {ok:true,json:async()=> 'added'}});assert.equal(r.code,200);assert.equal(calls[0].p_user_id,b);assert.equal(calls[0].p_actor,a)});

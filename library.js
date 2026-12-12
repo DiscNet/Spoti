@@ -434,7 +434,7 @@ on('rename-form','submit',async e=>{
 on('profile-form','submit',async e=>{
  e.preventDefault();if(!user||busy)return;
  const generation=epoch,previous=readProfile(),p=editorValues(),uploaded=[];
- if(p.teamPublic&&!p.name){message('profile-status','Escolha um nickname público antes de permitir a publicação.');return}
+ if(p.teamPublic&&!p.name){message('profile-status','Defina um nickname para exibi-lo no cartão público.');return}
  let avatar=previous.avatar,cover=previous.cover,committed=false;
  setBusy(true);message('profile-status','Salvando perfil…');
  try{

@@ -12,7 +12,7 @@ test('cover consent and real admin permission required',()=>{
  const allowed={...user,user_metadata:{...user.user_metadata,vimo_team_cover:'yes'}};
  const result=publicMember(member,allowed,id);assert.equal(result.coverName,cover);assert.equal(result.admin,true);
  assert.equal(publicMember(member,{...allowed,user_metadata:{...allowed.user_metadata,vimo_team_admin:'no'}},id).admin,false);
- assert.equal(publicMember(member,{...allowed,user_metadata:{...allowed.user_metadata,vimo_team_public:'no'}},id),null);
+ const privateCard=publicMember(member,{...allowed,user_metadata:{...allowed.user_metadata,vimo_team_public:'no'}},id);assert.equal(privateCard.name,'Desenvolvedor principal');assert.equal(privateCard.avatarName,null);assert.equal(privateCard.coverName,null);assert.equal(privateCard.admin,false);
  assert.equal(publicMember(member,{...allowed,user_metadata:{...allowed.user_metadata,vimo_cover:'../private.webp'}},id).coverName,null);
 });
 test('style and tag schema is bounded',()=>{

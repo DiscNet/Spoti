@@ -12,12 +12,12 @@ test('root is landing; existing tools and diagnostic routes remain available',()
  for(const match of home.matchAll(/\/ferramentas\?tool=([a-z-]+)/g))assert.ok(tools.includes('data-tool="'+match[1]+'"'));
 });
 
-test('team cards are account-backed but publication requires consent',()=>{
+test('membership is independent of personal publication',()=>{
  const html=read('home.html'),js=read('home.js'),server=read('server/account/team.js'),profile=read('perfil.html');
  assert.ok(html.includes('Desenvolvedor principal'));assert.ok(html.includes('Colaboradores'));
  assert.ok(js.includes("fetch('/api/account?route=team'"));
  assert.ok(server.includes("process.env.VIMO_TEAM_MEMBERS"));
- assert.ok(server.includes("m.vimo_team_public!=='yes'"));
+ assert.ok(server.includes("m.vimo_team_public==='yes'"));assert.ok(server.includes("if(!shared)"));
  assert.ok(server.includes("m.vimo_team_avatar==='yes'"));
  assert.ok(server.includes('profiles.filter(Boolean).map(p=>({name:p.name,kind:p.kind,role:p.role,description:p.description,avatar:'));
  assert.ok(profile.includes('id="profile-team-public"'));assert.ok(profile.includes('id="profile-team-avatar"'));
