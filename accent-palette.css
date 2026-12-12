@@ -12,3 +12,46 @@ html[data-vimo-accent=wine]{--vimo-dot:#862843;--vimo-dot-rim:#b25b73}
 @media(max-width:430px){.site .studio-header .studio-topbar .mast{gap:4px;width:calc(100% - 18px)}.site .mast-actions{gap:2px}.site .mast-actions #ai-toggle{font-size:0;padding-inline:10px;gap:0}.site .mast-actions #ai-toggle svg{width:23px;height:23px}}
 @media(prefers-reduced-motion:reduce){.vimo-accent-toggle span{transition:none!important}}
 @media(forced-colors:active){.vimo-accent-toggle span{forced-color-adjust:none;border:2px solid CanvasText}}
+
+/* Decorative imagery is recolored locally, never artwork uploaded or fetched by a user. */
+html[data-vimo-accent=green]{
+ --vimo-material-shadow:#142c21;--vimo-material-deep:#244c36;--vimo-material-mid:#538e6d;--vimo-material-bright:#a6d9b8;--vimo-material-glint:#e4f9ec;
+ --vimo-record-core:#153a27;--vimo-record-mid:#3f8e60;--vimo-record-shine:#b6f3ce;--vimo-record-edge:#0d2b1d;
+ --vimo-chart-primary:#68b982;--vimo-chart-track:#293c31;--vimo-chart-empty:#293f33;
+}
+html[data-vimo-accent=wine]{
+ --vimo-material-shadow:#321821;--vimo-material-deep:#5a293b;--vimo-material-mid:#a65c76;--vimo-material-bright:#e4afc4;--vimo-material-glint:#ffedf3;
+ --vimo-record-core:#491b2c;--vimo-record-mid:#a84a6b;--vimo-record-shine:#fac3d4;--vimo-record-edge:#2b0e1b;
+ --vimo-chart-primary:#cf7898;--vimo-chart-track:#402b33;--vimo-chart-empty:#492e39;
+}
+/* Keep the photographic grooves as a neutral optical texture. Tint only the decorative disc. */
+html:is([data-vimo-accent=green],[data-vimo-accent=wine]) #panel-spotify .record-surface{
+ isolation:isolate;
+ background:conic-gradient(from 15deg,var(--vimo-record-edge),var(--vimo-record-shine) 26deg,var(--vimo-record-core) 54deg,var(--vimo-record-mid) 110deg,var(--vimo-record-edge) 155deg,var(--vimo-record-shine) 210deg,var(--vimo-record-mid) 250deg,var(--vimo-record-core) 310deg,var(--vimo-record-edge));
+ background-blend-mode:normal;
+}
+html:is([data-vimo-accent=green],[data-vimo-accent=wine]) #panel-spotify .record-surface::before{
+ content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+ background:url('/assets/vinyl.webp') center/cover no-repeat;filter:grayscale(1);mix-blend-mode:luminosity;opacity:.62;
+}
+html:is([data-vimo-accent=green],[data-vimo-accent=wine]) #panel-spotify .record-surface::after{
+ content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;
+ background:repeating-radial-gradient(circle,#ffffff21 0 1px,#00000030 1px 3px,transparent 3px 5px);mix-blend-mode:soft-light;
+}
+html:is([data-vimo-accent=green],[data-vimo-accent=wine]) #panel-spotify .sleeve>img:first-child{filter:grayscale(1)}
+/* Presentation SVGs use CSS overrides rather than recoloring entire SVG/image subtrees. */
+html:is([data-vimo-accent=green],[data-vimo-accent=wine]) .vr-mark stop:first-child{stop-color:var(--vimo-material-glint)}
+html:is([data-vimo-accent=green],[data-vimo-accent=wine]) .vr-mark stop:nth-child(2){stop-color:var(--vimo-material-bright)}
+html:is([data-vimo-accent=green],[data-vimo-accent=wine]) .vr-mark stop:last-child{stop-color:var(--vimo-material-mid)}
+html:is([data-vimo-accent=green],[data-vimo-accent=wine]) .vr-mark rect:first-of-type{fill:var(--vimo-material-shadow)}
+html:is([data-vimo-accent=green],[data-vimo-accent=wine]) .vr-mark rect:nth-of-type(2){fill:var(--vimo-material-mid);stroke:var(--vimo-material-glint)}
+html:is([data-vimo-accent=green],[data-vimo-accent=wine]) .ps2-art [stroke="#a78bfa"]{stroke:var(--vimo-material-bright)}
+html:is([data-vimo-accent=green],[data-vimo-accent=wine]) .ps2-art [fill="#a78bfa"]{fill:var(--vimo-material-mid)}
+html:is([data-vimo-accent=green],[data-vimo-accent=wine]) .ps2-art [fill="#211a30"]{fill:var(--vimo-material-shadow)}
+html:is([data-vimo-accent=green],[data-vimo-accent=wine]) .ps2-art [fill="#35264e"]{fill:var(--vimo-material-deep)}
+html:is([data-vimo-accent=green],[data-vimo-accent=wine]) .ps2-art [fill="#dac7ff"]{fill:var(--vimo-material-glint)}
+html:is([data-vimo-accent=green],[data-vimo-accent=wine]) .ps2-art [stroke="#dac7ff"]{stroke:var(--vimo-material-glint)}
+html:is([data-vimo-accent=green],[data-vimo-accent=wine]) #diag-heap-area{fill:var(--vimo-chart-primary)}
+html:is([data-vimo-accent=green],[data-vimo-accent=wine]) #diag-heap-line{stroke:var(--vimo-chart-primary)}
+html:is([data-vimo-accent=green],[data-vimo-accent=wine]) #diag-heap-marker{stroke:var(--vimo-material-bright)}
+@media(forced-colors:active){html:is([data-vimo-accent=green],[data-vimo-accent=wine]) #panel-spotify .record-surface::before,html:is([data-vimo-accent=green],[data-vimo-accent=wine]) #panel-spotify .record-surface::after{display:none}}

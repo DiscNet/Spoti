@@ -33,18 +33,19 @@ if(panel){
  const state=document.getElementById('diag-state'),pause=document.getElementById('diag-pause'),refresh=document.getElementById('diag-refresh'),line=document.querySelector('#diag-fps-chart polyline');
  let active=false,paused=false,raf=0,timer=0,frames=0,start=0,history=[],heapHistory=[],generation=0,longTasks=0,errors=0,observer=null,controller=null,storagePending=false;
  const activeNow=()=>!panel.hidden&&isDiagnosticsRoute(location.pathname)&&!document.hidden&&!paused;
- const palette=['#b59aff','#59d8c1','#ffb876','#81aaff','#ec87c1','#a6a0b6'];
- const loadPalette=['#81aaff','#b59aff','#ffb876'];
+ const primaryTone='var(--vimo-chart-primary,#b59aff)',trackTone='var(--vimo-chart-track,#352c40)',emptyTone='var(--vimo-chart-empty,#352e40)';
+ const palette=[primaryTone,'#59d8c1','#ffb876','#81aaff','#ec87c1','#a6a0b6'];
+ const loadPalette=['#81aaff',primaryTone,'#ffb876'];
  const SVG='http://www.w3.org/2000/svg',ringNodes=new Map();
  function ring(id,values,label,colors=palette){
   const node=document.getElementById(id),arcs=ringArcs(values),parts=segments(values);let record=ringNodes.get(id);
-  if(!record){const svg=document.createElementNS(SVG,'svg');svg.setAttribute('viewBox','0 0 120 120');svg.setAttribute('aria-hidden','true');svg.classList.add('diag-ring-svg');const track=document.createElementNS(SVG,'circle');for(const [k,v] of Object.entries({cx:60,cy:60,r:46,fill:'none',stroke:'#352c40','stroke-width':24}))track.setAttribute(k,v);svg.append(track);node.prepend(svg);record={svg,circles:[]};ringNodes.set(id,record)}
+  if(!record){const svg=document.createElementNS(SVG,'svg');svg.setAttribute('viewBox','0 0 120 120');svg.setAttribute('aria-hidden','true');svg.classList.add('diag-ring-svg');const track=document.createElementNS(SVG,'circle');for(const [k,v] of Object.entries({cx:60,cy:60,r:46,fill:'none',stroke:'#352c40','stroke-width':24}))track.setAttribute(k,v);track.style.stroke=trackTone;svg.append(track);node.prepend(svg);record={svg,circles:[]};ringNodes.set(id,record)}
   if(!arcs){for(const circle of record.circles)circle.setAttribute('stroke-dasharray','0 100');node.setAttribute('aria-label',label+': indisponível');return}
-  arcs.forEach((arc,i)=>{let circle=record.circles[i];if(!circle){circle=document.createElementNS(SVG,'circle');for(const [k,v] of Object.entries({cx:60,cy:60,r:46,fill:'none','stroke-width':24,pathLength:100,transform:'rotate(-90 60 60)','stroke-dasharray':'0 100'}))circle.setAttribute(k,v);circle.classList.add('diag-arc');record.svg.append(circle);record.circles[i]=circle}circle.setAttribute('stroke',colors[i%colors.length]);circle.setAttribute('stroke-dashoffset',String(arc.offset));circle.setAttribute('stroke-dasharray',Math.max(0,arc.length-.2)+' '+(100-Math.max(0,arc.length-.2)));});
+  arcs.forEach((arc,i)=>{let circle=record.circles[i];if(!circle){circle=document.createElementNS(SVG,'circle');for(const [k,v] of Object.entries({cx:60,cy:60,r:46,fill:'none','stroke-width':24,pathLength:100,transform:'rotate(-90 60 60)','stroke-dasharray':'0 100'}))circle.setAttribute(k,v);circle.classList.add('diag-arc');record.svg.append(circle);record.circles[i]=circle}circle.style.stroke=colors[i%colors.length];circle.setAttribute('stroke-dashoffset',String(arc.offset));circle.setAttribute('stroke-dasharray',Math.max(0,arc.length-.2)+' '+(100-Math.max(0,arc.length-.2)));});
   for(let i=arcs.length;i<record.circles.length;i++)record.circles[i].setAttribute('stroke-dasharray','0 100');
   node.setAttribute('aria-label',label+': '+parts.map(v=>v.toFixed(1)+'%').join(' / '));
  }
- function ratioRing(id,key,used,total,label){const pct=percent(used,total);set(key,pct===null?'—':pct.toFixed(1).replace('.',',')+'%');ring(id,pct===null?[null]:[pct,100-pct],label,[id==='diag-storage-ring'?'#59d8c1':'#b59aff','#352e40'])}
+ function ratioRing(id,key,used,total,label){const pct=percent(used,total);set(key,pct===null?'—':pct.toFixed(1).replace('.',',')+'%');ring(id,pct===null?[null]:[pct,100-pct],label,[id==='diag-storage-ring'?'#59d8c1':primaryTone,emptyTone])}
  function bars(id,rows,format){
   const node=document.getElementById(id),ratios=barRatios(rows.map(r=>r[1])),vertical=node.classList.contains('diag-columns');
   if(node.children.length!==rows.length){node.replaceChildren();rows.forEach(([label],i)=>{

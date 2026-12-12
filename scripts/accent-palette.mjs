@@ -31,16 +31,21 @@ export function accentColor(value,accent){
 const colorRE=/#(?:[0-9a-f]{8}|[0-9a-f]{6}|[0-9a-f]{4}|[0-9a-f]{3})(?![\w-])|\brgba?\(\s*\d+(?:\.\d+)?%?\s*[, ]\s*\d+(?:\.\d+)?%?\s*[, ]\s*\d+(?:\.\d+)?%?(?:\s*[,/]\s*(?:\d*\.?\d+)%?)?\s*\)/gi;
 export function rewriteAccentCSS(css,tokens){
  function declaration(segment){
-  const m=segment.match(/^(\s*(?:--[\w-]+|[\w-]+)\s*:\s*)([\s\S]*)$/);if(!m)return segment;
-  const prop=m[1].trim().split(':')[0];
-  if(!/^(?:--[\w-]+|color|background(?:-color|-image)?|border(?:-[\w-]+)?|outline(?:-color)?|box-shadow|text-shadow|fill|stroke|accent-color|caret-color|scrollbar-color|text-decoration-color)$/.test(prop))return segment;
-  // Do not touch data URLs, quoted content, asset URLs or comments.
-  if(/url\s*\(|["']|\/\*/i.test(m[2]))return segment;
-  return m[1]+m[2].replace(colorRE,v=>{
+  // Comments preceding a declaration must not prevent it from being themed.
+  const m=segment.match(/^((?:\s|\/\*[\s\S]*?\*\/)*(?:--[\w-]+|[\w-]+)\s*:\s*)([\s\S]*)$/);if(!m)return segment;
+  const prop=m[1].replace(/\/\*[\s\S]*?\*\//g,'').trim().split(':')[0];
+  if(!/^(?:--[\w-]+|color|background(?:-color|-image)?|border(?:-[\w-]+)?|outline(?:-color)?|box-shadow|text-shadow|fill|stroke|stop-color|flood-color|lighting-color|accent-color|caret-color|scrollbar-color|text-decoration-color|filter|backdrop-filter|-webkit-backdrop-filter)$/.test(prop))return segment;
+  // Protect only the URL, comments and quoted spans, not the other layers of a background.
+  // This handles url("..."), url('...'), and unquoted URLs including escaped parentheses.
+  const value=m[2],protectedSpans=/url\s*\(\s*(?:"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|(?:\\.|[^)\\])*)\s*\)|\/\*[\s\S]*?\*\/|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'/gi;
+  const convert=part=>part.replace(colorRE,v=>{
    const green=accentColor(v,'green'),wine=accentColor(v,'wine');if(!green||!wine)return v;
    const key='--vimo-tone-'+createHash('sha256').update(v.toLowerCase()).digest('hex').slice(0,12);
    tokens.set(key,{green,wine});return 'var('+key+','+v+')'
   });
+  let out='',last=0;
+  for(const span of value.matchAll(protectedSpans)){out+=convert(value.slice(last,span.index))+span[0];last=span.index+span[0].length}
+  return m[1]+out+convert(value.slice(last));
  }
  let result='',start=0,quote='',paren=0,comment=false;
  for(let i=0;i<css.length;i++){const c=css[i],n=css[i+1];
