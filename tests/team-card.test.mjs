@@ -24,7 +24,7 @@ test('same banner styles and renderer in public team and editor',()=>{
  assert.ok(profile.includes('/profile-cover.css?v=1'));assert.ok(home.includes('/profile-cover.css?v=1'));
  assert.ok(read('profile-cover.css').includes('.studio-cover,.editor-preview-cover,.team-card-cover{'));
  assert.ok(lib.includes('renderTeamCard('));assert.ok(js.includes('renderTeamCard('));
- assert.ok(profile.includes('id="team-card-editor"'));assert.ok(profile.includes('id="profile-team-cover"'));assert.ok(profile.includes('id="profile-team-admin"'));
+ assert.ok(profile.includes('id="team-card-editor"'));assert.ok(profile.includes('id="profile-team-visibility"'));assert.ok(profile.includes('id="profile-team-admin"'));
  assert.ok(api.includes("coverRoute=req.query?.route==='team-cover'"));assert.ok(api.includes('if(!filename)return missing()'));
  assert.ok(read('api/account.js').includes("'team-cover':team"));
 });

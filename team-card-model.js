@@ -11,3 +11,17 @@ export function teamAppearance(m={}){
 }
 
 export const GRIMOIRE_COLLECTION=Object.freeze({frame:'grimoire',ornament:'shadowHalo',effect:'redMist',plate:'engraved',prefix:'clover5',finish:'obsidian',nameFont:'serif',intensity:'bold'});
+
+// New profiles default to syncing their selected display assets on save.
+// Preserve every legacy privacy choice; previously stored private assets are not published retroactively.
+export function teamVisibility(m={}){
+ const old=['vimo_team_public','vimo_team_avatar','vimo_team_cover'].some(k=>m[k]==='yes'||m[k]==='no');
+ if(!old)return m.vimo_display_name||m.vimo_avatar||m.vimo_cover?'role':'full';
+ if(m.vimo_team_public!=='yes')return 'role';
+ const avatar=m.vimo_team_avatar==='yes',cover=m.vimo_team_cover==='yes';
+ return avatar&&cover?'full':avatar?'avatar':cover?'cover':'name';
+}
+export function teamVisibilityFlags(v){
+ const publicProfile=['full','avatar','cover','name'].includes(v);
+ return {teamPublic:publicProfile,teamAvatar:publicProfile&&(v==='full'||v==='avatar'),showCover:publicProfile&&(v==='full'||v==='cover')};
+}

@@ -20,7 +20,7 @@ test('membership is independent of personal publication',()=>{
  assert.ok(server.includes("m.vimo_team_public==='yes'"));assert.ok(server.includes("if(!shared)"));
  assert.ok(server.includes("m.vimo_team_avatar==='yes'"));
  assert.ok(server.includes('profiles.filter(Boolean).map(p=>({name:p.name,kind:p.kind,role:p.role,description:p.description,avatar:'));
- assert.ok(profile.includes('id="profile-team-public"'));assert.ok(profile.includes('id="profile-team-avatar"'));
+ assert.ok(profile.includes('id="profile-team-visibility"'));assert.ok(!profile.includes('id="profile-team-public"'));assert.ok(!profile.includes('id="profile-team-avatar"'));
  assert.ok(!html.includes('community-podium'));assert.ok(!read('index.html').includes('community-activity.js'));
 });
 test('login username rename is authenticated, unique, and preserves user UUID',()=>{
