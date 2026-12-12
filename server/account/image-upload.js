@@ -1,5 +1,5 @@
 import {createHash,randomUUID} from 'node:crypto';
-import {put,list,del} from '@vercel/blob';
+import {createR2Store,isPublicImageUrl} from './r2-storage.js';
 
 export const MAX_BYTES=3*1024*1024,MAX_IMAGES=30;
 const TYPES=Object.freeze({jpg:'image/jpeg',jpeg:'image/jpeg',png:'image/png',webp:'image/webp',gif:'image/gif'});
@@ -23,10 +23,10 @@ export function decodeImage(body={}){
 }
 function publicItem(b,prefix){
  if(!validPath(b?.pathname,prefix))return null;
- try{const u=new URL(b.url);if(u.protocol!=='https:'||!u.hostname.endsWith('.public.blob.vercel-storage.com')||decodeURIComponent(u.pathname)!=='/'+b.pathname||u.search||u.hash)return null}catch{return null}
+ if(!isPublicImageUrl(b.url,b.pathname))return null;
  return {id:b.pathname.slice(prefix.length),url:b.url,size:Number(b.size)||0,uploadedAt:b.uploadedAt||null};
 }
-export async function imageUploadAction(req,res,identity,store={put,list,del},token=process.env.BLOB_READ_WRITE_TOKEN){
+export async function imageUploadAction(req,res,identity,store=createR2Store(),token=process.env.R2_SECRET_ACCESS_KEY){
  const respond=(status,data)=>res.status(status).json(data);
  if(!token)return respond(503,{error:'Armazenamento de imagens ainda não configurado.'});
  if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(identity?.id||''))return respond(401,{error:'Sessão inválida.'});
@@ -55,5 +55,5 @@ export async function imageUploadAction(req,res,identity,store={put,list,del},to
   const item=publicItem({...blob,size:decoded.bytes.length,uploadedAt:new Date().toISOString()},prefix);
   if(!item)return respond(503,{error:'O armazenamento não retornou um link público válido.'});
   return respond(201,{item});
- }catch{console.warn('vimo_public_image_storage_unavailable');return respond(503,{error:'Armazenamento temporariamente indisponível. Tente novamente.'})}
+ }catch(error){const code=String(error?.name||'UnknownError');const status=error?.$metadata?.httpStatusCode||error?.storageStatus||0;console.warn('vimo_r2_storage_unavailable',code.replace(/[^a-zA-Z0-9_]/g,'').slice(0,50),status);return respond(503,{error:status===401||status===403?'Não foi possível acessar o Cloudflare R2. Confira as credenciais e permissões.':status===404?'Bucket R2 não encontrado. Confira o nome configurado.':'Armazenamento R2 temporariamente indisponível. Tente novamente.'})}
 }
