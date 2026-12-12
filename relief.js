@@ -192,10 +192,10 @@
    }
    function render(now){
      frame=0;if(!allowed()||!inView){last=0;return}
+     const active=moving(),interval=Math.max(compact.matches?1000/14:1000/24,Math.min(125,paintCost*3));
+     if((active||dirty)&&now-lastPaint<interval-1){schedule();return}
      if(dirty){if(!measure()){last=0;return}dirty=false}
      if(!geometry)return;
-     const active=moving(),interval=Math.max(compact.matches?1000/14:1000/24,Math.min(125,paintCost*3));
-     if(active&&now-lastPaint<interval-1){schedule();return}
      const dt=last?Math.min(100,now-last):16;last=now;
      if(active){
        time+=dt/1000;
@@ -238,7 +238,7 @@
    window.addEventListener('pointercancel',release,{passive:true});
    site.addEventListener('pointerleave',()=>{desired=null;touchId=null},{passive:true});
    window.addEventListener('blur',()=>{desired=null;touchId=null});
-   window.addEventListener('scroll',()=>{if(touchId!==null){desired=null;touchId=null}invalidate()},{passive:true});
+   window.addEventListener('scroll',()=>{if(touchId!==null){desired=null;touchId=null}dirty=true;schedule()},{passive:true});
    window.addEventListener('resize',invalidate,{passive:true});
    if('ResizeObserver' in window){const observer=new ResizeObserver(invalidate);observer.observe(pane)}
    if('IntersectionObserver' in window){const visibility=new IntersectionObserver(([entry])=>{inView=entry.isIntersecting;sync()});visibility.observe(pane)}

@@ -70,3 +70,10 @@ test('mobile uses direct composited canvases, limits render work and morphs the 
  assert.ok(source.includes("toolBar.style.width=next+'px'"));
  assert.ok(css.includes('transition:width .40s'));
 });
+
+test('source compositing is shared within each frame and hidden sections avoid raster work',()=>{
+ assert.ok(source.includes('renderSelection(lens,entry,sceneBounds,sceneReady)'));
+ assert.ok(source.includes('if(!visible){pendingTiles.clear();return}'));
+ assert.ok(source.includes("if(!entry||input.closest('[hidden]'))return"));
+ assert.ok(source.includes("frame.style.transform='translateX('+nav.scrollLeft+'px)'"));
+});

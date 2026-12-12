@@ -84,7 +84,7 @@
     delete node.dataset.optical;node.style.removeProperty('--glass-filter');
   }
   function refresh(node){
-    if(compact.matches||node.dataset.v7Pixels==='ready'||node.matches('.category-tabs,.tool-tabs,.glass-traveller')||!optical||reduceTransparency.matches||contrast.matches){clear(node);return}
+    if(compact.matches||node.dataset.v7Pixels==='ready'||node.matches('.category-tabs,.tool-tabs,.glass-traveller,.glass-frame')||!optical||reduceTransparency.matches||contrast.matches){clear(node);return}
     const rect=node.getBoundingClientRect(),style=getComputedStyle(node);
     const w=node.offsetWidth||Math.round(rect.width),h=node.offsetHeight||Math.round(rect.height);
     if(!optical||reduceTransparency.matches||contrast.matches||w<12||h<12||style.display==='none'||w*h>(compact.matches?90000:240000)||
@@ -187,11 +187,11 @@
     if(ctx&&sc){const entry={id:++nextLensId,lens,canvas,surface,source,ctx,sc,map:null,key:'',lastDraw:'',serial:0,appliedSerial:0};pixelLenses.set(lens,entry);entriesById.set(entry.id,entry);}
   }
   function pixelFallback(lens){delete lens.dataset.v7Pixels;delete lens.dataset.glassRenderer;const entry=pixelLenses.get(lens);if(entry){entry.lastDraw='';entry.appliedSerial=++entry.serial;pendingTiles.delete(entry.id)}refresh(lens)}
-  function renderSelection(lens,entry){
+  function renderSelection(lens,entry,sceneBounds,sceneReady){
     if(lens.hidden||!lens.offsetWidth||!lens.offsetHeight)return;
     if(!sceneCanvas||scenePane?.dataset.rendered!=='true'||reduceTransparency.matches||contrast.matches||forcedColors.matches){pixelFallback(lens);return}
-    const box=lens.getBoundingClientRect(),bg=sceneCanvas.getBoundingClientRect();
-    if(!box.width||!box.height||!bg.width||!bg.height||box.right<=bg.left||box.left>=bg.right||box.bottom<=bg.top||box.top>=bg.bottom){pixelFallback(lens);return}
+    const box=lens.getBoundingClientRect(),bg=sceneBounds;
+    if(!box.width||!box.height||!bg?.width||!bg?.height||box.right<=bg.left||box.left>=bg.right||box.bottom<=bg.top||box.top>=bg.bottom){pixelFallback(lens);return}
     // The spring scales the target geometry. Sample using its *current* screen bounds.
     const w=lens.offsetWidth,h=lens.offsetHeight,r=Math.min(w,h)/2;
     const isFrame=lens.classList.contains('glass-frame'),mobile=compact.matches;
@@ -202,7 +202,7 @@
     const kx=cw/w,ky=ch/h,pad=36,pw=Math.ceil(pad*kx),ph=Math.ceil(pad*ky),sw=cw+2*pw,sh=ch+2*ph;
     const {canvas,surface,source,ctx,sc}=entry;
     try{
-      if(!prepareScene()){pixelFallback(lens);return}
+      if(!sceneReady){pixelFallback(lens);return}
       const drawKey=[textureRevision,box.left-bg.left,box.top-bg.top,box.width,box.height,cw,ch].map(v=>Math.round(v*100)/100).join(':');
       if(entry.lastDraw===drawKey)return;
       entry.lastDraw=drawKey;
@@ -269,7 +269,12 @@
       pixelsFrame=0;if(document.hidden)return;
       lastPixelPaint=performance.now();
       const begin=performance.now();
-      for(const [lens,entry] of pixelLenses)renderSelection(lens,entry);
+      // Read the common source bounds and composite its tint only once per optical frame.
+      const sceneBounds=sceneCanvas?.getBoundingClientRect();
+      const visible=sceneBounds&&sceneBounds.bottom>0&&sceneBounds.top<window.innerHeight&&sceneBounds.width>0&&sceneBounds.height>0;
+      if(!visible){pendingTiles.clear();return}
+      const sceneReady=scenePane?.dataset.rendered==='true'&&!reduceTransparency.matches&&!contrast.matches&&!forcedColors.matches&&prepareScene();
+      for(const [lens,entry] of pixelLenses)renderSelection(lens,entry,sceneBounds,sceneReady);
       const cost=performance.now()-begin;
       renderCost=renderCost*.8+cost*.2;
       // Adapt sampling density, never IOR, refraction, dispersion or shine.
@@ -277,14 +282,15 @@
       if(renderCost>15){quality=Math.max(.65,quality-.1);fastFrames=0}
       else if(renderCost<6){if(++fastFrames>=24){quality=Math.min(1,quality+.05);fastFrames=0}}
       else fastFrames=0;
-      if(before!==quality||document.querySelector('.tool-tabs[data-glass-morph="moving"]'))schedulePixels();
+      if(before!==quality||toolBar?.dataset.glassMorph==='moving')schedulePixels();
     });
   }
   document.addEventListener('spoti:fluted-frame',()=>{sceneRevision++;schedulePixels()});
-  document.querySelectorAll('.header-navigation nav').forEach(nav=>nav.addEventListener('scroll',schedulePixels,{passive:true}));
+  document.querySelectorAll('.header-navigation nav').forEach(nav=>nav.addEventListener('scroll',()=>{const frame=nav.querySelector(':scope > .glass-frame');if(frame)frame.style.transform='translateX('+nav.scrollLeft+'px)';schedulePixels()},{passive:true}));
   document.addEventListener('spoti:glass-restored',()=>{for(const entry of pixelLenses.values())entry.lastDraw='';schedulePixels()});
   document.addEventListener('visibilitychange',()=>{if(document.hidden){if(pixelsFrame)cancelAnimationFrame(pixelsFrame);clearTimeout(pixelTimer);pixelsFrame=pixelTimer=0;pendingTiles.clear()}else{schedulePixels();dispatchWorker()}});
   forcedColors.addEventListener('change',schedulePixels);
+  if(scenePane&&'IntersectionObserver' in window){const sourceVisibility=new IntersectionObserver(([entry])=>{if(entry.isIntersecting){for(const e of pixelLenses.values())e.lastDraw='';schedulePixels()}});sourceVisibility.observe(scenePane);}
   // Persistent liquid lens: independent spring-driven edges retain velocity on retarget.
   const segments=[...document.querySelectorAll('.category-tabs,.tool-tabs,.lab-preview-switch,.lab-effects')];
   const lenses=new Map();
@@ -295,7 +301,7 @@
     const opticalSelection=nav.matches('.category-tabs,.tool-tabs');
     if(opticalSelection){
       nodes.push(lens);attachPixelLens(lens);
-      const frame=document.createElement('span');frame.className='glass-frame';frame.setAttribute('aria-hidden','true');nav.prepend(frame);attachPixelLens(frame);
+      const frame=document.createElement('span');frame.className='glass-frame';frame.setAttribute('aria-hidden','true');frame.style.transform='translateX('+nav.scrollLeft+'px)';nav.prepend(frame);attachPixelLens(frame);
     }
     lenses.set(nav,{lens,opticalSelection,edges:null,target:null,velocity:[0,0,0,0]});
   }
