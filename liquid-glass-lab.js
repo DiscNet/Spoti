@@ -128,6 +128,26 @@ function cpuDraw(W,H,left,top,w,h,r){
  }
  cc.putImageData(image,0,0);lastCpu=performance.now();
 }
+// Sample the actual already-rendered lens, once after motion settles.
+ // No second shader, perpetual animation or pixel readback.
+const sample=$('lg-copy-sample');
+const sampleCtx=sample?.getContext('2d',{alpha:false});
+let sampleKey='';
+function paintExportSample(W,H,left,top,w,h,source,key){
+ if(!sampleCtx||!sample||sampleKey===key)return;
+ try{
+  const sw=sample.width,sh=sample.height;
+  const scale=Math.max(w/(sw*.70),h/(sh*.72),.01),cropW=sw*scale,cropH=sh*scale;
+  const originX=clamp(left+w/2-cropW/2,0,Math.max(0,W-cropW));
+  const originY=clamp(top+h/2-cropH/2,0,Math.max(0,H-cropH));
+  sampleCtx.setTransform(sw/cropW,0,0,sh/cropH,-originX*sw/cropW,-originY*sh/cropH);
+  sampleCtx.fillStyle='#343a76';sampleCtx.fillRect(originX,originY,cropW,cropH);
+  sampleCtx.drawImage(background,0,0,W,H);
+  sampleCtx.drawImage(source,left,top,w,h);
+  sampleCtx.setTransform(1,0,0,1,0,0);
+  sampleKey=key;sample.dataset.ready='true';
+ }catch{}
+}
 function draw(now){
  frame=0;if(!visible()){lastFrame=0;return}
  const W=stage.clientWidth,H=stage.clientHeight;if(W<12||H<12)return;
@@ -147,7 +167,7 @@ function draw(now){
  if(sizeKey!==nextSizeKey){sizeKey=nextSizeKey;const sizes=shapes.map(s=>dimensions(W,H,s));maxWidth=Math.max(...sizes.map(s=>s.w));maxHeight=Math.max(...sizes.map(s=>s.h))}
  // Same continuous geometry for the compositor and optics; no independent CSS tween.
  const paintKey=[revision,w,h,r,left,top,morphing,compact.matches].join(':');
- if(lastPaintKey===paintKey){if(morphing||mx||my)schedule();else lastFrame=0;return}
+ if(lastPaintKey===paintKey&&(sampleKey===paintKey||morphing||mx||my||drag||!sampleCtx)){if(morphing||mx||my)schedule();else lastFrame=0;return}
  lastPaintKey=paintKey;
  const k=Math.min(devicePixelRatio||1,compact.matches?1:1.5,480/maxWidth,260/maxHeight);
  const accelerated=window.VimoGlassOptimized?.draw({surface:gpu,scene:background,revision,box:{left,top,width:w,height:h},bg:{left:0,top:0,width:W,height:H},w,h,cw:Math.max(1,Math.round(maxWidth*k)),ch:Math.max(1,Math.round(maxHeight*k)),radius:r});
@@ -155,7 +175,8 @@ function draw(now){
  lens.style.width=w+'px';lens.style.height=h+'px';lens.style.transform='translate3d('+left+'px,'+top+'px,0)';
  gpu.hidden=!accelerated;cpu.hidden=!!accelerated;
  if(!accelerated)cpuDraw(W,H,left,top,w,h,r);
- const status=$('lg-renderer'),label=accelerated?'WEBGL / REFRAÇÃO':'CPU / REFRAÇÃO';if(status&&status.textContent!==label)status.textContent=label;
+ if(!morphing&&!mx&&!my&&!drag)paintExportSample(W,H,left,top,w,h,accelerated?gpu:cpu,paintKey);
+ const status=$('lg-renderer'),label=accelerated?'Refração WebGL':'Refração por CPU';if(status&&status.textContent!==label)status.textContent=label;
  if(morphing||mx||my)schedule();else lastFrame=0;
 }
 function schedule(){if(!frame&&visible())frame=requestAnimationFrame(draw)}
@@ -184,7 +205,7 @@ for(const key of ['x','y'])$('lg-'+key)?.addEventListener('input',e=>{if(key==='
 panel.querySelectorAll('[data-lg-shape]').forEach(b=>b.addEventListener('click',()=>{if(shapes.includes(b.dataset.lgShape)){shape=b.dataset.lgShape;syncControls()}}));
 $('lg-reset')?.addEventListener('click',()=>{x=y=50;syncControls()});
 const copy=$('lg-copy'),feedback=$('lg-feedback'),exportField=$('lg-export');
-const assetPaths=['/liquid-glass-optical-gpu.js?v=lab1','/liquid-glass-lab.js?v=4','/liquid-glass-lab.css?v=3'];
+const assetPaths=['/liquid-glass-optical-gpu.js?v=lab1','/liquid-glass-lab.js?v=5','/liquid-glass-lab.css?v=4'];
 function loadExport(){
  if(!copy||exportAssets)return Promise.resolve(exportAssets);
  if(!exportPromise){exportPromise=Promise.all(assetPaths.map(async path=>{const response=await fetch(path,{cache:'force-cache'});if(!response.ok)throw Error('HTTP '+response.status);return response.text()})).then(a=>exportAssets=a).catch(e=>{exportPromise=null;throw e})}
@@ -203,8 +224,9 @@ function copyState(state,title,detail){
  copy.dataset.copyState=state;copy.disabled=state==='loading';
  copy.setAttribute('aria-busy',String(state==='loading'));
  $('lg-copy-label').textContent=title;$('lg-copy-detail').textContent=detail;
+ $('lg-copy-action').textContent={idle:'Copiar',loading:'Preparando',success:'Copiado',manual:'Selecionar',error:'Repetir'}[state]||'Copiar';
 }
-function resetCopyLater(){clearTimeout(copyReset);copyReset=setTimeout(()=>copyState('idle','Copiar efeito para IA','Shader, refração e geometria'),2600)}
+function resetCopyLater(){clearTimeout(copyReset);copyReset=setTimeout(()=>copyState('idle','Copiar efeito para IA','O vidro, pronto para outro projeto.'),2600)}
 if(copy)copy.addEventListener('click',async()=>{
  if(copy.disabled)return;clearTimeout(copyReset);copyState('loading','Preparando código','Reunindo os arquivos do efeito');
  try{

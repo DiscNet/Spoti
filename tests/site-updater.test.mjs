@@ -35,3 +35,12 @@ test('build embeds a real release id and serves an uncached manifest',()=>{
 test('copy button reports success only after clipboard resolves and preserves manual fallback',()=>{
  const app=read('liquid-glass-lab.js');assert.ok(app.includes("await navigator.clipboard.writeText(value)"));assert.ok(app.includes("copyState('success'"));assert.ok(app.indexOf("copyState('success'")>app.indexOf("await navigator.clipboard.writeText(value)"));assert.ok(app.includes("exportField.select()"));assert.ok(read('index.html').includes('id="lg-copy-label"'));
 });
+
+test('export specimen uses already rendered material only at rest, labels are plain',()=>{
+ const app=read('liquid-glass-lab.js'),html=read('index.html'),updater=read('site-updater.js');
+ assert.ok(html.includes('id="lg-copy-sample"'));assert.ok(html.includes('id="lg-copy-action"'));
+ assert.ok(app.includes('sampleCtx.drawImage(source,left,top,w,h)'));
+ assert.ok(app.includes('if(!morphing&&!mx&&!my&&!drag)paintExportSample'));
+ assert.ok(!html.includes('UTILITÁRIOS / OPTICAL LAB'));assert.ok(!html.includes('AURORA / 01'));
+ assert.ok(!updater.includes('BUILD / '));assert.ok(!updater.includes('VIMOBR<span> / </span>'));
+});

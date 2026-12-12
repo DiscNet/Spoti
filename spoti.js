@@ -35,7 +35,7 @@ function showAlbum(data){
  const panel=el('spotify-album-result'),list=el('spotify-album-tracks'),cover=el('spotify-album-cover'),archive=el('spotify-album-archive');
  const playlist=data.kind==='playlist';displayedPlaylist=playlist?data:null;
  const more=el('spotify-playlist-more');more.hidden=!playlist||data.complete||data.limit>=1000||(Number.isInteger(data.totalTracks)&&data.tracks.length>=data.totalTracks);more.disabled=false;
- el('spotify-collection-kind').textContent=playlist?'PLAYLIST / SPOTIFY':'ÁLBUM / SPOTIFY';
+ el('spotify-collection-kind').textContent=playlist?'Playlist do Spotify':'Álbum do Spotify';
  list.setAttribute('aria-label',playlist?'Faixas da playlist':'Faixas do álbum');
  list.replaceChildren();cover.hidden=true;cover.removeAttribute('src');
  el('spotify-album-title').textContent=data.title||(playlist?'Playlist do Spotify':'Álbum do Spotify');

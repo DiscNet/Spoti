@@ -47,3 +47,5 @@ html[data-vimo-theme=light] #vr-action:hover{background:#62358d}
 @media(prefers-reduced-motion:reduce){.vimo-release,.vimo-release *{animation:none!important;transition:none!important}}
 html[data-motion=paused] .vimo-release,html[data-motion=paused] .vimo-release *{animation:none!important;transition:none!important}
 @media(forced-colors:active){.vimo-release{border:1px solid CanvasText;background:Canvas;color:CanvasText}.vr-visual{display:none}.vimo-release{grid-template-columns:1fr}.vr-content *{color:CanvasText}#vr-action{border:1px solid ButtonText;background:ButtonFace;color:ButtonText}}
+
+.vr-visual-caption{font-size:12px;letter-spacing:-.02em;font-weight:700}.vr-eyebrow{font-size:11px;letter-spacing:0}.vr-footer #vr-version{letter-spacing:0;text-transform:none}
