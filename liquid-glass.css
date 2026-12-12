@@ -238,3 +238,20 @@ html[data-motion=paused] .site .header-navigation .tool-tabs{transition:none}
  .site .header-navigation :is(.category-tabs,.tool-tabs)>.glass-frame{background:#302738!important}
 }
 @media(forced-colors:active){.site .header-navigation :is(.category-tabs,.tool-tabs)>.glass-frame{background:Canvas!important}}
+
+/* Navigation-only soft transmission. The optical canvas already uses a blurred
+   source; this CSS fallback applies only until the real optical pixels are ready. */
+@media not all and (prefers-reduced-transparency:reduce){
+ @media not all and (prefers-contrast:more){
+  @media (forced-colors:none){
+   .site .header-navigation :is(.category-tabs,.tool-tabs)>.glass-frame:not([data-v7-pixels="ready"]){
+    -webkit-backdrop-filter:blur(5px);backdrop-filter:blur(5px);
+   }
+   @media(max-width:720px),(pointer:coarse){
+    .site .header-navigation :is(.category-tabs,.tool-tabs)>.glass-frame:not([data-v7-pixels="ready"]){
+     -webkit-backdrop-filter:blur(3.5px);backdrop-filter:blur(3.5px);
+    }
+   }
+  }
+ }
+}

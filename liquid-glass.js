@@ -123,19 +123,54 @@
   // Shared, composited header texture. Refresh only on a source frame or style change.
   const preparedScene=document.createElement('canvas');
   const preparedCtx=preparedScene.getContext('2d');
+  const sharpScene=document.createElement('canvas'),sharpCtx=sharpScene.getContext('2d');
+  const softScratch=document.createElement('canvas'),softCtx=softScratch.getContext('2d');
   let sceneRevision=0,preparedRevision=-1,preparedStyle='',renderCost=0,quality=1,fastFrames=0;
-  function prepareScene(){
-    if(!preparedCtx||!sceneCanvas?.width||!sceneCanvas?.height)return false;
-    const filter=getComputedStyle(sceneCanvas).filter||'none',tint=getComputedStyle(scenePane,'::after').backgroundColor;
-    const style=[sceneCanvas.width,sceneCanvas.height,filter,tint,getComputedStyle(scenePane).backgroundColor].join(':');
-    if(preparedRevision===sceneRevision&&preparedStyle===style)return true;
+  // CSS-pixel blur mapped to the source texture's actual resolution (including mobile zoom).
+  function navigationBlurRadius(w,h,bounds,mobile){
+    const scale=Math.min(w/Math.max(1,bounds.width),h/Math.max(1,bounds.height));
+    return Math.max(.5,Math.min(7,(mobile?3.5:5)*scale));
+  }
+  function prepareScene(bounds){
+    if(!preparedCtx||!sharpCtx||!sceneCanvas?.width||!sceneCanvas?.height)return false;
+    const sourceStyle=getComputedStyle(sceneCanvas),paneStyle=getComputedStyle(scenePane);
+    const filter=sourceStyle.filter||'none',tint=getComputedStyle(scenePane,'::after').backgroundColor;
     const w=sceneCanvas.width,h=sceneCanvas.height;
-    if(preparedScene.width!==w||preparedScene.height!==h){preparedScene.width=w;preparedScene.height=h}
-    preparedCtx.setTransform(1,0,0,1,0,0);preparedCtx.clearRect(0,0,w,h);
-    preparedCtx.fillStyle=getComputedStyle(scenePane).backgroundColor||'#1b0b30';preparedCtx.fillRect(0,0,w,h);
-    preparedCtx.save();if('filter' in preparedCtx)preparedCtx.filter=filter;
-    preparedCtx.drawImage(sceneCanvas,0,0,w,h);preparedCtx.restore();
-    if(tint){preparedCtx.fillStyle=tint;preparedCtx.fillRect(0,0,w,h)}
+    const radius=Math.round(navigationBlurRadius(w,h,bounds,compact.matches)*10)/10;
+    const style=[w,h,filter,tint,paneStyle.backgroundColor,radius].join(':');
+    if(preparedRevision===sceneRevision&&preparedStyle===style)return true;
+    for(const canvas of [preparedScene,sharpScene]){
+      if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}
+    }
+    sharpCtx.setTransform(1,0,0,1,0,0);
+    sharpCtx.fillStyle=paneStyle.backgroundColor||'#1b0b30';sharpCtx.fillRect(0,0,w,h);
+    sharpCtx.save();if('filter' in sharpCtx)sharpCtx.filter=filter;
+    sharpCtx.drawImage(sceneCanvas,0,0,w,h);sharpCtx.restore();
+    if(tint){sharpCtx.fillStyle=tint;sharpCtx.fillRect(0,0,w,h)}
+    // Blur only the scene before refraction. The shader still draws sharp specular rims,
+    // and the HTML labels remain untouched. Both navigation bars share this one texture.
+    preparedCtx.setTransform(1,0,0,1,0,0);
+    preparedCtx.imageSmoothingEnabled=true;preparedCtx.imageSmoothingQuality='high';
+    preparedCtx.drawImage(sharpScene,0,0,w,h);
+    let nativeBlur=false;
+    if('filter' in preparedCtx){
+      preparedCtx.save();
+      try{
+        preparedCtx.filter='blur('+radius+'px)';
+        if(preparedCtx.filter!=='none'){
+          // The opaque base avoids transparent/dark halos at the texture boundary.
+          preparedCtx.drawImage(sharpScene,0,0,w,h);nativeBlur=true;
+        }
+      }finally{preparedCtx.restore()}
+    }
+    // Canvas-filter compatibility path: bilinear downsample/upsample, no pixel readback.
+    if(!nativeBlur&&softCtx){
+      const factor=Math.max(2,radius*1.65),sw=Math.max(1,Math.ceil(w/factor)),sh=Math.max(1,Math.ceil(h/factor));
+      if(softScratch.width!==sw||softScratch.height!==sh){softScratch.width=sw;softScratch.height=sh}
+      softCtx.imageSmoothingEnabled=true;softCtx.imageSmoothingQuality='high';
+      softCtx.drawImage(sharpScene,0,0,sw,sh);
+      preparedCtx.drawImage(softScratch,0,0,w,h);
+    }
     preparedStyle=style;preparedRevision=sceneRevision;textureRevision++;return true;
   }
   let textureRevision=0,cpuWorker=null,workerFailed=false,workerBusy=false,workerTimer=0,nextLensId=0;
@@ -273,7 +308,7 @@
       const sceneBounds=sceneCanvas?.getBoundingClientRect();
       const visible=sceneBounds&&sceneBounds.bottom>0&&sceneBounds.top<window.innerHeight&&sceneBounds.width>0&&sceneBounds.height>0;
       if(!visible){pendingTiles.clear();return}
-      const sceneReady=scenePane?.dataset.rendered==='true'&&!reduceTransparency.matches&&!contrast.matches&&!forcedColors.matches&&prepareScene();
+      const sceneReady=scenePane?.dataset.rendered==='true'&&!reduceTransparency.matches&&!contrast.matches&&!forcedColors.matches&&prepareScene(sceneBounds);
       for(const [lens,entry] of pixelLenses)renderSelection(lens,entry,sceneBounds,sceneReady);
       const cost=performance.now()-begin;
       renderCost=renderCost*.8+cost*.2;

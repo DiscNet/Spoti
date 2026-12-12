@@ -77,3 +77,17 @@ test('source compositing is shared within each frame and hidden sections avoid r
  assert.ok(source.includes("if(!entry||input.closest('[hidden]'))return"));
  assert.ok(source.includes("frame.style.transform='translateX('+nav.scrollLeft+'px)'"));
 });
+
+test('navigation blur is shared, CSS-pixel-scaled and applied before optical rendering',()=>{
+ const part=source.slice(source.indexOf('function navigationBlurRadius'),source.indexOf('function prepareScene'));
+ const radius=vm.runInNewContext(part+';navigationBlurRadius');
+ assert.equal(radius(400,200,{width:400,height:200},true),3.5);
+ assert.equal(radius(800,400,{width:400,height:200},false),7);
+ assert.equal(radius(200,100,{width:400,height:200},false),2.5);
+ assert.ok(source.includes("preparedCtx.filter='blur('+radius+'px)'"));
+ assert.ok(source.includes('preparedCtx.drawImage(softScratch,0,0,w,h)'));
+ assert.ok(source.includes('scene:preparedScene,revision:textureRevision'));
+ assert.ok(source.includes('&&prepareScene(sceneBounds)'));
+ const css=readFileSync(new URL('../liquid-glass.css',import.meta.url),'utf8');
+ assert.ok(css.includes('>.glass-frame:not([data-v7-pixels="ready"])'));
+});
