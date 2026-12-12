@@ -9,7 +9,7 @@
   const chromium=/Chrome\/|Chromium\/|Edg\/|OPR\//.test(navigator.userAgent)&&!/CriOS\/|EdgiOS\//.test(navigator.userAgent);
   const optical=chromium&&CSS.supports('backdrop-filter','url("#spoti-glass-test")');
   const compact=matchMedia('(max-width: 720px), (pointer: coarse)');
-  const nodes=[...document.querySelectorAll('.category-tabs,.tool-tabs,.category-tabs > .category-tab,.tool-tabs > .tool-tab,.chat-launch,.form-row,.form-row .field,.lab-preview-switch,.lab-effects,#ai-form,.audio-action')];
+  const nodes=[...document.querySelectorAll('.category-tabs,.tool-tabs,.chat-launch,.form-row,.form-row .field,.lab-preview-switch,.lab-effects,#ai-form,.audio-action')];
   const svg=document.createElementNS(NS,'svg');
   svg.setAttribute('width','0');svg.setAttribute('height','0');svg.setAttribute('aria-hidden','true');
   Object.assign(svg.style,{position:'fixed',top:'0',left:'0',pointerEvents:'none',overflow:'hidden'});
@@ -90,7 +90,7 @@
     if(!optical||reduceTransparency.matches||contrast.matches||w<12||h<12||style.display==='none'||w*h>(compact.matches?90000:240000)||
       (node.matches('.form-row')&&style.display==='grid')||
       (node.matches('.form-row .field')&&getComputedStyle(node.parentElement).display!=='grid')){clear(node);return}
-    const r=node.matches('.category-tabs > .category-tab,.tool-tabs > .tool-tab')?Math.min(w,h)/2:Math.min(w/2,h/2,parseFloat(style.borderTopLeftRadius)||0);
+    const r=node.matches('.glass-traveller')?Math.min(w,h)/2:Math.min(w/2,h/2,parseFloat(style.borderTopLeftRadius)||0);
     const key=[w,h,r,compact.matches].join(':');if(filters.get(node)?.key===key)return;
     clear(node);
     try{
@@ -119,15 +119,25 @@
     const lens=document.createElement('span');
     lens.className='glass-traveller';lens.setAttribute('aria-hidden','true');lens.hidden=true;
     nav.prepend(lens);
-    lenses.set(nav,{lens,edges:null,target:null,velocity:[0,0,0,0]});
+    const opticalSelection=nav.matches('.category-tabs,.tool-tabs');
+    if(opticalSelection)nodes.push(lens);
+    lenses.set(nav,{lens,opticalSelection,edges:null,target:null,velocity:[0,0,0,0]});
   }
   let animation=0,lastTime=0;
   const canMove=()=>!document.hidden&&!reducedMotion.matches&&root.dataset.motion!=='paused';
   function paint(state){
     const [l,r,t,b]=state.edges;
-    state.lens.style.transform='translate3d('+l.toFixed(3)+'px,'+t.toFixed(3)+'px,0)';
-    state.lens.style.width=Math.max(1,r-l).toFixed(3)+'px';
-    state.lens.style.height=Math.max(1,b-t).toFixed(3)+'px';
+    const w=Math.max(1,r-l),h=Math.max(1,b-t);
+    if(state.opticalSelection){
+      // Bake the target geometry once, then stretch that same optical surface during the spring.
+      // This avoids generating five displacement maps for every animation frame.
+      const tw=Math.max(1,state.target[1]-state.target[0]),th=Math.max(1,state.target[3]-state.target[2]);
+      state.lens.style.width=tw+'px';state.lens.style.height=th+'px';
+      state.lens.style.transform='translate3d('+l.toFixed(3)+'px,'+t.toFixed(3)+'px,0) scale('+(w/tw).toFixed(5)+','+(h/th).toFixed(5)+')';
+    }else{
+      state.lens.style.transform='translate3d('+l.toFixed(3)+'px,'+t.toFixed(3)+'px,0)';
+      state.lens.style.width=w.toFixed(3)+'px';state.lens.style.height=h.toFixed(3)+'px';
+    }
   }
   function snap(state){state.edges=state.target.slice();state.velocity.fill(0);paint(state)}
   function tick(now){
@@ -157,6 +167,7 @@
     const button=nav.querySelector('button[aria-pressed="true"]:not([hidden]),button[aria-selected="true"]:not([hidden])');
     if(!button||!nav.offsetWidth||!button.offsetWidth){
       if(!state.lens.hidden)state.lens.hidden=true;
+      if(state.opticalSelection)clear(state.lens);
       delete nav.dataset.glassTraveller;state.edges=null;state.target=null;state.velocity.fill(0);return;
     }
     const x=button.offsetLeft,y=button.offsetTop,w=button.offsetWidth,h=button.offsetHeight;
@@ -165,6 +176,7 @@
     state.target=target;
     if(!state.edges||state.lens.hidden||!canMove())snap(state);
     if(state.lens.hidden)state.lens.hidden=false;
+    if(state.opticalSelection){paint(state);refresh(state.lens);}
     nav.dataset.glassTraveller='';
     if(!unchanged&&canMove()&&!animation){lastTime=0;animation=requestAnimationFrame(tick)}
   }

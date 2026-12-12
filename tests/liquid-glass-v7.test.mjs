@@ -21,9 +21,14 @@ test('rounded capsule has continuous zero transverse normal at center and mirror
  assert.ok(Math.abs(opticalV7(20,22,w,h,r).cy)>0);
 });
 
-test('all category and tool pills receive independent v7 optical filters',()=>{
- assert.ok(source.includes('.category-tabs > .category-tab,.tool-tabs > .tool-tab'));
+test('navigation has exactly one optical traveller per bar and no individual button filters',()=>{
+ const selector=source.match(/const nodes=\[\.\.\.document\.querySelectorAll\('([^']+)'\)\]/)[1];
+ assert.ok(!selector.includes('.category-tab,')&&!selector.includes('.tool-tab,'));
+ assert.ok(source.includes('if(opticalSelection)nodes.push(lens)'));
+ assert.ok(source.includes('if(state.opticalSelection){paint(state);refresh(state.lens);}'));
+ assert.ok(source.includes('if(state.opticalSelection)clear(state.lens)'));
  const css=readFileSync(new URL('../liquid-glass.css',import.meta.url),'utf8');
- assert.ok(css.includes('[data-optical="ready"]::before'));
- assert.ok(css.includes('>:is(.category-tab,.tool-tab)[data-optical="ready"]'));
+ assert.ok(css.includes('>.glass-traveller[data-optical="ready"]'));
+ assert.ok(!css.includes('>:is(.category-tab,.tool-tab)[data-optical="ready"]'));
+ assert.ok(css.includes('background:transparent!important;border:0!important;box-shadow:none!important'));
 });
