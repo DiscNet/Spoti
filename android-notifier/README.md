@@ -1,0 +1,2 @@
+# VimoBr Updates
+Android nativo 8.0+. Consulta o manifesto público site-version.json a cada 15 minutos, conforme agendamento do Android. Abra uma vez e permita notificações. O primeiro acesso registra a versão atual, sem falso aviso. Toque na notificação para abrir o site. Não exige conta. APK de teste assinado com chave gerada por build; para atualizar o aplicativo sem reinstalação, adote posteriormente uma chave estável privada. Compilação em GitHub Actions.
