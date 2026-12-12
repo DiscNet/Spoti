@@ -141,6 +141,7 @@ async function enterLibrary(){
  $('empty').hidden=true;
  const listing=listItems();
  $('profile-loading').setAttribute('aria-busy','false');$('profile-loading').hidden=true;$('library').hidden=false;
+ if(location.hash==='#community-settings')requestAnimationFrame(()=>$('community-settings')?.scrollIntoView({block:'start'}));
  await Promise.all([media,listing]);
  if(generation!==epoch||navigating||!user)return;
  updateHeader();
@@ -439,7 +440,8 @@ async function restoreSavedSession(){
 async function init(){
  if(!isProfile)setMode('login');setBusy(true);
  if(isProfile)showProfileStatus('Verificando sua sessão…',false,'session');
- const hash=new URLSearchParams(location.hash.slice(1));if(location.hash)history.replaceState(null,'',location.pathname+location.search);
+ const communityAnchor=isProfile&&location.hash==='#community-settings';
+ const hash=new URLSearchParams(location.hash.slice(1));if(location.hash&&!communityAnchor)history.replaceState(null,'',location.pathname+location.search);
  try{
   if(!isProfile&&hash.get('access_token')&&hash.get('refresh_token')){
    await loadConfig();
