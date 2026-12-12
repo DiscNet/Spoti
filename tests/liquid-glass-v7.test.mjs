@@ -24,7 +24,7 @@ test('rounded capsule has continuous zero transverse normal at center and mirror
 test('navigation has exactly one optical traveller per bar and no individual button filters',()=>{
  const selector=source.match(/const nodes=\[\.\.\.document\.querySelectorAll\('([^']+)'\)\]/)[1];
  assert.ok(!selector.includes('.category-tab,')&&!selector.includes('.tool-tab,'));
- assert.ok(source.includes('if(opticalSelection){nodes.push(lens);attachPixelLens(lens);}'));
+ assert.ok(source.includes('nodes.push(lens);attachPixelLens(lens);'));
  assert.ok(source.includes('if(state.opticalSelection){paint(state);refresh(state.lens);schedulePixels();}'));
  assert.ok(source.includes('if(state.opticalSelection)pixelFallback(state.lens)'));
  const css=readFileSync(new URL('../liquid-glass.css',import.meta.url),'utf8');
@@ -55,4 +55,18 @@ test('optimized GPU reuses texture and worker is an actual pixel fallback',()=>{
  assert.ok(source.includes('if(queueWorker(entry,raw,sw,sh,cw,ch))return;'));
  assert.ok(source.includes('rangeQueue=new Set()'));
  assert.ok(worker.includes('postMessage({id,key,serial,cw,ch,out:out.buffer}'));
+});
+
+test('mobile uses direct composited canvases, limits render work and morphs the lower navigation frame',()=>{
+ const gpu=readFileSync(new URL('../liquid-glass-optical-gpu.js',import.meta.url),'utf8');
+ const css=readFileSync(new URL('../liquid-glass.css',import.meta.url),'utf8');
+ assert.ok(!gpu.includes('ctx.drawImage(surface'));
+ assert.ok(!gpu.includes('gl.getError()'));
+ assert.ok(source.includes('window.VimoGlassOptimized?.draw({surface,'));
+ assert.ok(source.includes('compact.matches?1000/24:1000/45'));
+ assert.ok(source.includes('if(compact.matches||node.dataset.v7Pixels'));
+ assert.ok(source.includes("frame.className='glass-frame'"));
+ assert.ok(source.includes('function naturalToolWidth(nav)'));
+ assert.ok(source.includes("toolBar.style.width=next+'px'"));
+ assert.ok(css.includes('transition:width .40s'));
 });

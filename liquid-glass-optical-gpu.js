@@ -1,12 +1,10 @@
 /* Optical Lab 07 optimized — adapted to the VimoBr live header texture.
  * Same analytic surface and spectral coefficients as liquid-glass-optimized.html.
- * One shared GPU context, reusable scene texture, transparent output tiles.
+ * Direct composited GPU surfaces, reusable scene textures, transparent output tiles.
  */
 (() => {
  'use strict';
- function createGPU(){
-  const surface=document.createElement('canvas');
-  surface.width=512;surface.height=256;
+ function createGPU(surface){
   const gl=surface.getContext('webgl',{alpha:true,antialias:false,premultipliedAlpha:false,depth:false,stencil:false,preserveDrawingBuffer:false});
   if(!gl)return null;
   const vert='attribute vec2 aPosition;void main(){gl_Position=vec4(aPosition,0.,1.);}';
@@ -40,7 +38,8 @@
   return {
    draw({scene,revision,box,bg,w,h,cw,ch,ctx,light}){
     if(lost||gl.isContextLost())return false;
-    if(cw>surface.width||ch>surface.height||cw<1||ch<1)return false;
+    if(cw<1||ch<1)return false;
+    if(surface.width!==cw||surface.height!==ch){surface.width=cw;surface.height=ch}
     gl.useProgram(program);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,texture);
     if(!ready||tw!==scene.width||th!==scene.height){
      gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,scene);
@@ -55,15 +54,22 @@
     gl.uniform2f(u.uLight,light?.[0]??-.64,light?.[1]??-.77);
     gl.uniform4f(u.uRect,w/2,h/2,w,h);gl.uniform3f(u.uParam,Math.min(w,h)/2,h<=60?.63:h<=85?.78:1,h<=60?.65:h<=85?.8:1);
     gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
-    if(gl.getError()!==gl.NO_ERROR)return false;
-    ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,cw,ch);
-    ctx.drawImage(surface,0,surface.height-ch,cw,ch,0,0,cw,ch);
+    // The browser composites the WebGL canvas directly, without a readback.
     return true;
    }
   };
  }
- let gpu=null,failed=false;
+ const renderers=new WeakMap();
  window.VimoGlassOptimized={
-  draw(options){if(failed)return false;try{gpu??=createGPU();if(!gpu||!gpu.draw(options)){failed=true;gpu=null;return false}return true}catch{failed=true;gpu=null;return false}}
+  draw(options){
+   const surface=options.surface;if(!surface)return false;
+   let entry=renderers.get(surface);
+   if(!entry){
+    entry={gpu:null,failed:false};renderers.set(surface,entry);
+    surface.addEventListener('webglcontextrestored',()=>{renderers.delete(surface);document.dispatchEvent(new Event('spoti:glass-restored'))});
+   }
+   if(entry.failed)return false;
+   try{entry.gpu??=createGPU(surface);if(!entry.gpu||!entry.gpu.draw(options)){entry.failed=true;return false}return true}catch{entry.failed=true;return false}
+  }
  };
 })();

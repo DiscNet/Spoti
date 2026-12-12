@@ -84,7 +84,7 @@
     delete node.dataset.optical;node.style.removeProperty('--glass-filter');
   }
   function refresh(node){
-    if(node.dataset.v7Pixels==='ready'||!optical||reduceTransparency.matches||contrast.matches){clear(node);return}
+    if(compact.matches||node.dataset.v7Pixels==='ready'||node.matches('.category-tabs,.tool-tabs,.glass-traveller')||!optical||reduceTransparency.matches||contrast.matches){clear(node);return}
     const rect=node.getBoundingClientRect(),style=getComputedStyle(node);
     const w=node.offsetWidth||Math.round(rect.width),h=node.offsetHeight||Math.round(rect.height);
     if(!optical||reduceTransparency.matches||contrast.matches||w<12||h<12||style.display==='none'||w*h>(compact.matches?90000:240000)||
@@ -148,7 +148,7 @@
   function dispatchWorker(){
     if(workerBusy||!cpuWorker||document.hidden||!pendingTiles.size)return;
     const [id,m]=pendingTiles.entries().next().value;pendingTiles.delete(id);
-    const entry=entriesById.get(id);if(!entry||entry.lens.hidden){dispatchWorker();return}
+    const entry=entriesById.get(id);if(!entry||entry.lens.hidden||entry.key!==m.key){dispatchWorker();return}
     const transfer=[m.raw];
     if(workerKeys.get(id)!==m.key){m.map=entry.map.slice().buffer;transfer.push(m.map);workerKeys.set(id,m.key)}
     workerBusy=true;
@@ -179,11 +179,12 @@
   }
 
   function attachPixelLens(lens){
-    const canvas=document.createElement('canvas'),source=document.createElement('canvas');
-    canvas.className='v7-selection-canvas';canvas.setAttribute('aria-hidden','true');
-    lens.append(canvas);
+    const canvas=document.createElement('canvas'),source=document.createElement('canvas'),surface=document.createElement('canvas');
+    canvas.className='v7-selection-canvas v7-cpu';canvas.setAttribute('aria-hidden','true');
+    surface.className='v7-selection-canvas v7-gpu';surface.setAttribute('aria-hidden','true');
+    lens.append(canvas,surface);
     const ctx=canvas.getContext('2d'),sc=source.getContext('2d',{willReadFrequently:true});
-    if(ctx&&sc){const entry={id:++nextLensId,lens,canvas,source,ctx,sc,map:null,key:'',lastDraw:'',serial:0,appliedSerial:0};pixelLenses.set(lens,entry);entriesById.set(entry.id,entry);}
+    if(ctx&&sc){const entry={id:++nextLensId,lens,canvas,surface,source,ctx,sc,map:null,key:'',lastDraw:'',serial:0,appliedSerial:0};pixelLenses.set(lens,entry);entriesById.set(entry.id,entry);}
   }
   function pixelFallback(lens){delete lens.dataset.v7Pixels;delete lens.dataset.glassRenderer;const entry=pixelLenses.get(lens);if(entry){entry.lastDraw='';entry.appliedSerial=++entry.serial;pendingTiles.delete(entry.id)}refresh(lens)}
   function renderSelection(lens,entry){
@@ -193,18 +194,24 @@
     if(!box.width||!box.height||!bg.width||!bg.height||box.right<=bg.left||box.left>=bg.right||box.bottom<=bg.top||box.top>=bg.bottom){pixelFallback(lens);return}
     // The spring scales the target geometry. Sample using its *current* screen bounds.
     const w=lens.offsetWidth,h=lens.offsetHeight,r=Math.min(w,h)/2;
-    const k=Math.min(devicePixelRatio||1,1.65,480/w,120/h)*quality,cw=Math.max(1,Math.round(w*k)),ch=Math.max(1,Math.round(h*k));
+    const isFrame=lens.classList.contains('glass-frame'),mobile=compact.matches;
+    // Backing resolution stays stable for the frame throughout its width transition.
+    const backingW=isFrame?(Number(lens.parentElement.dataset.glassWidth)||w):w;
+    const k=Math.min(devicePixelRatio||1,mobile?1:1.5,(mobile?400:720)/backingW,100/h)*quality;
+    const cw=Math.max(1,Math.round(backingW*k)),ch=Math.max(1,Math.round(h*k));
     const kx=cw/w,ky=ch/h,pad=36,pw=Math.ceil(pad*kx),ph=Math.ceil(pad*ky),sw=cw+2*pw,sh=ch+2*ph;
-    const {canvas,source,ctx,sc}=entry;
-    if(canvas.width!==cw||canvas.height!==ch){canvas.width=cw;canvas.height=ch}
+    const {canvas,surface,source,ctx,sc}=entry;
     try{
       if(!prepareScene()){pixelFallback(lens);return}
       const drawKey=[textureRevision,box.left-bg.left,box.top-bg.top,box.width,box.height,cw,ch].map(v=>Math.round(v*100)/100).join(':');
       if(entry.lastDraw===drawKey)return;
       entry.lastDraw=drawKey;
-      if(window.VimoGlassOptimized?.draw({scene:preparedScene,revision:textureRevision,box,bg,w,h,cw,ch,ctx})){
+      if(window.VimoGlassOptimized?.draw({surface,scene:preparedScene,revision:textureRevision,box,bg,w,h,cw,ch})){
         clear(lens);lens.dataset.v7Pixels='ready';lens.dataset.glassRenderer='webgl';return;
       }
+      // Avoid CPU geometry regeneration on each intermediate frame of the outer morph.
+      if(isFrame&&lens.parentElement.dataset.glassMorph==='moving'){entry.lastDraw='';return}
+      if(canvas.width!==cw||canvas.height!==ch){canvas.width=cw;canvas.height=ch}
       if(source.width!==sw||source.height!==sh){source.width=sw;source.height=sh}
       sc.setTransform(1,0,0,1,0,0);
       sc.fillStyle=getComputedStyle(scenePane).backgroundColor||'#1b0b30';sc.fillRect(0,0,sw,sh);
@@ -252,10 +259,15 @@
       clear(lens);lens.dataset.v7Pixels='ready';lens.dataset.glassRenderer='cpu';
     }catch{pixelFallback(lens)}
   }
+  let lastPixelPaint=-Infinity,pixelTimer=0;
   function schedulePixels(){
-    if(pixelsFrame||document.hidden)return;
+    if(pixelsFrame||pixelTimer||document.hidden)return;
+    const interval=compact.matches?1000/24:1000/45;
+    const wait=interval-(performance.now()-lastPixelPaint);
+    if(wait>3){pixelTimer=setTimeout(()=>{pixelTimer=0;schedulePixels()},wait);return}
     pixelsFrame=requestAnimationFrame(()=>{
       pixelsFrame=0;if(document.hidden)return;
+      lastPixelPaint=performance.now();
       const begin=performance.now();
       for(const [lens,entry] of pixelLenses)renderSelection(lens,entry);
       const cost=performance.now()-begin;
@@ -265,12 +277,13 @@
       if(renderCost>15){quality=Math.max(.65,quality-.1);fastFrames=0}
       else if(renderCost<6){if(++fastFrames>=24){quality=Math.min(1,quality+.05);fastFrames=0}}
       else fastFrames=0;
-      if(before!==quality)schedulePixels();
+      if(before!==quality||document.querySelector('.tool-tabs[data-glass-morph="moving"]'))schedulePixels();
     });
   }
   document.addEventListener('spoti:fluted-frame',()=>{sceneRevision++;schedulePixels()});
-  document.addEventListener('scroll',schedulePixels,{capture:true,passive:true});
-  document.addEventListener('visibilitychange',()=>{if(document.hidden){if(pixelsFrame)cancelAnimationFrame(pixelsFrame);pixelsFrame=0;pendingTiles.clear()}else{schedulePixels();dispatchWorker()}});
+  document.querySelectorAll('.header-navigation nav').forEach(nav=>nav.addEventListener('scroll',schedulePixels,{passive:true}));
+  document.addEventListener('spoti:glass-restored',()=>{for(const entry of pixelLenses.values())entry.lastDraw='';schedulePixels()});
+  document.addEventListener('visibilitychange',()=>{if(document.hidden){if(pixelsFrame)cancelAnimationFrame(pixelsFrame);clearTimeout(pixelTimer);pixelsFrame=pixelTimer=0;pendingTiles.clear()}else{schedulePixels();dispatchWorker()}});
   forcedColors.addEventListener('change',schedulePixels);
   // Persistent liquid lens: independent spring-driven edges retain velocity on retarget.
   const segments=[...document.querySelectorAll('.category-tabs,.tool-tabs,.lab-preview-switch,.lab-effects')];
@@ -280,7 +293,10 @@
     lens.className='glass-traveller';lens.setAttribute('aria-hidden','true');lens.hidden=true;
     nav.prepend(lens);
     const opticalSelection=nav.matches('.category-tabs,.tool-tabs');
-    if(opticalSelection){nodes.push(lens);attachPixelLens(lens);}
+    if(opticalSelection){
+      nodes.push(lens);attachPixelLens(lens);
+      const frame=document.createElement('span');frame.className='glass-frame';frame.setAttribute('aria-hidden','true');nav.prepend(frame);attachPixelLens(frame);
+    }
     lenses.set(nav,{lens,opticalSelection,edges:null,target:null,velocity:[0,0,0,0]});
   }
   let animation=0,lastTime=0;
@@ -341,7 +357,40 @@
     nav.dataset.glassTraveller='';
     if(!unchanged&&canMove()&&!animation){lastTime=0;animation=requestAnimationFrame(tick)}
   }
-  function updateIndicators(){segments.forEach(indicator)}
+
+  // Lower tool bar morphs its outer geometry when the category changes.
+  const toolBar=document.querySelector('.header-navigation .tool-tabs');
+  let morphTimer=0,morphTarget=0;
+  function naturalToolWidth(nav){
+    const style=getComputedStyle(nav),buttons=[...nav.querySelectorAll(':scope > button:not([hidden])')];
+    const n=v=>parseFloat(v)||0;
+    const width=buttons.reduce((sum,b)=>sum+b.offsetWidth+n(getComputedStyle(b).marginLeft)+n(getComputedStyle(b).marginRight),0)
+      +Math.max(0,buttons.length-1)*n(style.columnGap)+n(style.paddingLeft)+n(style.paddingRight)+n(style.borderLeftWidth)+n(style.borderRightWidth);
+    return Math.max(1,Math.min(Math.ceil(width),nav.parentElement.clientWidth||Math.ceil(width)));
+  }
+  function settleToolMorph(){
+    clearTimeout(morphTimer);if(!toolBar)return;
+    delete toolBar.dataset.glassMorph;
+    for(const entry of pixelLenses.values())if(entry.lens.parentElement===toolBar)entry.lastDraw='';
+    schedulePixels();
+  }
+  function updateToolWidth(){
+    if(!toolBar||!toolBar.parentElement.clientWidth)return;
+    const next=naturalToolWidth(toolBar);
+    if(next===morphTarget)return;
+    const animate=morphTarget>0&&canMove()&&typeof toolBar.animate==='function';
+    morphTarget=next;toolBar.dataset.glassWidth=String(next);
+    if(!animate){
+      toolBar.style.transition='none';toolBar.style.width=next+'px';
+      // Commit the initial width before allowing transitions.
+      void toolBar.offsetWidth;toolBar.style.removeProperty('transition');settleToolMorph();return;
+    }
+    toolBar.dataset.glassMorph='moving';toolBar.style.width=next+'px';
+    clearTimeout(morphTimer);morphTimer=setTimeout(settleToolMorph,480);schedulePixels();
+  }
+  toolBar?.addEventListener('transitionend',event=>{if(event.target===toolBar&&event.propertyName==='width')settleToolMorph()});
+  toolBar?.addEventListener('transitioncancel',event=>{if(event.target===toolBar&&event.propertyName==='width')schedulePixels()});
+  function updateIndicators(){updateToolWidth();segments.forEach(indicator)}
   let frame=0;
   function schedule(){
     if(frame)return;
@@ -349,7 +398,8 @@
   }
   if('ResizeObserver' in window){
     const resize=new ResizeObserver(schedule);
-    nodes.forEach(n=>resize.observe(n));
+    nodes.filter(n=>!n.matches('.category-tabs,.tool-tabs,.glass-traveller')).forEach(n=>resize.observe(n));
+    if(toolBar)resize.observe(toolBar.parentElement);
     for(const nav of segments)for(const button of nav.querySelectorAll('button'))resize.observe(button);
   }
   for(const nav of segments){
@@ -379,11 +429,11 @@
   const ranges=new Map(),rangeQueue=new Set();let rangeFrame=0;
   function queueRange(input){if(!input)return;rangeQueue.add(input);if(!rangeFrame)rangeFrame=requestAnimationFrame(()=>{rangeFrame=0;for(const el of rangeQueue)paintRange(el);rangeQueue.clear()});}
   function paintRange(input){
-    const entry=ranges.get(input);if(!entry)return;
+    const entry=ranges.get(input);if(!entry||input.closest('[hidden]'))return;
     const {wrap,canvas,source}=entry,w=wrap.clientWidth,h=wrap.clientHeight;
     if(w<41||h<22)return;
     const min=Number(input.min||0),max=Number(input.max||100),v=Number(input.value),f=clamp((v-min)/Math.max(.0001,max-min));
-    const k=Math.min(devicePixelRatio||1,2),cw=Math.round(w*k),ch=Math.round(h*k);
+    const k=Math.min(devicePixelRatio||1,compact.matches?1:2),cw=Math.round(w*k),ch=Math.round(h*k);
     const key=[cw,ch,f,input.disabled,reduceTransparency.matches,contrast.matches].join(':');if(key===entry.key)return;
     entry.key=key;if(canvas.width!==cw||canvas.height!==ch){canvas.width=source.width=cw;canvas.height=source.height=ch}
     const c=canvas.getContext('2d'),sc=source.getContext('2d',{willReadFrequently:true});if(!c||!sc)return;
@@ -418,7 +468,7 @@
   }
   initRanges();
   // Programmatic updates from the editor's number inputs, presets and reset buttons.
-  window.setInterval(()=>{if(document.hidden)return;for(const [input,entry] of ranges){if(!input.isConnected){rangeObserver?.unobserve(entry.wrap);ranges.delete(input)}else if(entry.wrap.offsetWidth){const value=[input.value,input.disabled].join(':');if(entry.lastValue!==value){entry.lastValue=value;queueRange(input)}}}},150);
+  window.setInterval(()=>{if(document.hidden)return;for(const [input,entry] of ranges){if(!input.isConnected){rangeObserver?.unobserve(entry.wrap);ranges.delete(input)}else if(!input.closest('[hidden]')&&entry.wrap.offsetWidth){const value=[input.value,input.disabled].join(':');if(entry.lastValue!==value){entry.lastValue=value;queueRange(input)}}}},250);
   document.addEventListener('spoti:tool',initRanges);
   schedule();
 })();

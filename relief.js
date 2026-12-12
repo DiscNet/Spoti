@@ -97,7 +97,7 @@
    const ctx=canvas.getContext('2d');if(!ctx)return;
    const reduced=matchMedia('(prefers-reduced-motion: reduce)'),contrast=matchMedia('(prefers-contrast: more)'),forced=matchMedia('(forced-colors: active)');
    const saveData=Boolean(navigator.connection?.saveData),compact=matchMedia('(max-width: 720px)');
-   let frame=0,last=0,lastPaint=-Infinity,time=0,dirty=true,geometry=null,desired=null,touchId=null,amount=0,px=0,py=0,paintCost=0;
+   let frame=0,last=0,lastPaint=-Infinity,time=0,dirty=true,inView=true,geometry=null,desired=null,touchId=null,amount=0,px=0,py=0,paintCost=0;
    let tileMap=new Map(),visibleTiles=[],tileSize=0,previousHeight=0;
    const tileKey=(c,r)=>c+':'+r;
    function reconcile(g,cell,height){
@@ -114,7 +114,7 @@
      tileMap=next;visibleTiles=Array.from(next.values());previousHeight=height;
    }
    function allowed(){return !document.hidden&&!contrast.matches&&!forced.matches}
-   function moving(){return allowed()&&!reduced.matches&&!saveData&&document.documentElement.dataset.motion==='playing'}
+   function moving(){return inView&&allowed()&&!reduced.matches&&!saveData&&document.documentElement.dataset.motion==='playing'}
    function schedule(){if(!frame)frame=requestAnimationFrame(render)}
    function measure(){
      const r=pane.getBoundingClientRect(),cell=(compact.matches?23:30)*1.12;
@@ -191,10 +191,10 @@
      ctx.globalAlpha=1;pane.dataset.rendered='true';
    }
    function render(now){
-     frame=0;if(!allowed()){last=0;return}
+     frame=0;if(!allowed()||!inView){last=0;return}
      if(dirty){if(!measure()){last=0;return}dirty=false}
      if(!geometry)return;
-     const active=moving(),interval=Math.max(compact.matches?50:1000/24,Math.min(125,paintCost*3));
+     const active=moving(),interval=Math.max(compact.matches?1000/14:1000/24,Math.min(125,paintCost*3));
      if(active&&now-lastPaint<interval-1){schedule();return}
      const dt=last?Math.min(100,now-last):16;last=now;
      if(active){
@@ -241,6 +241,7 @@
    window.addEventListener('scroll',()=>{if(touchId!==null){desired=null;touchId=null}invalidate()},{passive:true});
    window.addEventListener('resize',invalidate,{passive:true});
    if('ResizeObserver' in window){const observer=new ResizeObserver(invalidate);observer.observe(pane)}
+   if('IntersectionObserver' in window){const visibility=new IntersectionObserver(([entry])=>{inView=entry.isIntersecting;sync()});visibility.observe(pane)}
    document.addEventListener('spoti:motion',sync);document.addEventListener('visibilitychange',sync);
    for(const q of [reduced,contrast,forced])q.addEventListener?.('change',sync);
    window.addEventListener('pagehide',()=>{if(frame)cancelAnimationFrame(frame);frame=0;last=0});

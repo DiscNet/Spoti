@@ -213,3 +213,28 @@ html[data-motion=playing] [data-glass-traveller]>button:active:not(:disabled){tr
 
 /* Optimized renderer: same optical material, canvas output remains behind the button glyphs. */
 .v7-selection-canvas{image-rendering:auto}
+
+/* Optimized 2: a composited optical frame and selected lens; no nested SVG filters. */
+.site .header-navigation :is(.category-tabs,.tool-tabs){isolation:isolate;box-sizing:border-box}
+.site .header-navigation .tool-tabs{flex:0 1 auto;min-width:0;justify-content:flex-start;transition:width .40s cubic-bezier(.22,.84,.24,1);overflow-x:auto}
+.site .header-navigation .tool-tabs[data-glass-morph="moving"]{overflow-x:hidden}
+.site .header-navigation :is(.category-tabs,.tool-tabs)>.glass-frame{
+ position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:0;
+ background:var(--glass-bg);box-shadow:inset 0 1px 1px #ffffff40,inset 0 -1px 1px #ffffff20;
+}
+.site .header-navigation :is(.category-tabs,.tool-tabs):has(>.glass-frame[data-v7-pixels="ready"]){background:transparent;box-shadow:0 4px 12px #09051230}
+.site .header-navigation :is(.category-tabs,.tool-tabs)>.glass-frame[data-v7-pixels="ready"]{background:transparent;box-shadow:none}
+.glass-frame[data-v7-pixels="ready"]>.v7-selection-canvas{display:block}
+:is(.glass-frame,.glass-traveller)[data-v7-pixels="ready"][data-glass-renderer="webgl"]>.v7-cpu,
+:is(.glass-frame,.glass-traveller)[data-v7-pixels="ready"]:not([data-glass-renderer="webgl"])>.v7-gpu{display:none}
+@media(max-width:720px),(pointer:coarse){
+ .site :is(.category-tabs,.tool-tabs,.chat-launch,.form-row,.form-row .field,.lab-preview-switch,.lab-effects,#ai-form,.audio-action,#ai-panel){-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+ .site :is(.category-tabs,.tool-tabs)[data-optical="ready"]::before{display:none!important}
+}
+@media(prefers-reduced-motion:reduce){.site .header-navigation .tool-tabs{transition:none}}
+html[data-motion=paused] .site .header-navigation .tool-tabs{transition:none}
+@media(prefers-reduced-transparency:reduce),(prefers-contrast:more),(forced-colors:active){
+ .glass-frame>.v7-selection-canvas{display:none!important}
+ .site .header-navigation :is(.category-tabs,.tool-tabs)>.glass-frame{background:#302738!important}
+}
+@media(forced-colors:active){.site .header-navigation :is(.category-tabs,.tool-tabs)>.glass-frame{background:Canvas!important}}

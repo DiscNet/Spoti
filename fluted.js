@@ -163,7 +163,7 @@
      if(!profile||((!lastKey||dirty)&&!resize()))return;
      const active=moving();
      if(active){if(lastTick)elapsed+=Math.min((now-lastTick)/1000,.12);lastTick=now}else lastTick=0;
-     const interval=Math.max(cssWidth<=720?50:1000/24,Math.min(125,paintCost*(worker?1.7:3)));
+     const interval=Math.max(cssWidth<=720?1000/16:1000/24,Math.min(125,paintCost*(worker?1.7:3)));
      if(!pending&&(dirty||(active&&now-lastPaint>=interval-1))){
        const updateSpill=dirty||now-lastSpill>=350;
        try{
