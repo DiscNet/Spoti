@@ -28,8 +28,8 @@ test('Aurora consists of filled organic gradients without geometric linework',()
  assert.ok(!bg.includes('context.fillText'));
  assert.ok(!bg.includes('context.ellipse'));
 });
-test('physical morph matches source spring and settles on exact target',()=>{
- const src=app.slice(app.indexOf('function advanceGeometry'),app.indexOf('function currentGeometry'));
+test('critically damped physical morph settles on exact target',()=>{
+ const src=app.slice(app.indexOf('function advanceAxis'),app.indexOf('function currentGeometry'));
  const advance=vm.runInNewContext(src+';advanceGeometry');
  const state={w:220,h:94,r:47,vw:0,vh:0,vr:0},target={w:156,h:156,r:78};
  assert.ok(advance(state,target,.016));
@@ -41,5 +41,17 @@ test('physical morph matches source spring and settles on exact target',()=>{
  assert.equal(advance(state,{w:220,h:94,r:18},.016,true),false);
  assert.equal(state.r,18);
  assert.ok(app.includes('radius:r'));
- assert.ok(app.includes('if(morphing)schedule()'));
+ assert.ok(app.includes('if(morphing||mx||my)schedule()'));
+});
+
+test('spring motion is frame-rate independent and has no overshoot from rest',()=>{
+ const src=app.slice(app.indexOf('function advanceAxis'),app.indexOf('function currentGeometry'));
+ const advance=vm.runInNewContext(src+';advanceAxis');
+ const a={x:0,vx:0},b={x:0,vx:0};
+ for(let i=0;i<30;i++){advance(a,'x','vx',100,1/60,12);assert.ok(a.x>=0&&a.x<=100)}
+ for(let i=0;i<60;i++)advance(b,'x','vx',100,1/120,12);
+ assert.ok(Math.abs(a.x-b.x)<1e-8);
+ assert.ok(Math.abs(a.vx-b.vx)<1e-8);
+ const velocity=a.vx;advance(a,'x','vx',0,.001,12);
+ assert.ok(Math.abs(a.vx-velocity)<20);
 });

@@ -40,6 +40,7 @@ const initial=panel.dataset.initialShape;
 let shape=shapes.includes(initial)?initial:'pill',x=clamp(Number(panel.dataset.initialX??50),0,100),y=clamp(Number(panel.dataset.initialY??50),0,100),frame=0,revision=0,sceneKey='',scenePixels=null,geometryKey='',geometry=null,lastCpu=0,timer=0,exportAssets=null,exportPromise=null,drag=null;
 const compact=matchMedia('(max-width:720px), (pointer:coarse)'),reduced=matchMedia('(prefers-reduced-motion: reduce)');
 let spring=null,lastFrame=0,usingCPU=false,morphing=false,stageVisible=true;
+const position={x,y,vx:0,vy:0};let lastPaintKey='',sizeKey='',maxWidth=1,maxHeight=1;
 function visible(){return stageVisible&&!panel.hidden&&!document.hidden&&stage.clientWidth>0&&stage.clientHeight>0}
 function dimensions(W,H,kind){
  const s=Math.min(1,W/340,H/270);
@@ -49,13 +50,19 @@ function dimensions(W,H,kind){
  w=Math.min(w,W-8);h=Math.min(h,H-8);return {w:Math.max(1,w),h:Math.max(1,h),r:Math.max(0,Math.min(r,w/2,h/2))}
 }
 
+// Closed-form critically damped spring. Exact integration is independent of display refresh rate.
+function advanceAxis(state,key,velocity,target,dt,omega,snap=false){
+ const error=state[key]-target,v=state[velocity];
+ if(snap||(Math.abs(error)<.015&&Math.abs(v)<.12)){state[key]=target;state[velocity]=0;return false}
+ const b=v+omega*error,e=Math.exp(-omega*dt);
+ state[key]=target+(error+b*dt)*e;
+ state[velocity]=(v-omega*b*dt)*e;
+ return true;
+}
 function advanceGeometry(state,target,dt,snap=false){
  let moving=false;
  for(const [key,velocity] of [['w','vw'],['h','vh'],['r','vr']]){
-  const err=target[key]-state[key];
-  if(!snap&&(Math.abs(err)>.015||Math.abs(state[velocity])>.015)){
-   state[velocity]+=(err*260-state[velocity]*27)*dt;state[key]+=state[velocity]*dt;moving=true;
-  }else{state[key]=target[key];state[velocity]=0}
+  moving=advanceAxis(state,key,velocity,target[key],dt,12,snap)||moving;
  }
  return moving;
 }
@@ -125,15 +132,23 @@ function draw(now){
  frame=0;if(!visible()){lastFrame=0;return}
  const W=stage.clientWidth,H=stage.clientHeight;if(W<12||H<12)return;
  // CPU fallback runs at bounded cadence during a morph; the last full-quality frame is repainted at rest.
- const wait=usingCPU?42-(performance.now()-lastCpu):0;
+ const wait=usingCPU?32-(performance.now()-lastCpu):0;
  if(wait>2){if(!timer)timer=setTimeout(()=>{timer=0;schedule()},wait);return}
- const dt=Math.min(.032,Math.max(.001,(now-(lastFrame||now-16))/1000));lastFrame=now;
+ const dt=Math.min(.064,Math.max(.001,(now-(lastFrame||now-16))/1000));lastFrame=now;
  backgroundScene(W,H);
  const target=dimensions(W,H,shape);
  if(!spring)spring={...target,vw:0,vh:0,vr:0};
- morphing=advanceGeometry(spring,target,dt,reduced.matches||document.documentElement.dataset.motion==='paused');
- const {w,h,r}=currentGeometry(W,H),left=(W-w)*x/100,top=(H-h)*y/100;
- const maxWidth=Math.max(...shapes.map(s=>dimensions(W,H,s).w)),maxHeight=Math.max(...shapes.map(s=>dimensions(W,H,s).h));
+ const snap=reduced.matches||document.documentElement.dataset.motion==='paused';
+ morphing=advanceGeometry(spring,target,dt,snap);
+ const mx=advanceAxis(position,'x','vx',x,dt,drag?30:20,snap);
+ const my=advanceAxis(position,'y','vy',y,dt,drag?30:20,snap);
+ const {w,h,r}=currentGeometry(W,H),left=(W-w)*clamp(position.x,0,100)/100,top=(H-h)*clamp(position.y,0,100)/100;
+ const nextSizeKey=W+':'+H;
+ if(sizeKey!==nextSizeKey){sizeKey=nextSizeKey;const sizes=shapes.map(s=>dimensions(W,H,s));maxWidth=Math.max(...sizes.map(s=>s.w));maxHeight=Math.max(...sizes.map(s=>s.h))}
+ // Same continuous geometry for the compositor and optics; no independent CSS tween.
+ const paintKey=[revision,w,h,r,left,top,morphing,compact.matches].join(':');
+ if(lastPaintKey===paintKey){if(morphing||mx||my)schedule();else lastFrame=0;return}
+ lastPaintKey=paintKey;
  const k=Math.min(devicePixelRatio||1,compact.matches?1:1.5,480/maxWidth,260/maxHeight);
  const accelerated=window.VimoGlassOptimized?.draw({surface:gpu,scene:background,revision,box:{left,top,width:w,height:h},bg:{left:0,top:0,width:W,height:H},w,h,cw:Math.max(1,Math.round(maxWidth*k)),ch:Math.max(1,Math.round(maxHeight*k)),radius:r});
  usingCPU=!accelerated;
@@ -141,12 +156,14 @@ function draw(now){
  gpu.hidden=!accelerated;cpu.hidden=!!accelerated;
  if(!accelerated)cpuDraw(W,H,left,top,w,h,r);
  const status=$('lg-renderer'),label=accelerated?'WEBGL / REFRAÇÃO':'CPU / REFRAÇÃO';if(status&&status.textContent!==label)status.textContent=label;
- if(morphing)schedule();else lastFrame=0;
+ if(morphing||mx||my)schedule();else lastFrame=0;
 }
 function schedule(){if(!frame&&visible())frame=requestAnimationFrame(draw)}
+const positionControls=['x','y'].map(key=>({key,input:$('lg-'+key),out:$('lg-'+key+'-value')}));
+const shapeControls=[...panel.querySelectorAll('[data-lg-shape]')];let displayedShape='';
 function syncControls(){
- for(const [key,v] of [['x',x],['y',y]]){const input=$('lg-'+key),out=$('lg-'+key+'-value');if(input)input.value=Math.round(v);if(out)out.textContent=Math.round(v)+'%'}
- panel.querySelectorAll('[data-lg-shape]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.lgShape===shape)));
+ for(const {key,input,out} of positionControls){const v=String(Math.round(key==='x'?x:y));if(input&&input.value!==v)input.value=v;if(out&&out.textContent!==v+'%')out.textContent=v+'%'}
+ if(displayedShape!==shape){displayedShape=shape;for(const b of shapeControls)b.setAttribute('aria-pressed',String(b.dataset.lgShape===shape))}
  schedule();
 }
 function move(e,offset){
@@ -156,7 +173,7 @@ function move(e,offset){
 }
 stage.addEventListener('pointerdown',e=>{
  if(!e.isPrimary||e.button!==0)return;const rect=stage.getBoundingClientRect(),W=stage.clientWidth,H=stage.clientHeight,{w,h}=currentGeometry(W,H);
- const px=(e.clientX-rect.left)*W/rect.width,py=(e.clientY-rect.top)*H/rect.height,left=(W-w)*x/100,top=(H-h)*y/100;
+ const px=(e.clientX-rect.left)*W/rect.width,py=(e.clientY-rect.top)*H/rect.height,left=(W-w)*clamp(position.x,0,100)/100,top=(H-h)*clamp(position.y,0,100)/100;
  drag={id:e.pointerId,x:px>=left&&px<=left+w&&py>=top&&py<=top+h?px-left:w/2,y:px>=left&&px<=left+w&&py>=top&&py<=top+h?py-top:h/2};
  stage.setPointerCapture(e.pointerId);move(e,drag);
 });
@@ -167,7 +184,7 @@ for(const key of ['x','y'])$('lg-'+key)?.addEventListener('input',e=>{if(key==='
 panel.querySelectorAll('[data-lg-shape]').forEach(b=>b.addEventListener('click',()=>{if(shapes.includes(b.dataset.lgShape)){shape=b.dataset.lgShape;syncControls()}}));
 $('lg-reset')?.addEventListener('click',()=>{x=y=50;syncControls()});
 const copy=$('lg-copy'),feedback=$('lg-feedback'),exportField=$('lg-export');
-const assetPaths=['/liquid-glass-optical-gpu.js?v=lab1','/liquid-glass-lab.js?v=2','/liquid-glass-lab.css?v=2'];
+const assetPaths=['/liquid-glass-optical-gpu.js?v=lab1','/liquid-glass-lab.js?v=3','/liquid-glass-lab.css?v=2'];
 function loadExport(){
  if(!copy||exportAssets)return Promise.resolve(exportAssets);
  if(!exportPromise){exportPromise=Promise.all(assetPaths.map(async path=>{const response=await fetch(path,{cache:'force-cache'});if(!response.ok)throw Error('HTTP '+response.status);return response.text()})).then(a=>exportAssets=a).catch(e=>{exportPromise=null;throw e})}
@@ -187,11 +204,11 @@ if(copy)copy.addEventListener('click',async()=>{
   catch{exportField.hidden=false;exportField.value=value;exportField.focus();exportField.select();feedback.textContent='Selecione e copie o código completo abaixo.'}
  }catch{feedback.textContent='Não foi possível carregar o código. Tente copiar novamente.'}
 });
-function onOpen(){if(visible()){schedule();if(copy)loadExport().catch(()=>{})}else{if(frame)cancelAnimationFrame(frame);frame=0;lastFrame=0;clearTimeout(timer);timer=0;drag=null}}
+function onOpen(){if(visible()){lastPaintKey='';schedule();if(copy)loadExport().catch(()=>{})}else{if(frame)cancelAnimationFrame(frame);frame=0;lastFrame=0;clearTimeout(timer);timer=0;drag=null}}
 if('ResizeObserver' in window)new ResizeObserver(schedule).observe(stage);
 if('IntersectionObserver' in window)new IntersectionObserver(([entry])=>{stageVisible=entry.isIntersecting;onOpen()}).observe(stage);
 reduced.addEventListener?.('change',schedule);document.addEventListener('spoti:motion',schedule);
 window.addEventListener('resize',schedule,{passive:true});
-document.addEventListener('spoti:tool',onOpen);document.addEventListener('visibilitychange',onOpen);document.addEventListener('spoti:glass-restored',schedule);
+document.addEventListener('spoti:tool',onOpen);document.addEventListener('visibilitychange',onOpen);document.addEventListener('spoti:glass-restored',()=>{lastPaintKey='';schedule()});
 syncControls();onOpen();
 })();
