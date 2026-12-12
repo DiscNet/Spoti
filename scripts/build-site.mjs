@@ -50,7 +50,7 @@ for(const entry of (await readdir(out,{withFileTypes:true})).sort((a,b)=>a.name.
 const commit=process.env.VERCEL_GIT_COMMIT_SHA||'';
 if(/^[a-f0-9]{40}$/i.test(commit))releaseHash.update(commit.toLowerCase());
 const siteVersion=releaseHash.digest('hex');
-for(const page of ['index.html','ferramentas.html','perfil.html','login.html','termos.html','privacidade.html','admin.html']){
+for(const page of ['index.html','ferramentas.html','perfil.html','login.html','termos.html','privacidade.html','admin.html','upload.html']){
  const path=join(out,page),html=await readFile(path,'utf8');
  if(!html.includes('__VIMO_BUILD__'))throw Error('Missing site version marker: '+page);
  await writeFile(path,html.replace('__VIMO_BUILD__',siteVersion));

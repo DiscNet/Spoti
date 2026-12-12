@@ -222,6 +222,15 @@
           "value": "noindex, nofollow"
         }
       ]
+    },
+    {
+      "source": "/upload",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-cache"
+        }
+      ]
     }
   ],
   "buildCommand": "node scripts/build-site.mjs",
@@ -240,6 +249,11 @@
     {
       "source": "/home.html",
       "destination": "/",
+      "permanent": true
+    },
+    {
+      "source": "/upload.html",
+      "destination": "/upload",
       "permanent": true
     }
   ],
@@ -279,6 +293,10 @@
     {
       "source": "/admin",
       "destination": "/admin.html"
+    },
+    {
+      "source": "/upload",
+      "destination": "/upload.html"
     }
   ]
 }

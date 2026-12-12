@@ -1,5 +1,6 @@
 import {isAvatarName,avatarType,validGifHeader,AVATAR_BYTES} from '../../profile-avatar.js';
 import {isAdmin,adminOverview} from './roles.js';
+import {imageUploadAction} from './image-upload.js';
 import {parseMembers} from './team.js';
 import {loadManagedMembers,adminTeamAction} from './team-management.js';
 // Store only the rotating refresh token in a host-only HttpOnly cookie.
@@ -22,7 +23,7 @@ export default async function handler(req,res){
  const origin=req.headers.origin;
  if(origin){try{if(new URL(origin).host!==req.headers.host)return res.status(403).json({error:'Origem não permitida.'})}catch{return res.status(403).json({error:'Origem inválida.'})}}
  const action=req.body?.action;
- if(!['adopt','restore','logout','summary','admin','team-list','team-search','team-add','team-remove'].includes(action))return res.status(400).json({error:'Operação inválida.'});
+ if(!['adopt','restore','logout','summary','admin','team-list','team-search','team-add','team-remove','image-upload-list','image-upload-create','image-upload-delete'].includes(action))return res.status(400).json({error:'Operação inválida.'});
  const existing=readCookie(req), token=action==='adopt'?req.body?.refresh_token:existing;
  if(action==='logout')res.setHeader('Set-Cookie',cookie('',0));
  if(!validToken(token))return action==='logout'?res.status(200).json({signedOut:true}):res.status(401).json({error:'Sessão não encontrada.'});
@@ -43,6 +44,16 @@ export default async function handler(req,res){
    return res.status(200).json({signedOut:true})
   }
   res.setHeader('Set-Cookie',cookie(data.refresh_token));
+  if(action.startsWith('image-upload-')){
+   let identity=data.user;
+   if(!validUser(identity)){
+    const result=await fetch(url+'/auth/v1/user',{headers:{apikey:key,Authorization:'Bearer '+data.access_token},signal:AbortSignal.timeout(6500),redirect:'error',cache:'no-store'});
+    if(!result.ok)return res.status(503).json({error:'Não foi possível verificar a conta.'});
+    identity=await result.json();
+   }
+   if(!validUser(identity))return res.status(401).json({error:'Sessão inválida.'});
+   return await imageUploadAction(req,res,identity);
+  }
   if(action==='admin'||action.startsWith('team-')){
    let identity=data.user;
    if(!validUser(identity)){
