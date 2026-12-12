@@ -22,28 +22,6 @@ const TYPES=new Set(['image/jpeg','image/png','image/webp','image/gif','image/av
 const KINDS=['image','audio','video'],LABELS={image:'Imagem',audio:'Música',video:'Vídeo'};
 const LIMIT=50*1024*1024,SESSION_KEY='vimo.library.session.v1';
 let cfg=null,session=null,user=null,mode='login',items=[],filter='all',epoch=0,busy=false,refreshing=null,previewUrl=null,profileAvatarUrl=null,profileDraftUrl=null,profileUsername='',avatarDraft=null,coverDraft=null,coverUrl=null,coverDraftUrl=null,viewMode='grid',sortMode='recent';
-let communityReady=false;
-async function loadCommunitySettings(){
- if(!isProfile||!$('community-form'))return;
- const generation=epoch;communityReady=false;
- try{const d=await authed('/rest/v1/rpc/vimo_community_settings',{method:'POST',body:{}});if(generation!==epoch)return;
- $('community-enabled').checked=d?.enabled===true;$('community-alias').value=typeof d?.alias==='string'?d.alias:'';
- communityReady=true;for(const id of ['community-enabled','community-alias','community-save'])$(id).disabled=false;
- message('community-feedback',d?.enabled?'Você participa do pódio público.':'Seu perfil não aparece no pódio.');
- }catch{if(generation===epoch)message('community-feedback','A comunidade ainda não está disponível. Seu perfil continua privado.')}
-}
-on('community-form','submit',async e=>{
- e.preventDefault();if(!communityReady||!user||busy)return;
- const enabled=$('community-enabled').checked,alias=$('community-alias').value.trim(),generation=epoch;
- if(enabled&&(alias.length<3||alias.length>32)){message('community-feedback','Escolha um apelido de 3 a 32 caracteres.');return}
- $('community-save').disabled=true;
- try{await authed('/rest/v1/rpc/vimo_community_set',{method:'POST',body:{p_enabled:enabled,p_alias:alias}});if(generation!==epoch)return;
- try{localStorage.removeItem('vimo.community.activity')}catch{}
- message('community-feedback',enabled?'Participação ativada. Seu próximo uso de uma ferramenta será registrado.':'Participação desativada e pontos removidos.');
- if(!enabled)$('community-alias').value='';
- }catch{if(generation===epoch)message('community-feedback','Não foi possível salvar. Confira o apelido ou tente novamente.')}
- finally{if(generation===epoch)$('community-save').disabled=false}
-});
 function message(id,text){const el=$(id);if(el)el.textContent=text}
 function setSession(next){session=typeof next?.access_token==='string'?{access_token:next.access_token,profileUser:next.profileUser}:null}
 async function sessionRequest(action,refresh_token){
@@ -137,11 +115,9 @@ async function enterLibrary(){
  const generation=epoch;
  // Show authenticated identity first; avatar, cover and collection populate independently.
  const media=renderProfile();
- void loadCommunitySettings();
  $('empty').hidden=true;
  const listing=listItems();
  $('profile-loading').setAttribute('aria-busy','false');$('profile-loading').hidden=true;$('library').hidden=false;
- if(location.hash==='#community-settings')requestAnimationFrame(()=>$('community-settings')?.scrollIntoView({block:'start'}));
  await Promise.all([media,listing]);
  if(generation!==epoch||navigating||!user)return;
  updateHeader();
@@ -440,8 +416,7 @@ async function restoreSavedSession(){
 async function init(){
  if(!isProfile)setMode('login');setBusy(true);
  if(isProfile)showProfileStatus('Verificando sua sessão…',false,'session');
- const communityAnchor=isProfile&&location.hash==='#community-settings';
- const hash=new URLSearchParams(location.hash.slice(1));if(location.hash&&!communityAnchor)history.replaceState(null,'',location.pathname+location.search);
+ const hash=new URLSearchParams(location.hash.slice(1));if(location.hash)history.replaceState(null,'',location.pathname+location.search);
  try{
   if(!isProfile&&hash.get('access_token')&&hash.get('refresh_token')){
    await loadConfig();
