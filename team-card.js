@@ -1,5 +1,5 @@
-import {TEAM_STYLE,normalizeTags,normalizeDecor} from './team-card-model.js?v=3';
-import {cloverFive,ornamentArt,profileFrame,effectArt} from './team-decor-art.js?v=2';
+import {TEAM_STYLE,normalizeTags,normalizeDecor} from './team-card-model.js?v=5';
+import {cloverFive,ornamentArt,profileFrame,effectArt} from './team-decor-art.js?v=3';
 const node=(tag,cls,value)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(value!==undefined)n.textContent=value;return n};
 const clean=(v,n)=>typeof v==='string'?v.trim().slice(0,n):'';
 function attach(parent,url,kind,preview){

@@ -1,8 +1,8 @@
 import {isAvatarName,avatarType,preserveGif,AVATAR_BYTES} from './profile-avatar.js?v=1';
-import {teamAppearance,normalizeTags,GRIMOIRE_COLLECTION,teamVisibility,teamVisibilityFlags} from './team-card-model.js?v=4';
-import {renderTeamCard,replayTeamEffect} from './team-card.js?v=3';
-import {mountDecorGallery,readDecorGallery,setDecorGallery} from './team-decor-gallery.js?v=2';
-import {cloverFive,ornamentArt,profileFrame,effectArt} from './team-decor-art.js?v=2';
+import {teamAppearance,normalizeTags,GRIMOIRE_COLLECTION,GAME_COLLECTIONS,teamVisibility,teamVisibilityFlags} from './team-card-model.js?v=5';
+import {renderTeamCard,replayTeamEffect} from './team-card.js?v=4';
+import {mountDecorGallery,readDecorGallery,setDecorGallery} from './team-decor-gallery.js?v=3';
+import {cloverFive,ornamentArt,profileFrame,effectArt} from './team-decor-art.js?v=3';
 const $=id=>document.getElementById(id);
 const isProfile=document.body.dataset.page==='profile';
 let navigating=false,initialLoadSignal=null,profileRenderSeq=0,profileAvatarVersion=null,profileCoverName=null;
@@ -70,7 +70,7 @@ function setMode(next){
 function setBusy(next){
  busy=next;
  if($('submit'))$('submit').disabled=next||!cfg;
- for(const id of ['upload','logout','files','edit-profile','save-profile','save-team-public','close-profile','profile-photo','remove-avatar','profile-name','profile-bio','profile-tagline','profile-accent','profile-preset','profile-shape','profile-motion','profile-view','profile-sort','profile-cover','remove-cover','profile-team-visibility','profile-team-layout','team-replay-effect','team-grimoire-preset','profile-team-description','profile-team-status','profile-team-admin','edit-team-card','rename-username','rename-submit']){
+ for(const id of ['upload','logout','files','edit-profile','save-profile','save-team-public','close-profile','profile-photo','remove-avatar','profile-name','profile-bio','profile-tagline','profile-accent','profile-preset','profile-shape','profile-motion','profile-view','profile-sort','profile-cover','remove-cover','profile-team-visibility','profile-team-layout','team-replay-effect','team-grimoire-preset','team-ultrakill-preset','team-oneshot-preset','profile-team-description','profile-team-status','profile-team-admin','edit-team-card','rename-username','rename-submit']){
   const el=$(id);if(el)el.disabled=next
  }
  for(const tag of document.querySelectorAll('[data-team-tag],[data-team-decor]'))tag.disabled=next;
@@ -266,7 +266,7 @@ if(isProfile){
 on('close-viewer','click',()=>$('viewer').close());on('viewer','close',clearPreview);
 // Private profile: user-editable metadata is presentation only, never authorization.
 function isCoverName(n){return typeof n==='string'&&/^vimo-cover-[a-f0-9-]{36}\.(webp|jpg)$/.test(n)}
-const OPTIONS={accent:['violet','cyan','amber','rose','mono'],preset:['aurora','orbit','ribbon','grid','minimal'],shape:['round','soft','square'],motion:['full','subtle','off'],view:['grid','list'],sort:['recent','oldest','name','size']};
+const OPTIONS={accent:['violet','cyan','amber','rose','mono'],preset:['aurora','orbit','ribbon','grid','minimal','ultrakill','oneshot'],shape:['round','soft','square'],motion:['full','subtle','off'],view:['grid','list'],sort:['recent','oldest','name','size']};
 const choice=(v,allowed,fallback)=>allowed.includes(v)?v:fallback;
 const clean=(v,max)=>typeof v==='string'?v.slice(0,max):'';
 function readProfile(){
@@ -382,6 +382,7 @@ on('edit-profile','click',openProfile);
 on('edit-team-card','click',()=>{openProfile();if($('profile-dialog').open)requestAnimationFrame(()=>$('team-card-editor').scrollIntoView({block:'start'}))});
 mountDecorGallery($('team-decor-gallery'),previewProfile);
 on('team-grimoire-preset','click',()=>{setDecorGallery($('team-decor-gallery'),GRIMOIRE_COLLECTION);previewProfile()});
+ for(const [key,look] of Object.entries(GAME_COLLECTIONS))on('team-'+key+'-preset','click',()=>{setDecorGallery($('team-decor-gallery'),look);for(const k of ['preset','accent','shape'])$('profile-'+k).value=look[k];previewProfile()});
 on('team-replay-effect','click',()=>replayTeamEffect($('team-card-preview')?.firstElementChild));
 for(const id of ['visibility','admin','layout','description','status'])on('profile-team-'+id,'input',previewProfile);
 for(const tag of document.querySelectorAll('[data-team-tag]'))tag.addEventListener('change',()=>{if(document.querySelectorAll('[data-team-tag]:checked').length>5)tag.checked=false;previewProfile()});

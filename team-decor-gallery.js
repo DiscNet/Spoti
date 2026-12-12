@@ -1,5 +1,5 @@
-import {TEAM_CATALOG,TEAM_DECOR_DEFAULTS} from './team-card-model.js?v=3';
-import {cloverFive,ornamentArt,frameCorner,effectArt,profileFrame} from './team-decor-art.js?v=2';
+import {TEAM_CATALOG,TEAM_DECOR_DEFAULTS} from './team-card-model.js?v=5';
+import {cloverFive,ornamentArt,frameCorner,effectArt,profileFrame} from './team-decor-art.js?v=3';
 const labels={frame:'Molduras',ornament:'Decoração do avatar',effect:'Efeitos de entrada',plate:'Placa do nickname',prefix:'Prefixo',finish:'Material',nameFont:'Tipografia',intensity:'Intensidade'};
 const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=text;return e};
 function sample(key,v){

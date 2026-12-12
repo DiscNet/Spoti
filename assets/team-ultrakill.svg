@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 240" shape-rendering="crispEdges">
+<defs><pattern id="scan" width="3" height="4" patternUnits="userSpaceOnUse"><path d="M0 3H3" stroke="#090e10" opacity=".42"/></pattern><pattern id="grid" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M0 20V0H20" fill="none" stroke="#23393b"/></pattern><pattern id="haz" width="18" height="10" patternUnits="userSpaceOnUse"><path d="M-5 10 5 0h7L2 10Zm18 0L23 0h7L20 10Z" fill="#c4a34f"/></pattern></defs>
+<path fill="#10181a" d="M0 0H480V240H0z"/><path fill="#202a2d" d="M0 0H480V26H0ZM0 208H480V240H0Z"/>
+<path fill="#0b1213" d="M12 30H468V204H12Z"/><path fill="url(#grid)" d="M13 31H467V203H13Z"/>
+<path fill="#343d3c" d="M0 22H12V201H0ZM468 22H480V201H468Z"/><path fill="#586363" d="M12 28H468V30H12ZM12 204H468V206H12Z"/>
+<path fill="#212c2e" d="M134 42H348L407 93V168L372 198H106L76 168V91Z"/><path fill="#101719" d="M143 48H338L398 98V162L367 190H113L85 162V98Z"/><path fill="none" stroke="#536364" stroke-width="2" d="M144 54H335L391 100V158L364 183H116L92 158V100Z"/>
+<path fill="#2c4649" d="M176 59H303V179H176Z"/><path fill="#152224" d="M183 65H296V173H183Z"/>
+<path fill="#345357" d="M205 77H273V91H285V143H273V161H205V143H193V91H205Z"/>
+<path fill="#101719" d="M211 84H267V98H277V136H267V153H211V136H201V98H211Z"/>
+<path fill="#c5b361" d="M212 109H266V120H212Z"/><path fill="#fae9a0" d="M218 109H248V113H218Z"/>
+<path fill="#526769" d="M118 90H166V97H118ZM118 103H156V109H118ZM118 116H166V122H118ZM313 90H361V97H313ZM313 103H351V109H313ZM313 116H361V122H313Z"/>
+<path fill="#b04b3c" d="M127 145H139V151H127ZM341 145H353V151H341Z"/><path fill="#9ac4c3" d="M145 145H161V151H145ZM319 145H335V151H319Z"/>
+<path fill="url(#haz)" d="M15 211H122V221H15ZM358 211H465V221H358Z"/>
+<g font-family="monospace" font-size="9" fill="#a0b6b2"><text x="21" y="17">VIMO / TERMINAL</text><text x="459" y="17" text-anchor="end">SYS. ONLINE</text><text x="21" y="46">ID / 01</text><text x="21" y="59">LINK</text><text x="459" y="46" text-anchor="end">MODE / PROFILE</text><text x="240" y="223" text-anchor="middle" fill="#e4c86d">[ CONNECTION ESTABLISHED ]</text></g><path fill="url(#scan)" d="M0 0H480V240H0Z"/>
+</svg>

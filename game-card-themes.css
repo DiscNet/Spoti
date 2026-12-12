@@ -1,0 +1,52 @@
+
+/* Original fan-theme geometry; no remote requests, blur or WebGL. */
+:is(.studio-cover,.team-card-cover)[data-preset=ultrakill],.editor-preview[data-preset=ultrakill] .editor-preview-cover,.game-theme-button[data-game=ultrakill] .game-theme-art{background:#10181a url('/assets/team-ultrakill.svg') center/cover no-repeat}
+:is(.studio-cover,.team-card-cover)[data-preset=oneshot],.editor-preview[data-preset=oneshot] .editor-preview-cover,.game-theme-button[data-game=oneshot] .game-theme-art{background:#211c31 url('/assets/team-oneshot.svg') center/cover no-repeat}
+:is(.studio-cover,.team-card-cover):is([data-preset=ultrakill],[data-preset=oneshot]) :is(.cover-orbit,.cover-texture){display:none}
+:is(.studio-cover,.team-card-cover):is([data-preset=ultrakill],[data-preset=oneshot]) .cover-shade{background:linear-gradient(0deg,#101317b0,transparent 38%)}
+:is(.studio-cover,.team-card-cover)[data-preset=oneshot] .cover-shade{background:linear-gradient(0deg,#201b2c80,transparent 38%)}
+:is(.team-card,.profile-decor-surface,.team-swatch)[data-finish=machineSteel]{--ornament:#c6b166;--ornament-low:#273336}
+:is(.team-card,.profile-decor-surface,.team-swatch)[data-finish=refugeAmber]{--ornament:#e5bd7d;--ornament-low:#30253e}
+html .team-card[data-frame=machineTerminal],html[data-vimo-theme=light] .team-card[data-frame=machineTerminal]{--accent:#a8c9c5;--accent-rgb:168,201,197;--accent-dark:#182629;--home-muted:#b5c1be;background:#101719;color:#e3e6dc;border:2px solid #59676a;border-radius:0;box-shadow:inset 0 0 0 2px #252f31;font-family:ui-monospace,monospace}
+html .team-card[data-frame=refugeWindow],html[data-vimo-theme=light] .team-card[data-frame=refugeWindow]{--accent:#f1cf91;--accent-rgb:241,207,145;--accent-dark:#3e2e4b;--home-muted:#d8c8d6;background:#231e32;color:#f6e5ce;border:2px solid #8b6a87;border-radius:0;box-shadow:inset 0 0 0 2px #3a2c48;font-family:ui-monospace,monospace}
+.team-card:is([data-frame=machineTerminal],[data-frame=refugeWindow]) :is(.team-card-body,.team-card-detail){padding-inline:clamp(14px,3vw,22px)}
+.team-card:is([data-frame=machineTerminal],[data-frame=refugeWindow]) .team-card-detail{padding-bottom:23px}
+.team-card[data-frame=machineTerminal] .team-card-avatar{background:#1c2c30;border:3px solid #46575b;box-shadow:0 0 0 1px #c2ad68;color:#b8d5d0}
+.team-card[data-frame=refugeWindow] .team-card-avatar{background:#382b47;border:3px solid #a18199;box-shadow:0 0 0 2px #211a2e;color:#ffe8ad}
+html .team-card[data-frame=machineTerminal] :is(.team-card-role,.team-card-tag),html[data-vimo-theme=light] .team-card[data-frame=machineTerminal] :is(.team-card-role,.team-card-tag){color:#aecbc5}
+html .team-card[data-frame=refugeWindow] :is(.team-card-role,.team-card-tag),html[data-vimo-theme=light] .team-card[data-frame=refugeWindow] :is(.team-card-role,.team-card-tag){color:#f0d39c}
+.team-card[data-frame=machineTerminal] .team-card-role{font-size:10px;text-transform:uppercase;letter-spacing:.08em}
+.team-card[data-frame=machineTerminal] .team-card-role::before{content:"> ";color:#d9b85d}
+.team-card[data-frame=machineTerminal] .team-card-tag{border:1px solid #52696b;border-radius:0;background:#1c2b2e}
+.team-card[data-frame=refugeWindow] .team-card-tag{border:1px solid #82627f;border-radius:0;background:#372940}
+.team-card[data-frame=refugeWindow] .team-card-status{border-color:#c7a36e}
+.team-card[data-plate=machineLabel] .team-card-name{border:1px solid #68777a;border-left:4px solid #d3b358;background:#202b2d;color:#f0ead5;border-radius:0;letter-spacing:-.035em}
+.team-card[data-plate=machineLabel] .team-name-text{text-transform:uppercase}
+.team-card[data-plate=dialogBox] .team-card-name{background:#1c172a;border:1px solid #a58aa2;box-shadow:inset 0 0 0 2px #3f304d;color:#fff0cf;border-radius:0;padding:7px 11px}
+.team-card[data-plate=dialogBox] .team-name-text{letter-spacing:-.035em}
+.game-card-frame{border:1px solid currentColor;box-shadow:none;opacity:var(--decor-alpha,.94)}
+.game-card-frame[data-frame-kind=machineTerminal]{color:#627275;border-width:2px}
+.game-card-frame[data-frame-kind=refugeWindow]{color:#a1839d;border-width:2px;box-shadow:inset 0 0 0 2px #302539}
+.game-card-frame .team-frame-corner{width:clamp(22px,6vw,39px);height:clamp(22px,6vw,39px);filter:none}
+:is(.team-card,.profile-decor-portrait)[data-ornament=machineVisor] .team-ornament-art,:is(.team-card,.profile-decor-portrait)[data-ornament=sunLantern] .team-ornament-art{inset:-18%;width:136%;height:136%;filter:none}
+:is(.team-card,.profile-decor-surface)[data-effect=terminalBoot][data-play=yes] .team-effect-art{animation:game-terminal-boot 1.15s steps(12,end) both}
+@keyframes game-terminal-boot{0%{opacity:0;transform:translateY(-65%)}23%{opacity:.64}80%{opacity:.55}100%{opacity:0;transform:translateY(65%)}}
+:is(.team-card,.profile-decor-surface)[data-effect=worldPixels][data-play=yes] .team-effect-art{animation:game-world-pixels 2s steps(12,end) both}
+@keyframes game-world-pixels{0%{opacity:0;transform:translateY(12px)}35%{opacity:.8}100%{opacity:0;transform:translateY(-20px)}}
+.game-theme-collections{display:grid;gap:8px;margin:10px 0}
+#profile-form .game-theme-button{display:grid;grid-template-columns:96px minmax(0,1fr) auto;align-items:center;text-align:left;gap:10px;min-height:72px;padding:6px;border:1px solid #677276;background:#131c1e;color:#e7e7d9;border-radius:0;overflow:hidden}
+#profile-form .game-theme-button[data-game=oneshot]{background:#272036;border-color:#93758f;color:#f2e2c7}
+.game-theme-art{height:58px;width:96px;border:1px solid currentColor}
+.game-theme-copy{min-width:0;display:grid;gap:5px}
+.game-theme-copy strong{font:800 18px/1.1 'Arial Narrow',Arial,sans-serif;letter-spacing:-.03em}
+[data-game=oneshot] .game-theme-copy strong{font:700 17px/1.1 ui-monospace,monospace}
+.game-theme-copy small{font:10px/1.35 ui-monospace,monospace;color:#b8c7c4}
+[data-game=oneshot] .game-theme-copy small{color:#d7bfcf}
+.game-theme-apply{font:11px/1.2 ui-monospace,monospace;color:#e8c77e;padding-inline:4px}
+.game-theme-button:focus-visible{outline:2px solid #e7c57d;outline-offset:2px}
+.team-swatch[data-choice=machineTerminal] .swatch-frame-scene{background:#182426}
+.team-swatch[data-choice=refugeWindow] .swatch-frame-scene{background:#30243d}
+.team-swatch[data-choice=machineLabel] .swatch-plate{background:#202b2d;border:1px solid #68777a;border-left:4px solid #d3b358;color:#f0ead5;border-radius:0}
+.team-swatch[data-choice=dialogBox] .swatch-plate{background:#1c172a;border:1px solid #a58aa2;box-shadow:inset 0 0 0 2px #3f304d;color:#fff0cf;border-radius:0}
+@media(max-width:390px){#profile-form .game-theme-button{grid-template-columns:70px minmax(0,1fr);gap:6px}.game-theme-art{width:70px;height:55px;grid-row:1/3}.game-theme-apply{grid-column:2}}
+@media(prefers-reduced-motion:reduce){.game-card-frame,.team-effect-art,.game-theme-button{animation:none!important;transition:none!important}}
