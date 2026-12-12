@@ -30,6 +30,10 @@
     },
     "api/uploaded.js": {
       "maxDuration": 20
+    },
+    "api/brat.js": {
+      "maxDuration": 10,
+      "includeFiles": "node_modules/@expo-google-fonts/roboto/400Regular/Roboto_400Regular.ttf"
     }
   },
   "headers": [
@@ -258,6 +262,11 @@
       "source": "/upload.html",
       "destination": "/upload",
       "permanent": true
+    },
+    {
+      "source": "/docs.html",
+      "destination": "/docs",
+      "permanent": true
     }
   ],
   "rewrites": [
@@ -304,6 +313,10 @@
     {
       "source": "/upload",
       "destination": "/upload.html"
+    },
+    {
+      "source": "/docs",
+      "destination": "/docs.html"
     }
   ]
 }
