@@ -38,8 +38,9 @@ const context=background.getContext('2d',{alpha:false,willReadFrequently:true}),
 const shapes=['pill','rounded','circle','square'];
 const initial=panel.dataset.initialShape;
 let shape=shapes.includes(initial)?initial:'pill',x=clamp(Number(panel.dataset.initialX??50),0,100),y=clamp(Number(panel.dataset.initialY??50),0,100),frame=0,revision=0,sceneKey='',scenePixels=null,geometryKey='',geometry=null,lastCpu=0,timer=0,exportAssets=null,exportPromise=null,drag=null;
-const compact=matchMedia('(max-width:720px), (pointer:coarse)');
-function visible(){return !panel.hidden&&!document.hidden&&stage.clientWidth>0&&stage.clientHeight>0}
+const compact=matchMedia('(max-width:720px), (pointer:coarse)'),reduced=matchMedia('(prefers-reduced-motion: reduce)');
+let spring=null,lastFrame=0,usingCPU=false,morphing=false,stageVisible=true;
+function visible(){return stageVisible&&!panel.hidden&&!document.hidden&&stage.clientWidth>0&&stage.clientHeight>0}
 function dimensions(W,H,kind){
  const s=Math.min(1,W/340,H/270);
  let w,h,r;
@@ -47,20 +48,46 @@ function dimensions(W,H,kind){
  else{w=Math.round(220*s);h=Math.round(94*s);r=kind==='pill'?h/2:18*s}
  w=Math.min(w,W-8);h=Math.min(h,H-8);return {w:Math.max(1,w),h:Math.max(1,h),r:Math.max(0,Math.min(r,w/2,h/2))}
 }
+
+function advanceGeometry(state,target,dt,snap=false){
+ let moving=false;
+ for(const [key,velocity] of [['w','vw'],['h','vh'],['r','vr']]){
+  const err=target[key]-state[key];
+  if(!snap&&(Math.abs(err)>.015||Math.abs(state[velocity])>.015)){
+   state[velocity]+=(err*260-state[velocity]*27)*dt;state[key]+=state[velocity]*dt;moving=true;
+  }else{state[key]=target[key];state[velocity]=0}
+ }
+ return moving;
+}
+function currentGeometry(W,H){
+ const target=dimensions(W,H,shape),s=spring||target;
+ const w=clamp(s.w,1,W-8),h=clamp(s.h,1,H-8),r=clamp(s.r,0,Math.min(w,h)/2);
+ return {w,h,r};
+}
 function backgroundScene(W,H){
  const k=Math.min(devicePixelRatio||1,compact.matches?1:1.5,920/W,650/H),sw=Math.max(1,Math.round(W*k)),sh=Math.max(1,Math.round(H*k));
  const key=[W,H,sw,sh].join(':');if(key===sceneKey)return;
  sceneKey=key;revision++;scenePixels=null;background.width=sw;background.height=sh;
  context.setTransform(sw/W,0,0,sh/H,0,0);
- const gradient=context.createLinearGradient(0,0,W,H);gradient.addColorStop(0,'#24143d');gradient.addColorStop(.33,'#6941ad');gradient.addColorStop(.69,'#bd75bb');gradient.addColorStop(1,'#e0ac78');context.fillStyle=gradient;context.fillRect(0,0,W,H);
- for(const [cx,cy,r,color] of [[.16,.83,.53,'#3936bd'],[.80,.18,.55,'#f2b8db'],[.73,.78,.39,'#efc98d']]){
-  const rad=context.createRadialGradient(cx*W,cy*H,0,cx*W,cy*H,r*W);rad.addColorStop(0,color);rad.addColorStop(1,'transparent');context.fillStyle=rad;context.fillRect(0,0,W,H);
+
+ const gradient=context.createLinearGradient(0,0,W,H);
+ gradient.addColorStop(0,'#141f42');gradient.addColorStop(.45,'#343a76');gradient.addColorStop(1,'#0b182e');
+ context.fillStyle=gradient;context.fillRect(0,0,W,H);
+ // Aurora: broad refractive color boundaries, with no grid, outlines, rings or glyphs.
+ const bands=[['#3b5a9c','#9ab8fc','#273269',0],['#805f9f','#d0a6d7','#41376d',.19],['#ce795d','#f3c994','#80435f',.39],['#1e556b','#75c4c7','#182f4b',.63]];
+ for(const [c0,c1,c2,y] of bands){
+  context.beginPath();context.moveTo(-W*.2,H*(y+.20));
+  context.bezierCurveTo(W*.15,H*(y-.20),W*.35,H*(y+.63),W*.64,H*(y+.26));
+  context.bezierCurveTo(W*.84,H*(y-.02),W*1.02,H*(y+.22),W*1.22,H*(y-.05));
+  context.lineTo(W*1.25,H*(y+.30));
+  context.bezierCurveTo(W*.76,H*(y+.58),W*.73,H*(y+.22),W*.46,H*(y+.57));
+  context.bezierCurveTo(W*.18,H*(y+.82),W*.04,H*(y+.12),-W*.2,H*(y+.54));
+  context.closePath();
+  const g=context.createLinearGradient(0,H*y,W,H*(y+.55));g.addColorStop(0,c0);g.addColorStop(.5,c1);g.addColorStop(1,c2);
+  context.fillStyle=g;context.fill();
  }
- context.strokeStyle='#ffffff35';context.lineWidth=.8;context.beginPath();
- const gap=Math.max(18,W/24);for(let i=gap;i<W;i+=gap){context.moveTo(i,0);context.lineTo(i,H)}for(let i=gap;i<H;i+=gap){context.moveTo(0,i);context.lineTo(W,i)}context.stroke();
- context.save();context.translate(W*.53,H*.52);context.rotate(-.18);
- context.strokeStyle='#fff9';context.lineWidth=1.8;for(let i=1;i<=4;i++){context.beginPath();context.ellipse(0,0,W*.10*i,H*.085*i,0,0,Math.PI*2);context.stroke()}
- context.fillStyle='#fff';context.textAlign='center';context.textBaseline='middle';context.font='650 '+Math.max(30,W*.105)+'px system-ui,sans-serif';context.fillText('VIMO',0,0);context.restore();
+ const m=Math.max(W,H),glow=context.createRadialGradient(W*.68,H*.18,0,W*.68,H*.18,m*.7);
+ glow.addColorStop(0,'#ffdfb52b');glow.addColorStop(1,'#ffdfb500');context.fillStyle=glow;context.fillRect(0,0,W,H);
 }
 function geometryFor(w,h,r,cw,ch){
  const key=[w,h,r,cw,ch].join(':');if(key===geometryKey)return geometry;
@@ -75,7 +102,7 @@ function geometryFor(w,h,r,cw,ch){
  geometryKey=key;geometry={map,image:cc.createImageData(cw,ch)};return geometry;
 }
 function cpuDraw(W,H,left,top,w,h,r){
- const k=Math.min(compact.matches?.65:1,220/w,160/h),cw=Math.max(1,Math.round(w*k)),ch=Math.max(1,Math.round(h*k));
+ const k=Math.min(morphing?(compact.matches?.38:.55):(compact.matches?.65:1),220/w,160/h),cw=Math.max(1,Math.round(w*k)),ch=Math.max(1,Math.round(h*k));
  if(cpu.width!==cw||cpu.height!==ch){cpu.width=cw;cpu.height=ch}
  if(!scenePixels)scenePixels=context.getImageData(0,0,background.width,background.height).data;
  const sw=background.width,sh=background.height,raw=scenePixels,{map,image}=geometryFor(w,h,r,cw,ch),out=image.data;
@@ -94,17 +121,27 @@ function cpuDraw(W,H,left,top,w,h,r){
  }
  cc.putImageData(image,0,0);lastCpu=performance.now();
 }
-function draw(){
- frame=0;if(!visible())return;
- const W=stage.clientWidth,H=stage.clientHeight; if(W<12||H<12)return;
- backgroundScene(W,H);const {w,h,r}=dimensions(W,H,shape),left=(W-w)*x/100,top=(H-h)*y/100;
- const k=Math.min(devicePixelRatio||1,compact.matches?1:1.5,480/w,260/h);
- const accelerated=window.VimoGlassOptimized?.draw({surface:gpu,scene:background,revision,box:{left,top,width:w,height:h},bg:{left:0,top:0,width:W,height:H},w,h,cw:Math.max(1,Math.round(w*k)),ch:Math.max(1,Math.round(h*k)),radius:r});
- if(!accelerated&&drag&&performance.now()-lastCpu<40){if(!timer)timer=setTimeout(()=>{timer=0;schedule()},40);return}
+function draw(now){
+ frame=0;if(!visible()){lastFrame=0;return}
+ const W=stage.clientWidth,H=stage.clientHeight;if(W<12||H<12)return;
+ // CPU fallback runs at bounded cadence during a morph; the last full-quality frame is repainted at rest.
+ const wait=usingCPU?42-(performance.now()-lastCpu):0;
+ if(wait>2){if(!timer)timer=setTimeout(()=>{timer=0;schedule()},wait);return}
+ const dt=Math.min(.032,Math.max(.001,(now-(lastFrame||now-16))/1000));lastFrame=now;
+ backgroundScene(W,H);
+ const target=dimensions(W,H,shape);
+ if(!spring)spring={...target,vw:0,vh:0,vr:0};
+ morphing=advanceGeometry(spring,target,dt,reduced.matches||document.documentElement.dataset.motion==='paused');
+ const {w,h,r}=currentGeometry(W,H),left=(W-w)*x/100,top=(H-h)*y/100;
+ const maxWidth=Math.max(...shapes.map(s=>dimensions(W,H,s).w)),maxHeight=Math.max(...shapes.map(s=>dimensions(W,H,s).h));
+ const k=Math.min(devicePixelRatio||1,compact.matches?1:1.5,480/maxWidth,260/maxHeight);
+ const accelerated=window.VimoGlassOptimized?.draw({surface:gpu,scene:background,revision,box:{left,top,width:w,height:h},bg:{left:0,top:0,width:W,height:H},w,h,cw:Math.max(1,Math.round(maxWidth*k)),ch:Math.max(1,Math.round(maxHeight*k)),radius:r});
+ usingCPU=!accelerated;
  lens.style.width=w+'px';lens.style.height=h+'px';lens.style.transform='translate3d('+left+'px,'+top+'px,0)';
  gpu.hidden=!accelerated;cpu.hidden=!!accelerated;
  if(!accelerated)cpuDraw(W,H,left,top,w,h,r);
  const status=$('lg-renderer'),label=accelerated?'WEBGL / REFRAÇÃO':'CPU / REFRAÇÃO';if(status&&status.textContent!==label)status.textContent=label;
+ if(morphing)schedule();else lastFrame=0;
 }
 function schedule(){if(!frame&&visible())frame=requestAnimationFrame(draw)}
 function syncControls(){
@@ -113,12 +150,12 @@ function syncControls(){
  schedule();
 }
 function move(e,offset){
- const rect=stage.getBoundingClientRect(),W=stage.clientWidth,H=stage.clientHeight,{w,h}=dimensions(W,H,shape);
+ const rect=stage.getBoundingClientRect(),W=stage.clientWidth,H=stage.clientHeight,{w,h}=currentGeometry(W,H);
  const px=(e.clientX-rect.left)*W/rect.width,py=(e.clientY-rect.top)*H/rect.height;
  x=clamp((px-offset.x)/Math.max(1,W-w)*100,0,100);y=clamp((py-offset.y)/Math.max(1,H-h)*100,0,100);syncControls();
 }
 stage.addEventListener('pointerdown',e=>{
- if(!e.isPrimary||e.button!==0)return;const rect=stage.getBoundingClientRect(),W=stage.clientWidth,H=stage.clientHeight,{w,h}=dimensions(W,H,shape);
+ if(!e.isPrimary||e.button!==0)return;const rect=stage.getBoundingClientRect(),W=stage.clientWidth,H=stage.clientHeight,{w,h}=currentGeometry(W,H);
  const px=(e.clientX-rect.left)*W/rect.width,py=(e.clientY-rect.top)*H/rect.height,left=(W-w)*x/100,top=(H-h)*y/100;
  drag={id:e.pointerId,x:px>=left&&px<=left+w&&py>=top&&py<=top+h?px-left:w/2,y:px>=left&&px<=left+w&&py>=top&&py<=top+h?py-top:h/2};
  stage.setPointerCapture(e.pointerId);move(e,drag);
@@ -130,7 +167,7 @@ for(const key of ['x','y'])$('lg-'+key)?.addEventListener('input',e=>{if(key==='
 panel.querySelectorAll('[data-lg-shape]').forEach(b=>b.addEventListener('click',()=>{if(shapes.includes(b.dataset.lgShape)){shape=b.dataset.lgShape;syncControls()}}));
 $('lg-reset')?.addEventListener('click',()=>{x=y=50;syncControls()});
 const copy=$('lg-copy'),feedback=$('lg-feedback'),exportField=$('lg-export');
-const assetPaths=['/liquid-glass-optical-gpu.js?v=lab1','/liquid-glass-lab.js?v=1','/liquid-glass-lab.css?v=1'];
+const assetPaths=['/liquid-glass-optical-gpu.js?v=lab1','/liquid-glass-lab.js?v=2','/liquid-glass-lab.css?v=2'];
 function loadExport(){
  if(!copy||exportAssets)return Promise.resolve(exportAssets);
  if(!exportPromise){exportPromise=Promise.all(assetPaths.map(async path=>{const response=await fetch(path,{cache:'force-cache'});if(!response.ok)throw Error('HTTP '+response.status);return response.text()})).then(a=>exportAssets=a).catch(e=>{exportPromise=null;throw e})}
@@ -150,8 +187,10 @@ if(copy)copy.addEventListener('click',async()=>{
   catch{exportField.hidden=false;exportField.value=value;exportField.focus();exportField.select();feedback.textContent='Selecione e copie o código completo abaixo.'}
  }catch{feedback.textContent='Não foi possível carregar o código. Tente copiar novamente.'}
 });
-function onOpen(){if(visible()){schedule();if(copy)loadExport().catch(()=>{})}else{if(frame)cancelAnimationFrame(frame);frame=0;clearTimeout(timer);timer=0;drag=null}}
+function onOpen(){if(visible()){schedule();if(copy)loadExport().catch(()=>{})}else{if(frame)cancelAnimationFrame(frame);frame=0;lastFrame=0;clearTimeout(timer);timer=0;drag=null}}
 if('ResizeObserver' in window)new ResizeObserver(schedule).observe(stage);
+if('IntersectionObserver' in window)new IntersectionObserver(([entry])=>{stageVisible=entry.isIntersecting;onOpen()}).observe(stage);
+reduced.addEventListener?.('change',schedule);document.addEventListener('spoti:motion',schedule);
 window.addEventListener('resize',schedule,{passive:true});
 document.addEventListener('spoti:tool',onOpen);document.addEventListener('visibilitychange',onOpen);document.addEventListener('spoti:glass-restored',schedule);
 syncControls();onOpen();

@@ -19,3 +19,27 @@ test('utility tab, self-contained export and demand-driven painting',()=>{
  assert.ok(app.includes('if(!frame&&visible())'));
  assert.ok(!app.includes('setInterval('));
 });
+
+test('Aurora consists of filled organic gradients without geometric linework',()=>{
+ const bg=app.slice(app.indexOf('function backgroundScene'),app.indexOf('function geometryFor'));
+ assert.ok(bg.includes('context.bezierCurveTo'));
+ assert.ok(bg.includes('context.fill()'));
+ assert.ok(!bg.includes('context.stroke'));
+ assert.ok(!bg.includes('context.fillText'));
+ assert.ok(!bg.includes('context.ellipse'));
+});
+test('physical morph matches source spring and settles on exact target',()=>{
+ const src=app.slice(app.indexOf('function advanceGeometry'),app.indexOf('function currentGeometry'));
+ const advance=vm.runInNewContext(src+';advanceGeometry');
+ const state={w:220,h:94,r:47,vw:0,vh:0,vr:0},target={w:156,h:156,r:78};
+ assert.ok(advance(state,target,.016));
+ assert.ok(state.w<220&&state.w>156&&state.h>94&&state.h<156&&state.r>47&&state.r<78);
+ let i=0;while(advance(state,target,.016)&&++i<200){}
+ assert.ok(i<200);
+ assert.equal(state.w,156);assert.equal(state.h,156);assert.equal(state.r,78);
+ assert.equal(state.vw,0);assert.equal(state.vh,0);assert.equal(state.vr,0);
+ assert.equal(advance(state,{w:220,h:94,r:18},.016,true),false);
+ assert.equal(state.r,18);
+ assert.ok(app.includes('radius:r'));
+ assert.ok(app.includes('if(morphing)schedule()'));
+});
