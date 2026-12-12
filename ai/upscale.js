@@ -1,6 +1,5 @@
 import {guardRequest} from '../lib/request-guard.js';
-import {put,del} from '@vercel/blob';
-import {randomUUID} from 'node:crypto';
+import {withTemporaryR2Image} from '../server/account/r2-temporary.js';
 import {lookup} from 'node:dns/promises';
 import {isIP} from 'node:net';
 const LIMIT=4_000_000;
@@ -52,34 +51,36 @@ export default async function handler(req,res){
   const key=process.env.OKARUN_API_KEY?.trim();if(!key)return res.status(503).json({error:'Upscale não configurado.'});
   let body;try{body=typeof req.body==='string'?JSON.parse(req.body):req.body}catch{return res.status(400).json({error:'Solicitação inválida.'})}
   const scale=body?.scale;if(scale!==2&&scale!==4)return res.status(400).json({error:'Escolha a escala 2× ou 4×.'});
-  let url=null,temporary=null;
+  let url=null,local=null;
   try{
     if(body?.file){
       if(typeof body.file!=='string'||body.file.length>4*Math.ceil(INPUT_LIMIT/3)||!/^[A-Za-z0-9+/]+={0,2}$/.test(body.file)||body.file.length%4!==0)return res.status(400).json({error:'Arquivo inválido ou acima de 3 MB.'});
       const bytes=Buffer.from(body.file,'base64'),type=mime(bytes);
       if(!type||bytes.length>INPUT_LIMIT||type!==body.type)return res.status(400).json({error:'Use uma imagem PNG, JPG ou WebP de até 3 MB.'});
-      if(!process.env.BLOB_READ_WRITE_TOKEN)return res.status(503).json({error:'O armazenamento de arquivos não está configurado.'});
-      const ext=type==='image/jpeg'?'jpg':type.split('/')[1];
-      const stored=await put('upscale-temp/'+randomUUID()+'.'+ext,bytes,{access:'public',contentType:type,cacheControlMaxAge:60,addRandomSuffix:true,abortSignal:AbortSignal.timeout(12000)});
-      temporary=stored.url;url=temporary;
+      local={bytes,type};
     }else{
       url=await publicURL(body?.url);if(!url)return res.status(400).json({error:'Informe um link HTTPS público de imagem.'});
       if(url.includes(key)||url.includes(encodeURIComponent(key)))return res.status(400).json({error:'Endereço inválido.'});
     }
+    const processImage=async url=>{
     const endpoint=new URL('https://api.okarunsystem.com.br/api/ia/tohd');
     endpoint.searchParams.set('apikey',key);endpoint.searchParams.set('url',url);endpoint.searchParams.set('scale',String(scale));
     const r=await fetch(endpoint,{redirect:'error',signal:AbortSignal.timeout(90000),headers:{Accept:'image/png,image/jpeg,image/webp,application/json,application/octet-stream;q=0.8'}});
-    if(!r.ok){const code=r.status;await r.body?.cancel();console.warn('Okarun upscale upstream',{status:code});return res.status(code===429?429:502).json({error:code===429?'Limite de processamento atingido.': 'O serviço não conseguiu ampliar esta imagem.',upstreamStatus:code})}
+    if(!r.ok){const code=r.status;await r.body?.cancel();console.warn('Okarun upscale upstream',{status:code});return {status:code===429?429:502,json:{error:code===429?'Limite de processamento atingido.': 'O serviço não conseguiu ampliar esta imagem.',upstreamStatus:code}}}
     const bytes=await read(r);const type=mime(bytes);const declared=(r.headers.get('content-type')||'').split(';')[0].trim().toLowerCase();
-    if(type&&(!declared||declared==='application/octet-stream'||declared===type)){res.setHeader('Content-Type',type);return res.status(200).send(bytes)}
-    let json;try{json=JSON.parse(bytes.toString('utf8'))}catch{return res.status(502).json({error:'O serviço retornou um formato de imagem não reconhecido.'})}
-    if(json?.status===false||json?.success===false||json?.error)return res.status(502).json({error:'Não foi possível concluir o upscale.'});
+    if(type&&(!declared||declared==='application/octet-stream'||declared===type))return {status:200,type,bytes};
+    let json;try{json=JSON.parse(bytes.toString('utf8'))}catch{return {status:502,json:{error:'O serviço retornou um formato de imagem não reconhecido.'}}}
+    if(json?.status===false||json?.success===false||json?.error)return {status:502,json:{error:'Não foi possível concluir o upscale.'}};
     for(const raw of candidates(json)){
       if(raw===url||raw.includes(key)||raw.includes(encodeURIComponent(key)))continue;
-      const output=await publicURL(raw);if(output&&output!==url)return res.status(200).json({url:output});
+      const output=await publicURL(raw);if(output&&output!==url)return {status:200,json:{url:output}};
     }
     console.warn('Okarun upscale response without recognized image',{fields:Object.keys(json||{}).slice(0,15).filter(k=>/^[a-zA-Z_][a-zA-Z0-9_]{0,40}$/.test(k))});
-    return res.status(502).json({error:'A resposta não contém uma imagem ampliada reconhecida.'});
-  }catch(e){console.warn('Okarun upscale failure',{name:e?.name});return res.status(502).json({error:e.message==='TOO_LARGE'?'A imagem ultrapassou 4 MB, limite do servidor.':e.name==='TimeoutError'?'O serviço demorou demais para responder.':'Não foi possível conectar ao serviço de upscale.'})}
-  finally{if(temporary)try{await del(temporary,{abortSignal:AbortSignal.timeout(7000)})}catch(e){console.warn('Upscale temporary file cleanup failed',{name:e?.name})}}
+    return {status:502,json:{error:'A resposta não contém uma imagem ampliada reconhecida.'}};
+    };
+    // Finish cleanup before committing either a binary or JSON response.
+    const result=local?await withTemporaryR2Image(local.bytes,local.type,processImage,{purpose:'upscale'}):await processImage(url);
+    if(result.bytes){res.setHeader('Content-Type',result.type);res.setHeader('Content-Length',result.bytes.length);return res.status(result.status).send(result.bytes)}
+    return res.status(result.status).json(result.json);
+  }catch(e){console.warn('Okarun upscale failure',{name:e?.name});return res.status(e.name==='R2ConfigurationError'?503:502).json({error:e.name==='R2ConfigurationError'?'Armazenamento R2 não configurado.':e.message==='TOO_LARGE'?'A imagem ultrapassou 4 MB, limite do servidor.':e.name==='TimeoutError'?'O serviço demorou demais para responder.':'Não foi possível conectar ao serviço de upscale.'})}
 }

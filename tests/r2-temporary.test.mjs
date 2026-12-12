@@ -22,3 +22,17 @@ test('ambiguous upload errors trigger cleanup, but conflicts never delete existi
 test('removebg handler no longer relies on Vercel Blob and cleans before returning',()=>{
  const source=readFileSync(new URL('../ai/removebg.js',import.meta.url),'utf8');assert.ok(source.includes('withTemporaryR2Image(local.bytes,local.type,processImage)'));assert.ok(!source.includes('@vercel/blob'));assert.ok(!source.includes('BLOB_READ_WRITE_TOKEN'));assert.ok(source.indexOf('await withTemporaryR2Image')<source.indexOf('return res.status(200).send(result.bytes)'));
 });
+
+test('upscale uses an isolated prefix and retains 2x/4x pipeline result without touching permanent objects',async()=>{
+ const calls=[];const output={status:200,json:{url:'https://example.org/result.png'}};
+ const result=await withTemporaryR2Image(bytes,'image/webp',async url=>{assert.match(url,/\/upscale-temp\/[a-f0-9-]{36}\.webp$/);return output},{env,purpose:'upscale',makeClient:()=>({send:async cmd=>{calls.push(cmd)}})});
+ assert.deepEqual(result,output);assert.equal(calls.length,2);assert.match(calls[0].input.Key,/^upscale-temp\//);assert.equal(calls[1].input.Key,calls[0].input.Key);
+ await assert.rejects(withTemporaryR2Image(bytes,'image/png',()=>{}, {env,purpose:'vimo-public-images',makeClient:()=>assert.fail('must reject invalid namespace')}),/Invalid temporary image purpose/);
+});
+test('upscale handler uses R2 while preserving Okarun scale and response variants',()=>{
+ const source=readFileSync(new URL('../ai/upscale.js',import.meta.url),'utf8');
+ assert.ok(source.includes("withTemporaryR2Image(local.bytes,local.type,processImage,{purpose:'upscale'})"));assert.ok(!source.includes('@vercel/blob'));assert.ok(!source.includes('BLOB_READ_WRITE_TOKEN'));
+ assert.ok(source.includes("scale!==2&&scale!==4"));assert.ok(source.includes("endpoint.searchParams.set('scale',String(scale))"));
+ assert.ok(source.includes("return {status:200,type,bytes}"));assert.ok(source.includes("return {status:200,json:{url:output}}"));
+ assert.ok(source.indexOf('await withTemporaryR2Image')<source.indexOf('return res.status(result.status).send(result.bytes)'));
+});
