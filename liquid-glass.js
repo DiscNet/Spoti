@@ -84,7 +84,7 @@
     delete node.dataset.optical;node.style.removeProperty('--glass-filter');
   }
   function refresh(node){
-    if(!optical||reduceTransparency.matches||contrast.matches){clear(node);return}
+    if(node.dataset.v7Pixels==='ready'||!optical||reduceTransparency.matches||contrast.matches){clear(node);return}
     const rect=node.getBoundingClientRect(),style=getComputedStyle(node);
     const w=node.offsetWidth||Math.round(rect.width),h=node.offsetHeight||Math.round(rect.height);
     if(!optical||reduceTransparency.matches||contrast.matches||w<12||h<12||style.display==='none'||w*h>(compact.matches?90000:240000)||
@@ -112,6 +112,94 @@
       node.style.setProperty('--glass-filter','url("#'+id+'")');node.dataset.optical='ready';
     }catch{clear(node)}
   }
+
+  // Direct pixel renderer for the navigation lens. The existing fluted canvas is the
+  // live optical source (not a screenshot, static gradient, or a CSS border).
+  const sceneCanvas=document.querySelector('.studio-fluted-canvas');
+  const scenePane=sceneCanvas?.parentElement;
+  const forcedColors=matchMedia('(forced-colors: active)');
+  const pixelLenses=new Map();
+  let pixelsFrame=0;
+  function attachPixelLens(lens){
+    const canvas=document.createElement('canvas'),source=document.createElement('canvas');
+    canvas.className='v7-selection-canvas';canvas.setAttribute('aria-hidden','true');
+    lens.append(canvas);
+    const ctx=canvas.getContext('2d'),sc=source.getContext('2d',{willReadFrequently:true});
+    if(ctx&&sc)pixelLenses.set(lens,{canvas,source,ctx,sc,map:null,key:''});
+  }
+  function pixelFallback(lens){delete lens.dataset.v7Pixels;refresh(lens)}
+  function renderSelection(lens,entry){
+    if(lens.hidden||!lens.offsetWidth||!lens.offsetHeight)return;
+    if(!sceneCanvas||scenePane?.dataset.rendered!=='true'||reduceTransparency.matches||contrast.matches||forcedColors.matches){pixelFallback(lens);return}
+    const box=lens.getBoundingClientRect(),bg=sceneCanvas.getBoundingClientRect();
+    if(!box.width||!box.height||!bg.width||!bg.height||box.right<=bg.left||box.left>=bg.right||box.bottom<=bg.top||box.top>=bg.bottom){pixelFallback(lens);return}
+    // The spring scales the target geometry. Sample using its *current* screen bounds.
+    const w=lens.offsetWidth,h=lens.offsetHeight,r=Math.min(w,h)/2;
+    const k=Math.min(devicePixelRatio||1,1.5,240/w,80/h),cw=Math.max(1,Math.round(w*k)),ch=Math.max(1,Math.round(h*k));
+    const kx=cw/w,ky=ch/h,pad=36,pw=Math.ceil(pad*kx),ph=Math.ceil(pad*ky),sw=cw+2*pw,sh=ch+2*ph;
+    const {canvas,source,ctx,sc}=entry;
+    if(canvas.width!==cw||canvas.height!==ch){canvas.width=cw;canvas.height=ch}
+    if(source.width!==sw||source.height!==sh){source.width=sw;source.height=sh}
+    try{
+      sc.setTransform(1,0,0,1,0,0);
+      sc.fillStyle=getComputedStyle(scenePane).backgroundColor||'#1b0b30';sc.fillRect(0,0,sw,sh);
+      const sx=box.width/w,sy=box.height/h;
+      sc.save();
+      if('filter' in sc)sc.filter=getComputedStyle(sceneCanvas).filter||'none';
+      sc.drawImage(sceneCanvas,pw+(bg.left-box.left)/sx*kx,ph+(bg.top-box.top)/sy*ky,bg.width/sx*kx,bg.height/sy*ky);
+      sc.restore();
+      // Reproduce the actual header tint painted over the canvas.
+      const tint=getComputedStyle(scenePane,'::after').backgroundColor;
+      if(tint){sc.fillStyle=tint;sc.fillRect(0,0,sw,sh)}
+      const raw=sc.getImageData(0,0,sw,sh).data;
+      const key=[w,h,cw,ch].join(':');
+      if(entry.key!==key){
+        const map=new Float32Array(cw*ch*8),bs=h<=60?.63:h<=85?.78:1,ds=h<=60?.65:h<=85?.8:1;
+        const pixel=Math.max(1/kx,1/ky);
+        for(let y=0;y<ch;y++)for(let x=0;x<cw;x++){
+          const p=opticalV7((x+.5)/kx-w/2,(y+.5)/ky-h/2,w,h,r,bs,ds),i=(y*cw+x)*8;
+          const facing=(-.64*p.gx-.77*p.gy)/Math.hypot(.64,.77),arcA=smooth(.05,.94,facing),arcB=smooth(.22,.98,-facing),flank=1-Math.abs(facing);
+          const edge=Math.exp(-(((p.d+.14)/Math.max(.64,pixel*.85))**2)),skirt=Math.exp(-(((p.d+.62)/Math.max(1.25,pixel))**2));
+          map[i]=pw+x+p.dx*kx;map[i+1]=ph+y+p.dy*ky;map[i+2]=p.cx*kx;map[i+3]=p.cy*ky;map[i+4]=p.coverage;
+          map[i+5]=clamp((edge*(.10+.71*arcA+.51*arcB)+skirt*(.07*arcA+.035*arcB))*V7.shine,0,.93);
+          map[i+6]=skirt*(.035+.17*flank+.09*arcB)*V7.shine;
+          map[i+7]=Math.hypot(p.cx,p.cy);
+        }
+        entry.key=key;entry.map=map;entry.image=ctx.createImageData(cw,ch);
+      }
+      function sample(x,y,c){
+        x=clamp(x,0,sw-1);y=clamp(y,0,sh-1);
+        const ix=Math.floor(x),iy=Math.floor(y),jx=Math.min(ix+1,sw-1),jy=Math.min(iy+1,sh-1),fx=x-ix,fy=y-iy;
+        return mix(mix(raw[(iy*sw+ix)*4+c],raw[(iy*sw+jx)*4+c],fx),mix(raw[(jy*sw+ix)*4+c],raw[(jy*sw+jx)*4+c],fx),fy)/255;
+      }
+      const map=entry.map,out=entry.image.data;
+      for(let i=0,j=0;i<map.length;i+=8,j+=4){
+        const a=map[i+4];if(a<=0){out[j+3]=0;continue}
+        const x=map[i],y=map[i+1],cx=map[i+2],cy=map[i+3];
+        let rr=sample(x,y,0),gg=sample(x,y,1),bb=sample(x,y,2);
+        if(map[i+7]>.001){
+          rr=.44*sample(x+cx,y+cy,0)+.38*sample(x+cx*.5,y+cy*.5,0)+.18*rr;
+          gg=.13*sample(x+cx*.5,y+cy*.5,1)+.74*gg+.13*sample(x-cx*.5,y-cy*.5,1);
+          bb=.44*sample(x-cx,y-cy,2)+.38*sample(x-cx*.5,y-cy*.5,2)+.18*bb;
+        }
+        const lum=.2126*rr+.7152*gg+.0722*bb,dark=map[i+6]*(.35+.65*lum),spec=map[i+5];
+        out[j]=255*clamp(mix(mix(rr,.94,.010)*(1-dark),1,spec));
+        out[j+1]=255*clamp(mix(mix(gg,.965,.010)*(1-dark),.995,spec));
+        out[j+2]=255*clamp(mix(mix(bb,1,.010)*(1-dark),.992,spec));
+        out[j+3]=255*a;
+      }
+      ctx.putImageData(entry.image,0,0);
+      clear(lens);lens.dataset.v7Pixels='ready';
+    }catch{pixelFallback(lens)}
+  }
+  function schedulePixels(){
+    if(pixelsFrame||document.hidden)return;
+    pixelsFrame=requestAnimationFrame(()=>{pixelsFrame=0;for(const [lens,entry] of pixelLenses)renderSelection(lens,entry)});
+  }
+  document.addEventListener('spoti:fluted-frame',schedulePixels);
+  document.addEventListener('scroll',schedulePixels,{capture:true,passive:true});
+  document.addEventListener('visibilitychange',schedulePixels);
+  forcedColors.addEventListener('change',schedulePixels);
   // Persistent liquid lens: independent spring-driven edges retain velocity on retarget.
   const segments=[...document.querySelectorAll('.category-tabs,.tool-tabs,.lab-preview-switch,.lab-effects')];
   const lenses=new Map();
@@ -120,7 +208,7 @@
     lens.className='glass-traveller';lens.setAttribute('aria-hidden','true');lens.hidden=true;
     nav.prepend(lens);
     const opticalSelection=nav.matches('.category-tabs,.tool-tabs');
-    if(opticalSelection)nodes.push(lens);
+    if(opticalSelection){nodes.push(lens);attachPixelLens(lens);}
     lenses.set(nav,{lens,opticalSelection,edges:null,target:null,velocity:[0,0,0,0]});
   }
   let animation=0,lastTime=0;
@@ -134,6 +222,7 @@
       const tw=Math.max(1,state.target[1]-state.target[0]),th=Math.max(1,state.target[3]-state.target[2]);
       state.lens.style.width=tw+'px';state.lens.style.height=th+'px';
       state.lens.style.transform='translate3d('+l.toFixed(3)+'px,'+t.toFixed(3)+'px,0) scale('+(w/tw).toFixed(5)+','+(h/th).toFixed(5)+')';
+      schedulePixels();
     }else{
       state.lens.style.transform='translate3d('+l.toFixed(3)+'px,'+t.toFixed(3)+'px,0)';
       state.lens.style.width=w.toFixed(3)+'px';state.lens.style.height=h.toFixed(3)+'px';
@@ -167,7 +256,7 @@
     const button=nav.querySelector('button[aria-pressed="true"]:not([hidden]),button[aria-selected="true"]:not([hidden])');
     if(!button||!nav.offsetWidth||!button.offsetWidth){
       if(!state.lens.hidden)state.lens.hidden=true;
-      if(state.opticalSelection)clear(state.lens);
+      if(state.opticalSelection){delete state.lens.dataset.v7Pixels;clear(state.lens);}
       delete nav.dataset.glassTraveller;state.edges=null;state.target=null;state.velocity.fill(0);return;
     }
     const x=button.offsetLeft,y=button.offsetTop,w=button.offsetWidth,h=button.offsetHeight;
@@ -176,7 +265,7 @@
     state.target=target;
     if(!state.edges||state.lens.hidden||!canMove())snap(state);
     if(state.lens.hidden)state.lens.hidden=false;
-    if(state.opticalSelection){paint(state);refresh(state.lens);}
+    if(state.opticalSelection){paint(state);refresh(state.lens);schedulePixels();}
     nav.dataset.glassTraveller='';
     if(!unchanged&&canMove()&&!animation){lastTime=0;animation=requestAnimationFrame(tick)}
   }
@@ -195,7 +284,7 @@
     new MutationObserver(schedule).observe(nav,{subtree:true,attributes:true,attributeFilter:['aria-pressed','aria-selected','hidden']});
   }
   window.addEventListener('resize',schedule,{passive:true});
-  for(const mq of [reduceTransparency,contrast,compact])mq.addEventListener('change',schedule);
+  for(const mq of [reduceTransparency,contrast,compact])mq.addEventListener('change',()=>{schedule();schedulePixels()});
   reducedMotion.addEventListener('change',updateIndicators);
   document.addEventListener('spoti:motion',updateIndicators);
   document.addEventListener('visibilitychange',updateIndicators);

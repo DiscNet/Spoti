@@ -195,3 +195,18 @@ html[data-motion=playing] [data-glass-traveller]>button:active:not(:disabled){tr
  .site :is(.category-tabs,.tool-tabs)>:is(.category-tab,.tool-tab):not([hidden]){color:ButtonText}
  .site :is(.category-tabs,.tool-tabs)>:is(.category-tab,.tool-tab):is([aria-pressed=true],[aria-selected=true]){color:HighlightText}
 }
+
+/* V7.3: actual optical pixels cover the entire moving selection, behind sharp text. */
+.v7-selection-canvas{display:none;position:absolute;inset:0;width:100%;height:100%;border-radius:inherit;pointer-events:none}
+.site :is(.category-tabs,.tool-tabs)>.glass-traveller[data-v7-pixels="ready"]{
+ background:transparent!important;border:0!important;box-shadow:0 3px 9px #0c051b38!important;
+ -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+}
+.glass-traveller[data-v7-pixels="ready"]>.v7-selection-canvas{display:block}
+@media(prefers-reduced-transparency:reduce),(prefers-contrast:more),(forced-colors:active){
+ .glass-traveller[data-v7-pixels="ready"]>.v7-selection-canvas{display:none}
+ .site :is(.category-tabs,.tool-tabs)>.glass-traveller[data-v7-pixels="ready"]{background:#675376!important}
+}
+@media(forced-colors:active){
+ .site :is(.category-tabs,.tool-tabs)>.glass-traveller[data-v7-pixels="ready"]{background:Highlight!important}
+}

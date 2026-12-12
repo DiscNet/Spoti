@@ -24,11 +24,22 @@ test('rounded capsule has continuous zero transverse normal at center and mirror
 test('navigation has exactly one optical traveller per bar and no individual button filters',()=>{
  const selector=source.match(/const nodes=\[\.\.\.document\.querySelectorAll\('([^']+)'\)\]/)[1];
  assert.ok(!selector.includes('.category-tab,')&&!selector.includes('.tool-tab,'));
- assert.ok(source.includes('if(opticalSelection)nodes.push(lens)'));
- assert.ok(source.includes('if(state.opticalSelection){paint(state);refresh(state.lens);}'));
- assert.ok(source.includes('if(state.opticalSelection)clear(state.lens)'));
+ assert.ok(source.includes('if(opticalSelection){nodes.push(lens);attachPixelLens(lens);}'));
+ assert.ok(source.includes('if(state.opticalSelection){paint(state);refresh(state.lens);schedulePixels();}'));
+ assert.ok(source.includes('if(state.opticalSelection){delete state.lens.dataset.v7Pixels;clear(state.lens);}'));
  const css=readFileSync(new URL('../liquid-glass.css',import.meta.url),'utf8');
  assert.ok(css.includes('>.glass-traveller[data-optical="ready"]'));
  assert.ok(!css.includes('>:is(.category-tab,.tool-tab)[data-optical="ready"]'));
  assert.ok(css.includes('background:transparent!important;border:0!important;box-shadow:none!important'));
+});
+
+test('selection samples the live header canvas with V7 spectral displacement and draws full lens pixels',()=>{
+ assert.ok(source.includes("document.querySelector('.studio-fluted-canvas')"));
+ assert.ok(source.includes('sc.drawImage(sceneCanvas,'));
+ assert.ok(source.includes('const raw=sc.getImageData(0,0,sw,sh).data'));
+ assert.ok(source.includes('const p=opticalV7((x+.5)/kx-w/2'));
+ assert.ok(source.includes('ctx.putImageData(entry.image,0,0)'));
+ assert.ok(source.includes("lens.dataset.v7Pixels='ready'"));
+ const fluted=readFileSync(new URL('../fluted.js',import.meta.url),'utf8');
+ assert.equal((fluted.match(/spoti:fluted-frame/g)||[]).length,2);
 });

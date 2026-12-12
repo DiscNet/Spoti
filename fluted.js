@@ -134,7 +134,7 @@
          try{
            ctx.putImageData(new ImageData(new Uint8ClampedArray(m.pixels),m.w,m.h),0,0);
            if(m.spill)reflect(m.spill,performance.now());
-           pane.dataset.rendered='true';
+           pane.dataset.rendered='true';document.dispatchEvent(new Event('spoti:fluted-frame'));
            paintCost=paintCost*.8+m.cost*.2;
          }catch{fallback();return}
          if(moving()||dirty)schedule();
@@ -174,7 +174,7 @@
          }else{
            const begin=performance.now();draw(elapsed,imageData.data,updateSpill?spill:null);ctx.putImageData(imageData,0,0);
            if(updateSpill)reflect(spill,now);
-           pane.dataset.rendered='true';paintCost=paintCost*.8+(performance.now()-begin)*.2;
+           pane.dataset.rendered='true';document.dispatchEvent(new Event('spoti:fluted-frame'));paintCost=paintCost*.8+(performance.now()-begin)*.2;
          }
        }catch{fallback();return}
      }
