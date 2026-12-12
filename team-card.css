@@ -110,3 +110,9 @@ html:not([data-vimo-theme=light]) .team-name-prefix,.team-card[data-plate=velvet
 .profile-decor-surface[data-play=yes][data-effect=stardust] .team-effect-art{animation:decor-stardust 1.75s cubic-bezier(.16,.65,.22,1) both}
 .profile-decor-surface[data-play=yes][data-effect=scan] .team-effect-art{animation:decor-scan 1.3s cubic-bezier(.16,.65,.22,1) both}
 @media(prefers-reduced-motion:reduce){.profile-decor-surface .team-effect-art,.team-card .team-effect-art{animation:none!important;display:none!important}}
+
+/* Single public-card save; privacy remains available without extra prompts. */
+.team-public-save{display:grid;gap:10px;padding:14px;border:1px solid var(--line,#ffffff24);background:color-mix(in srgb,var(--accent,#bd9eff) 5%,transparent);border-radius:4px}
+.team-public-save>div{display:grid;gap:5px}.team-public-save strong{font-size:14px}.team-public-save small,.team-privacy-options small{font-size:12px;line-height:1.5;color:var(--muted);display:block}
+#profile-form .team-public-save button{min-height:44px;width:100%;font-size:13px}
+.team-privacy-options{border-bottom:1px solid var(--line,#ffffff24);padding:7px 0 12px}.team-privacy-options summary{cursor:pointer;font-size:13px;font-weight:600;color:var(--muted);padding:6px 0}.team-privacy-options[open] summary{margin-bottom:12px}.team-privacy-options label{margin-bottom:8px}

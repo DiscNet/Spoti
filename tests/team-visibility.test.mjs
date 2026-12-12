@@ -24,3 +24,14 @@ test('single visibility preference and normal save instead of separate authoriza
  assert.ok(lib.includes("vimo_team_public:p.teamPublic?'yes':'no'"));
  assert.ok(h.includes('id="save-profile" type="submit"'));
 });
+
+test('public card has a single explicit save while ordinary saves retain visibility',()=>{
+ const h=read('perfil.html'),lib=read('library.js');
+ assert.ok(h.includes('id="save-team-public"'));
+ assert.ok(h.includes('<details class="team-privacy-options">'));
+ assert.ok(lib.includes("on('save-team-public','click'"));
+ assert.ok(lib.includes("if(!form.reportValidity())return;"));
+ assert.ok(lib.includes("$('profile-team-visibility').value='full';"));
+ assert.ok(lib.includes("form.requestSubmit($('save-profile'))"));
+ assert.ok(lib.includes("$('profile-team-visibility').value=p.teamVisibility;"));
+});

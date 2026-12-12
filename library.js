@@ -70,7 +70,7 @@ function setMode(next){
 function setBusy(next){
  busy=next;
  if($('submit'))$('submit').disabled=next||!cfg;
- for(const id of ['upload','logout','files','edit-profile','save-profile','close-profile','profile-photo','remove-avatar','profile-name','profile-bio','profile-tagline','profile-accent','profile-preset','profile-shape','profile-motion','profile-view','profile-sort','profile-cover','remove-cover','profile-team-visibility','profile-team-layout','team-replay-effect','team-grimoire-preset','profile-team-description','profile-team-status','profile-team-admin','edit-team-card','rename-username','rename-submit']){
+ for(const id of ['upload','logout','files','edit-profile','save-profile','save-team-public','close-profile','profile-photo','remove-avatar','profile-name','profile-bio','profile-tagline','profile-accent','profile-preset','profile-shape','profile-motion','profile-view','profile-sort','profile-cover','remove-cover','profile-team-visibility','profile-team-layout','team-replay-effect','team-grimoire-preset','profile-team-description','profile-team-status','profile-team-admin','edit-team-card','rename-username','rename-submit']){
   const el=$(id);if(el)el.disabled=next
  }
  for(const tag of document.querySelectorAll('[data-team-tag],[data-team-decor]'))tag.disabled=next;
@@ -432,6 +432,15 @@ on('rename-form','submit',async e=>{
   message('rename-status','Usuário alterado. No próximo login, use @'+name+'.');
  }catch(e){if(generation===epoch)message('rename-status',e.status===404?'Alteração de usuário ainda não habilitada no banco.':'Não foi possível alterar o usuário. Tente novamente.')}
  finally{if(generation===epoch)setBusy(false)}
+});
+// One deliberate public-card save; ordinary profile saves keep existing visibility.
+on('save-team-public','click',()=>{
+ if(!user||busy)return;
+ const form=$('profile-form');
+ if(!form.reportValidity())return;
+ $('profile-team-visibility').value='full';
+ previewProfile();
+ form.requestSubmit($('save-profile'));
 });
 on('profile-form','submit',async e=>{
  e.preventDefault();if(!user||busy)return;
