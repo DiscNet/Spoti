@@ -7,7 +7,7 @@ function readCookie(req){try{const part=String(req.headers.cookie||'').split(';'
 function validUser(u){return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(u?.id||'')}
 function profileUser(u){
  if(!validUser(u))return undefined;
- const fields=['vimo_display_name','vimo_bio','vimo_tagline','vimo_avatar','vimo_cover','vimo_accent','vimo_preset','vimo_shape','vimo_motion','vimo_view','vimo_sort'],meta={};
+ const fields=['vimo_display_name','vimo_team_public','vimo_team_avatar','vimo_bio','vimo_tagline','vimo_avatar','vimo_cover','vimo_accent','vimo_preset','vimo_shape','vimo_motion','vimo_view','vimo_sort'],meta={};
  for(const field of fields){const value=u.user_metadata?.[field];if(typeof value==='string'&&value.length<=256)meta[field]=value}
  return {id:u.id,user_metadata:meta};
 }

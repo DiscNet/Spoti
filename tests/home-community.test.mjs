@@ -12,14 +12,21 @@ test('root is landing; existing tools and diagnostic routes remain available',()
  for(const match of home.matchAll(/\/ferramentas\?tool=([a-z-]+)/g))assert.ok(tools.includes('data-tool="'+match[1]+'"'));
 });
 
-test('team credits are curated, independent of private profiles and usage tracking',()=>{
- const html=read('home.html'),js=read('home.js'),credits=read('team-credits.js');
+test('team cards are account-backed but publication requires consent',()=>{
+ const html=read('home.html'),js=read('home.js'),server=read('server/account/team.js'),profile=read('perfil.html');
  assert.ok(html.includes('Desenvolvedor principal'));assert.ok(html.includes('Colaboradores'));
- assert.ok(html.includes('Nenhum colaborador anunciado'));assert.ok(credits.includes('confirmed:false'));
- assert.ok(js.includes("import {team} from './team-credits.js?v=1'"));
- assert.ok(!js.includes('fetch('));assert.ok(!html.includes('community-podium'));
- assert.ok(!read('index.html').includes('community-activity.js'));
- assert.ok(!read('perfil.html').includes('community-settings'));
- assert.ok(!read('server/account/session.js').includes("action==='activity'"));
- assert.ok(!read('api/account.js').includes('community.js'));
+ assert.ok(js.includes("fetch('/api/account?route=team'"));
+ assert.ok(server.includes("process.env.VIMO_TEAM_MEMBERS"));
+ assert.ok(server.includes("m.vimo_team_public!=='yes'"));
+ assert.ok(server.includes("m.vimo_team_avatar==='yes'"));
+ assert.ok(server.includes('profiles.filter(Boolean).map(p=>({name:p.name,kind:p.kind,role:p.role,description:p.description,avatar:'));
+ assert.ok(profile.includes('id="profile-team-public"'));assert.ok(profile.includes('id="profile-team-avatar"'));
+ assert.ok(!html.includes('community-podium'));assert.ok(!read('index.html').includes('community-activity.js'));
+});
+test('login username rename is authenticated, unique, and preserves user UUID',()=>{
+ const sql=read('username-rename.sql'),lib=read('library.js');
+ assert.ok(sql.includes('uid uuid:=auth.uid()'));assert.ok(sql.includes('where user_id=uid'));
+ assert.ok(sql.includes('exception when unique_violation'));assert.ok(sql.includes('grant execute on function public.vimo_rename_username(text) to authenticated'));
+ assert.ok(lib.includes("profileUsername=name;"));assert.ok(lib.includes("announceAccount('profile')"));
+ assert.ok(read('perfil.html').includes('id="rename-form"'));
 });

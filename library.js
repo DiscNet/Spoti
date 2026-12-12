@@ -65,7 +65,7 @@ function setMode(next){
 function setBusy(next){
  busy=next;
  if($('submit'))$('submit').disabled=next||!cfg;
- for(const id of ['upload','logout','files','edit-profile','save-profile','close-profile','profile-photo','remove-avatar','profile-name','profile-bio','profile-tagline','profile-accent','profile-preset','profile-shape','profile-motion','profile-view','profile-sort','profile-cover','remove-cover']){
+ for(const id of ['upload','logout','files','edit-profile','save-profile','close-profile','profile-photo','remove-avatar','profile-name','profile-bio','profile-tagline','profile-accent','profile-preset','profile-shape','profile-motion','profile-view','profile-sort','profile-cover','remove-cover','profile-team-public','profile-team-avatar','rename-username','rename-submit']){
   const el=$(id);if(el)el.disabled=next
  }
 }
@@ -111,7 +111,7 @@ async function enterLibrary(){
  const username=Array.isArray(profile)?profile[0]?.username:null;
  if(!username){if(isProfile)go('/login');else setMode('claim');return}
  if(!isProfile){go('/perfil');return}
- profileUsername=username;applyAppearance(readProfile());
+ profileUsername=username;$('rename-username').value=username;applyAppearance(readProfile());
  const generation=epoch;
  // Show authenticated identity first; avatar, cover and collection populate independently.
  const media=renderProfile();
@@ -263,7 +263,7 @@ const choice=(v,allowed,fallback)=>allowed.includes(v)?v:fallback;
 const clean=(v,max)=>typeof v==='string'?v.slice(0,max):'';
 function readProfile(){
  const d=user?.user_metadata||{};
- return {name:clean(d.vimo_display_name,48),bio:clean(d.vimo_bio,160),tagline:clean(d.vimo_tagline,60),avatar:isAvatarName(d.vimo_avatar)?d.vimo_avatar:null,cover:isCoverName(d.vimo_cover)?d.vimo_cover:null,
+ return {teamPublic:d.vimo_team_public==='yes',teamAvatar:d.vimo_team_avatar==='yes',name:clean(d.vimo_display_name,48),bio:clean(d.vimo_bio,160),tagline:clean(d.vimo_tagline,60),avatar:isAvatarName(d.vimo_avatar)?d.vimo_avatar:null,cover:isCoverName(d.vimo_cover)?d.vimo_cover:null,
  accent:choice(d.vimo_accent,OPTIONS.accent,'violet'),preset:choice(d.vimo_preset,OPTIONS.preset,'aurora'),shape:choice(d.vimo_shape,OPTIONS.shape,'round'),motion:choice(d.vimo_motion,OPTIONS.motion,'full'),view:choice(d.vimo_view,OPTIONS.view,'grid'),sort:choice(d.vimo_sort,OPTIONS.sort,'recent')}
 }
 function applyAppearance(p){
@@ -323,7 +323,7 @@ async function renderProfile(){
  await Promise.all([avatarTask,coverTask]);
 }
 function editorValues(){
- return {name:$('profile-name').value.trim().slice(0,48),bio:$('profile-bio').value.trim().slice(0,160),tagline:$('profile-tagline').value.trim().slice(0,60),accent:choice($('profile-accent').value,OPTIONS.accent,'violet'),preset:choice($('profile-preset').value,OPTIONS.preset,'aurora'),shape:choice($('profile-shape').value,OPTIONS.shape,'round'),motion:choice($('profile-motion').value,OPTIONS.motion,'full'),view:choice($('profile-view').value,OPTIONS.view,'grid'),sort:choice($('profile-sort').value,OPTIONS.sort,'recent')}
+ return {teamPublic:$('profile-team-public').checked,teamAvatar:$('profile-team-avatar').checked,name:$('profile-name').value.trim().slice(0,48),bio:$('profile-bio').value.trim().slice(0,160),tagline:$('profile-tagline').value.trim().slice(0,60),accent:choice($('profile-accent').value,OPTIONS.accent,'violet'),preset:choice($('profile-preset').value,OPTIONS.preset,'aurora'),shape:choice($('profile-shape').value,OPTIONS.shape,'round'),motion:choice($('profile-motion').value,OPTIONS.motion,'full'),view:choice($('profile-view').value,OPTIONS.view,'grid'),sort:choice($('profile-sort').value,OPTIONS.sort,'recent')}
 }
 function previewProfile(){
  if(!isProfile)return;
@@ -336,6 +336,7 @@ function previewProfile(){
 function openProfile(){
  if(!user||busy)return;const p=readProfile();clearDraft();
  for(const key of ['name','bio','tagline','accent','preset','shape','motion','view','sort'])$('profile-'+key).value=p[key];
+ $('profile-team-public').checked=p.teamPublic;$('profile-team-avatar').checked=p.teamAvatar;
  previewProfile();message('profile-status','');$('profile-dialog').showModal()
 }
 async function normalizeProfileImage(file,width,height){
@@ -384,9 +385,27 @@ async function uploadProfileImage(kind,blob){
  await authed('/storage/v1/object/'+storagePath('image',fileName),{method:'POST',body:form,headers:{'x-upsert':'false'}});
  return fileName
 }
+on('rename-form','submit',async e=>{
+ e.preventDefault();if(!user||busy)return;
+ const name=normalizeUsername($('rename-username').value),generation=epoch;
+ if(!name){message('rename-status','Use de 3 a 24 letras sem acentos, números ou _.');return}
+ if(name===profileUsername){message('rename-status','Este já é seu usuário.');return}
+ setBusy(true);message('rename-status','Alterando usuário…');
+ try{
+  const result=await authed('/rest/v1/rpc/vimo_rename_username',{method:'POST',body:{p_username:name}});
+  if(generation!==epoch)return;
+  if(result==='taken'){message('rename-status','Este nome de usuário já está em uso.');return}
+  if(result!=='updated'&&result!=='unchanged'){message('rename-status','Não foi possível alterar o usuário.');return}
+  profileUsername=name;$('rename-username').value=name;announceAccount('profile');
+  const p=readProfile();message('identity','@'+name);message('profile-display-name',p.name||name);updateHeader();
+  message('rename-status','Usuário alterado. No próximo login, use @'+name+'.');
+ }catch(e){if(generation===epoch)message('rename-status',e.status===404?'Alteração de usuário ainda não habilitada no banco.':'Não foi possível alterar o usuário. Tente novamente.')}
+ finally{if(generation===epoch)setBusy(false)}
+});
 on('profile-form','submit',async e=>{
  e.preventDefault();if(!user||busy)return;
  const generation=epoch,previous=readProfile(),p=editorValues(),uploaded=[];
+ if(p.teamPublic&&!p.name){message('profile-status','Escolha um nickname público antes de permitir a publicação.');return}
  let avatar=previous.avatar,cover=previous.cover,committed=false;
  setBusy(true);message('profile-status','Salvando perfil…');
  try{
@@ -395,7 +414,7 @@ on('profile-form','submit',async e=>{
   if(coverDraft==='remove')cover=null;
   else if(coverDraft instanceof Blob){cover=await uploadProfileImage('cover',coverDraft);uploaded.push(cover)}
   if(epoch!==generation)return;
-  const data={vimo_display_name:p.name,vimo_bio:p.bio,vimo_tagline:p.tagline,vimo_avatar:avatar,vimo_cover:cover,vimo_accent:p.accent,vimo_preset:p.preset,vimo_shape:p.shape,vimo_motion:p.motion,vimo_view:p.view,vimo_sort:p.sort};
+  const data={vimo_team_public:p.teamPublic&&p.name?'yes':'no',vimo_team_avatar:p.teamPublic&&p.name&&p.teamAvatar?'yes':'no',vimo_display_name:p.name,vimo_bio:p.bio,vimo_tagline:p.tagline,vimo_avatar:avatar,vimo_cover:cover,vimo_accent:p.accent,vimo_preset:p.preset,vimo_shape:p.shape,vimo_motion:p.motion,vimo_view:p.view,vimo_sort:p.sort};
   const updated=await authed('/auth/v1/user',{method:'PUT',body:{data}});
   if(epoch!==generation)return;
   committed=true;user=updated;announceAccount('profile');applyAppearance(readProfile());await renderProfile();render();updateHeader();
