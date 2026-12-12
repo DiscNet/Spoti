@@ -9,7 +9,7 @@ export function searchEndpoint(platform,q,key){
 }
 function official(platform,x){
  let id=platform==='spotify'?x.trackId||x.track_id||x.id:x.videoId||x.video_id||x.id;
- const raw=x.external_urls?.spotify||x.externalUrl||x.url||x.link||x.uri||x.videoUrl||x.spotifyUrl;
+ const raw=x.external_urls?.spotify||x.external_url||x.externalUrl||x.url||x.link||x.uri||x.videoUrl||x.spotifyUrl;
  const rx=platform==='spotify'?/^[A-Za-z0-9]{22}$/:/^[A-Za-z0-9_-]{11}$/;
  if(typeof raw==='string'){
   if(platform==='spotify'&&raw.startsWith('spotify:track:'))id=raw.split(':').at(-1);
@@ -23,10 +23,10 @@ function official(platform,x){
  return platform==='spotify'?'https://open.spotify.com/track/'+id:'https://www.youtube.com/watch?v='+id;
 }
 function thumbnail(x){
- let raw=x.thumbnail||x.thumbnailUrl||x.image||x.cover||x.artwork||x.album?.images?.[0]?.url||x.thumbnails?.[0]?.url||x.images?.[0]?.url;
+ let raw=x.thumbnail||x.thumbnail_url||x.thumbnailUrl||x.image||x.image_url||x.cover||x.cover_url||x.album_cover||x.album_image||x.artwork||x.album?.images?.[0]?.url||x.thumbnails?.[0]?.url||x.images?.[0]?.url;
  if(raw&&typeof raw==='object')raw=raw.url;
  if(typeof raw!=='string'||raw.length>1200)return '';
- try{const u=new URL(raw);if(u.protocol==='https:'&&!u.username&&!u.password&&!u.port&&['i.scdn.co','mosaic.scdn.co','image-cdn-ak.spotifycdn.com','i.ytimg.com','img.youtube.com'].includes(u.hostname))return u.origin+u.pathname}catch{}return '';
+ try{const u=new URL(raw);if(u.protocol==='https:'&&!u.username&&!u.password&&!u.port&&['i.scdn.co','mosaic.scdn.co','image-cdn-ak.spotifycdn.com','image-cdn-fa.spotifycdn.com','image-cdn.spotifycdn.com','i.ytimg.com','img.youtube.com'].includes(u.hostname))return u.origin+u.pathname}catch{}return '';
 }
 export function normalizeResults(platform,payload,key=''){
  if(!Object.hasOwn(providers,platform)||!payload||payload.success===false||payload.status===false||payload.error)return [];

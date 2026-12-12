@@ -1,10 +1,10 @@
 import {guardRequest} from '../lib/request-guard.js';
 import { tokitoFetch } from '../lib/tokito.js';
-import { spotifyContent, albumEndpoint, normalizeAlbum, playlistEndpoint, normalizePlaylist, playlistLimit } from '../lib/spotify-album.js';
+import { spotifyContent, albumEndpoint, normalizeAlbum, playlistEndpoint, normalizePlaylist, playlistLimit, spotifyCover, trackCover } from '../lib/spotify-album.js';
 
 const endpoint = 'https://api.okarunsystem.com.br/api/dl/spotify';
 const audioFields = ['url_audio_mp3', 'download', 'downloadUrl', 'download_url', 'downloadLink', 'download_link', 'mp3', 'mp3Url', 'mp3_url', 'audio', 'audioUrl', 'audio_url', 'streamUrl', 'stream_url'];
-const containerFields = ['result', 'data', 'results', 'items', 'tracks', 'track', 'song', 'songs', 'downloads', 'files'];
+const containerFields = ['resultado', 'result', 'data', 'results', 'items', 'tracks', 'track', 'song', 'songs', 'downloads', 'files'];
 
 function safeAudio(value, key) {
   if (typeof value !== 'string' || value.includes(key)) return null;
@@ -97,12 +97,39 @@ export function normalizeTrackMetadata(data, key) {
     if (!out.durationLabel && typeof label === 'string' && /^\d{1,3}:\d{2}(?::\d{2})?$/.test(label.trim())) out.durationLabel = label.trim();
     const images = [x.album?.images, x.images].flatMap(a => Array.isArray(a) ? a : []).filter(Boolean).sort((a,b) => (Number(b.width)||0)-(Number(a.width)||0));
     const candidates = [x.cover, x.cover_url, x.coverUrl, x.album_cover, x.album_image, x.image_url, x.url_image, x.url_img, x.image, x.thumbnail, x.artwork, x.artwork_url, x.artworkUrl, x.picture, ...images, x.album?.image, x.album?.cover];
+    out.cover ||= trackCover(x,key);
     for (const c of candidates) {
       out.cover ||= coverUrl(typeof c === 'object' ? c?.url ?? c?.src : c, key);
     }
     for (const k of ['resultado','result','data','track','tracks','item','items','metadata','spotify','info']) if (x[k]) queue.push(x[k]);
   }
   return Object.fromEntries(Object.entries(out).filter(([,v])=>v !== undefined && v !== null && v !== ''));
+}
+// Artwork fallback is public metadata only: it never requests or downloads audio.
+const artworkCache=new Map(),ART_TTL=6*60*60*1000,ART_MISS=120000;
+export async function publicTrackArtwork(url,fetcher=fetch){
+ const content=spotifyContent(url,'track');if(!content)return {};
+ const cached=artworkCache.get(content.url);if(cached&&cached.until>Date.now())return cached.value;
+ let value={};
+ try{
+  const endpoint=new URL('https://open.spotify.com/oembed');endpoint.searchParams.set('url',content.url);
+  const response=await fetcher(endpoint,{headers:{Accept:'application/json'},redirect:'error',signal:AbortSignal.timeout(4500)});
+  if(response.ok){
+   const d=await response.json(),cover=spotifyCover(d?.thumbnail_url);
+   if(cover)value={cover,title:metadataText(d.title)};
+  }
+ }catch{}
+ if(artworkCache.size>=1000)artworkCache.delete(artworkCache.keys().next().value);
+ artworkCache.set(content.url,{value,until:Date.now()+(value.cover?ART_TTL:ART_MISS)});
+ return value;
+}
+async function artworkBatch(raw,res){
+ if(!Array.isArray(raw.urls)||raw.urls.length<1||raw.urls.length>12||raw.urls.some(u=>!spotifyContent(u,'track')))return res.status(400).json({error:'Informe de 1 a 12 links de faixa.',retryable:false});
+ const urls=[...new Set(raw.urls.map(u=>spotifyContent(u,'track').url))],items=[];
+ for(let i=0;i<urls.length;i+=4){
+  items.push(...await Promise.all(urls.slice(i,i+4).map(async url=>({url,...await publicTrackArtwork(url)}))));
+ }
+ return res.json({items});
 }
 async function fetchTrackMetadata(url, key) {
   try {
@@ -115,14 +142,17 @@ async function fetchTrackMetadata(url, key) {
     if (raw?.status === false) return {};
     const meta = normalizeTrackMetadata(raw, key);
     if (!meta.cover) console.warn('Okarun metadata cover not recognized',{fields:Object.keys(raw ?? {}).slice(0,25), nestedFields:Object.keys(raw?.resultado ?? raw?.data ?? raw?.result ?? raw?.track ?? {}).slice(0,30)});
-    return meta;
-  } catch(e) { console.warn('Okarun metadata unavailable',{name:e?.name}); return {}; }
+    return meta.cover?meta:{...await publicTrackArtwork(url),...meta};
+  } catch(e) { console.warn('Okarun metadata unavailable',{name:e?.name}); return publicTrackArtwork(url); }
 }
 
 export default async function handler(req, res) {
- if(!guardRequest(req,res,'spotify'))return;
+ let rawBody;try{rawBody=typeof req.body==='string'?JSON.parse(req.body):req.body}catch{}
+ const artwork=req.method==='POST'&&rawBody?.action==='artwork';
+ if(!guardRequest(req,res,artwork?'spotify-artwork':'spotify'))return;
   res.setHeader('Cache-Control', 'no-store');
   if (req.method !== 'POST') return res.status(405).json({ error: 'Método inválido.' });
+  if(artwork)return artworkBatch(rawBody,res);
   const key = process.env.OKARUN_API_KEY?.trim();
   if (!key) return res.status(503).json({ error: 'Token da Okarun não configurado.' });
   let url, refresh, kind, limit=20, complete=false;
@@ -200,8 +230,9 @@ export default async function handler(req, res) {
     const artist = typeof artistValue === 'string' ? artistValue.trim().slice(0, 180) : undefined;
     const durationValue = data?.time ?? data?.data?.time ?? data?.result?.time;
     const durationLabel = typeof durationValue === 'string' && /^\d{1,3}:\d{2}(?::\d{2})?$/.test(durationValue.trim()) ? durationValue.trim() : undefined;
-    const metadata = await metadataPromise;
-    return res.json({ ...normalized, artist, durationLabel, ...metadata });
+    const ownMetadata=normalizeTrackMetadata(data,key),metadata=await metadataPromise;
+    const cover=metadata.cover||ownMetadata.cover||(await publicTrackArtwork(url)).cover;
+    return res.json({ ...normalized, artist, durationLabel, ...ownMetadata, ...metadata, cover });
   } catch (err) {
     console.warn('Okarun Spotify connection failed', { name: err?.name, region: process.env.VERCEL_REGION || 'local' });
     return res.status(502).json({ error: err?.name === 'TimeoutError' ? 'A Okarun demorou demais para responder.' : 'Não foi possível conectar à Okarun.', source: 'okarun' });

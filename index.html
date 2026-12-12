@@ -48,10 +48,10 @@
   <script src="/liquid-glass-optical-gpu.js?v=lab1" defer></script>
   <script src="/liquid-glass.js?v=nav-soft1" defer></script>
   <script src="/request.js" defer></script>
-  <script src="/spoti.js?v=playlist1" defer></script>
+  <script src="/spotify-artwork.js?v=1" defer></script><script src="/spoti.js?v=artwork1" defer></script>
   <script src="/tools.js?v=music-1" defer></script>
   <script type="module" src="/youtube.js?v=unified2"></script>
-  <script type="module" src="/media-search.js?v=playlist1"></script>
+  <script type="module" src="/media-search.js?v=artwork1"></script>
   <script type="module" src="/shazam.js"></script>
   <script type="module" src="/nick.js"></script>
   <script type="module" src="/arcade.js?v=n64-1"></script>
@@ -68,7 +68,7 @@
   <script type="module" src="/chat.js"></script>
   <script src="/assets/vendor/gsap-3.13.0.min.js" defer></script>
   <script type="module" src="/assets/turntable.js"></script>
-<link rel="stylesheet" href="/account-header.css?v=1"><link rel="stylesheet" href="/music-dock.css?v=1"><script type="module" src="/music-dock.js?v=2"></script><script src="/account-header.js?v=2" defer></script><style>#panel-jelly .bopl-cover{display:flex;align-items:center;justify-content:center;overflow:hidden;min-width:0;padding:0;background:none}#panel-jelly .bopl-cover img{display:block;width:100%;height:auto;max-width:100%;aspect-ratio:16/9;object-fit:contain;border-radius:8px}</style><link rel="stylesheet" href="/diagnostics.css?v=6"><script type="module" src="/diagnostics.js?v=6"></script><link rel="stylesheet" href="/appearance.css?v=3"><link rel="stylesheet" href="/liquid-glass-lab.css?v=2"><script src="/liquid-glass-lab.js?v=3" defer></script><link rel="stylesheet" href="/spotify-album.css?v=2"></head>
+<link rel="stylesheet" href="/account-header.css?v=1"><link rel="stylesheet" href="/music-dock.css?v=1"><script type="module" src="/music-dock.js?v=2"></script><script src="/account-header.js?v=2" defer></script><style>#panel-jelly .bopl-cover{display:flex;align-items:center;justify-content:center;overflow:hidden;min-width:0;padding:0;background:none}#panel-jelly .bopl-cover img{display:block;width:100%;height:auto;max-width:100%;aspect-ratio:16/9;object-fit:contain;border-radius:8px}</style><link rel="stylesheet" href="/diagnostics.css?v=6"><script type="module" src="/diagnostics.js?v=6"></script><link rel="stylesheet" href="/appearance.css?v=3"><link rel="stylesheet" href="/liquid-glass-lab.css?v=2"><script src="/liquid-glass-lab.js?v=3" defer></script><link rel="stylesheet" href="/spotify-album.css?v=3"></head>
 <body>
 <div class="site" id="site-content">
   <div class="ambient" aria-hidden="true"><div class="light"></div><div class="studio-fluted"><canvas class="studio-fluted-canvas" aria-hidden="true"></canvas></div><div class="studio-relief" aria-hidden="true"><canvas class="studio-relief-canvas"></canvas></div><div class="particles"><i style="--x:5%;--y:13%;--lag:-0s"></i><i style="--x:42%;--y:44%;--lag:-1.7s"></i><i style="--x:79%;--y:75%;--lag:-3.4s"></i><i style="--x:16%;--y:6%;--lag:-5.1s"></i><i style="--x:53%;--y:37%;--lag:-6.8s"></i><i style="--x:90%;--y:68%;--lag:-8.5s"></i><i style="--x:27%;--y:99%;--lag:-10.2s"></i><i style="--x:64%;--y:30%;--lag:-11.9s"></i><i style="--x:1%;--y:61%;--lag:-13.6s"></i><i style="--x:38%;--y:92%;--lag:-15.299999999999999s"></i><i style="--x:75%;--y:23%;--lag:-17s"></i><i style="--x:12%;--y:54%;--lag:-18.7s"></i><i style="--x:49%;--y:85%;--lag:-20.4s"></i><i style="--x:86%;--y:16%;--lag:-22.099999999999998s"></i></div></div>
@@ -161,6 +161,7 @@
           <div class="maker">VimoBr.</div>
         </div>
       </div>
+      <section id="spotify-preparing-card" class="spotify-preparing-card" aria-live="polite" hidden><span class="spotify-art-tile"><span aria-hidden="true">♫</span><img id="spotify-preparing-cover" alt="" referrerpolicy="no-referrer" hidden></span><div><strong id="spotify-preparing-title">Preparando faixa…</strong><small id="spotify-preparing-artist"></small></div><span class="spotify-preparing-indicator" aria-hidden="true"></span></section>
       <section id="spotify-album-result" class="spotify-album-result" aria-labelledby="spotify-album-title" hidden><header class="spotify-album-head"><img id="spotify-album-cover" alt="" referrerpolicy="no-referrer" hidden><div><span id="spotify-collection-kind" class="spotify-album-kicker">ÁLBUM / SPOTIFY</span><h2 id="spotify-album-title"></h2><p id="spotify-album-meta"></p><a id="spotify-album-source" target="_blank" rel="noopener noreferrer">Abrir no Spotify</a></div><a id="spotify-album-archive" class="download" target="_blank" rel="noopener noreferrer" download hidden>Baixar álbum</a></header><p id="spotify-album-note" role="status"></p><div id="spotify-album-tracks" aria-label="Faixas do álbum"></div><button type="button" id="spotify-playlist-more" class="spotify-album-action" hidden>Carregar mais faixas</button></section>
       <section class="studio-explore" aria-labelledby="studio-explore-title">
         <div class="studio-explore-heading"><h2 id="studio-explore-title">Outras ferramentas</h2></div>
