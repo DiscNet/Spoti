@@ -4,7 +4,7 @@ on:
     branches: [android-update-notifier]
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write
 jobs:
   apk:
     runs-on: ubuntu-latest
@@ -15,6 +15,11 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+      - name: Configure Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
+          log-accepted-android-sdk-licenses: false
       - name: Install SDK
         run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
       - name: Build and verify APK
@@ -25,3 +30,8 @@ jobs:
           path: android-notifier/build/VimoBr-Updates.apk
           if-no-files-found: error
           retention-days: 90
+      - name: Publish signed APK for download
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "vimobr-updates-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" android-notifier/build/VimoBr-Updates.apk --target "$GITHUB_SHA" --title "VimoBr Updates 1.0" --notes "APK Android nativo de teste, com monitoramento de publicações do VimoBr. Assinatura de teste." --latest=false
