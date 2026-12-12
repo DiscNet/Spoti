@@ -120,14 +120,72 @@
   const forcedColors=matchMedia('(forced-colors: active)');
   const pixelLenses=new Map();
   let pixelsFrame=0;
+  // Shared, composited header texture. Refresh only on a source frame or style change.
+  const preparedScene=document.createElement('canvas');
+  const preparedCtx=preparedScene.getContext('2d');
+  let sceneRevision=0,preparedRevision=-1,preparedStyle='',renderCost=0,quality=1,fastFrames=0;
+  function prepareScene(){
+    if(!preparedCtx||!sceneCanvas?.width||!sceneCanvas?.height)return false;
+    const filter=getComputedStyle(sceneCanvas).filter||'none',tint=getComputedStyle(scenePane,'::after').backgroundColor;
+    const style=[sceneCanvas.width,sceneCanvas.height,filter,tint,getComputedStyle(scenePane).backgroundColor].join(':');
+    if(preparedRevision===sceneRevision&&preparedStyle===style)return true;
+    const w=sceneCanvas.width,h=sceneCanvas.height;
+    if(preparedScene.width!==w||preparedScene.height!==h){preparedScene.width=w;preparedScene.height=h}
+    preparedCtx.setTransform(1,0,0,1,0,0);preparedCtx.clearRect(0,0,w,h);
+    preparedCtx.fillStyle=getComputedStyle(scenePane).backgroundColor||'#1b0b30';preparedCtx.fillRect(0,0,w,h);
+    preparedCtx.save();if('filter' in preparedCtx)preparedCtx.filter=filter;
+    preparedCtx.drawImage(sceneCanvas,0,0,w,h);preparedCtx.restore();
+    if(tint){preparedCtx.fillStyle=tint;preparedCtx.fillRect(0,0,w,h)}
+    preparedStyle=style;preparedRevision=sceneRevision;textureRevision++;return true;
+  }
+  let textureRevision=0,cpuWorker=null,workerFailed=false,workerBusy=false,workerTimer=0,nextLensId=0;
+  const pendingTiles=new Map(),workerKeys=new Map(),entriesById=new Map();
+  function failWorker(){
+    clearTimeout(workerTimer);cpuWorker?.terminate();cpuWorker=null;workerFailed=true;workerBusy=false;pendingTiles.clear();workerKeys.clear();
+    for(const entry of entriesById.values())entry.lastDraw='';
+    schedulePixels();
+  }
+  function dispatchWorker(){
+    if(workerBusy||!cpuWorker||document.hidden||!pendingTiles.size)return;
+    const [id,m]=pendingTiles.entries().next().value;pendingTiles.delete(id);
+    const entry=entriesById.get(id);if(!entry||entry.lens.hidden){dispatchWorker();return}
+    const transfer=[m.raw];
+    if(workerKeys.get(id)!==m.key){m.map=entry.map.slice().buffer;transfer.push(m.map);workerKeys.set(id,m.key)}
+    workerBusy=true;
+    try{cpuWorker.postMessage(m,transfer);workerTimer=setTimeout(failWorker,1800)}catch{failWorker()}
+  }
+  function queueWorker(entry,raw,sw,sh,cw,ch){
+    if(workerFailed||typeof Worker!=='function')return false;
+    if(!cpuWorker){
+      try{
+        cpuWorker=new Worker('/liquid-glass-optical-worker.js?v=optimized1');
+        cpuWorker.onerror=failWorker;
+        cpuWorker.onmessage=({data:m})=>{
+          clearTimeout(workerTimer);workerBusy=false;
+          if(m.error){failWorker();return}
+          const e=entriesById.get(m.id);
+          if(e&&!e.lens.hidden&&e.key===m.key&&e.canvas.width===m.cw&&e.canvas.height===m.ch&&m.serial>=e.appliedSerial){
+            if(!reduceTransparency.matches&&!contrast.matches&&!forcedColors.matches){
+              e.appliedSerial=m.serial;e.ctx.putImageData(new ImageData(new Uint8ClampedArray(m.out),m.cw,m.ch),0,0);
+              clear(e.lens);e.lens.dataset.v7Pixels='ready';e.lens.dataset.glassRenderer='worker';
+            }
+          }
+          dispatchWorker();
+        };
+      }catch{failWorker();return false}
+    }
+    pendingTiles.set(entry.id,{id:entry.id,key:entry.key,serial:++entry.serial,raw:raw.buffer,sw,sh,cw,ch});
+    dispatchWorker();return !workerFailed;
+  }
+
   function attachPixelLens(lens){
     const canvas=document.createElement('canvas'),source=document.createElement('canvas');
     canvas.className='v7-selection-canvas';canvas.setAttribute('aria-hidden','true');
     lens.append(canvas);
     const ctx=canvas.getContext('2d'),sc=source.getContext('2d',{willReadFrequently:true});
-    if(ctx&&sc)pixelLenses.set(lens,{canvas,source,ctx,sc,map:null,key:''});
+    if(ctx&&sc){const entry={id:++nextLensId,lens,canvas,source,ctx,sc,map:null,key:'',lastDraw:'',serial:0,appliedSerial:0};pixelLenses.set(lens,entry);entriesById.set(entry.id,entry);}
   }
-  function pixelFallback(lens){delete lens.dataset.v7Pixels;refresh(lens)}
+  function pixelFallback(lens){delete lens.dataset.v7Pixels;delete lens.dataset.glassRenderer;const entry=pixelLenses.get(lens);if(entry){entry.lastDraw='';entry.appliedSerial=++entry.serial;pendingTiles.delete(entry.id)}refresh(lens)}
   function renderSelection(lens,entry){
     if(lens.hidden||!lens.offsetWidth||!lens.offsetHeight)return;
     if(!sceneCanvas||scenePane?.dataset.rendered!=='true'||reduceTransparency.matches||contrast.matches||forcedColors.matches){pixelFallback(lens);return}
@@ -135,22 +193,23 @@
     if(!box.width||!box.height||!bg.width||!bg.height||box.right<=bg.left||box.left>=bg.right||box.bottom<=bg.top||box.top>=bg.bottom){pixelFallback(lens);return}
     // The spring scales the target geometry. Sample using its *current* screen bounds.
     const w=lens.offsetWidth,h=lens.offsetHeight,r=Math.min(w,h)/2;
-    const k=Math.min(devicePixelRatio||1,1.5,240/w,80/h),cw=Math.max(1,Math.round(w*k)),ch=Math.max(1,Math.round(h*k));
+    const k=Math.min(devicePixelRatio||1,1.65,480/w,120/h)*quality,cw=Math.max(1,Math.round(w*k)),ch=Math.max(1,Math.round(h*k));
     const kx=cw/w,ky=ch/h,pad=36,pw=Math.ceil(pad*kx),ph=Math.ceil(pad*ky),sw=cw+2*pw,sh=ch+2*ph;
     const {canvas,source,ctx,sc}=entry;
     if(canvas.width!==cw||canvas.height!==ch){canvas.width=cw;canvas.height=ch}
-    if(source.width!==sw||source.height!==sh){source.width=sw;source.height=sh}
     try{
+      if(!prepareScene()){pixelFallback(lens);return}
+      const drawKey=[textureRevision,box.left-bg.left,box.top-bg.top,box.width,box.height,cw,ch].map(v=>Math.round(v*100)/100).join(':');
+      if(entry.lastDraw===drawKey)return;
+      entry.lastDraw=drawKey;
+      if(window.VimoGlassOptimized?.draw({scene:preparedScene,revision:textureRevision,box,bg,w,h,cw,ch,ctx})){
+        clear(lens);lens.dataset.v7Pixels='ready';lens.dataset.glassRenderer='webgl';return;
+      }
+      if(source.width!==sw||source.height!==sh){source.width=sw;source.height=sh}
       sc.setTransform(1,0,0,1,0,0);
       sc.fillStyle=getComputedStyle(scenePane).backgroundColor||'#1b0b30';sc.fillRect(0,0,sw,sh);
       const sx=box.width/w,sy=box.height/h;
-      sc.save();
-      if('filter' in sc)sc.filter=getComputedStyle(sceneCanvas).filter||'none';
-      sc.drawImage(sceneCanvas,pw+(bg.left-box.left)/sx*kx,ph+(bg.top-box.top)/sy*ky,bg.width/sx*kx,bg.height/sy*ky);
-      sc.restore();
-      // Reproduce the actual header tint painted over the canvas.
-      const tint=getComputedStyle(scenePane,'::after').backgroundColor;
-      if(tint){sc.fillStyle=tint;sc.fillRect(0,0,sw,sh)}
+      sc.drawImage(preparedScene,pw+(bg.left-box.left)/sx*kx,ph+(bg.top-box.top)/sy*ky,bg.width/sx*kx,bg.height/sy*ky);
       const raw=sc.getImageData(0,0,sw,sh).data;
       const key=[w,h,cw,ch].join(':');
       if(entry.key!==key){
@@ -167,6 +226,7 @@
         }
         entry.key=key;entry.map=map;entry.image=ctx.createImageData(cw,ch);
       }
+      if(queueWorker(entry,raw,sw,sh,cw,ch))return;
       function sample(x,y,c){
         x=clamp(x,0,sw-1);y=clamp(y,0,sh-1);
         const ix=Math.floor(x),iy=Math.floor(y),jx=Math.min(ix+1,sw-1),jy=Math.min(iy+1,sh-1),fx=x-ix,fy=y-iy;
@@ -189,16 +249,28 @@
         out[j+3]=255*a;
       }
       ctx.putImageData(entry.image,0,0);
-      clear(lens);lens.dataset.v7Pixels='ready';
+      clear(lens);lens.dataset.v7Pixels='ready';lens.dataset.glassRenderer='cpu';
     }catch{pixelFallback(lens)}
   }
   function schedulePixels(){
     if(pixelsFrame||document.hidden)return;
-    pixelsFrame=requestAnimationFrame(()=>{pixelsFrame=0;for(const [lens,entry] of pixelLenses)renderSelection(lens,entry)});
+    pixelsFrame=requestAnimationFrame(()=>{
+      pixelsFrame=0;if(document.hidden)return;
+      const begin=performance.now();
+      for(const [lens,entry] of pixelLenses)renderSelection(lens,entry);
+      const cost=performance.now()-begin;
+      renderCost=renderCost*.8+cost*.2;
+      // Adapt sampling density, never IOR, refraction, dispersion or shine.
+      const before=quality;
+      if(renderCost>15){quality=Math.max(.65,quality-.1);fastFrames=0}
+      else if(renderCost<6){if(++fastFrames>=24){quality=Math.min(1,quality+.05);fastFrames=0}}
+      else fastFrames=0;
+      if(before!==quality)schedulePixels();
+    });
   }
-  document.addEventListener('spoti:fluted-frame',schedulePixels);
+  document.addEventListener('spoti:fluted-frame',()=>{sceneRevision++;schedulePixels()});
   document.addEventListener('scroll',schedulePixels,{capture:true,passive:true});
-  document.addEventListener('visibilitychange',schedulePixels);
+  document.addEventListener('visibilitychange',()=>{if(document.hidden){if(pixelsFrame)cancelAnimationFrame(pixelsFrame);pixelsFrame=0;pendingTiles.clear()}else{schedulePixels();dispatchWorker()}});
   forcedColors.addEventListener('change',schedulePixels);
   // Persistent liquid lens: independent spring-driven edges retain velocity on retarget.
   const segments=[...document.querySelectorAll('.category-tabs,.tool-tabs,.lab-preview-switch,.lab-effects')];
@@ -256,7 +328,7 @@
     const button=nav.querySelector('button[aria-pressed="true"]:not([hidden]),button[aria-selected="true"]:not([hidden])');
     if(!button||!nav.offsetWidth||!button.offsetWidth){
       if(!state.lens.hidden)state.lens.hidden=true;
-      if(state.opticalSelection){delete state.lens.dataset.v7Pixels;clear(state.lens);}
+      if(state.opticalSelection)pixelFallback(state.lens);
       delete nav.dataset.glassTraveller;state.edges=null;state.target=null;state.velocity.fill(0);return;
     }
     const x=button.offsetLeft,y=button.offsetTop,w=button.offsetWidth,h=button.offsetHeight;
@@ -304,7 +376,8 @@
     node.addEventListener('pointerleave',()=>{last=null;node.style.removeProperty('--glass-x');node.style.removeProperty('--glass-y')},{passive:true});
   }
   // v7 optical thumb: the native range remains the accessible and interactive input.
-  const ranges=new Map();
+  const ranges=new Map(),rangeQueue=new Set();let rangeFrame=0;
+  function queueRange(input){if(!input)return;rangeQueue.add(input);if(!rangeFrame)rangeFrame=requestAnimationFrame(()=>{rangeFrame=0;for(const el of rangeQueue)paintRange(el);rangeQueue.clear()});}
   function paintRange(input){
     const entry=ranges.get(input);if(!entry)return;
     const {wrap,canvas,source}=entry,w=wrap.clientWidth,h=wrap.clientHeight;
@@ -312,12 +385,12 @@
     const min=Number(input.min||0),max=Number(input.max||100),v=Number(input.value),f=clamp((v-min)/Math.max(.0001,max-min));
     const k=Math.min(devicePixelRatio||1,2),cw=Math.round(w*k),ch=Math.round(h*k);
     const key=[cw,ch,f,input.disabled,reduceTransparency.matches,contrast.matches].join(':');if(key===entry.key)return;
-    entry.key=key;canvas.width=source.width=cw;canvas.height=source.height=ch;
+    entry.key=key;if(canvas.width!==cw||canvas.height!==ch){canvas.width=source.width=cw;canvas.height=source.height=ch}
     const c=canvas.getContext('2d'),sc=source.getContext('2d',{willReadFrequently:true});if(!c||!sc)return;
     const cx=20+f*(w-40),cy=h/2;
     const track=ctx=>{ctx.beginPath();ctx.roundRect(0,cy-2.5,w,5,2.5);ctx.fillStyle='#39323f';ctx.fill();ctx.beginPath();ctx.roundRect(0,cy-2.5,Math.max(2,cx),5,2.5);ctx.fillStyle='#bca6d8';ctx.fill()};
-    sc.setTransform(cw/w,0,0,ch/h,0,0);sc.fillStyle='#18141e';sc.fillRect(0,0,w,h);track(sc);
-    c.setTransform(cw/w,0,0,ch/h,0,0);track(c);c.setTransform(1,0,0,1,0,0);
+    sc.setTransform(cw/w,0,0,ch/h,0,0);sc.clearRect(0,0,w,h);sc.fillStyle='#18141e';sc.fillRect(0,0,w,h);track(sc);
+    c.setTransform(cw/w,0,0,ch/h,0,0);c.clearRect(0,0,w,h);track(c);c.setTransform(1,0,0,1,0,0);
     const raw=sc.getImageData(0,0,cw,ch).data,x0=Math.max(0,Math.floor((cx-21)*cw/w)),x1=Math.min(cw,Math.ceil((cx+21)*cw/w)),im=c.getImageData(x0,0,x1-x0,ch),out=im.data;
     function sample(x,y,j){x=clamp(x*cw/w-.5,0,cw-1);y=clamp(y*ch/h-.5,0,ch-1);const a=Math.floor(x),b=Math.floor(y),xx=Math.min(a+1,cw-1),yy=Math.min(b+1,ch-1),fx=x-a,fy=y-b;return (raw[(b*cw+a)*4+j]*(1-fx)+raw[(b*cw+xx)*4+j]*fx)*(1-fy)+(raw[(yy*cw+a)*4+j]*(1-fx)+raw[(yy*cw+xx)*4+j]*fx)*fy}
     const sd=(x,y)=>distance(x,y,38,22,11);
@@ -332,7 +405,7 @@
     }
     c.putImageData(im,x0,0);
   }
-  const rangeObserver=typeof ResizeObserver==='function'?new ResizeObserver(entries=>{for(const e of entries)paintRange(e.target.querySelector('input'))}):null;
+  const rangeObserver=typeof ResizeObserver==='function'?new ResizeObserver(entries=>{for(const e of entries)queueRange(e.target.querySelector('input'))}):null;
   function initRanges(){
     if(!('CanvasRenderingContext2D' in window)||typeof CanvasRenderingContext2D.prototype.roundRect!=='function')return;
     for(const input of document.querySelectorAll('.lab-range input[type=range],.cut-range input[type=range],.vl-range input[type=range],.cut-trim-sliders input[type=range]')){
@@ -340,12 +413,12 @@
       const wrap=document.createElement('span'),canvas=document.createElement('canvas');
       wrap.className='v7-range-shell';canvas.setAttribute('aria-hidden','true');
       input.before(wrap);wrap.append(canvas,input);ranges.set(input,{wrap,canvas,source:document.createElement('canvas'),key:''});
-      rangeObserver?.observe(wrap);input.addEventListener('input',()=>paintRange(input));input.addEventListener('change',()=>paintRange(input));paintRange(input);
+      rangeObserver?.observe(wrap);input.addEventListener('input',()=>queueRange(input));input.addEventListener('change',()=>queueRange(input));queueRange(input);
     }
   }
   initRanges();
   // Programmatic updates from the editor's number inputs, presets and reset buttons.
-  window.setInterval(()=>{if(document.hidden)return;for(const [input,entry] of ranges){if(!input.isConnected){rangeObserver?.unobserve(entry.wrap);ranges.delete(input)}else if(entry.wrap.offsetWidth)paintRange(input)}},150);
+  window.setInterval(()=>{if(document.hidden)return;for(const [input,entry] of ranges){if(!input.isConnected){rangeObserver?.unobserve(entry.wrap);ranges.delete(input)}else if(entry.wrap.offsetWidth){const value=[input.value,input.disabled].join(':');if(entry.lastValue!==value){entry.lastValue=value;queueRange(input)}}}},150);
   document.addEventListener('spoti:tool',initRanges);
   schedule();
 })();

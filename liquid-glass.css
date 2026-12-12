@@ -210,3 +210,6 @@ html[data-motion=playing] [data-glass-traveller]>button:active:not(:disabled){tr
 @media(forced-colors:active){
  .site :is(.category-tabs,.tool-tabs)>.glass-traveller[data-v7-pixels="ready"]{background:Highlight!important}
 }
+
+/* Optimized renderer: same optical material, canvas output remains behind the button glyphs. */
+.v7-selection-canvas{image-rendering:auto}

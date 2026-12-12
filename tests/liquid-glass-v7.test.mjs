@@ -26,7 +26,7 @@ test('navigation has exactly one optical traveller per bar and no individual but
  assert.ok(!selector.includes('.category-tab,')&&!selector.includes('.tool-tab,'));
  assert.ok(source.includes('if(opticalSelection){nodes.push(lens);attachPixelLens(lens);}'));
  assert.ok(source.includes('if(state.opticalSelection){paint(state);refresh(state.lens);schedulePixels();}'));
- assert.ok(source.includes('if(state.opticalSelection){delete state.lens.dataset.v7Pixels;clear(state.lens);}'));
+ assert.ok(source.includes('if(state.opticalSelection)pixelFallback(state.lens)'));
  const css=readFileSync(new URL('../liquid-glass.css',import.meta.url),'utf8');
  assert.ok(css.includes('>.glass-traveller[data-optical="ready"]'));
  assert.ok(!css.includes('>:is(.category-tab,.tool-tab)[data-optical="ready"]'));
@@ -35,11 +35,24 @@ test('navigation has exactly one optical traveller per bar and no individual but
 
 test('selection samples the live header canvas with V7 spectral displacement and draws full lens pixels',()=>{
  assert.ok(source.includes("document.querySelector('.studio-fluted-canvas')"));
- assert.ok(source.includes('sc.drawImage(sceneCanvas,'));
+ assert.ok(source.includes('sc.drawImage(preparedScene,'));
  assert.ok(source.includes('const raw=sc.getImageData(0,0,sw,sh).data'));
  assert.ok(source.includes('const p=opticalV7((x+.5)/kx-w/2'));
  assert.ok(source.includes('ctx.putImageData(entry.image,0,0)'));
  assert.ok(source.includes("lens.dataset.v7Pixels='ready'"));
  const fluted=readFileSync(new URL('../fluted.js',import.meta.url),'utf8');
  assert.equal((fluted.match(/spoti:fluted-frame/g)||[]).length,2);
+});
+
+test('optimized GPU reuses texture and worker is an actual pixel fallback',()=>{
+ const gpu=readFileSync(new URL('../liquid-glass-optical-gpu.js',import.meta.url),'utf8');
+ const worker=readFileSync(new URL('../liquid-glass-optical-worker.js',import.meta.url),'utf8');
+ new vm.Script(gpu);new vm.Script(worker);
+ assert.ok(gpu.includes('gl.texSubImage2D'));
+ assert.ok(gpu.includes('uniform vec2 uSize,uResolution'));
+ assert.ok(gpu.includes('refract(vec3(0.,0.,-1.)'));
+ assert.ok(source.includes('new Worker(\'/liquid-glass-optical-worker.js?v=optimized1\')'));
+ assert.ok(source.includes('if(queueWorker(entry,raw,sw,sh,cw,ch))return;'));
+ assert.ok(source.includes('rangeQueue=new Set()'));
+ assert.ok(worker.includes('postMessage({id,key,serial,cw,ch,out:out.buffer}'));
 });
