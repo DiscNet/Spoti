@@ -233,6 +233,7 @@
   }
   const rangeObserver=typeof ResizeObserver==='function'?new ResizeObserver(entries=>{for(const e of entries)paintRange(e.target.querySelector('input'))}):null;
   function initRanges(){
+    if(!('CanvasRenderingContext2D' in window)||typeof CanvasRenderingContext2D.prototype.roundRect!=='function')return;
     for(const input of document.querySelectorAll('.lab-range input[type=range],.cut-range input[type=range],.vl-range input[type=range],.cut-trim-sliders input[type=range]')){
       if(ranges.has(input))continue;
       const wrap=document.createElement('span'),canvas=document.createElement('canvas');
