@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createR2Store,isPublicImageUrl} from '../server/account/r2-storage.js';
+import {createR2Store,isPublicImageUrl,parseR2Config} from '../server/account/r2-storage.js';
 const env={R2_ACCOUNT_ID:'a'.repeat(32),R2_ACCESS_KEY_ID:'test-access',R2_SECRET_ACCESS_KEY:'test-secret',R2_BUCKET_NAME:'vimobr-storage',R2_PUBLIC_URL:'https://pub-example.r2.dev'};
 const prefix='vimo-public-images/'+'b'.repeat(32)+'/',path=prefix+'11111111-1111-4111-8111-111111111111.jpg';
 test('R2 storage adapter scopes keys, retains file extension and uses private S3 endpoint',async()=>{
@@ -18,4 +18,10 @@ test('invalid configuration and untrusted public host fail closed',async()=>{
  assert.equal(isPublicImageUrl('https://evil.example/'+path,path),false);
  assert.equal(isPublicImageUrl('https://pub-example.r2.dev/'+path+'?x=1',path),false);
  assert.equal(isPublicImageUrl('https://cdn.vimobr.space/'+path,path),true);
+});
+
+test('configuration identifies only the invalid field and normalizes common copied formats',()=>{
+ const cfg=parseR2Config({...env,R2_ACCOUNT_ID:'https://'+env.R2_ACCOUNT_ID+'.r2.cloudflarestorage.com/',R2_PUBLIC_URL:'pub-example.r2.dev/'});assert.equal(cfg.account,env.R2_ACCOUNT_ID);assert.equal(cfg.publicOrigin,env.R2_PUBLIC_URL);
+ for(const field of ['R2_ACCOUNT_ID','R2_ACCESS_KEY_ID','R2_SECRET_ACCESS_KEY','R2_BUCKET_NAME','R2_PUBLIC_URL'])assert.throws(()=>parseR2Config({...env,[field]:''}),{name:'R2ConfigurationError',configField:field});
+ assert.throws(()=>parseR2Config({...env,R2_PUBLIC_URL:'https://example.com'}),{configField:'R2_PUBLIC_URL'});
 });
