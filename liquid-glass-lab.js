@@ -184,7 +184,7 @@ for(const key of ['x','y'])$('lg-'+key)?.addEventListener('input',e=>{if(key==='
 panel.querySelectorAll('[data-lg-shape]').forEach(b=>b.addEventListener('click',()=>{if(shapes.includes(b.dataset.lgShape)){shape=b.dataset.lgShape;syncControls()}}));
 $('lg-reset')?.addEventListener('click',()=>{x=y=50;syncControls()});
 const copy=$('lg-copy'),feedback=$('lg-feedback'),exportField=$('lg-export');
-const assetPaths=['/liquid-glass-optical-gpu.js?v=lab1','/liquid-glass-lab.js?v=3','/liquid-glass-lab.css?v=2'];
+const assetPaths=['/liquid-glass-optical-gpu.js?v=lab1','/liquid-glass-lab.js?v=4','/liquid-glass-lab.css?v=3'];
 function loadExport(){
  if(!copy||exportAssets)return Promise.resolve(exportAssets);
  if(!exportPromise){exportPromise=Promise.all(assetPaths.map(async path=>{const response=await fetch(path,{cache:'force-cache'});if(!response.ok)throw Error('HTTP '+response.status);return response.text()})).then(a=>exportAssets=a).catch(e=>{exportPromise=null;throw e})}
@@ -197,12 +197,31 @@ function exportHTML(){
  const safe=s=>s.replace(/<\/script/gi,'<\\/script'),safeCss=s=>s.replace(/<\/style/gi,'<\\/style');
  return '<!doctype html>\n<!-- Reproduza este Liquid Glass V7 utilizando o shader original e a geometria escolhida. Preserve a refração real, sem substituir por blur CSS. -->\n<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>VimoBr — Liquid Glass</title><style> :root{color-scheme:dark;--ink:#f3edf9;--muted:#b8a9c9;--accent:#d5b6ff;--surface:#211b2d;--raised:#392b4d;--rule:#ffffff25;--sans:system-ui;--display:Georgia}*{box-sizing:border-box}[hidden]{display:none!important}body{margin:0;padding:24px;background:#15121b;color:var(--ink);font:14px system-ui}button,input{font:inherit}button{cursor:pointer;background:none;color:inherit;border:0}'+safeCss(css)+'</style></head><body>'+clone.outerHTML+'<script>'+safe(engine)+'</'+'script><script>'+safe(app)+'</'+'script></body></html>';
 }
+let copyReset=0;
+function copyState(state,title,detail){
+ if(!copy)return;
+ copy.dataset.copyState=state;copy.disabled=state==='loading';
+ copy.setAttribute('aria-busy',String(state==='loading'));
+ $('lg-copy-label').textContent=title;$('lg-copy-detail').textContent=detail;
+}
+function resetCopyLater(){clearTimeout(copyReset);copyReset=setTimeout(()=>copyState('idle','Copiar efeito para IA','Shader, refração e geometria'),2600)}
 if(copy)copy.addEventListener('click',async()=>{
+ if(copy.disabled)return;clearTimeout(copyReset);copyState('loading','Preparando código','Reunindo os arquivos do efeito');
  try{
-  await loadExport();const value=exportHTML();
-  try{await navigator.clipboard.writeText(value);feedback.textContent='Código HTML completo copiado. Cole diretamente na IA.';exportField.hidden=true}
-  catch{exportField.hidden=false;exportField.value=value;exportField.focus();exportField.select();feedback.textContent='Selecione e copie o código completo abaixo.'}
- }catch{feedback.textContent='Não foi possível carregar o código. Tente copiar novamente.'}
+  if(!exportAssets)await loadExport();const value=exportHTML();
+  try{
+   await navigator.clipboard.writeText(value);
+   copyState('success','Efeito copiado','Pronto para colar na sua IA');
+   feedback.textContent='Código HTML completo copiado. Cole diretamente na IA.';exportField.hidden=true;resetCopyLater();
+  }catch{
+   exportField.hidden=false;exportField.value=value;exportField.focus();exportField.select();
+   copyState('manual','Copiar código manualmente','Código selecionado abaixo');
+   feedback.textContent='Selecione e copie o código completo abaixo.';resetCopyLater();
+  }
+ }catch{
+  copyState('error','Tentar novamente','Não foi possível carregar os arquivos');
+  feedback.textContent='Não foi possível carregar o código. Tente copiar novamente.';resetCopyLater();
+ }
 });
 function onOpen(){if(visible()){lastPaintKey='';schedule();if(copy)loadExport().catch(()=>{})}else{if(frame)cancelAnimationFrame(frame);frame=0;lastFrame=0;clearTimeout(timer);timer=0;drag=null}}
 if('ResizeObserver' in window)new ResizeObserver(schedule).observe(stage);

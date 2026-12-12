@@ -36,6 +36,22 @@ if(!jellyHtml.includes('__JELLY_BUILD__'))throw Error('Missing Jelly version mar
 await writeFile(jellyIndex,jellyHtml.replace('__JELLY_BUILD__',jellyVersion));
 await writeFile(join(out,'jelly','version.json'),JSON.stringify({version:jellyVersion})+'\n');
 console.log('Jelly build:',jellyVersion);
+// Version the deployed site itself; no manual increments and no secrets in the manifest.
+const releaseHash=createHash('sha256');
+for(const entry of (await readdir(out,{withFileTypes:true})).sort((a,b)=>a.name.localeCompare(b.name,'en'))){
+ if(entry.isFile()){const bytes=await readFile(join(out,entry.name));releaseHash.update(entry.name+'\0'+bytes.length+'\0');releaseHash.update(bytes)}
+}
+const commit=process.env.VERCEL_GIT_COMMIT_SHA||'';
+if(/^[a-f0-9]{40}$/i.test(commit))releaseHash.update(commit.toLowerCase());
+const siteVersion=releaseHash.digest('hex');
+for(const page of ['index.html','perfil.html','login.html','termos.html','privacidade.html']){
+ const path=join(out,page),html=await readFile(path,'utf8');
+ if(!html.includes('__VIMO_BUILD__'))throw Error('Missing site version marker: '+page);
+ await writeFile(path,html.replace('__VIMO_BUILD__',siteVersion));
+}
+await writeFile(join(out,'site-version.json'),JSON.stringify({schema:1,version:siteVersion,builtAt:new Date().toISOString()})+'\n');
+console.log('VimoBr build:',siteVersion);
+
 // Public build manifest: static output only, no environment secrets or user data.
 const manifest={schema:1,builtAt:new Date().toISOString(),version:/^[a-f0-9]{40}$/i.test(process.env.VERCEL_GIT_COMMIT_SHA||'')?process.env.VERCEL_GIT_COMMIT_SHA.slice(0,12):null,files:0,bytes:0,groups:{site:0,assets:0,games:0,vendor:0}};
 async function countStatic(dir,group='site'){

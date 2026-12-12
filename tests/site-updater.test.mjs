@@ -1,0 +1,37 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import vm from 'node:vm';
+import {readFileSync} from 'node:fs';
+const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
+const source=read('site-updater.js');
+function boot(old,stored=old){
+ let current=old,time=100000,check,replace,fetchCount=0;
+ const values=new Map([['vimo.site-build.seen',stored]]),nodes=new Map();
+ function node(){return {dataset:{},hidden:true,textContent:'',disabled:false,events:{},setAttribute(){},addEventListener(k,f){this.events[k]=f},querySelector(s){return get(s)}}}
+ const get=s=>{if(!nodes.has(s))nodes.set(s,node());return nodes.get(s)};
+ const notice=node(),doc={hidden:false,documentElement:{dataset:{}},querySelector(){return {content:old}},createElement(){return notice},body:{append(){}},addEventListener(){}};
+ const ctx={document:doc,window:{addEventListener(){}},navigator:{onLine:true},localStorage:{getItem:k=>values.get(k),setItem:(k,v)=>values.set(k,v)},URL,location:{href:'https://example.org/diagnostico?tab=audio#current',replace:v=>replace=v},history:{replaceState(){}},Date:{now:()=>time},AbortSignal,matchMedia:()=>({matches:false}),setInterval:f=>check=f,setTimeout:f=>{f();return 1},clearTimeout(){},fetch:async()=>{fetchCount++;return {ok:true,json:async()=>({version:current})}}};
+ vm.runInNewContext(source,ctx);
+ return {notice,get,values,doc,fetchCount:()=>fetchCount,replace:()=>replace,check:async v=>{current=v;time+=45000;await check()}};
+}
+const a='a'.repeat(64),b='b'.repeat(64),c='c'.repeat(64);
+test('first visit stays quiet, changed deployment appears without forced reload',async()=>{
+ const t=boot(a);await new Promise(setImmediate);assert.equal(t.notice.hidden,true);await t.check(b);assert.equal(t.notice.hidden,false);assert.equal(t.notice.dataset.kind,'available');assert.equal(t.replace(),undefined);
+ t.get('#vr-action').events.click();const url=new URL(t.replace());assert.equal(url.pathname,'/diagnostico');assert.equal(url.searchParams.get('tab'),'audio');assert.equal(url.hash,'#current');assert.equal(url.searchParams.get('vimo-build'),b.slice(0,16));
+});
+test('dismissal does not repeat for same build, a later build is detected',async()=>{
+ const t=boot(a);await new Promise(setImmediate);await t.check(b);t.get('.vr-close').events.click();assert.equal(t.notice.hidden,true);await t.check(b);assert.equal(t.notice.hidden,true);await t.check(c);assert.equal(t.notice.hidden,false);
+});
+test('newly loaded build shows installation confirmation and hidden tab avoids polling',async()=>{
+ const t=boot(b,a);await new Promise(setImmediate);assert.equal(t.notice.dataset.kind,'installed');assert.equal(t.values.get('vimo.site-build.seen'),b);
+ const n=t.fetchCount();t.doc.hidden=true;await t.check(c);assert.equal(t.fetchCount(),n);
+});
+test('build embeds a real release id and serves an uncached manifest',()=>{
+ const build=read('scripts/build-site.mjs'),config=JSON.parse(read('vercel.json'));
+ assert.ok(build.includes("releaseHash.digest('hex')"));assert.ok(build.includes("html.replace('__VIMO_BUILD__',siteVersion)"));assert.ok(build.includes("site-version.json"));
+ assert.ok(config.headers.some(h=>h.source==='/site-version.json'&&h.headers.some(x=>x.value.includes('no-store'))));
+ for(const p of ['index.html','perfil.html','login.html','termos.html','privacidade.html'])assert.ok(read(p).includes('name="vimo-build" content="__VIMO_BUILD__"'));
+});
+test('copy button reports success only after clipboard resolves and preserves manual fallback',()=>{
+ const app=read('liquid-glass-lab.js');assert.ok(app.includes("await navigator.clipboard.writeText(value)"));assert.ok(app.includes("copyState('success'"));assert.ok(app.indexOf("copyState('success'")>app.indexOf("await navigator.clipboard.writeText(value)"));assert.ok(app.includes("exportField.select()"));assert.ok(read('index.html').includes('id="lg-copy-label"'));
+});

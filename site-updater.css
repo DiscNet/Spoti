@@ -1,0 +1,49 @@
+
+/* A short, editorial release title sequence. No permanent animation, no canvas or backdrop blur. */
+.vimo-release{position:fixed;top:calc(env(safe-area-inset-top,0px) + 16px);right:16px;width:min(510px,calc(100vw - 32px));z-index:2147482900;display:grid;grid-template-columns:132px minmax(0,1fr);isolation:isolate;overflow:hidden;border-radius:12px;color:#f9f2ff;background:#21172c;border:1px solid #ad8ac55c;box-shadow:0 20px 60px #14091e55,0 2px 8px #12081c36;font:14px/1.4 var(--sans,system-ui,sans-serif);text-align:left}
+.vimo-release[hidden]{display:none!important}
+.vimo-release button{font:inherit;cursor:pointer}
+.vr-visual{position:relative;isolation:isolate;min-height:196px;display:grid;align-content:center;justify-items:center;overflow:hidden;background:radial-gradient(ellipse at 60% 35%,#8456ac 0%,#503363 38%,#291e3c 79%);border-right:1px solid #d6b5f229}
+.vr-visual:before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(135deg,#e1baff2e,transparent 50%,#120a1d60)}
+.vr-orbit{position:absolute;z-index:-1;width:190px;height:88px;top:50%;left:50%;border:1px solid #e6c8ff48;border-radius:50%;transform:translate(-50%,-50%) rotate(-37deg)}
+.vr-orbit-b{width:210px;height:102px;border-color:#c69ce32b;transform:translate(-50%,-50%) rotate(40deg)}
+.vr-mark{width:115px;height:88px;filter:drop-shadow(0 10px 12px #120a1e60);transform-origin:center}
+.vr-wave{stroke-dasharray:155;stroke-dashoffset:0}
+.vr-visual-caption{position:absolute;bottom:13px;color:#e3c7f2;font:650 9px/1.2 system-ui;letter-spacing:.14em}.vr-visual-caption span{color:#c49ce8}
+.vr-content{min-width:0;display:grid;align-content:center;gap:10px;padding:16px 16px 16px 18px}
+.vr-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.vr-eyebrow{display:flex;align-items:center;gap:7px;font:650 9px/1.4 system-ui;letter-spacing:.12em;color:#cbb4e2}.vr-eyebrow i{width:6px;height:6px;border-radius:50%;background:#b7e5c9;box-shadow:0 0 8px #a9d8bc55;flex:none}
+.vr-close{color:#e3d4ed;background:transparent;border:0;padding:7px;display:grid;place-items:center;min-width:36px;min-height:36px;border-radius:5px;margin:-7px -7px -7px 0}.vr-close:hover{background:#ffffff12}
+.vr-title-mask{overflow:hidden}.vr-title-mask h2{margin:0;color:inherit;font:650 clamp(23px,4.8vw,32px)/1.04 var(--sans,system-ui);letter-spacing:-.055em}
+#vr-description{margin:0;color:#d7c9e2;font-size:12px;line-height:1.55;max-width:35ch}
+.vr-footer{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:3px}
+#vr-version{color:#b8a2ce;font:500 9px/1.2 ui-monospace,monospace;letter-spacing:.05em}
+#vr-action{display:flex;align-items:center;justify-content:space-between;gap:14px;min-height:40px;background:#e4cdfb;color:#2a163c;border:1px solid #fff6;border-radius:5px;padding:8px 12px;font-size:12px;font-weight:700}
+#vr-action:hover{background:#f3e4ff}#vr-action:disabled{opacity:.65;cursor:wait}
+.vimo-release button:focus-visible{outline:2px solid #f1d6ff;outline-offset:2px}
+.vr-cut{position:absolute;top:0;left:0;height:2px;width:100%;background:linear-gradient(90deg,transparent,#d8b4ff 40%,#fff 48%,#d8b4ff 56%,transparent);transform-origin:left;opacity:0;pointer-events:none}
+.vr-announcement{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.vimo-release[data-phase=enter]{animation:vr-arrive .64s cubic-bezier(.2,.78,.2,1) both}
+.vimo-release[data-phase=enter] .vr-mark{animation:vr-object .9s .04s cubic-bezier(.19,.8,.2,1) both}
+.vimo-release[data-phase=enter] .vr-wave{animation:vr-draw .65s .19s ease-out both}
+.vimo-release[data-phase=enter] .vr-title-mask h2{animation:vr-title .55s .14s cubic-bezier(.16,1,.3,1) both}
+.vimo-release[data-phase=enter] :is(.vr-footer,#vr-description){animation:vr-detail .45s .26s ease-out both}
+.vimo-release[data-phase=enter] .vr-cut{animation:vr-sweep .92s .03s ease-in-out both}
+.vimo-release[data-phase=exit]{animation:vr-exit .24s ease-in both;pointer-events:none}
+@keyframes vr-arrive{from{opacity:0;transform:translate3d(0,-18px,0) scale(.97)}to{opacity:1;transform:none}}
+@keyframes vr-object{from{opacity:0;transform:translate3d(-12px,10px,0) scale(.76) rotate(-12deg)}to{opacity:1;transform:none}}
+@keyframes vr-draw{from{stroke-dashoffset:155}to{stroke-dashoffset:0}}
+@keyframes vr-title{from{transform:translateY(110%)}to{transform:translateY(0)}}
+@keyframes vr-detail{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:none}}
+@keyframes vr-sweep{0%{opacity:0;transform:translateX(-100%) scaleX(.5)}28%{opacity:1}100%{opacity:0;transform:translateX(100%) scaleX(.5)}}
+@keyframes vr-exit{to{opacity:0;transform:translateY(-10px) scale(.98)}}
+html[data-vimo-theme=light] .vimo-release{background:#fbf8ff;color:#291b39;border-color:#cdbadd;box-shadow:0 18px 50px #4b325e30}
+html[data-vimo-theme=light] .vr-eyebrow{color:#785b96}html[data-vimo-theme=light] .vr-eyebrow i{background:#608b74}
+html[data-vimo-theme=light] #vr-description{color:#675573}html[data-vimo-theme=light] #vr-version{color:#806a90}
+html[data-vimo-theme=light] .vr-close{color:#614a76}html[data-vimo-theme=light] .vr-close:hover{background:#6b449a10}
+html[data-vimo-theme=light] #vr-action{background:#7242a2;color:#fff;border-color:#9b73c3}
+html[data-vimo-theme=light] #vr-action:hover{background:#62358d}
+@media(max-width:520px){.vimo-release{top:calc(env(safe-area-inset-top,0px) + 10px);right:10px;width:calc(100vw - 20px);grid-template-columns:92px minmax(0,1fr)}.vr-visual{min-height:180px}.vr-mark{width:90px;height:76px}.vr-content{padding:12px;gap:8px}.vr-visual-caption{font-size:7px;letter-spacing:.08em}.vr-footer{gap:6px}#vr-action{min-height:44px;padding:8px 9px;gap:6px}.vr-title-mask h2{font-size:25px}}
+@media(prefers-reduced-motion:reduce){.vimo-release,.vimo-release *{animation:none!important;transition:none!important}}
+html[data-motion=paused] .vimo-release,html[data-motion=paused] .vimo-release *{animation:none!important;transition:none!important}
+@media(forced-colors:active){.vimo-release{border:1px solid CanvasText;background:Canvas;color:CanvasText}.vr-visual{display:none}.vimo-release{grid-template-columns:1fr}.vr-content *{color:CanvasText}#vr-action{border:1px solid ButtonText;background:ButtonFace;color:ButtonText}}

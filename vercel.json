@@ -178,6 +178,15 @@
           "value": "no-cache"
         }
       ]
+    },
+    {
+      "source": "/site-version.json",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-store, max-age=0, must-revalidate"
+        }
+      ]
     }
   ],
   "buildCommand": "node scripts/build-site.mjs",
