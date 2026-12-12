@@ -60,7 +60,7 @@
        out[p]=clamp(21+(r-21)*mult+light*(.7+r/255),0,255);
        out[p+1]=clamp(18+(g-18)*mult+light*(.7+g/255),0,255);
        out[p+2]=clamp(27+(b-27)*mult+light*(.8+b/255),0,255);
-       if(lightTheme){out[p]=clamp(250-out[p]*.29);out[p+1]=clamp(247-out[p+1]*.34);out[p+2]=clamp(255-out[p+2]*.17)}
+       if(lightTheme){out[p]=clamp(250-out[p]*.29,0,255);out[p+1]=clamp(247-out[p+1]*.34,0,255);out[p+2]=clamp(255-out[p+2]*.17,0,255)}
        out[p+3]=255;
      }
    }
