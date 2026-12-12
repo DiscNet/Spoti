@@ -1,4 +1,5 @@
 import {isAvatarName,avatarType,validGifHeader,AVATAR_BYTES} from '../../profile-avatar.js';
+import {isAdmin,adminOverview} from './roles.js';
 // Store only the rotating refresh token in a host-only HttpOnly cookie.
 // Access tokens are kept in memory by the account page.
 const COOKIE='__Secure-vimo_refresh', PATH='/api/library-session', TTL=30*24*60*60;
@@ -19,7 +20,7 @@ export default async function handler(req,res){
  const origin=req.headers.origin;
  if(origin){try{if(new URL(origin).host!==req.headers.host)return res.status(403).json({error:'Origem não permitida.'})}catch{return res.status(403).json({error:'Origem inválida.'})}}
  const action=req.body?.action;
- if(!['adopt','restore','logout','summary'].includes(action))return res.status(400).json({error:'Operação inválida.'});
+ if(!['adopt','restore','logout','summary','admin'].includes(action))return res.status(400).json({error:'Operação inválida.'});
  const existing=readCookie(req), token=action==='adopt'?req.body?.refresh_token:existing;
  if(action==='logout')res.setHeader('Set-Cookie',cookie('',0));
  if(!validToken(token))return action==='logout'?res.status(200).json({signedOut:true}):res.status(401).json({error:'Sessão não encontrada.'});
@@ -40,6 +41,17 @@ export default async function handler(req,res){
    return res.status(200).json({signedOut:true})
   }
   res.setHeader('Set-Cookie',cookie(data.refresh_token));
+  if(action==='admin'){
+   let identity=data.user;
+   if(!validUser(identity)){
+    const result=await fetch(url+'/auth/v1/user',{headers:{apikey:key,Authorization:'Bearer '+data.access_token},signal:AbortSignal.timeout(6500),redirect:'error',cache:'no-store'});
+    if(!result.ok)return res.status(503).json({error:'Não foi possível verificar a identidade.'});
+    identity=await result.json();
+   }
+   const overview=validUser(identity)?adminOverview(identity):null;
+   if(!overview)return res.status(403).json({error:'Acesso exclusivo de administradores.'});
+   return res.status(200).json(overview);
+  }
   if(action==='summary'){
    // Use the actual authenticated user and their own RLS-protected username.
    // Never return access/refresh tokens or internal email addresses to the header.
@@ -73,8 +85,8 @@ export default async function handler(req,res){
    if(!rows.ok)return res.status(503).json({error:'Perfil temporariamente indisponível.'});
    const list=await rows.json(),username=Array.isArray(list)?list[0]?.username:null;
    if(!/^[a-z0-9_]{3,24}$/.test(username||''))return res.status(200).json({authenticated:true,complete:false});
-   return res.status(200).json({authenticated:true,complete:true,username,name:name||username,shape,avatarVersion,avatarUnchanged:unchanged,avatar})
+   return res.status(200).json({authenticated:true,complete:true,username,name:name||username,isAdmin:isAdmin(u),shape,avatarVersion,avatarUnchanged:unchanged,avatar})
   }
-  return res.status(200).json({access_token:data.access_token,profileUser:profileUser(data.user)})
+  return res.status(200).json({access_token:data.access_token,profileUser:profileUser(data.user),isAdmin:validUser(data.user)&&isAdmin(data.user)})
  }catch{console.warn('vimo_session_unavailable');return res.status(503).json({error:'Autenticação temporariamente indisponível.'})}
 }

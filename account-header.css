@@ -17,3 +17,5 @@
 [data-vimo-account][data-state=checking] [data-account-guest]{visibility:hidden;width:20px;height:20px}
 [data-vimo-account][data-state=checking] [data-account-label]{font-size:0!important;min-width:28px}
 [data-vimo-account][data-state=checking] [data-account-label]::after{content:"···";font:600 16px/1 system-ui,sans-serif;letter-spacing:2px;color:currentColor}
+
+[data-vimo-account] [data-account-admin]{flex:none;display:grid;place-items:center;width:13px;height:18px;color:#d6ad6c;font-size:13px;line-height:1}[data-vimo-account][data-role=admin]{border-color:#caa66b80}html[data-vimo-theme=light] [data-vimo-account] [data-account-admin]{color:#936624}

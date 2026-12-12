@@ -14,8 +14,9 @@ function showProfileStatus(text,offerLogin=false,stage='session'){
 function announceAccount(reason){presentation()?.clear();try{localStorage.setItem('vimo.account.changed',reason+':'+Date.now())}catch{}}
 function updateHeader(){
  if(!isProfile||!user||!profileUsername)return;
- const p=readProfile();
- window.dispatchEvent(new CustomEvent('vimo:account-identity',{detail:{authenticated:true,complete:true,username:profileUsername,name:p.name||profileUsername,shape:p.shape,avatarVersion:p.avatar?user.id+'/'+p.avatar:null,avatarUrl:profileAvatarUrl}}))
+ const p=readProfile(),admin=session?.isAdmin===true;
+ $('profile-admin-status').hidden=!admin;$('profile-admin-panel').hidden=!admin;
+ window.dispatchEvent(new CustomEvent('vimo:account-identity',{detail:{authenticated:true,complete:true,username:profileUsername,name:p.name||profileUsername,isAdmin:admin,shape:p.shape,avatarVersion:p.avatar?user.id+'/'+p.avatar:null,avatarUrl:profileAvatarUrl}}))
 }
 window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
 const TYPES=new Set(['image/jpeg','image/png','image/webp','image/gif','image/avif','audio/mpeg','audio/wav','audio/x-wav','audio/mp4','audio/ogg','audio/webm','audio/flac','video/mp4','video/webm','video/quicktime']);
@@ -23,7 +24,7 @@ const KINDS=['image','audio','video'],LABELS={image:'Imagem',audio:'Música',vid
 const LIMIT=50*1024*1024,SESSION_KEY='vimo.library.session.v1';
 let cfg=null,session=null,user=null,mode='login',items=[],filter='all',epoch=0,busy=false,refreshing=null,previewUrl=null,profileAvatarUrl=null,profileDraftUrl=null,profileUsername='',avatarDraft=null,coverDraft=null,coverUrl=null,coverDraftUrl=null,viewMode='grid',sortMode='recent';
 function message(id,text){const el=$(id);if(el)el.textContent=text}
-function setSession(next){session=typeof next?.access_token==='string'?{access_token:next.access_token,profileUser:next.profileUser}:null}
+function setSession(next){session=typeof next?.access_token==='string'?{access_token:next.access_token,profileUser:next.profileUser,isAdmin:next.isAdmin===true}:null}
 async function sessionRequest(action,refresh_token){
  const call=async()=>{
   const r=await fetch('/api/library-session',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,...(refresh_token?{refresh_token}:{})}),credentials:'same-origin',cache:'no-store',redirect:'error',signal:AbortSignal.timeout(25000)});
@@ -81,7 +82,7 @@ async function refresh(){
  if(!session)throw err('Entre novamente na sua conta.',401);
  if(refreshing)return refreshing;
  const generation=epoch;
- refreshing=(async()=>{const next=await sessionRequest('restore');if(generation!==epoch||!session)throw err('Sessão encerrada.',401);setSession(next);return session.access_token})().finally(()=>{refreshing=null});
+ refreshing=(async()=>{const next=await sessionRequest('restore');if(generation!==epoch||!session)throw err('Sessão encerrada.',401);setSession(next);updateHeader();return session.access_token})().finally(()=>{refreshing=null});
  return refreshing
 }
 async function authed(path,options={}){
@@ -96,6 +97,7 @@ function signedOut(){
  epoch++;profileRenderSeq++;setSession(null);user=null;items=[];profileUsername='';presentation()?.clear();window.dispatchEvent(new CustomEvent('vimo:account-identity',{detail:{authenticated:false}}));
  try{sessionStorage.removeItem(SESSION_KEY)}catch{}
  if(isProfile){
+  $('profile-admin-status').hidden=true;$('profile-admin-panel').hidden=true;
   clearProfile();clearPreview();if($('viewer').open)$('viewer').close();
   $('items').replaceChildren();$('files').value='';$('identity').textContent='';$('library').hidden=true
  }else{$('auth').hidden=false;setMode('login')}

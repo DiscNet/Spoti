@@ -11,7 +11,12 @@
   const src=authenticated?(state.avatarUrl||state.avatarData||''):'';
   for(const link of links){
    link.href=complete?'/perfil':'/login';link.dataset.state=authenticated?'signed-in':state?.unknown?'unknown':'signed-out';
-   link.title=authenticated?'Meu perfil · '+name:state?.unknown?'Acessar conta':'Entrar na conta';
+   const admin=complete&&state.isAdmin===true;
+   link.dataset.role=admin?'admin':'member';
+   let shield=link.querySelector('[data-account-admin]');
+   if(!shield){shield=document.createElement('span');shield.setAttribute('data-account-admin','');shield.setAttribute('aria-hidden','true');shield.textContent='◆';link.append(shield)}
+   shield.hidden=!admin;
+   link.title=authenticated?'Meu perfil · '+name+(admin?' · Administrador':''):state?.unknown?'Acessar conta':'Entrar na conta';
    link.setAttribute('aria-label',link.title);link.removeAttribute('aria-busy');
    const label=link.querySelector('[data-account-label]'),avatar=link.querySelector('[data-account-avatar]'),guest=link.querySelector('[data-account-guest]');
    if(label.textContent!==name)label.textContent=name;guest.hidden=authenticated;avatar.hidden=!authenticated;
