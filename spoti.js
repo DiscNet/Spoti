@@ -11,8 +11,38 @@ function setTrackState(state) {
   document.dispatchEvent(new Event('spoti:track'));
 }
 
-async function prepareTrack(url, autoplay = false) {
-  if (el('submit').disabled) return;
+function authorizedSpotify(){return !!el('spotify-authorized')?.checked}
+function albumLink(url){return /^https:\/\/open\.spotify\.com\/album\/[A-Za-z0-9]{22}$/.test(url)}
+function showAlbum(data){
+ const panel=el('spotify-album-result'),list=el('spotify-album-tracks'),cover=el('spotify-album-cover'),archive=el('spotify-album-archive');
+ list.replaceChildren();cover.hidden=true;cover.removeAttribute('src');
+ el('spotify-album-title').textContent=data.title||'Álbum do Spotify';
+ el('spotify-album-meta').textContent=[data.artist,(data.totalTracks||data.tracks.length)+' faixa(s)'].filter(Boolean).join(' · ');
+ el('spotify-album-source').href=data.spotifyUrl;
+ if(data.cover){cover.src=data.cover;cover.hidden=false}
+ archive.hidden=!data.archive;archive.removeAttribute('href');if(data.archive)archive.href=data.archive;
+ const count=data.tracks.length;
+ el('spotify-album-note').textContent=data.archive?'Arquivo do álbum fornecido pela API.':count?'Selecione uma faixa para preparar ou baixar quando disponível.':'A API retornou apenas o arquivo do álbum.';
+ if(data.totalTracks>count&&count)el('spotify-album-note').textContent+=' '+count+' de '+data.totalTracks+' faixas retornadas.';
+ for(const [i,t] of data.tracks.entries()){
+  const row=document.createElement('div');row.className='spotify-album-row';
+  const n=document.createElement('span');n.className='spotify-album-number';n.textContent=String(t.trackNumber||i+1).padStart(2,'0');
+  const copy=document.createElement('div');copy.className='spotify-album-copy';
+  const name=document.createElement('strong');name.textContent=t.title;
+  const meta=document.createElement('small');meta.textContent=[t.artist,t.durationLabel].filter(Boolean).join(' · ');copy.append(name,meta);row.append(n,copy);
+  if(t.url){const play=document.createElement('button');play.type='button';play.textContent='Reproduzir';play.className='spotify-album-action';play.addEventListener('click',()=>{if(!authorizedSpotify()||el('submit').disabled)return;el('url').value=t.url;prepareTrack(t.url,true,true)});row.append(play)}
+  if(t.audio){const link=document.createElement('a');link.className='spotify-album-action';link.href=t.audio;link.target='_blank';link.rel='noopener noreferrer';link.download='';link.textContent='Baixar';link.addEventListener('click',e=>{if(!authorizedSpotify())e.preventDefault()});row.append(link)}
+  list.append(row);
+ }
+ panel.hidden=false;
+}
+el('spotify-album-cover').addEventListener('error',()=>{el('spotify-album-cover').hidden=true});
+el('spotify-album-archive').addEventListener('click',e=>{if(!authorizedSpotify())e.preventDefault()});
+el('spotify-authorized').addEventListener('change',()=>{if(!authorizedSpotify())el('spotify-album-result').hidden=true});
+async function prepareTrack(url, autoplay = false, fromAlbum = false) {
+  if (el('submit').disabled || !authorizedSpotify()) return;
+  const isAlbum=albumLink(url);
+  if(!fromAlbum)el('spotify-album-result').hidden=true;
   failedUrl = null;
   failedAutoplay = autoplay;
   el('retry').hidden = true;
@@ -22,10 +52,10 @@ async function prepareTrack(url, autoplay = false) {
   setTrackState('preparing');
   el('url').removeAttribute('aria-invalid');
   el('url').readOnly = true;
-  el('status').textContent = 'Preparando áudio…';
+  el('status').textContent = isAlbum?'Preparando álbum…':'Preparando áudio…';
   try {
     const prepared = await postSpotiRequest('/api/spotify', {url}, () => {
-      el('status').textContent = 'Preparando áudio…';
+      el('status').textContent = isAlbum?'Preparando álbum…':'Preparando áudio…';
     }, {consume: async response => {
       if ((response.headers.get('Content-Type') || '').startsWith('audio/')) {
         const blob = await response.blob();
@@ -33,9 +63,11 @@ async function prepareTrack(url, autoplay = false) {
         return {blob,title:'Faixa preparada'};
       }
       const data = await response.json();
+      if(isAlbum){if(data?.kind==='album'&&Array.isArray(data.tracks))return data;throw Object.assign(new Error('Álbum indisponível.'),{retryable:false})}
       if (!data?.audio) throw Object.assign(new Error('Áudio indisponível.'), {retryable:true});
       return {audio:data.audio,title:data.title||'Faixa preparada',artist:data.artist,durationLabel:data.durationLabel,album:data.album,cover:data.cover,releaseDate:data.releaseDate,trackNumber:data.trackNumber,explicit:data.explicit,spotifyUrl:data.spotifyUrl};
     }});
+  if(isAlbum){if(!authorizedSpotify())return false;showAlbum(prepared);setTrackState(currentMusic?.kind==='spotify'?'ready':'idle');el('status').textContent='Álbum preparado.';return true}
   el('result').hidden = true;
   el('track-details').open = false;
   trackDurationHint = '';
@@ -100,7 +132,7 @@ el('form').addEventListener('submit', event => {
 });
 el('form').addEventListener('vimo:prepare',event=>{
  const url=event.detail?.url;
- if(!el('spotify-authorized')?.checked||typeof url!=='string'||!/^https:\/\/open\.spotify\.com\/track\/[A-Za-z0-9]{22}$/.test(url))return;
+ if(!el('spotify-authorized')?.checked||typeof url!=='string'||!/^https:\/\/open\.spotify\.com\/(?:track|album)\/[A-Za-z0-9]{22}$/.test(url))return;
  prepareTrack(url,event.detail?.autoplay===true);
 });
 el('retry').addEventListener('click', () => {

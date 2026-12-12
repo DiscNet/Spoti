@@ -1,0 +1,19 @@
+
+#panel-spotify .spotify-album-result{grid-column:1/-1;min-width:0;width:100%;padding:20px;background:var(--surface);border:1px solid var(--rule);border-radius:12px}
+.spotify-album-head{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.spotify-album-head img{width:96px;height:96px;object-fit:cover;border-radius:7px}
+.spotify-album-head>div{flex:1;min-width:140px}
+.spotify-album-head h2{font-size:clamp(21px,3vw,32px);margin:4px 0;overflow-wrap:anywhere;color:var(--ink)}
+.spotify-album-head p,#spotify-album-note{color:var(--muted);font-size:13px}
+.spotify-album-kicker{font-size:10px;letter-spacing:.16em;color:var(--accent)}
+#spotify-album-source{color:var(--accent);font-size:12px}
+#spotify-album-archive{min-height:44px;padding:10px 15px;display:flex;align-items:center;justify-content:center}
+#spotify-album-tracks{display:grid;margin-top:12px}
+.spotify-album-row{display:flex;align-items:center;gap:10px;min-width:0;padding:10px 0;border-top:1px solid var(--rule)}
+.spotify-album-number{color:var(--muted);font-variant-numeric:tabular-nums;width:25px;flex:none}
+.spotify-album-copy{flex:1;min-width:0;display:grid;gap:4px}
+.spotify-album-copy strong{color:var(--ink);font-size:14px;overflow-wrap:anywhere}
+.spotify-album-copy small{color:var(--muted);font-size:12px}
+.spotify-album-action{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:6px 10px;border:1px solid var(--rule);border-radius:7px;text-decoration:none;color:var(--accent);background:var(--raised);font-size:12px;font-weight:600}
+.spotify-album-action:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+@media(max-width:520px){#panel-spotify .spotify-album-result{padding:14px}.spotify-album-row{gap:6px}.spotify-album-action{padding:5px 7px}.spotify-album-head img{width:70px;height:70px}}

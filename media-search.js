@@ -1,10 +1,10 @@
-import {prepareSource,classifyInput} from './media-prepare-source.js?v=unified2';
+import {prepareSource,classifyInput} from './media-prepare-source.js?v=album1';
 const el=id=>document.getElementById(id);
 for(const platform of ['spotify','youtube']){
  const spotify=platform==='spotify',form=el(spotify?'form':'youtube-form'),input=el(spotify?'url':'youtube-url'),button=el(spotify?'submit':'youtube-submit'),label=el(spotify?'submit-label':'youtube-submit-label'),prepareStatus=el(spotify?'status':'youtube-status');
  const status=el(platform+'-search-status'),results=el(platform+'-search-results'),cancel=el(platform+'-search-cancel'),authorized=el(platform+'-authorized');
  let controller=null,serial=0;
- function syncLabel(){if(button.disabled||input.readOnly)return;const type=classifyInput(platform,input.value).kind;label.textContent=type==='term'?'Buscar':type==='link'?(spotify?'Preparar MP3':'Preparar'):'Buscar';}
+ function syncLabel(){if(button.disabled||input.readOnly)return;const type=classifyInput(platform,input.value).kind;label.textContent=type==='term'?'Buscar':type==='link'?(spotify?(classifyInput(platform,input.value).value.includes('/album/')?'Preparar álbum':'Preparar MP3'):'Preparar'):'Buscar';}
  function clearSelection(){for(const item of results.querySelectorAll('button'))item.setAttribute('aria-pressed','false')}
  function busy(value){button.disabled=value;input.readOnly=value;cancel.hidden=!value;form.setAttribute('aria-busy',String(value));if(value)label.textContent='Buscando…';else syncLabel()}
  function stop(){if(!controller)return;serial++;controller.abort();controller=null;busy(false);status.textContent='Pesquisa cancelada.'}
