@@ -19,7 +19,7 @@ export default async function handler(req,res){
  const origin=req.headers.origin;
  if(origin){try{if(new URL(origin).host!==req.headers.host)return res.status(403).json({error:'Origem não permitida.'})}catch{return res.status(403).json({error:'Origem inválida.'})}}
  const action=req.body?.action;
- if(!['adopt','restore','logout','summary'].includes(action))return res.status(400).json({error:'Operação inválida.'});
+ if(!['adopt','restore','logout','summary','activity'].includes(action))return res.status(400).json({error:'Operação inválida.'});
  const existing=readCookie(req), token=action==='adopt'?req.body?.refresh_token:existing;
  if(action==='logout')res.setHeader('Set-Cookie',cookie('',0));
  if(!validToken(token))return action==='logout'?res.status(200).json({signedOut:true}):res.status(401).json({error:'Sessão não encontrada.'});
@@ -40,6 +40,11 @@ export default async function handler(req,res){
    return res.status(200).json({signedOut:true})
   }
   res.setHeader('Set-Cookie',cookie(data.refresh_token));
+  if(action==='activity'){
+   const activity=await fetch(url+'/rest/v1/rpc/vimo_community_touch',{method:'POST',headers:{apikey:key,Authorization:'Bearer '+data.access_token,'Content-Type':'application/json'},body:'{}',signal:AbortSignal.timeout(5000),redirect:'error',cache:'no-store'});
+   if(!activity.ok)return res.status(503).json({error:'Comunidade indisponível.'});
+   return res.status(200).json({recorded:(await activity.json())===true})
+  }
   if(action==='summary'){
    // Use the actual authenticated user and their own RLS-protected username.
    // Never return access/refresh tokens or internal email addresses to the header.

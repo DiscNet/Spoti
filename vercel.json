@@ -187,6 +187,15 @@
           "value": "no-store, max-age=0, must-revalidate"
         }
       ]
+    },
+    {
+      "source": "/ferramentas",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-cache"
+        }
+      ]
     }
   ],
   "buildCommand": "node scripts/build-site.mjs",
@@ -200,6 +209,11 @@
     {
       "source": "/perfil.html",
       "destination": "/perfil",
+      "permanent": true
+    },
+    {
+      "source": "/home.html",
+      "destination": "/",
       "permanent": true
     }
   ],
@@ -230,7 +244,11 @@
     },
     {
       "source": "/diagnostico",
-      "destination": "/index.html"
+      "destination": "/ferramentas.html"
+    },
+    {
+      "source": "/ferramentas",
+      "destination": "/ferramentas.html"
     }
   ]
 }

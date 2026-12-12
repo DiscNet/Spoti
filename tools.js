@@ -17,6 +17,7 @@ function activate(tab,focus=false){
  if(focus)tab.focus();document.dispatchEvent(new Event('spoti:tool'));
 }
 window.SpotiNavigation=Object.freeze({open:id=>{const t=tabs.find(t=>t.dataset.tool===id);if(!t)return false;activate(t);return true;},current:()=>activeTab?.dataset.tool});
+if(location.pathname==='/ferramentas'||location.pathname==='/ferramentas.html'){const selected=new URLSearchParams(location.search).get('tool');if(selected)window.SpotiNavigation.open(selected)}
 categories.forEach(c=>c.addEventListener('click',()=>{const group=tabs.filter(t=>t.dataset.category===c.dataset.category);activate(group.find(t=>t.dataset.tool===remembered.get(c.dataset.category))||group[0]);}));
 tabs.forEach(tab=>{tab.addEventListener('click',()=>activate(tab));tab.addEventListener('keydown',event=>{const group=tabs.filter(t=>!t.hidden),i=group.indexOf(tab);let next;if(event.key==='ArrowRight')next=(i+1)%group.length;else if(event.key==='ArrowLeft')next=(i+group.length-1)%group.length;else if(event.key==='Home')next=0;else if(event.key==='End')next=group.length-1;else return;event.preventDefault();activate(group[next],true);});});
 document.addEventListener('spoti:motion',()=>{if(document.documentElement.dataset.motion!=='playing'&&window.gsap){for(const t of tabs){const p=el(t.getAttribute('aria-controls'));window.gsap.killTweensOf(p);window.gsap.set(p,{clearProps:'opacity,transform'});}}});

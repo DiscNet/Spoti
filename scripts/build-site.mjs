@@ -37,6 +37,10 @@ if(!jellyHtml.includes('__JELLY_BUILD__'))throw Error('Missing Jelly version mar
 await writeFile(jellyIndex,jellyHtml.replace('__JELLY_BUILD__',jellyVersion));
 await writeFile(join(out,'jelly','version.json'),JSON.stringify({version:jellyVersion})+'\n');
 console.log('Jelly build:',jellyVersion);
+// Keep the source index as the existing workspace; publish the lightweight introduction at the domain root.
+await copyFile(join(out,'index.html'),join(out,'ferramentas.html'));
+await copyFile(join(out,'home.html'),join(out,'index.html'));
+await rm(join(out,'home.html'));
 await compileAccentStyles(out);
 // Version the deployed site itself; no manual increments and no secrets in the manifest.
 const releaseHash=createHash('sha256');
@@ -46,7 +50,7 @@ for(const entry of (await readdir(out,{withFileTypes:true})).sort((a,b)=>a.name.
 const commit=process.env.VERCEL_GIT_COMMIT_SHA||'';
 if(/^[a-f0-9]{40}$/i.test(commit))releaseHash.update(commit.toLowerCase());
 const siteVersion=releaseHash.digest('hex');
-for(const page of ['index.html','perfil.html','login.html','termos.html','privacidade.html']){
+for(const page of ['index.html','ferramentas.html','perfil.html','login.html','termos.html','privacidade.html']){
  const path=join(out,page),html=await readFile(path,'utf8');
  if(!html.includes('__VIMO_BUILD__'))throw Error('Missing site version marker: '+page);
  await writeFile(path,html.replace('__VIMO_BUILD__',siteVersion));
