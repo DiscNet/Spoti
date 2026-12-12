@@ -1,7 +1,4 @@
-/* Shape-aware optical refraction, baked only when control dimensions change.
- * SVG backdrop displacement works in Chromium; other engines keep the readable CSS material.
- * No scene capture, external assets, animation loop, or new dependency.
- */
+/* Optical Lab v7 port: Snell refraction, softened medial axis, weighted RGB dispersion and directional perimeter reflection. SVG backdrop samples actual page pixels; no DOM snapshot or external dependency. */
 (() => {
   'use strict';
   const NS='http://www.w3.org/2000/svg';
@@ -22,35 +19,63 @@
     for(const [k,v] of Object.entries(attributes)) el.setAttribute(k,String(v));
     return el;
   }
-  // Signed distance to a rounded rectangle; derivative gives the surface normal.
+  // Optical Lab v7: analytic surface and Snell transmission, in CSS pixel coordinates.
+  const V7=Object.freeze({ior:1.90,depth:65,bevel:45,zoom:15,dispersion:1.70,shine:1});
+  const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x));
+  const mix=(a,b,t)=>a+(b-a)*t;
+  const smooth=(a,b,x)=>{const t=clamp((x-a)/Math.max(1e-6,b-a));return t*t*(3-2*t)};
   function distance(x,y,w,h,r){
-    const qx=Math.abs(x-w/2)-(w/2-r),qy=Math.abs(y-h/2)-(h/2-r);
+    const qx=Math.abs(x)-w/2+r,qy=Math.abs(y)-h/2+r;
     return Math.hypot(Math.max(qx,0),Math.max(qy,0))+Math.min(Math.max(qx,qy),0)-r;
   }
-  function bake(w,h,r,depth,scale){
-    const canvas=document.createElement('canvas');
-    const ratio=Math.min(1,512/Math.max(w,h));
-    canvas.width=Math.max(2,Math.ceil(w*ratio));canvas.height=Math.max(2,Math.ceil(h*ratio));
+  function opticalV7(x,y,w,h,r,bevelScale=1,depthScale=1){
+    const hw=w/2,hh=h/2,half=Math.min(hw,hh),d=distance(x,y,w,h,r);
+    const form=smooth(.01,.12,(Math.max(hw,hh)-r)/Math.max(hw,hh,1));
+    const blend=form*smooth(1,half*.65,-d),e=mix(.45,Math.max(3,half*.34),blend);
+    const nx=(distance(x+e,y,w,h,r)-distance(x-e,y,w,h,r))/(2*e);
+    const ny=(distance(x,y+e,w,h,r)-distance(x,y-e,w,h,r))/(2*e);
+    const nl=Math.max(.0001,Math.hypot(nx,ny)),gx=mix(nx/nl,nx,form),gy=mix(ny/nl,ny,form);
+    const radial=Math.max(.0001,Math.hypot(x,y,form*half*.22));
+    const bevel=Math.min(V7.bevel*bevelScale,half*.83),s=clamp(-d/Math.max(1,bevel));
+    const rim=smooth(.02,.24,s)*(1-smooth(.38,.84,s));
+    const shoulder=smooth(.10,.34,s)*(1-smooth(.22,.56,s)),core=smooth(.34,.9,s);
+    const slope=(2.45+2.3*rim+.8*shoulder)*Math.hypot(gx,gy),z0=1+.12*core,norm=Math.hypot(slope,z0);
+    const nz=z0/norm,nxy=slope/norm,eta=1/V7.ior,k=eta*nz-Math.sqrt(Math.max(0,1-eta*eta*(1-nz*nz)));
+    const travel=V7.depth*depthScale*(.72+.26*rim+.08*shoulder);
+    const amount=Math.min(Math.abs(k*nxy*travel/Math.max(.22,eta-k*nz)),bevel*(.34+.22*rim));
+    const mag=V7.zoom*(.0022+.0056*core),base=amount*(.14+1.15*rim+.18*shoulder),pinch=amount*(.05+.17*core);
+    const chroma=V7.dispersion*2.8*(.08+.92*rim+.10*shoulder)*(1-.96*core)*clamp(travel/45,0,1.2)*smooth(1,1.15,V7.ior);
+    const coverage=1-smooth(-.55,.55,d);
+    return {dx:(-x*mag-gx*base-x/radial*pinch)*coverage,dy:(-y*mag-gy*base-y/radial*pinch)*coverage,cx:gx*chroma*coverage,cy:gy*chroma*coverage,d,gx,gy,coverage};
+  }
+  // Five weighted spectral samples, as in v7; no blur or saturation pass.
+  const spectral=[[-1,[0,0,.44]],[-.5,[0,.13,.38]],[0,[.18,.74,.18]],[.5,[.38,.13,0]],[1,[.44,0,0]]];
+  function bakeV7(w,h,r){
+    const ratio=Math.min(1,(compact.matches?256:420)/Math.max(w,h));
+    const cw=Math.max(2,Math.ceil(w*ratio)),ch=Math.max(2,Math.ceil(h*ratio));
+    const canvas=document.createElement('canvas');canvas.width=cw;canvas.height=ch;
     const ctx=canvas.getContext('2d');if(!ctx)throw Error('Canvas unavailable');
-    const pixels=ctx.createImageData(canvas.width,canvas.height);
-    for(let y=0;y<canvas.height;y++)for(let x=0;x<canvas.width;x++){
-      const px=(x+.5)*w/canvas.width,py=(y+.5)*h/canvas.height;
-      const d=distance(px,py,w,h,r), t=Math.max(0,Math.min(1,-d/depth));
-      const i=(y*canvas.width+x)*4;
-      let dx=0,dy=0;
-      if(d<=0&&t<1){
-        const gx=distance(px+.5,py,w,h,r)-distance(px-.5,py,w,h,r);
-        const gy=distance(px,py+.5,w,h,r)-distance(px,py-.5,w,h,r);
-        const len=Math.hypot(gx,gy)||1;
-        // Convex rim: steepest at the edge, smooth zero displacement in the center.
-        const bend=Math.min(depth*.88,scale*.48)*Math.pow(1-t,2);
-        dx=-gx/len*bend;dy=-gy/len*bend;
+    const maps=spectral.map(()=>ctx.createImageData(cw,ch));
+    const glint=ctx.createImageData(cw,ch),darkMap=ctx.createImageData(cw,ch);
+    const bs=h<=60?.63:h<=85?.78:1,ds=h<=60?.65:h<=85?.8:1;
+    const scale=2*Math.ceil(Math.hypot(w,h)*V7.zoom*.0039+V7.bevel*.8+V7.dispersion*4+4);
+    for(let y=0;y<ch;y++)for(let x=0;x<cw;x++){
+      const p=opticalV7((x+.5)*w/cw-w/2,(y+.5)*h/ch-h/2,w,h,r,bs,ds),i=(y*cw+x)*4;
+      for(let j=0;j<maps.length;j++){
+        const a=maps[j].data,f=spectral[j][0];
+        a[i]=Math.round(255*clamp(.5+(p.dx+f*p.cx)/scale));
+        a[i+1]=Math.round(255*clamp(.5+(p.dy+f*p.cy)/scale));a[i+2]=128;a[i+3]=255;
       }
-      pixels.data[i]=Math.round(255*(.5+dx/scale));
-      pixels.data[i+1]=Math.round(255*(.5+dy/scale));
-      pixels.data[i+2]=128;pixels.data[i+3]=255;
+      const facing=(p.gx*-.64+p.gy*-.77)/Math.hypot(.64,.77);
+      const arcA=smooth(.05,.94,facing),arcB=smooth(.22,.98,-facing),flank=1-Math.abs(facing);
+      const pixel=Math.max(w/cw,h/ch),edge=Math.exp(-(((p.d+.14)/Math.max(.64,pixel*.85))**2));
+      const skirt=Math.exp(-(((p.d+.62)/Math.max(1.25,pixel))**2));
+      const reflection=clamp((edge*(.10+.71*arcA+.51*arcB)+skirt*(.07*arcA+.035*arcB))*V7.shine,0,.93)*p.coverage;
+      glint.data.set([255,254,253,Math.round(reflection*255)],i);
+      darkMap.data.set([0,0,0,Math.round(clamp(skirt*(.035+.17*flank+.09*arcB)*.65*V7.shine*p.coverage)*255)],i);
     }
-    ctx.putImageData(pixels,0,0);return canvas.toDataURL('image/png');
+    const encode=im=>{ctx.putImageData(im,0,0);return canvas.toDataURL('image/png')};
+    return {scale,maps:maps.map(encode),glint:encode(glint),dark:encode(darkMap)};
   }
   const filters=new Map();
   function clear(node){
@@ -59,21 +84,30 @@
     delete node.dataset.optical;node.style.removeProperty('--glass-filter');
   }
   function refresh(node){
-    if(compact.matches||!optical||reduceTransparency.matches||contrast.matches){clear(node);return}
+    if(!optical||reduceTransparency.matches||contrast.matches){clear(node);return}
     const rect=node.getBoundingClientRect(),style=getComputedStyle(node);
     const w=node.offsetWidth||Math.round(rect.width),h=node.offsetHeight||Math.round(rect.height);
-    if(!optical||reduceTransparency.matches||contrast.matches||w<12||h<12||style.display==='none'||w*h>240000||
+    if(!optical||reduceTransparency.matches||contrast.matches||w<12||h<12||style.display==='none'||w*h>(compact.matches?90000:240000)||
       (node.matches('.form-row')&&style.display==='grid')||
       (node.matches('.form-row .field')&&getComputedStyle(node.parentElement).display!=='grid')){clear(node);return}
     const r=Math.min(w/2,h/2,parseFloat(style.borderTopLeftRadius)||0);
-    const depth=Math.min(16,Math.max(6,r*.62),h*.32),scale=depth*2.3;
-    const key=[w,h,r].join(':');if(filters.get(node)?.key===key)return;
+    const key=[w,h,r,compact.matches].join(':');if(filters.get(node)?.key===key)return;
     clear(node);
     try{
       const id='spoti-optic-'+nodes.indexOf(node);
       const f=element('filter',{id,filterUnits:'userSpaceOnUse',primitiveUnits:'userSpaceOnUse',x:0,y:0,width:w,height:h,'color-interpolation-filters':'sRGB'});
-      f.append(element('feImage',{href:bake(w,h,r,depth,scale),x:0,y:0,width:w,height:h,preserveAspectRatio:'none',result:'normalMap'}));
-      f.append(element('feDisplacementMap',{in:'SourceGraphic',in2:'normalMap',scale,xChannelSelector:'R',yChannelSelector:'G'}));
+      const baked=bakeV7(w,h,r);
+      const image=(href,result)=>element('feImage',{href,x:0,y:0,width:w,height:h,preserveAspectRatio:'none',result});
+      for(let j=0;j<spectral.length;j++){
+        const [shift,weights]=spectral[j], [red,green,blue]=weights;
+        f.append(image(baked.maps[j],'map'+j));
+        f.append(element('feDisplacementMap',{in:'SourceGraphic',in2:'map'+j,scale:baked.scale,xChannelSelector:'R',yChannelSelector:'G',result:'ray'+j}));
+        f.append(element('feColorMatrix',{in:'ray'+j,type:'matrix',values:[red,0,0,0,0,0,green,0,0,0,0,0,blue,0,0,0,0,0,1,0].join(' '),result:'band'+j}));
+        if(j)f.append(element('feComposite',{in:j===1?'band0':'sum'+(j-1),in2:'band'+j,operator:'arithmetic',k1:0,k2:1,k3:1,k4:0,result:'sum'+j}));
+      }
+      f.append(element('feColorMatrix',{in:'sum4',type:'matrix',values:'0.99 0 0 0 0.0094 0 0.99 0 0 0.00965 0 0 0.99 0 0.01 0 0 0 1 0',result:'clearTint'}));
+      f.append(image(baked.dark,'darkRim'),element('feComposite',{in:'darkRim',in2:'clearTint',operator:'over',result:'shaded'}));
+      f.append(image(baked.glint,'glint'),element('feComposite',{in:'glint',in2:'shaded',operator:'over'}));
       defs.append(f);filters.set(node,{key,filter:f});
       node.style.setProperty('--glass-filter','url("#'+id+'")');node.dataset.optical='ready';
     }catch{clear(node)}
@@ -168,5 +202,48 @@
     },{passive:true});
     node.addEventListener('pointerleave',()=>{last=null;node.style.removeProperty('--glass-x');node.style.removeProperty('--glass-y')},{passive:true});
   }
+  // v7 optical thumb: the native range remains the accessible and interactive input.
+  const ranges=new Map();
+  function paintRange(input){
+    const entry=ranges.get(input);if(!entry)return;
+    const {wrap,canvas,source}=entry,w=wrap.clientWidth,h=wrap.clientHeight;
+    if(w<41||h<22)return;
+    const min=Number(input.min||0),max=Number(input.max||100),v=Number(input.value),f=clamp((v-min)/Math.max(.0001,max-min));
+    const k=Math.min(devicePixelRatio||1,2),cw=Math.round(w*k),ch=Math.round(h*k);
+    const key=[cw,ch,f,input.disabled,reduceTransparency.matches,contrast.matches].join(':');if(key===entry.key)return;
+    entry.key=key;canvas.width=source.width=cw;canvas.height=source.height=ch;
+    const c=canvas.getContext('2d'),sc=source.getContext('2d',{willReadFrequently:true});if(!c||!sc)return;
+    const cx=20+f*(w-40),cy=h/2;
+    const track=ctx=>{ctx.beginPath();ctx.roundRect(0,cy-2.5,w,5,2.5);ctx.fillStyle='#39323f';ctx.fill();ctx.beginPath();ctx.roundRect(0,cy-2.5,Math.max(2,cx),5,2.5);ctx.fillStyle='#bca6d8';ctx.fill()};
+    sc.setTransform(cw/w,0,0,ch/h,0,0);sc.fillStyle='#18141e';sc.fillRect(0,0,w,h);track(sc);
+    c.setTransform(cw/w,0,0,ch/h,0,0);track(c);c.setTransform(1,0,0,1,0,0);
+    const raw=sc.getImageData(0,0,cw,ch).data,x0=Math.max(0,Math.floor((cx-21)*cw/w)),x1=Math.min(cw,Math.ceil((cx+21)*cw/w)),im=c.getImageData(x0,0,x1-x0,ch),out=im.data;
+    function sample(x,y,j){x=clamp(x*cw/w-.5,0,cw-1);y=clamp(y*ch/h-.5,0,ch-1);const a=Math.floor(x),b=Math.floor(y),xx=Math.min(a+1,cw-1),yy=Math.min(b+1,ch-1),fx=x-a,fy=y-b;return (raw[(b*cw+a)*4+j]*(1-fx)+raw[(b*cw+xx)*4+j]*fx)*(1-fy)+(raw[(yy*cw+a)*4+j]*(1-fx)+raw[(yy*cw+xx)*4+j]*fx)*fy}
+    const sd=(x,y)=>distance(x,y,38,22,11);
+    for(let y=0;y<ch;y++)for(let x=x0;x<x1;x++){
+      const px=(x+.5)*w/cw,py=(y+.5)*h/ch,dx=px-cx,dy=py-cy,d=sd(dx,dy),j=(y*(x1-x0)+x-x0)*4;if(d>1)continue;
+      const e=.4+2.5*smooth(0,1,-d/7),nx=(sd(dx+e,dy)-sd(dx-e,dy))/(2*e),ny=(sd(dx,dy+e)-sd(dx,dy-e))/(2*e);
+      const rim=smooth(0,1,-d/2)*(1-smooth(0,1,(-d-3)/5)),shift=2+4*rim,ux=px-nx*shift-dx*.06,uy=py-ny*shift-dy*.06;
+      const edge=Math.exp(-((d+.22)**2)/.7),facing=-nx*.55-ny*.83,reflect=edge*(.18+.57*smooth(0,1,(facing+.1)/.9)+.26*smooth(0,1,(-facing-.2)/.8)),alpha=1-smooth(0,1,(d+.6)/1.2);
+      const a0=out[j+3]/255,a=alpha+a0*(1-alpha);if(!a)continue;
+      for(let q=0;q<3;q++){const offset=(1-q)*.45*rim,t=sample(ux+nx*offset,uy+ny*offset,q)*.90+[177,192,218][q]*.10,lit=t*(1-reflect)+250*reflect;out[j+q]=Math.round((out[j+q]*a0*(1-alpha)+lit*alpha)/a)}
+      out[j+3]=Math.round(a*255);
+    }
+    c.putImageData(im,x0,0);
+  }
+  const rangeObserver=typeof ResizeObserver==='function'?new ResizeObserver(entries=>{for(const e of entries)paintRange(e.target.querySelector('input'))}):null;
+  function initRanges(){
+    for(const input of document.querySelectorAll('.lab-range input[type=range],.cut-range input[type=range],.vl-range input[type=range],.cut-trim-sliders input[type=range]')){
+      if(ranges.has(input))continue;
+      const wrap=document.createElement('span'),canvas=document.createElement('canvas');
+      wrap.className='v7-range-shell';canvas.setAttribute('aria-hidden','true');
+      input.before(wrap);wrap.append(canvas,input);ranges.set(input,{wrap,canvas,source:document.createElement('canvas'),key:''});
+      rangeObserver?.observe(wrap);input.addEventListener('input',()=>paintRange(input));input.addEventListener('change',()=>paintRange(input));paintRange(input);
+    }
+  }
+  initRanges();
+  // Programmatic updates from the editor's number inputs, presets and reset buttons.
+  window.setInterval(()=>{if(document.hidden)return;for(const [input,entry] of ranges){if(!input.isConnected){rangeObserver?.unobserve(entry.wrap);ranges.delete(input)}else if(entry.wrap.offsetWidth)paintRange(input)}},150);
+  document.addEventListener('spoti:tool',initRanges);
   schedule();
 })();
