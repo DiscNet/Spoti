@@ -342,9 +342,9 @@ html[data-vimo-theme="light"] body{background:var(--background);color:var(--ink)
 html[data-vimo-theme="light"] .site .studio-topbar{background:#fbf8ff}
 html[data-vimo-theme="light"] .site .ambient{background:radial-gradient(ellipse at 85% 25%,#d9c4f15c,transparent 48%),linear-gradient(125deg,#fff 0%,#f5f0fb 60%,#eee7f6)!important}
 html[data-vimo-theme="light"] .site .ambient .light{background:radial-gradient(ellipse at 75% 45%,#c5a0ec38,transparent 42%),radial-gradient(ellipse at 20% 62%,#c8b3e533,transparent 45%)!important}
-html[data-vimo-theme="light"] .site .ambient .studio-fluted{background-color:#e9e1f3;background-image:repeating-linear-gradient(90deg,#9f80c426 0px,#fff6 5px,transparent 15px,#b7a1d038 22px),linear-gradient(110deg,#fff,#d5c2eb,#f2eafa)}
+html[data-vimo-theme="light"] .site .ambient .studio-fluted{background-color:#e9e1f3;background-image:repeating-linear-gradient(90deg,#70509165 0px,#a388be42 2px,transparent 7px,#fff8 17px,#fffe 19px,#70509165 22px),radial-gradient(ellipse at 75% 5%,#c2a3e7 0%,transparent 65%),linear-gradient(110deg,#f7f1fc,#c9b4e2,#eee6f8)}
 html[data-vimo-theme="light"] .site .studio-fluted-canvas{filter:none!important}
-html[data-vimo-theme="light"] .site .studio-fluted::after{background:rgb(250 247 255 / .12)}
+html[data-vimo-theme="light"] .site .studio-fluted::after{background:rgb(250 247 255 / .03)}
 html[data-vimo-theme="light"] .site .studio-header::after,html[data-vimo-theme="light"] .studio-topbar::after{background:#765a9c25}
 html[data-vimo-theme="light"] .site .ambient .studio-relief{opacity:.22!important}
 html[data-vimo-theme="light"] .site .ambient .particles i{background:#8f67bd}
@@ -404,3 +404,28 @@ html[data-vimo-theme="light"] .site .ambient::before{opacity:.20}
 @media(prefers-contrast:more),(prefers-reduced-transparency:reduce),(forced-colors:active){
  html[data-vimo-theme="light"] .site .header-navigation :is(.category-tabs,.tool-tabs)>.glass-traveller:not([data-v7-pixels="ready"]){background:#c6b2e1!important}
 }
+
+/* Direct appearance control, no navigation menu required. Both icons share one hit target. */
+.vimo-theme-toggle,.site .mast-actions .vimo-theme-toggle{
+ position:relative;display:inline-grid;place-items:center;flex:0 0 auto;
+ inline-size:44px;block-size:44px;min-width:44px;min-height:44px;padding:0;
+ border:0;border-radius:50%;background:transparent;color:var(--ink,#f3edf9);cursor:pointer;
+ -webkit-tap-highlight-color:transparent;transition:background-color .2s,color .2s;
+}
+.vimo-theme-toggle svg{grid-area:1/1;pointer-events:none;transition:opacity .22s,transform .28s cubic-bezier(.2,.8,.2,1)}
+.vimo-theme-toggle .theme-moon{opacity:0;transform:rotate(-35deg) scale(.65)}
+.vimo-theme-toggle .theme-sun{opacity:1;transform:none}
+html[data-vimo-theme="light"] .vimo-theme-toggle .theme-moon{opacity:1;transform:none}
+html[data-vimo-theme="light"] .vimo-theme-toggle .theme-sun{opacity:0;transform:rotate(35deg) scale(.65)}
+.vimo-theme-toggle:hover,.site .mast-actions .vimo-theme-toggle:hover{background:var(--raised,#332e3d)}
+.vimo-theme-toggle:focus-visible{outline:2px solid var(--focus,#c3a0ee);outline-offset:2px}
+.vimo-theme-defaults{display:grid;gap:8px;margin-bottom:10px;color:var(--muted);font-size:12px}
+.vimo-theme-defaults>div{display:flex;gap:6px}
+.vimo-theme-defaults button[aria-pressed=true]{border-color:var(--accent);color:var(--accent)}
+.diag-top>.vimo-theme-toggle{margin-left:8px}
+@media(max-width:720px){
+ .site .mast-actions{gap:5px}
+ .site .mast-actions .vimo-theme-toggle{inline-size:56px;block-size:56px;min-width:56px;min-height:56px}
+ .site .mast-actions .vimo-theme-toggle svg{width:22px;height:22px}
+}
+@media(prefers-reduced-motion:reduce){.vimo-theme-toggle,.vimo-theme-toggle svg{transition:none!important}}

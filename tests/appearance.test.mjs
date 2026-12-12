@@ -25,3 +25,9 @@ test('invalid preference safely falls back',()=>{
  const t=boot(true,{'vimo.appearance.mode':'invalid','vimo.appearance.personal':'invalid'});
  assert.equal(t.api.get().mode,'browser');assert.equal(t.api.get().personal,'dark');
 });
+
+test('direct toggle changes resolved theme and persists without opening a menu',()=>{
+ const t=boot(true);
+ t.api.toggle();assert.equal(t.root.dataset.vimoTheme,'light');assert.equal(t.values.get('vimo.appearance.mode'),'light');
+ t.api.toggle();assert.equal(t.root.dataset.vimoTheme,'dark');assert.equal(t.values.get('vimo.appearance.personal'),'dark');
+});

@@ -17,17 +17,27 @@
   for(const el of document.querySelectorAll('[data-theme-personal]'))el.value=personal;
   for(const el of document.querySelectorAll('[data-theme-personal-row]'))el.hidden=mode!=='user';
   for(const el of document.querySelectorAll('[data-theme-current]'))el.textContent=resolved==='light'?'Branco':'Escuro';
+  for(const el of document.querySelectorAll('[data-theme-toggle]')){
+   const label=resolved==='light'?'Ativar modo escuro':'Ativar modo branco';
+   el.setAttribute('aria-label',label);el.title=label;
+  }
+  for(const el of document.querySelectorAll('[data-theme-policy]'))el.setAttribute('aria-pressed',String(el.dataset.themePolicy===mode));
   if(changed)document.dispatchEvent(new Event('vimo:theme'));
  }
  function setMode(value){mode=validMode(value);write(MODE,mode);if(mode==='light'||mode==='dark'){personal=mode;write(PERSONAL,personal)}sync()}
  function setPersonal(value){personal=validTheme(value);write(PERSONAL,personal);sync()}
- window.VimoAppearance=Object.freeze({setMode,setPersonal,get:()=>({mode,personal,theme:resolve(mode,personal,system.matches)})});
+ function toggleTheme(){setMode(resolve(mode,personal,system.matches)==='light'?'dark':'light')}
+ window.VimoAppearance=Object.freeze({setMode,setPersonal,toggle:toggleTheme,get:()=>({mode,personal,theme:resolve(mode,personal,system.matches)})});
  sync();
  if(system.addEventListener)system.addEventListener('change',()=>{if(mode==='browser')sync()});
  else system.addListener(()=>{if(mode==='browser')sync()});
  window.addEventListener('storage',e=>{if(e.key===MODE||e.key===PERSONAL||e.key===null){mode=validMode(read(MODE));personal=validTheme(read(PERSONAL));sync()}});
  document.addEventListener('DOMContentLoaded',()=>{
   document.addEventListener('change',e=>{if(e.target.matches('[data-theme-mode]'))setMode(e.target.value);else if(e.target.matches('[data-theme-personal]'))setPersonal(e.target.value)});
+  document.addEventListener('click',e=>{
+   const toggle=e.target.closest?.('[data-theme-toggle]');if(toggle){toggleTheme();return}
+   const policy=e.target.closest?.('[data-theme-policy]');if(policy)setMode(policy.dataset.themePolicy);
+  });
   sync();
  },{once:true});
 })();
