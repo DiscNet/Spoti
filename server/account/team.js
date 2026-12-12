@@ -25,7 +25,7 @@ export function publicMember(member,user,adminIds=process.env.VIMO_ADMIN_IDS){
  const name=m.vimo_display_name.trim().slice(0,48);if(!name)return null;
  const avatarName=m.vimo_team_avatar==='yes'&&isAvatarName(m.vimo_avatar)?m.vimo_avatar:null;
  const look=teamAppearance(m),coverName=look.showCover&&validCoverName(m.vimo_cover)?m.vimo_cover:null;
- return {id:member.id,kind:member.kind,role:member.role,description:look.description||member.description,name,avatarName,coverName,accent:look.accent,preset:look.preset,shape:look.shape,motion:look.motion,layout:look.layout,frame:look.frame,tags:look.tags,status:look.status,admin:look.showAdmin&&isAdmin(user,adminIds)};
+ return {id:member.id,kind:member.kind,role:member.role,description:look.description||member.description,name,avatarName,coverName,ornament:look.ornament,effect:look.effect,plate:look.plate,prefix:look.prefix,finish:look.finish,nameFont:look.nameFont,intensity:look.intensity,accent:look.accent,preset:look.preset,shape:look.shape,motion:look.motion,layout:look.layout,frame:look.frame,tags:look.tags,status:look.status,admin:look.showAdmin&&isAdmin(user,adminIds)};
 }
 export default async function handler(req,res){
  res.setHeader('Cache-Control','no-store, max-age=0');res.setHeader('X-Content-Type-Options','nosniff');
@@ -57,7 +57,7 @@ export default async function handler(req,res){
   const profiles=[];
   for(let i=0;i<members.length;i+=4)profiles.push(...await Promise.all(members.slice(i,i+4).map(load)));
   // Do not leak userId, login username, email, private bio, storage name or auth metadata.
-  const cards=profiles.filter(Boolean).map(p=>({name:p.name,kind:p.kind,role:p.role,description:p.description,avatar:p.avatarName?'/api/account?route=team-avatar&id='+encodeURIComponent(p.id):null,cover:p.coverName?'/api/account?route=team-cover&id='+encodeURIComponent(p.id):null,accent:p.accent,preset:p.preset,shape:p.shape,motion:p.motion,layout:p.layout,frame:p.frame,tags:p.tags,status:p.status,admin:p.admin}));
+  const cards=profiles.filter(Boolean).map(p=>({name:p.name,kind:p.kind,role:p.role,description:p.description,avatar:p.avatarName?'/api/account?route=team-avatar&id='+encodeURIComponent(p.id):null,cover:p.coverName?'/api/account?route=team-cover&id='+encodeURIComponent(p.id):null,ornament:p.ornament,effect:p.effect,plate:p.plate,prefix:p.prefix,finish:p.finish,nameFont:p.nameFont,intensity:p.intensity,accent:p.accent,preset:p.preset,shape:p.shape,motion:p.motion,layout:p.layout,frame:p.frame,tags:p.tags,status:p.status,admin:p.admin}));
   return res.status(200).json({developer:cards.find(p=>p.kind==='developer')||null,collaborators:cards.filter(p=>p.kind==='collaborator')})
  }catch{return res.status(503).json({error:'Equipe temporariamente indisponível.'})}
 }

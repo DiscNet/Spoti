@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {publicMember} from '../server/account/team.js';
-import {teamAppearance,validCoverName,normalizeTags} from '../team-card-model.js';
+import {teamAppearance,validCoverName,normalizeTags,normalizeDecor,TEAM_CATALOG} from '../team-card-model.js';
 const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
 const id='12345678-1234-1234-1234-123456789abc',member={id:'dev',userId:id,kind:'developer',role:'Desenvolvedor principal',description:'Dev'};
 const cover='vimo-cover-12345678-1234-1234-1234-123456789abc.webp';
@@ -27,4 +27,15 @@ test('same banner styles and renderer in public team and editor',()=>{
  assert.ok(profile.includes('id="team-card-editor"'));assert.ok(profile.includes('id="profile-team-cover"'));assert.ok(profile.includes('id="profile-team-admin"'));
  assert.ok(api.includes("coverRoute=req.query?.route==='team-cover'"));assert.ok(api.includes('if(!filename)return missing()'));
  assert.ok(read('api/account.js').includes("'team-cover':team"));
+});
+
+test('catalog is bounded and all decorations persist through public member projection',()=>{
+ const u={...user,user_metadata:{...user.user_metadata,vimo_team_frame:'intaglio',vimo_team_ornament:'laurel',vimo_team_effect:'petals',vimo_team_plate:'seal',vimo_team_prefix:'clover5',vimo_team_finish:'jade',vimo_team_name_font:'serif',vimo_team_intensity:'bold'}};
+ const p=publicMember(member,u,'');
+ for(const [k,v] of Object.entries({frame:'intaglio',ornament:'laurel',effect:'petals',plate:'seal',prefix:'clover5',finish:'jade',nameFont:'serif',intensity:'bold'}))assert.equal(p[k],v);
+ assert.equal(p.admin,false);assert.equal(teamAppearance({}).prefix,'none');assert.equal(normalizeDecor({prefix:'<svg>',ornament:'admin'}).ornament,'none');assert.equal(Object.values(TEAM_CATALOG).flat().length,49);
+});
+test('five-leaf symbol and gallery share real vector designs',()=>{
+ const art=read('team-decor-art.js'),lib=read('library.js'),card=read('team-card.js');
+ assert.ok(art.includes('i<5;i++'));assert.ok(art.includes('i*72'));assert.ok(card.includes('nameLine.append(cloverFive())'));assert.ok(lib.includes('displayProfileName(name,p.team.prefix)'));assert.ok(lib.includes('vimo_team_prefix:p.team.prefix'));assert.ok(read('team-decor-gallery.js').includes('ornamentArt(v)'));assert.ok(card.includes('observer.unobserve(e.target)'));assert.ok(read('perfil.html').includes('id="team-decor-gallery"'));
 });

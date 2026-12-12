@@ -1,6 +1,8 @@
 import {isAvatarName,avatarType,preserveGif,AVATAR_BYTES} from './profile-avatar.js?v=1';
-import {teamAppearance,normalizeTags} from './team-card-model.js?v=1';
-import {renderTeamCard} from './team-card.js?v=1';
+import {teamAppearance,normalizeTags} from './team-card-model.js?v=2';
+import {renderTeamCard,replayTeamEffect} from './team-card.js?v=2';
+import {mountDecorGallery,readDecorGallery,setDecorGallery} from './team-decor-gallery.js?v=1';
+import {cloverFive} from './team-decor-art.js?v=1';
 const $=id=>document.getElementById(id);
 const isProfile=document.body.dataset.page==='profile';
 let navigating=false,initialLoadSignal=null,profileRenderSeq=0,profileAvatarVersion=null,profileCoverName=null;
@@ -68,10 +70,10 @@ function setMode(next){
 function setBusy(next){
  busy=next;
  if($('submit'))$('submit').disabled=next||!cfg;
- for(const id of ['upload','logout','files','edit-profile','save-profile','close-profile','profile-photo','remove-avatar','profile-name','profile-bio','profile-tagline','profile-accent','profile-preset','profile-shape','profile-motion','profile-view','profile-sort','profile-cover','remove-cover','profile-team-public','profile-team-avatar','profile-team-cover','profile-team-layout','profile-team-frame','profile-team-description','profile-team-status','profile-team-admin','edit-team-card','rename-username','rename-submit']){
+ for(const id of ['upload','logout','files','edit-profile','save-profile','close-profile','profile-photo','remove-avatar','profile-name','profile-bio','profile-tagline','profile-accent','profile-preset','profile-shape','profile-motion','profile-view','profile-sort','profile-cover','remove-cover','profile-team-public','profile-team-avatar','profile-team-cover','profile-team-layout','team-replay-effect','profile-team-description','profile-team-status','profile-team-admin','edit-team-card','rename-username','rename-submit']){
   const el=$(id);if(el)el.disabled=next
  }
- for(const tag of document.querySelectorAll('[data-team-tag]'))tag.disabled=next;
+ for(const tag of document.querySelectorAll('[data-team-tag],[data-team-decor]'))tag.disabled=next;
  if($('profile-team-admin'))$('profile-team-admin').disabled=next||session?.isAdmin!==true;
 }
 function err(text,status=0){const e=new Error(text);e.status=status;return e}
@@ -307,7 +309,7 @@ async function renderProfile(){
  const current=()=>generation===epoch&&renderId===profileRenderSeq&&!!user;
  const version=p.avatar?user.id+'/'+p.avatar:null;
  const cached=presentation()?.read();
- message('profile-display-name',name);message('identity','@'+profileUsername);
+ displayProfileName(name,p.team.prefix);message('identity','@'+profileUsername);
  message('profile-description',p.bio);$('profile-description').hidden=!p.bio;
  message('profile-status-line',p.tagline);$('profile-status-line').hidden=!p.tagline;
  if(profileAvatarVersion!==version){
@@ -328,8 +330,9 @@ async function renderProfile(){
  });
  await Promise.all([avatarTask,coverTask]);
 }
+function displayProfileName(name,prefix){const title=$('profile-display-name');if(!title)return;title.classList.toggle('profile-name-with-prefix',prefix==='clover5');title.replaceChildren();if(prefix==='clover5')title.append(cloverFive());title.append(document.createTextNode(name))}
 function editorValues(){
- return {team:{showCover:$('profile-team-cover').checked,showAdmin:session?.isAdmin===true&&$('profile-team-admin').checked,layout:$('profile-team-layout').value,frame:$('profile-team-frame').value,description:$('profile-team-description').value.trim().slice(0,160),status:$('profile-team-status').value.trim().slice(0,60),tags:normalizeTags([...document.querySelectorAll('[data-team-tag]:checked')].map(el=>el.dataset.teamTag))},teamPublic:$('profile-team-public').checked,teamAvatar:$('profile-team-avatar').checked,name:$('profile-name').value.trim().slice(0,48),bio:$('profile-bio').value.trim().slice(0,160),tagline:$('profile-tagline').value.trim().slice(0,60),accent:choice($('profile-accent').value,OPTIONS.accent,'violet'),preset:choice($('profile-preset').value,OPTIONS.preset,'aurora'),shape:choice($('profile-shape').value,OPTIONS.shape,'round'),motion:choice($('profile-motion').value,OPTIONS.motion,'full'),view:choice($('profile-view').value,OPTIONS.view,'grid'),sort:choice($('profile-sort').value,OPTIONS.sort,'recent')}
+ return {team:{...readDecorGallery($('team-decor-gallery')),showCover:$('profile-team-cover').checked,showAdmin:session?.isAdmin===true&&$('profile-team-admin').checked,layout:$('profile-team-layout').value,description:$('profile-team-description').value.trim().slice(0,160),status:$('profile-team-status').value.trim().slice(0,60),tags:normalizeTags([...document.querySelectorAll('[data-team-tag]:checked')].map(el=>el.dataset.teamTag))},teamPublic:$('profile-team-public').checked,teamAvatar:$('profile-team-avatar').checked,name:$('profile-name').value.trim().slice(0,48),bio:$('profile-bio').value.trim().slice(0,160),tagline:$('profile-tagline').value.trim().slice(0,60),accent:choice($('profile-accent').value,OPTIONS.accent,'violet'),preset:choice($('profile-preset').value,OPTIONS.preset,'aurora'),shape:choice($('profile-shape').value,OPTIONS.shape,'round'),motion:choice($('profile-motion').value,OPTIONS.motion,'full'),view:choice($('profile-view').value,OPTIONS.view,'grid'),sort:choice($('profile-sort').value,OPTIONS.sort,'recent')}
 }
 function previewProfile(){
  if(!isProfile)return;
@@ -339,14 +342,15 @@ function previewProfile(){
  showAvatar('edit-avatar',avatarDraft==='remove'?null:profileDraftUrl||profileAvatarUrl,initials(name));
  showCover('edit-cover-image',coverDraft==='remove'?null:coverDraftUrl||coverUrl);
  const member=session?.teamMember,look=p.team;
- $('team-card-preview').replaceChildren(renderTeamCard({name:p.name||'Seu nickname',role:member?.role||'Integrante da equipe',description:look.description||member?.description||'',status:look.status,tags:look.tags,admin:look.showAdmin,accent:p.accent,preset:p.preset,shape:p.shape,motion:p.motion,layout:look.layout,frame:look.frame,avatar:p.teamAvatar&&avatarDraft!=='remove'?profileDraftUrl||profileAvatarUrl:null,cover:look.showCover&&coverDraft!=='remove'?coverDraftUrl||coverUrl:null},{preview:true}));
+ $('team-card-preview').replaceChildren(renderTeamCard({name:p.name||'Seu nickname',role:member?.role||'Integrante da equipe',description:look.description||member?.description||'',status:look.status,tags:look.tags,admin:look.showAdmin,accent:p.accent,preset:p.preset,shape:p.shape,motion:p.motion,layout:look.layout,frame:look.frame,ornament:look.ornament,effect:look.effect,plate:look.plate,prefix:look.prefix,finish:look.finish,nameFont:look.nameFont,intensity:look.intensity,avatar:p.teamAvatar&&avatarDraft!=='remove'?profileDraftUrl||profileAvatarUrl:null,cover:look.showCover&&coverDraft!=='remove'?coverDraftUrl||coverUrl:null},{preview:true}));
 }
 function openProfile(){
  if(!user||busy)return;const p=readProfile();clearDraft();
  for(const key of ['name','bio','tagline','accent','preset','shape','motion','view','sort'])$('profile-'+key).value=p[key];
  $('profile-team-public').checked=p.teamPublic;$('profile-team-avatar').checked=p.teamAvatar;
  const look=p.team;$('profile-team-cover').checked=look.showCover;$('profile-team-admin').checked=look.showAdmin&&session?.isAdmin===true;$('team-admin-option').hidden=session?.isAdmin!==true;$('profile-team-admin').disabled=session?.isAdmin!==true;
- for(const field of ['layout','frame','description','status'])$('profile-team-'+field).value=look[field];
+ setDecorGallery($('team-decor-gallery'),look);
+ for(const field of ['layout','description','status'])$('profile-team-'+field).value=look[field];
  for(const tag of document.querySelectorAll('[data-team-tag]'))tag.checked=look.tags.includes(tag.dataset.teamTag);
  previewProfile();message('profile-status','');$('profile-dialog').showModal()
 }
@@ -366,7 +370,9 @@ async function normalizeProfileImage(file,width,height){
 }
 on('edit-profile','click',openProfile);
 on('edit-team-card','click',()=>{openProfile();if($('profile-dialog').open)requestAnimationFrame(()=>$('team-card-editor').scrollIntoView({block:'start'}))});
-for(const id of ['public','avatar','cover','admin','layout','frame','description','status'])on('profile-team-'+id,'input',previewProfile);
+mountDecorGallery($('team-decor-gallery'),previewProfile);
+on('team-replay-effect','click',()=>replayTeamEffect($('team-card-preview')?.firstElementChild));
+for(const id of ['public','avatar','cover','admin','layout','description','status'])on('profile-team-'+id,'input',previewProfile);
 for(const tag of document.querySelectorAll('[data-team-tag]'))tag.addEventListener('change',()=>{if(document.querySelectorAll('[data-team-tag]:checked').length>5)tag.checked=false;previewProfile()});
 on('close-profile','click',()=>{if(!busy)$('profile-dialog').close()});
 on('profile-dialog','cancel',e=>{if(busy)e.preventDefault()});
@@ -411,7 +417,7 @@ on('rename-form','submit',async e=>{
   if(result==='taken'){message('rename-status','Este nome de usuário já está em uso.');return}
   if(result!=='updated'&&result!=='unchanged'){message('rename-status','Não foi possível alterar o usuário.');return}
   profileUsername=name;$('rename-username').value=name;announceAccount('profile');
-  const p=readProfile();message('identity','@'+name);message('profile-display-name',p.name||name);updateHeader();
+  const p=readProfile();message('identity','@'+name);displayProfileName(p.name||name,p.team.prefix);updateHeader();
   message('rename-status','Usuário alterado. No próximo login, use @'+name+'.');
  }catch(e){if(generation===epoch)message('rename-status',e.status===404?'Alteração de usuário ainda não habilitada no banco.':'Não foi possível alterar o usuário. Tente novamente.')}
  finally{if(generation===epoch)setBusy(false)}
@@ -428,7 +434,7 @@ on('profile-form','submit',async e=>{
   if(coverDraft==='remove')cover=null;
   else if(coverDraft instanceof Blob){cover=await uploadProfileImage('cover',coverDraft);uploaded.push(cover)}
   if(epoch!==generation)return;
-  const data={vimo_team_cover:p.teamPublic&&p.name&&p.team.showCover?'yes':'no',vimo_team_admin:p.teamPublic&&p.name&&p.team.showAdmin?'yes':'no',vimo_team_layout:p.team.layout,vimo_team_frame:p.team.frame,vimo_team_description:p.team.description,vimo_team_status:p.team.status,vimo_team_tags:p.team.tags.join(','),vimo_team_public:p.teamPublic&&p.name?'yes':'no',vimo_team_avatar:p.teamPublic&&p.name&&p.teamAvatar?'yes':'no',vimo_display_name:p.name,vimo_bio:p.bio,vimo_tagline:p.tagline,vimo_avatar:avatar,vimo_cover:cover,vimo_accent:p.accent,vimo_preset:p.preset,vimo_shape:p.shape,vimo_motion:p.motion,vimo_view:p.view,vimo_sort:p.sort};
+  const data={vimo_team_cover:p.teamPublic&&p.name&&p.team.showCover?'yes':'no',vimo_team_admin:p.teamPublic&&p.name&&p.team.showAdmin?'yes':'no',vimo_team_layout:p.team.layout,vimo_team_frame:p.team.frame,vimo_team_ornament:p.team.ornament,vimo_team_effect:p.team.effect,vimo_team_plate:p.team.plate,vimo_team_prefix:p.team.prefix,vimo_team_finish:p.team.finish,vimo_team_name_font:p.team.nameFont,vimo_team_intensity:p.team.intensity,vimo_team_description:p.team.description,vimo_team_status:p.team.status,vimo_team_tags:p.team.tags.join(','),vimo_team_public:p.teamPublic&&p.name?'yes':'no',vimo_team_avatar:p.teamPublic&&p.name&&p.teamAvatar?'yes':'no',vimo_display_name:p.name,vimo_bio:p.bio,vimo_tagline:p.tagline,vimo_avatar:avatar,vimo_cover:cover,vimo_accent:p.accent,vimo_preset:p.preset,vimo_shape:p.shape,vimo_motion:p.motion,vimo_view:p.view,vimo_sort:p.sort};
   const updated=await authed('/auth/v1/user',{method:'PUT',body:{data}});
   if(epoch!==generation)return;
   committed=true;user=updated;announceAccount('profile');applyAppearance(readProfile());await renderProfile();render();updateHeader();
