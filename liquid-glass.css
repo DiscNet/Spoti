@@ -148,3 +148,53 @@ html[data-motion=playing] [data-glass-traveller]>button:active:not(:disabled){tr
  .v7-range-shell input[type=range]::-webkit-slider-thumb{appearance:auto;-webkit-appearance:auto}
  .v7-range-shell input[type=range]::-moz-range-thumb{background:CanvasText;border:1px solid Canvas}
 }
+
+/* V7 navigation: the frame and every pill are independent optical surfaces.
+   The frame's backdrop lives on a sibling pseudo-layer, not the parent of the lenses:
+   a parent backdrop-filter otherwise creates a backdrop root and hides the real scene. */
+.site :is(.category-tabs,.tool-tabs){
+  position:relative;gap:4px;
+  -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+}
+.site :is(.category-tabs,.tool-tabs)[data-optical="ready"]::before{
+  content:"";position:absolute;inset:0;pointer-events:none;z-index:0;border-radius:inherit;
+  -webkit-backdrop-filter:var(--glass-filter);backdrop-filter:var(--glass-filter);
+}
+.site :is(.category-tabs,.tool-tabs)>.glass-traveller{
+  z-index:1;pointer-events:none;
+  background:linear-gradient(145deg,#ffffff39,#d9b5ff17 56%,#ffffff24)!important;
+  border:1px solid #f5dfff50;box-shadow:0 2px 8px #14091c38;
+}
+.site :is(.category-tabs,.tool-tabs)>:is(.category-tab,.tool-tab):not([hidden]){
+  position:relative;z-index:2;flex-shrink:0;border-radius:999px!important;
+  background:linear-gradient(145deg,#ffffff11,#ffffff04 52%,#ffffff0a)!important;
+  border:0!important;
+  box-shadow:inset 0 1px 1px #ffffff4d,inset 0 -1px 1px #ffffff26,0 2px 6px #0c051b24!important;
+  color:var(--ink);
+}
+.site :is(.category-tabs,.tool-tabs)>:is(.category-tab,.tool-tab)[data-optical="ready"]:not([hidden]){
+  background:transparent!important;
+  box-shadow:0 2px 6px #0c051b24!important;
+  -webkit-backdrop-filter:var(--glass-filter)!important;backdrop-filter:var(--glass-filter)!important;
+}
+.site :is(.category-tabs,.tool-tabs)>:is(.category-tab,.tool-tab):hover:not(:disabled){
+  background-color:#ffffff0e!important;color:var(--ink);
+}
+.site :is(.category-tabs,.tool-tabs)>:is(.category-tab,.tool-tab):is([aria-pressed=true],[aria-selected=true]){
+  color:var(--ink);
+}
+.site :is(.category-tabs,.tool-tabs)>:is(.category-tab,.tool-tab):is([aria-pressed=true],[aria-selected=true])::after{display:none}
+@media(prefers-reduced-transparency:reduce),(prefers-contrast:more),(forced-colors:active){
+  .site :is(.category-tabs,.tool-tabs)[data-optical="ready"]::before{display:none}
+  .site :is(.category-tabs,.tool-tabs)>:is(.category-tab,.tool-tab):not([hidden]){
+    background:#302738!important;color:#f5eefb;box-shadow:inset 0 0 0 1px #a69ab1!important;
+    -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+  }
+  .site :is(.category-tabs,.tool-tabs)>:is(.category-tab,.tool-tab):is([aria-pressed=true],[aria-selected=true]){
+    background:#675376!important;
+  }
+}
+@media(forced-colors:active){
+ .site :is(.category-tabs,.tool-tabs)>:is(.category-tab,.tool-tab):not([hidden]){background:ButtonFace!important;color:ButtonText;border:1px solid ButtonText!important;box-shadow:none!important}
+ .site :is(.category-tabs,.tool-tabs)>:is(.category-tab,.tool-tab):is([aria-pressed=true],[aria-selected=true]){background:Highlight!important;color:HighlightText}
+}

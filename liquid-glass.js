@@ -9,7 +9,7 @@
   const chromium=/Chrome\/|Chromium\/|Edg\/|OPR\//.test(navigator.userAgent)&&!/CriOS\/|EdgiOS\//.test(navigator.userAgent);
   const optical=chromium&&CSS.supports('backdrop-filter','url("#spoti-glass-test")');
   const compact=matchMedia('(max-width: 720px), (pointer: coarse)');
-  const nodes=[...document.querySelectorAll('.category-tabs,.tool-tabs,.chat-launch,.form-row,.form-row .field,.lab-preview-switch,.lab-effects,#ai-form,.audio-action')];
+  const nodes=[...document.querySelectorAll('.category-tabs,.tool-tabs,.category-tabs > .category-tab,.tool-tabs > .tool-tab,.chat-launch,.form-row,.form-row .field,.lab-preview-switch,.lab-effects,#ai-form,.audio-action')];
   const svg=document.createElementNS(NS,'svg');
   svg.setAttribute('width','0');svg.setAttribute('height','0');svg.setAttribute('aria-hidden','true');
   Object.assign(svg.style,{position:'fixed',top:'0',left:'0',pointerEvents:'none',overflow:'hidden'});
@@ -90,7 +90,7 @@
     if(!optical||reduceTransparency.matches||contrast.matches||w<12||h<12||style.display==='none'||w*h>(compact.matches?90000:240000)||
       (node.matches('.form-row')&&style.display==='grid')||
       (node.matches('.form-row .field')&&getComputedStyle(node.parentElement).display!=='grid')){clear(node);return}
-    const r=Math.min(w/2,h/2,parseFloat(style.borderTopLeftRadius)||0);
+    const r=node.matches('.category-tabs > .category-tab,.tool-tabs > .tool-tab')?Math.min(w,h)/2:Math.min(w/2,h/2,parseFloat(style.borderTopLeftRadius)||0);
     const key=[w,h,r,compact.matches].join(':');if(filters.get(node)?.key===key)return;
     clear(node);
     try{

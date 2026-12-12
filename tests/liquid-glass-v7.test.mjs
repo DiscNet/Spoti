@@ -20,3 +20,10 @@ test('rounded capsule has continuous zero transverse normal at center and mirror
  assert.ok(Math.abs(opticalV7(20,.001,w,h,r).dy)<.01);
  assert.ok(Math.abs(opticalV7(20,22,w,h,r).cy)>0);
 });
+
+test('all category and tool pills receive independent v7 optical filters',()=>{
+ assert.ok(source.includes('.category-tabs > .category-tab,.tool-tabs > .tool-tab'));
+ const css=readFileSync(new URL('../liquid-glass.css',import.meta.url),'utf8');
+ assert.ok(css.includes('[data-optical="ready"]::before'));
+ assert.ok(css.includes('>:is(.category-tab,.tool-tab)[data-optical="ready"]'));
+});
