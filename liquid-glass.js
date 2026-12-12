@@ -476,13 +476,14 @@
     if(w<41||h<22)return;
     const min=Number(input.min||0),max=Number(input.max||100),v=Number(input.value),f=clamp((v-min)/Math.max(.0001,max-min));
     const k=Math.min(devicePixelRatio||1,compact.matches?1:2),cw=Math.round(w*k),ch=Math.round(h*k);
-    const isLight=root.dataset.vimoTheme==='light';
-    const key=[cw,ch,f,input.disabled,reduceTransparency.matches,contrast.matches,isLight].join(':');if(key===entry.key)return;
+    const isLight=root.dataset.vimoTheme==='light',accent=root.dataset.vimoAccent||'purple';
+    const trackPalette=({purple:['#dcd1e9','#39323f','#956dc4','#bca6d8','#f8f6fc','#18141e'],green:['#cfe3d7','#2a3c32','#438862','#9dc9ac','#f3faf6','#101b16'],wine:['#ead0d9','#402b33','#a45a75','#d8a4b7','#fcf5f7','#1d1117']})[accent]||['#dcd1e9','#39323f','#956dc4','#bca6d8','#f8f6fc','#18141e'];
+    const key=[cw,ch,f,input.disabled,reduceTransparency.matches,contrast.matches,isLight,accent].join(':');if(key===entry.key)return;
     entry.key=key;if(canvas.width!==cw||canvas.height!==ch){canvas.width=source.width=cw;canvas.height=source.height=ch}
     const c=canvas.getContext('2d'),sc=source.getContext('2d',{willReadFrequently:true});if(!c||!sc)return;
     const cx=20+f*(w-40),cy=h/2;
-    const track=ctx=>{ctx.beginPath();ctx.roundRect(0,cy-2.5,w,5,2.5);ctx.fillStyle=isLight?'#dcd1e9':'#39323f';ctx.fill();ctx.beginPath();ctx.roundRect(0,cy-2.5,Math.max(2,cx),5,2.5);ctx.fillStyle=isLight?'#956dc4':'#bca6d8';ctx.fill()};
-    sc.setTransform(cw/w,0,0,ch/h,0,0);sc.clearRect(0,0,w,h);sc.fillStyle=isLight?'#f8f6fc':'#18141e';sc.fillRect(0,0,w,h);track(sc);
+    const track=ctx=>{ctx.beginPath();ctx.roundRect(0,cy-2.5,w,5,2.5);ctx.fillStyle=trackPalette[isLight?0:1];ctx.fill();ctx.beginPath();ctx.roundRect(0,cy-2.5,Math.max(2,cx),5,2.5);ctx.fillStyle=trackPalette[isLight?2:3];ctx.fill()};
+    sc.setTransform(cw/w,0,0,ch/h,0,0);sc.clearRect(0,0,w,h);sc.fillStyle=trackPalette[isLight?4:5];sc.fillRect(0,0,w,h);track(sc);
     c.setTransform(cw/w,0,0,ch/h,0,0);c.clearRect(0,0,w,h);track(c);c.setTransform(1,0,0,1,0,0);
     const raw=sc.getImageData(0,0,cw,ch).data,x0=Math.max(0,Math.floor((cx-21)*cw/w)),x1=Math.min(cw,Math.ceil((cx+21)*cw/w)),im=c.getImageData(x0,0,x1-x0,ch),out=im.data;
     function sample(x,y,j){x=clamp(x*cw/w-.5,0,cw-1);y=clamp(y*ch/h-.5,0,ch-1);const a=Math.floor(x),b=Math.floor(y),xx=Math.min(a+1,cw-1),yy=Math.min(b+1,ch-1),fx=x-a,fy=y-b;return (raw[(b*cw+a)*4+j]*(1-fx)+raw[(b*cw+xx)*4+j]*fx)*(1-fy)+(raw[(yy*cw+a)*4+j]*(1-fx)+raw[(yy*cw+xx)*4+j]*fx)*fy}

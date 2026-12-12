@@ -4,6 +4,7 @@ import {join} from 'node:path';
 import {execFileSync} from 'node:child_process';
 import {tmpdir} from 'node:os';
 import {mkdtemp} from 'node:fs/promises';
+import {compileAccentStyles} from './accent-palette.mjs';
 const out='dist';await rm(out,{recursive:true,force:true});await mkdir(out,{recursive:true});
 for(const entry of await readdir('.',{withFileTypes:true})){if(entry.isFile()&&/\.(?:html|js|css|svg|txt|xml)$/.test(entry.name)&&!entry.name.startsWith('.'))await copyFile(entry.name,join(out,entry.name))}
 for(const dir of ['assets','vendor','ps2','jelly'])await cp(dir,join(out,dir),{recursive:true});
@@ -36,6 +37,7 @@ if(!jellyHtml.includes('__JELLY_BUILD__'))throw Error('Missing Jelly version mar
 await writeFile(jellyIndex,jellyHtml.replace('__JELLY_BUILD__',jellyVersion));
 await writeFile(join(out,'jelly','version.json'),JSON.stringify({version:jellyVersion})+'\n');
 console.log('Jelly build:',jellyVersion);
+await compileAccentStyles(out);
 // Version the deployed site itself; no manual increments and no secrets in the manifest.
 const releaseHash=createHash('sha256');
 for(const entry of (await readdir(out,{withFileTypes:true})).sort((a,b)=>a.name.localeCompare(b.name,'en'))){

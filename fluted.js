@@ -33,8 +33,14 @@
    const a=field[(y*fw+x)*3+c],b=field[(y*fw+xx)*3+c],d=field[(yy*fw+x)*3+c],e=field[(yy*fw+xx)*3+c];
    return (a+(b-a)*dx)*(1-dy)+(d+(e-d)*dx)*dy;
  }
- return function render(time,out,spill,lightTheme=false){
-   const phase=time*.22,colors=lightTheme?lightPalette:palette;
+ const schemes={
+  purple:{dark:palette,light:lightPalette,base:[21,18,27],floor:[248,245,253],rim:[250,247,255],groove:[108,78,151],spill:[12,8,19]},
+  green:{dark:[[46,117,79],[74,155,111],[159,221,183],[95,143,121],[67,119,99]],light:[[176,219,195],[130,190,158],[216,240,226],[172,215,186],[150,190,171]],base:[15,25,20],floor:[244,251,247],rim:[247,255,250],groove:[65,124,91],spill:[8,18,12]},
+  wine:{dark:[[128,55,79],[174,88,112],[232,155,177],[150,85,104],[128,66,91]],light:[[230,187,201],[207,147,169],[250,222,229],[225,174,194],[207,158,176]],base:[28,16,22],floor:[253,245,248],rim:[255,247,250],groove:[146,70,101],spill:[22,8,15]}
+ };
+ return function render(time,out,spill,lightTheme=false,accent='purple'){
+   const scheme=schemes[accent]||schemes.purple,base=scheme.base,floor=scheme.floor,rimColor=scheme.rim,grooveColor=scheme.groove,spillColor=scheme.spill;
+   const phase=time*.22,colors=lightTheme?scheme.light:scheme.dark;
    const moving=blobs.map(([x,y,rx,ry,ax,ay,p],i)=>[x+ax*Math.sin(phase*(1+i*.085)+p),y+ay*Math.cos(phase*(.85+i*.11)+p*1.3),rx*(1+.21*Math.sin(phase*1.3+p)),ry*(1+.18*Math.cos(phase*.8+p))]);
    for(let y=0;y<fh;y++){
      const v=y/(fh-1),warpX=.105*Math.sin(v*6.1+phase*1.3)+.045*Math.sin(v*12.3-phase*.8);
@@ -52,13 +58,13 @@
        // A shared plum ambient floor; illumination changes, never transparency.
        if(lightTheme){
          const a=.12+.88*strength;
-         field[p]=248+(r/normal-248)*a;
-         field[p+1]=245+(g/normal-245)*a;
-         field[p+2]=253+(b/normal-253)*a;
+         field[p]=floor[0]+(r/normal-floor[0])*a;
+         field[p+1]=floor[1]+(g/normal-floor[1])*a;
+         field[p+2]=floor[2]+(b/normal-floor[2])*a;
        }else{
-         field[p]=21+(r/normal*1.02+highlight)*strength;
-         field[p+1]=18+(g/normal*1.02+highlight)*strength;
-         field[p+2]=27+(b/normal*1.02+highlight)*strength;
+         field[p]=base[0]+(r/normal*1.02+highlight)*strength;
+         field[p+1]=base[1]+(g/normal*1.02+highlight)*strength;
+         field[p+2]=base[2]+(b/normal*1.02+highlight)*strength;
        }
      }
    }
@@ -73,15 +79,15 @@
        if(lightTheme){
          const groove=clamp(lightGroove[x]),rim=clamp(lightRim[x]),facetMix=lightFacet[x];
          const diffuse=.50+.40*facetMix,shadow=groove*(.34+.12*facetMix);
-         const rr=250+(r-250)*diffuse,gg=247+(g-247)*diffuse,bb=255+(b-255)*diffuse;
+         const rr=rimColor[0]+(r-rimColor[0])*diffuse,gg=rimColor[1]+(g-rimColor[1])*diffuse,bb=rimColor[2]+(b-rimColor[2])*diffuse;
          // Purple-gray shadow at the recessed rib, white glint on the opposite face.
-         out[p]=clamp(rr+(108-rr)*shadow+(255-rr)*rim*.86,0,255);
-         out[p+1]=clamp(gg+(78-gg)*shadow+(255-gg)*rim*.86,0,255);
-         out[p+2]=clamp(bb+(151-bb)*shadow+(255-bb)*rim*.86,0,255);
+         out[p]=clamp(rr+(grooveColor[0]-rr)*shadow+(255-rr)*rim*.86,0,255);
+         out[p+1]=clamp(gg+(grooveColor[1]-gg)*shadow+(255-gg)*rim*.86,0,255);
+         out[p+2]=clamp(bb+(grooveColor[2]-bb)*shadow+(255-bb)*rim*.86,0,255);
        }else{
-         out[p]=clamp(21+(r-21)*mult+light*(.7+r/255),0,255);
-         out[p+1]=clamp(18+(g-18)*mult+light*(.7+g/255),0,255);
-         out[p+2]=clamp(27+(b-27)*mult+light*(.8+b/255),0,255);
+         out[p]=clamp(base[0]+(r-base[0])*mult+light*(.7+r/255),0,255);
+         out[p+1]=clamp(base[1]+(g-base[1])*mult+light*(.7+g/255),0,255);
+         out[p+2]=clamp(base[2]+(b-base[2])*mult+light*(.8+b/255),0,255);
        }
        out[p+3]=255;
      }
@@ -96,7 +102,7 @@
          const p=(y*w+x)*4;r+=out[p];g+=out[p+1];b+=out[p+2];n++;
        }
        // Match the constant tint on the glass surface (31%).
-       spill[i]=lightTheme?[Math.round(r/n*.97+250*.03),Math.round(g/n*.97+247*.03),Math.round(b/n*.97+255*.03)]:[Math.round(r/n*.69+12*.31),Math.round(g/n*.69+8*.31),Math.round(b/n*.69+19*.31)];
+       spill[i]=lightTheme?[Math.round(r/n*.97+rimColor[0]*.03),Math.round(g/n*.97+rimColor[1]*.03),Math.round(b/n*.97+rimColor[2]*.03)]:[Math.round(r/n*.69+spillColor[0]*.31),Math.round(g/n*.69+spillColor[1]*.31),Math.round(b/n*.69+spillColor[2]*.31)];
      }
    }
  };
@@ -109,8 +115,8 @@
        if(m.type==='init'){w=m.w;h=m.h;epoch=m.epoch;material=createMaterial(w,h,m.cssWidth,m.profile);return;}
        if(m.type!=='frame'||!material||m.epoch!==epoch)return;
        const begin=performance.now(),pixels=new Uint8ClampedArray(w*h*4),spill=m.spill?Array.from({length:9},()=>[21,18,27]):null;
-       material(m.time,pixels,spill,m.lightTheme);
-       self.postMessage({type:'frame',epoch,w,h,lightTheme:!!m.lightTheme,pixels:pixels.buffer,spill,cost:performance.now()-begin},[pixels.buffer]);
+       material(m.time,pixels,spill,m.lightTheme,m.accent);
+       self.postMessage({type:'frame',epoch,w,h,lightTheme:!!m.lightTheme,accent:m.accent,pixels:pixels.buffer,spill,cost:performance.now()-begin},[pixels.buffer]);
      }catch{self.postMessage({type:'failed'})}
    };
    return;
@@ -146,7 +152,7 @@
    }
    try{
      if(typeof Worker==='function'){
-       worker=new Worker('/fluted.js?v=appearance3');
+       worker=new Worker('/fluted.js?v=accent1');
        pane.dataset.renderer='worker';
        worker.onerror=fallback;
        worker.onmessage=({data:m})=>{
@@ -154,7 +160,7 @@
          if(m.type!=='frame'||m.epoch!==epoch)return;
          clearTimeout(timeout);pending=false;
          if(!allowed()||!visible){dirty=true;return}
-         if(m.lightTheme!==(document.documentElement.dataset.vimoTheme==='light')){dirty=true;schedule();return}
+         if(m.lightTheme!==(document.documentElement.dataset.vimoTheme==='light')||m.accent!==(document.documentElement.dataset.vimoAccent||'purple')){dirty=true;schedule();return}
          try{
            ctx.putImageData(new ImageData(new Uint8ClampedArray(m.pixels),m.w,m.h),0,0);
            if(m.spill)reflect(m.spill,performance.now());
@@ -193,10 +199,10 @@
        try{
          lastPaint=now;dirty=false;
          if(worker){
-           pending=true;worker.postMessage({type:'frame',epoch,time:elapsed,spill:updateSpill,lightTheme:document.documentElement.dataset.vimoTheme==='light'});
+           pending=true;worker.postMessage({type:'frame',epoch,time:elapsed,spill:updateSpill,lightTheme:document.documentElement.dataset.vimoTheme==='light',accent:document.documentElement.dataset.vimoAccent||'purple'});
            timeout=setTimeout(fallback,2500);
          }else{
-           const begin=performance.now();draw(elapsed,imageData.data,updateSpill?spill:null,document.documentElement.dataset.vimoTheme==='light');ctx.putImageData(imageData,0,0);
+           const begin=performance.now();draw(elapsed,imageData.data,updateSpill?spill:null,document.documentElement.dataset.vimoTheme==='light',document.documentElement.dataset.vimoAccent||'purple');ctx.putImageData(imageData,0,0);
            if(updateSpill)reflect(spill,now);
            pane.dataset.rendered='true';document.dispatchEvent(new Event('spoti:fluted-frame'));paintCost=paintCost*.8+(performance.now()-begin)*.2;
          }

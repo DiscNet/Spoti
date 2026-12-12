@@ -43,7 +43,9 @@
  const lift=Math.tanh((z+2)/11);
  return {lift,half:s*(.465+.006*lift),radius:s*.073,ox:-s*.018*lift,oy:-s*.031*lift};
 }
- function glassPixel(x,y,s,z){
+ const reliefColors={purple:[[193,160,230],[22,16,32],[112,80,150],[20,14,30]],green:[[151,210,177],[13,27,19],[67,137,94],[12,24,18]],wine:[[222,155,182],[32,15,23],[151,72,104],[30,13,21]]};
+ function glassPixel(x,y,s,z,accent='purple'){
+ const colors=reliefColors[accent]||reliefColors.purple;
  const sat=(v,a=0,b=1)=>Math.max(a,Math.min(b,v));
  const smooth=t=>{t=sat(t);return t*t*(3-2*t)};
  // Thin frosted-glass relief: shallow sidewalls and soft optical depth.
@@ -77,13 +79,13 @@
  // Broad reflections, diffuse shadows, no isolated LED center or hard outline.
  const signal=.085+.018*z+.13*broad+lit*.58-inner*(.035+.048*Math.max(0,-lift));
  const fA=face*sat(Math.abs(signal)*.92,0,.43);
- const faceRGB=signal>=0?[193,160,230]:[22,16,32];
+ const faceRGB=signal>=0?colors[0]:colors[1];
  const wallA=wall*(.035+.105*Math.abs(lift));
- const wallRGB=lift>=0?[112,80,150]:[20,14,30];
+ const wallRGB=lift>=0?colors[2]:colors[3];
  const contactA=(1-face)*(1-wall)*.045*Math.abs(lift)*Math.exp(-Math.max(0,-swept)/(s*.05));
  const a=fA+wallA*(1-fA)+contactA*(1-fA)*(1-wallA);
  if(a<1e-6)return [0,0,0,0];
- const out=faceRGB.map((c,i)=>Math.round((c*fA+wallRGB[i]*wallA*(1-fA)+[20,14,30][i]*contactA*(1-fA)*(1-wallA))/a));
+ const out=faceRGB.map((c,i)=>Math.round((c*fA+wallRGB[i]*wallA*(1-fA) +colors[3][i]*contactA*(1-fA)*(1-wallA))/a));
  return [...out,Math.round(sat(a,0,.46)*255)];
 }
  function windowGrid(width,height,top,bottom,cell){
@@ -136,7 +138,7 @@
      return true;
    }
    // Render the same glass sprites progressively; never block the UI building an atlas.
-   let atlas=null,building=null,buildTimer=0;
+   let atlas=null,building=null,buildTimer=0,accent=document.documentElement.dataset.vimoAccent||'purple';
    function buildAtlas(cell){
      if(building?.cell===cell)return;
      if(buildTimer)clearTimeout(buildTimer);
@@ -155,7 +157,7 @@
          const z=min+job.index*step;
          const end=Math.min(spriteSize*spriteSize,job.pixel+64);
          for(let j=job.pixel;j<end;j++){
-           const x=j%spriteSize,y=Math.floor(j/spriteSize),rgba=glassPixel((x+.5)*cell/spriteSize,(y+.5)*cell/spriteSize,cell,z);
+           const x=j%spriteSize,y=Math.floor(j/spriteSize),rgba=glassPixel((x+.5)*cell/spriteSize,(y+.5)*cell/spriteSize,cell,z,accent);
            job.image.data.set(rgba,j*4);
          }
          job.pixel=end;
@@ -242,6 +244,7 @@
    window.addEventListener('resize',invalidate,{passive:true});
    if('ResizeObserver' in window){const observer=new ResizeObserver(invalidate);observer.observe(pane)}
    if('IntersectionObserver' in window){const visibility=new IntersectionObserver(([entry])=>{inView=entry.isIntersecting;sync()});visibility.observe(pane)}
+   document.addEventListener('vimo:theme',()=>{const next=document.documentElement.dataset.vimoAccent||'purple';if(next!==accent){accent=next;atlas=null;building=null;clearTimeout(buildTimer);delete pane.dataset.rendered;invalidate()}});
    document.addEventListener('spoti:motion',sync);document.addEventListener('visibilitychange',sync);
    for(const q of [reduced,contrast,forced])q.addEventListener?.('change',sync);
    window.addEventListener('pagehide',()=>{if(frame)cancelAnimationFrame(frame);frame=0;last=0});

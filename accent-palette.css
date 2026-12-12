@@ -1,0 +1,14 @@
+
+/* Independent accent selector. 56 CSS pixels keep the touch target usable under site zoom. */
+:root{--vimo-dot:#8750bc;--vimo-dot-rim:#aa83cf}
+html[data-vimo-accent=green]{--vimo-dot:#24825c;--vimo-dot-rim:#54ad87}
+html[data-vimo-accent=wine]{--vimo-dot:#862843;--vimo-dot-rim:#b25b73}
+.vimo-accent-toggle,.site .mast-actions .vimo-accent-toggle{position:relative;display:inline-grid;place-items:center;flex:0 0 auto;width:44px;height:44px;min-width:44px;min-height:44px;padding:0;border:0;border-radius:50%;background:transparent;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.vimo-accent-toggle span{display:block;width:17px;height:17px;border-radius:50%;background:var(--vimo-dot);border:1px solid var(--vimo-dot-rim);box-shadow:inset 0 1px 2px #fff5,0 0 0 3px color-mix(in srgb,var(--vimo-dot) 13%,transparent);transition:background-color .26s,border-color .26s,transform .22s cubic-bezier(.2,.8,.2,1);pointer-events:none}
+.vimo-accent-toggle:active span{transform:scale(.78)}
+.vimo-accent-toggle:focus-visible{outline:2px solid var(--focus);outline-offset:1px}
+@media(hover:hover){.vimo-accent-toggle:hover span{transform:scale(1.15)}}
+@media(max-width:720px){.site .mast-actions{gap:3px}.site .mast-actions .vimo-accent-toggle{width:48px;height:56px;min-width:48px;min-height:56px}.site .mast-actions .vimo-theme-toggle{width:48px;min-width:48px}.vimo-accent-toggle span{width:18px;height:18px}}
+@media(max-width:430px){.site .studio-header .studio-topbar .mast{gap:4px;width:calc(100% - 18px)}.site .mast-actions{gap:2px}.site .mast-actions #ai-toggle{font-size:0;padding-inline:10px;gap:0}.site .mast-actions #ai-toggle svg{width:23px;height:23px}}
+@media(prefers-reduced-motion:reduce){.vimo-accent-toggle span{transition:none!important}}
+@media(forced-colors:active){.vimo-accent-toggle span{forced-color-adjust:none;border:2px solid CanvasText}}

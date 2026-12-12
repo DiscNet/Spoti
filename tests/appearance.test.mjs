@@ -31,3 +31,10 @@ test('direct toggle changes resolved theme and persists without opening a menu',
  t.api.toggle();assert.equal(t.root.dataset.vimoTheme,'light');assert.equal(t.values.get('vimo.appearance.mode'),'light');
  t.api.toggle();assert.equal(t.root.dataset.vimoTheme,'dark');assert.equal(t.values.get('vimo.appearance.personal'),'dark');
 });
+
+test('accent cycles independently and persists across sessions',()=>{
+ const t=boot(true);assert.equal(t.api.get().accent,'purple');t.api.cycleAccent();assert.equal(t.root.dataset.vimoAccent,'green');
+ t.api.toggle();assert.equal(t.root.dataset.vimoAccent,'green');assert.equal(t.root.dataset.vimoTheme,'light');
+ t.api.cycleAccent();assert.equal(t.values.get('vimo.appearance.accent'),'wine');assert.equal(boot(false,{'vimo.appearance.accent':'wine'}).api.get().accent,'wine');
+ t.api.cycleAccent();assert.equal(t.api.get().accent,'purple');t.api.setAccent('invalid');assert.equal(t.api.get().accent,'purple');
+});
