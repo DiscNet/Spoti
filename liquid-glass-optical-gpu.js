@@ -36,7 +36,7 @@
   // Re-create the resources lazily after context restoration.
   surface.addEventListener('webglcontextrestored',()=>{lost=true});
   return {
-   draw({scene,revision,box,bg,w,h,cw,ch,ctx,light}){
+   draw({scene,revision,box,bg,w,h,cw,ch,ctx,light,radius}){
     if(lost||gl.isContextLost())return false;
     if(cw<1||ch<1)return false;
     if(surface.width!==cw||surface.height!==ch){surface.width=cw;surface.height=ch}
@@ -52,7 +52,7 @@
     gl.uniform2f(u.uSceneScale,box.width/w,box.height/h);
     gl.uniform2f(u.uResolution,cw/w,ch/h);gl.uniform2f(u.uViewport,w,h);
     gl.uniform2f(u.uLight,light?.[0]??-.64,light?.[1]??-.77);
-    gl.uniform4f(u.uRect,w/2,h/2,w,h);gl.uniform3f(u.uParam,Math.min(w,h)/2,h<=60?.63:h<=85?.78:1,h<=60?.65:h<=85?.8:1);
+    gl.uniform4f(u.uRect,w/2,h/2,w,h);gl.uniform3f(u.uParam,Math.max(0,Math.min(radius??Math.min(w,h)/2,Math.min(w,h)/2)),h<=60?.63:h<=85?.78:1,h<=60?.65:h<=85?.8:1);
     gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
     // The browser composites the WebGL canvas directly, without a readback.
     return true;
