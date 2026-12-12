@@ -1,7 +1,8 @@
 import {isAvatarName,avatarType,preserveGif,AVATAR_BYTES} from './profile-avatar.js?v=1';
 const $=id=>document.getElementById(id);
 const isProfile=document.body.dataset.page==='profile';
-let navigating=false,initialLoadSignal=null;
+let navigating=false,initialLoadSignal=null,profileRenderSeq=0,profileAvatarVersion=null,profileCoverName=null;
+const presentation=()=>window.VimoAccountPresentation;
 function go(path){navigating=true;location.replace(path)}
 function on(id,event,fn){$(id)?.addEventListener(event,fn)}
 function showProfileStatus(text,offerLogin=false,stage='session'){
@@ -10,11 +11,11 @@ function showProfileStatus(text,offerLogin=false,stage='session'){
  $('library').hidden=true;loader.hidden=false;loader.dataset.stage=offerLogin?'error':stage;loader.setAttribute('aria-busy',String(!offerLogin));
  message('profile-loading-message',text);$('profile-login-link').hidden=!offerLogin;$('profile-retry').hidden=!offerLogin;
 }
-function announceAccount(reason){try{localStorage.setItem('vimo.account.changed',reason+':'+Date.now())}catch{}}
+function announceAccount(reason){presentation()?.clear();try{localStorage.setItem('vimo.account.changed',reason+':'+Date.now())}catch{}}
 function updateHeader(){
  if(!isProfile||!user||!profileUsername)return;
  const p=readProfile();
- window.dispatchEvent(new CustomEvent('vimo:account-identity',{detail:{authenticated:true,complete:true,username:profileUsername,name:p.name||profileUsername,shape:p.shape,avatarUrl:profileAvatarUrl}}))
+ window.dispatchEvent(new CustomEvent('vimo:account-identity',{detail:{authenticated:true,complete:true,username:profileUsername,name:p.name||profileUsername,shape:p.shape,avatarVersion:p.avatar?user.id+'/'+p.avatar:null,avatarUrl:profileAvatarUrl}}))
 }
 window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
 const TYPES=new Set(['image/jpeg','image/png','image/webp','image/gif','image/avif','audio/mpeg','audio/wav','audio/x-wav','audio/mp4','audio/ogg','audio/webm','audio/flac','video/mp4','video/webm','video/quicktime']);
@@ -22,7 +23,7 @@ const KINDS=['image','audio','video'],LABELS={image:'Imagem',audio:'Música',vid
 const LIMIT=50*1024*1024,SESSION_KEY='vimo.library.session.v1';
 let cfg=null,session=null,user=null,mode='login',items=[],filter='all',epoch=0,busy=false,refreshing=null,previewUrl=null,profileAvatarUrl=null,profileDraftUrl=null,profileUsername='',avatarDraft=null,coverDraft=null,coverUrl=null,coverDraftUrl=null,viewMode='grid',sortMode='recent';
 function message(id,text){const el=$(id);if(el)el.textContent=text}
-function setSession(next){session=typeof next?.access_token==='string'?{access_token:next.access_token}:null}
+function setSession(next){session=typeof next?.access_token==='string'?{access_token:next.access_token,profileUser:next.profileUser}:null}
 async function sessionRequest(action,refresh_token){
  const call=async()=>{
   const r=await fetch('/api/library-session',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,...(refresh_token?{refresh_token}:{})}),credentials:'same-origin',cache:'no-store',redirect:'error',signal:AbortSignal.timeout(25000)});
@@ -92,7 +93,7 @@ async function authed(path,options={}){
 const redirect=()=>encodeURIComponent(location.origin+'/login');
 const authPath=(name)=>'/auth/v1/'+name+'?redirect_to='+redirect();
 function signedOut(){
- epoch++;setSession(null);user=null;items=[];profileUsername='';
+ epoch++;profileRenderSeq++;setSession(null);user=null;items=[];profileUsername='';presentation()?.clear();window.dispatchEvent(new CustomEvent('vimo:account-identity',{detail:{authenticated:false}}));
  try{sessionStorage.removeItem(SESSION_KEY)}catch{}
  if(isProfile){
   clearProfile();clearPreview();if($('viewer').open)$('viewer').close();
@@ -100,7 +101,8 @@ function signedOut(){
  }else{$('auth').hidden=false;setMode('login')}
 }
 async function loadUser(){
- const u=await authed('/auth/v1/user');if(!/^[0-9a-f-]{36}$/i.test(u?.id||''))throw err('Conta inválida.',401);user=u;return u
+ const hint=session?.profileUser;if(session)delete session.profileUser;
+ const u=/^[0-9a-f-]{36}$/i.test(hint?.id||'')?hint:await authed('/auth/v1/user');if(!/^[0-9a-f-]{36}$/i.test(u?.id||''))throw err('Conta inválida.',401);user=u;return u
 }
 async function enterLibrary(){
  if(isProfile)showProfileStatus('Sincronizando identidade e preferências…',false,'identity');
@@ -111,13 +113,14 @@ async function enterLibrary(){
  if(!isProfile){go('/perfil');return}
  profileUsername=username;applyAppearance(readProfile());
  const generation=epoch;
- showProfileStatus('Preparando capa, avatar e acervo…',false,'content');
- // Prepare only the data and assets the interface actually renders. Media files remain on demand.
- await Promise.all([renderProfile(),listItems()]);
+ // Show authenticated identity first; avatar, cover and collection populate independently.
+ const media=renderProfile();
+ $('empty').hidden=true;
+ const listing=listItems();
+ $('profile-loading').setAttribute('aria-busy','false');$('profile-loading').hidden=true;$('library').hidden=false;
+ await Promise.all([media,listing]);
  if(generation!==epoch||navigating||!user)return;
- if(initialLoadSignal?.aborted&&$('library-status').textContent==='Carregando biblioteca…')throw err('Tempo de carregamento excedido.',503);
  updateHeader();
- $('profile-loading').setAttribute('aria-busy','false');$('profile-loading').hidden=true;$('library').hidden=false
 
 }
 async function usernameLogin(username,password){
@@ -270,7 +273,8 @@ function applyAppearance(p){
 }
 function showAvatar(id,url,letters){
  const el=$(id);el.replaceChildren();
- if(url){const img=document.createElement('img');img.src=url;img.alt='';el.append(img)}else el.textContent=letters
+ el.textContent=letters;
+ if(url){const img=document.createElement('img');img.src=url;img.alt='';img.decoding='async';img.addEventListener('error',()=>img.remove(),{once:true});el.append(img)}
 }
 function showCover(id,url){const el=$(id);if(url){el.src=url;el.hidden=false}else{el.removeAttribute('src');el.hidden=true}}
 function initials(name){return (name.trim().split(/\s+/).slice(0,2).map(p=>[...p][0]||'').join('').toUpperCase()||'V')}
@@ -278,7 +282,7 @@ function clearAvatarDraft(){if(profileDraftUrl)URL.revokeObjectURL(profileDraftU
 function clearCoverDraft(){if(coverDraftUrl)URL.revokeObjectURL(coverDraftUrl);coverDraftUrl=null;coverDraft=null;$('profile-cover').value=''}
 function clearDraft(){clearAvatarDraft();clearCoverDraft()}
 function clearProfile(){
- clearDraft();if(profileAvatarUrl)URL.revokeObjectURL(profileAvatarUrl);if(coverUrl)URL.revokeObjectURL(coverUrl);profileAvatarUrl=null;coverUrl=null;
+ clearDraft();if(profileAvatarUrl)URL.revokeObjectURL(profileAvatarUrl);if(coverUrl)URL.revokeObjectURL(coverUrl);profileAvatarUrl=null;coverUrl=null;profileAvatarVersion=null;profileCoverName=null;
  for(const id of ['profile-name','profile-bio','profile-tagline'])$(id).value='';
  for(const id of ['profile-display-name','profile-description','profile-status-line','preview-name','preview-status','preview-handle'])message(id,'');
  showAvatar('profile-avatar',null,'V');showAvatar('edit-avatar',null,'V');showCover('cover-image',null);showCover('edit-cover-image',null);
@@ -286,28 +290,37 @@ function clearProfile(){
 }
 async function getProfileImage(name,generation){
  if(!name)return null;
- let objectUrl=null;
  try{
   const blob=await authed('/storage/v1/object/authenticated/'+storagePath('image',name),{raw:true});
-  if(generation!==epoch||!user||!(isAvatarName(name)?blob.type===avatarType(name):isCoverName(name)&&['image/webp','image/jpeg'].includes(blob.type))||blob.size>AVATAR_BYTES)return null;
-  objectUrl=URL.createObjectURL(blob);
-  // Decode before revealing the profile rather than waiting for an eventual first paint.
-  const img=new Image();img.src=objectUrl;
-  let timer;try{await Promise.race([img.decode(),new Promise((_,reject)=>{timer=setTimeout(()=>reject(err('Imagem indisponível')),5000)})])}finally{clearTimeout(timer)}
-  if(generation!==epoch||!user){URL.revokeObjectURL(objectUrl);return null}
-  return objectUrl
- }catch{if(objectUrl)URL.revokeObjectURL(objectUrl);return null}
+  if(generation!==epoch||!user||!(isAvatarName(name)?blob.type===avatarType(name):isCoverName(name)&&['image/webp','image/jpeg'].includes(blob.type))||!blob.size||blob.size>AVATAR_BYTES)return null;
+  return {url:URL.createObjectURL(blob),blob};
+ }catch{return null}
 }
 async function renderProfile(){
- const generation=epoch,p=readProfile(),name=p.name||profileUsername;
+ const generation=epoch,renderId=++profileRenderSeq,p=readProfile(),name=p.name||profileUsername;
+ const current=()=>generation===epoch&&renderId===profileRenderSeq&&!!user;
+ const version=p.avatar?user.id+'/'+p.avatar:null;
+ const cached=presentation()?.read();
  message('profile-display-name',name);message('identity','@'+profileUsername);
  message('profile-description',p.bio);$('profile-description').hidden=!p.bio;
  message('profile-status-line',p.tagline);$('profile-status-line').hidden=!p.tagline;
- if(profileAvatarUrl)URL.revokeObjectURL(profileAvatarUrl);if(coverUrl)URL.revokeObjectURL(coverUrl);profileAvatarUrl=null;coverUrl=null;
- showAvatar('profile-avatar',null,initials(name));showCover('cover-image',null);
- const [avatar,cover]=await Promise.all([getProfileImage(p.avatar,generation),getProfileImage(p.cover,generation)]);
- if(generation!==epoch||!user){if(avatar)URL.revokeObjectURL(avatar);if(cover)URL.revokeObjectURL(cover);return}
- profileAvatarUrl=avatar;coverUrl=cover;showAvatar('profile-avatar',avatar,initials(name));showCover('cover-image',cover)
+ if(profileAvatarVersion!==version){
+  if(profileAvatarUrl?.startsWith('blob:'))URL.revokeObjectURL(profileAvatarUrl);
+  profileAvatarUrl=version&&cached?.username===profileUsername&&cached.avatarVersion===version?cached.avatarData:null;profileAvatarVersion=version;
+ }
+ if(profileCoverName!==p.cover){if(coverUrl)URL.revokeObjectURL(coverUrl);coverUrl=null;profileCoverName=p.cover}
+ showAvatar('profile-avatar',profileAvatarUrl,initials(name));showCover('cover-image',coverUrl);updateHeader();
+ const avatarTask=profileAvatarUrl||!p.avatar?Promise.resolve():getProfileImage(p.avatar,generation).then(asset=>{
+  if(!asset)return;
+  if(!current()){URL.revokeObjectURL(asset.url);return}
+  profileAvatarUrl=asset.url;showAvatar('profile-avatar',profileAvatarUrl,initials(name));updateHeader();presentation()?.saveBlob(version,asset.blob);
+ });
+ const coverTask=coverUrl||!p.cover?Promise.resolve():getProfileImage(p.cover,generation).then(asset=>{
+  if(!asset)return;
+  if(!current()){URL.revokeObjectURL(asset.url);return}
+  coverUrl=asset.url;showCover('cover-image',coverUrl);
+ });
+ await Promise.all([avatarTask,coverTask]);
 }
 function editorValues(){
  return {name:$('profile-name').value.trim().slice(0,48),bio:$('profile-bio').value.trim().slice(0,160),tagline:$('profile-tagline').value.trim().slice(0,60),accent:choice($('profile-accent').value,OPTIONS.accent,'violet'),preset:choice($('profile-preset').value,OPTIONS.preset,'aurora'),shape:choice($('profile-shape').value,OPTIONS.shape,'round'),motion:choice($('profile-motion').value,OPTIONS.motion,'full'),view:choice($('profile-view').value,OPTIONS.view,'grid'),sort:choice($('profile-sort').value,OPTIONS.sort,'recent')}
@@ -385,27 +398,31 @@ on('profile-form','submit',async e=>{
   const data={vimo_display_name:p.name,vimo_bio:p.bio,vimo_tagline:p.tagline,vimo_avatar:avatar,vimo_cover:cover,vimo_accent:p.accent,vimo_preset:p.preset,vimo_shape:p.shape,vimo_motion:p.motion,vimo_view:p.view,vimo_sort:p.sort};
   const updated=await authed('/auth/v1/user',{method:'PUT',body:{data}});
   if(epoch!==generation)return;
-  committed=true;user=updated;applyAppearance(readProfile());await renderProfile();render();updateHeader();announceAccount('profile');
+  committed=true;user=updated;announceAccount('profile');applyAppearance(readProfile());await renderProfile();render();updateHeader();
   for(const old of [previous.avatar!==avatar?previous.avatar:null,previous.cover!==cover?previous.cover:null]){if(old){try{await deleteProfileImage(old)}catch{}}}
   $('profile-dialog').close();message('library-status','Perfil atualizado.')
  }catch(e){if(epoch===generation){if(!committed){for(const name of uploaded){try{await deleteProfileImage(name)}catch{}}}message('profile-status','Não foi possível salvar o perfil. Tente novamente.')}}
  finally{if(epoch===generation)setBusy(false)}
 });
+async function loadConfig(){
+ const response=await fetch('/api/library-config',{cache:'no-store',signal:AbortSignal.timeout(10000)});const config=await response.json();if(!response.ok||!config.configured)throw err('Biblioteca aguardando configuração do servidor.');cfg=config;
+}
+async function restoreSavedSession(){
+ try{
+  let legacy=null;try{legacy=JSON.parse(sessionStorage.getItem(SESSION_KEY)||'null')}catch{}
+  if(legacy?.refresh_token)await adoptSession(legacy);else setSession(await sessionRequest('restore'))
+ }catch(e){if(e.status!==401)throw e;setSession(null);presentation()?.clear();try{sessionStorage.removeItem(SESSION_KEY)}catch{}}
+}
 async function init(){
  if(!isProfile)setMode('login');setBusy(true);
  if(isProfile)showProfileStatus('Verificando sua sessão…',false,'session');
  const hash=new URLSearchParams(location.hash.slice(1));if(location.hash)history.replaceState(null,'',location.pathname+location.search);
  try{
-  const response=await fetch('/api/library-config',{cache:'no-store',signal:AbortSignal.timeout(10000)});const config=await response.json();if(!response.ok||!config.configured)throw err('Biblioteca aguardando configuração do servidor.');cfg=config;
   if(!isProfile&&hash.get('access_token')&&hash.get('refresh_token')){
+   await loadConfig();
    await adoptSession({access_token:hash.get('access_token'),refresh_token:hash.get('refresh_token')});
    await loadUser();if(hash.get('type')==='recovery'){setMode('reset');return}
-  }else{
-   try{
-    let legacy=null;try{legacy=JSON.parse(sessionStorage.getItem(SESSION_KEY)||'null')}catch{}
-    if(legacy?.refresh_token)await adoptSession(legacy);else setSession(await sessionRequest('restore'))
-   }catch(e){if(e.status!==401)throw e;setSession(null);try{sessionStorage.removeItem(SESSION_KEY)}catch{}}
-  }
+  }else await Promise.all([loadConfig(),restoreSavedSession()]);
   if(session){if(isProfile)initialLoadSignal=AbortSignal.timeout(25000);await enterLibrary()}else if(isProfile)go('/login');else message('auth-status','');
  }catch(e){
   if(e.status===401){signedOut();if(isProfile){go('/login');return}}

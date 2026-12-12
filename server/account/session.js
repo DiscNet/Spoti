@@ -4,6 +4,13 @@ import {isAvatarName,avatarType,validGifHeader,AVATAR_BYTES} from '../../profile
 const COOKIE='__Secure-vimo_refresh', PATH='/api/library-session', TTL=30*24*60*60;
 const cookie=(value,age=TTL)=>COOKIE+'='+encodeURIComponent(value)+'; Path='+PATH+'; Max-Age='+age+'; HttpOnly; Secure; SameSite=Strict';
 function readCookie(req){try{const part=String(req.headers.cookie||'').split(';').map(x=>x.trim()).find(x=>x.startsWith(COOKIE+'='));return part?decodeURIComponent(part.slice(COOKIE.length+1)):''}catch{return ''}}
+function validUser(u){return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(u?.id||'')}
+function profileUser(u){
+ if(!validUser(u))return undefined;
+ const fields=['vimo_display_name','vimo_bio','vimo_tagline','vimo_avatar','vimo_cover','vimo_accent','vimo_preset','vimo_shape','vimo_motion','vimo_view','vimo_sort'],meta={};
+ for(const field of fields){const value=u.user_metadata?.[field];if(typeof value==='string'&&value.length<=256)meta[field]=value}
+ return {id:u.id,user_metadata:meta};
+}
 function validToken(t){return typeof t==='string'&&t.length>=8&&t.length<=2048}
 export default async function handler(req,res){
  res.setHeader('Cache-Control','no-store');res.setHeader('X-Content-Type-Options','nosniff');
@@ -38,18 +45,17 @@ export default async function handler(req,res){
    // Never return access/refresh tokens or internal email addresses to the header.
    const headers={apikey:key,Authorization:'Bearer '+data.access_token};
    const get=path=>fetch(url+path,{headers,signal:AbortSignal.timeout(6500),redirect:'error',cache:'no-store'});
-   const identity=await get('/auth/v1/user');
-   if(!identity.ok)return res.status(503).json({error:'Perfil temporariamente indisponível.'});
-   const u=await identity.json();
+   // The successful Supabase refresh normally includes the authenticated user.
+   // Fall back to /user only for providers that omit this object.
+   let u=data.user;
+   if(!validUser(u)){const identity=await get('/auth/v1/user');if(!identity.ok)return res.status(503).json({error:'Perfil temporariamente indisponível.'});u=await identity.json();}
    if(!/^[0-9a-f-]{36}$/i.test(u?.id||''))return res.status(503).json({error:'Perfil indisponível.'});
-   const rows=await get('/rest/v1/vimo_usernames?select=username&user_id=eq.'+encodeURIComponent(u.id));
-   if(!rows.ok)return res.status(503).json({error:'Perfil temporariamente indisponível.'});
-   const list=await rows.json(),username=Array.isArray(list)?list[0]?.username:null;
-   if(!/^[a-z0-9_]{3,24}$/.test(username||''))return res.status(200).json({authenticated:true,complete:false});
    const meta=u.user_metadata||{},name=typeof meta.vimo_display_name==='string'?meta.vimo_display_name.trim().slice(0,48):'';
    const shape=['round','soft','square'].includes(meta.vimo_shape)?meta.vimo_shape:'round';
-   let avatar=null;
-   if(isAvatarName(meta.vimo_avatar)){
+   const avatarVersion=isAvatarName(meta.vimo_avatar)?u.id+'/'+meta.vimo_avatar:null;
+   const unchanged=!!avatarVersion&&req.body?.cachedAvatarVersion===avatarVersion;
+   const readAvatar=async()=>{
+    if(!avatarVersion||unchanged)return null;
     try{
      const response=await get('/storage/v1/object/authenticated/vimo-library/'+encodeURIComponent(u.id)+'/image/'+encodeURIComponent(meta.vimo_avatar));
      const type=(response.headers.get('content-type')||'').split(';')[0];
@@ -57,12 +63,18 @@ export default async function handler(req,res){
      if(response.ok&&type===avatarType(meta.vimo_avatar)&&length<=AVATAR_BYTES){
       const reader=response.body.getReader();let total=0;const chunks=[];
       for(;;){const {done,value}=await reader.read();if(done)break;total+=value.byteLength;if(total>AVATAR_BYTES){await reader.cancel();break}chunks.push(Buffer.from(value))}
-      if(total>0&&total<=AVATAR_BYTES){const bytes=Buffer.concat(chunks);if(type!=='image/gif'||validGifHeader(bytes))avatar={type,base64:bytes.toString('base64')}}
+      if(total>0&&total<=AVATAR_BYTES){const bytes=Buffer.concat(chunks);if(type!=='image/gif'||validGifHeader(bytes))return {type,base64:bytes.toString('base64')}}
      }
     }catch{/* Initials are the intentional fallback. */}
-   }
-   return res.status(200).json({authenticated:true,complete:true,username,name:name||username,shape,avatar})
+    return null
+   };
+   // RLS still enforces ownership; independent profile and avatar I/O overlap.
+   const [rows,avatar]=await Promise.all([get('/rest/v1/vimo_usernames?select=username&user_id=eq.'+encodeURIComponent(u.id)),readAvatar()]);
+   if(!rows.ok)return res.status(503).json({error:'Perfil temporariamente indisponível.'});
+   const list=await rows.json(),username=Array.isArray(list)?list[0]?.username:null;
+   if(!/^[a-z0-9_]{3,24}$/.test(username||''))return res.status(200).json({authenticated:true,complete:false});
+   return res.status(200).json({authenticated:true,complete:true,username,name:name||username,shape,avatarVersion,avatarUnchanged:unchanged,avatar})
   }
-  return res.status(200).json({access_token:data.access_token})
+  return res.status(200).json({access_token:data.access_token,profileUser:profileUser(data.user)})
  }catch{console.warn('vimo_session_unavailable');return res.status(503).json({error:'Autenticação temporariamente indisponível.'})}
 }
