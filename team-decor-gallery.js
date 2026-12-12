@@ -1,12 +1,12 @@
-import {TEAM_CATALOG,TEAM_DECOR_DEFAULTS} from './team-card-model.js?v=2';
-import {cloverFive,ornamentArt,frameCorner,effectArt} from './team-decor-art.js?v=1';
+import {TEAM_CATALOG,TEAM_DECOR_DEFAULTS} from './team-card-model.js?v=3';
+import {cloverFive,ornamentArt,frameCorner,effectArt,profileFrame} from './team-decor-art.js?v=2';
 const labels={frame:'Molduras',ornament:'Decoração do avatar',effect:'Efeitos de entrada',plate:'Placa do nickname',prefix:'Prefixo',finish:'Material',nameFont:'Tipografia',intensity:'Intensidade'};
 const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=text;return e};
 function sample(key,v){
  const p=el('span','team-swatch-preview');p.setAttribute('aria-hidden','true');
  if(v==='none'||v==='plain'){p.append(el('span','swatch-off','∅'));return p}
  if(key==='ornament')p.append(el('span','swatch-portrait','V'),ornamentArt(v));
- else if(key==='frame'){if(v==='line'||v==='glass')p.append(el('span','swatch-plate','V'));else p.append(frameCorner(v))}
+ else if(key==='frame'){if(v==='line'||v==='glass')p.append(el('span','swatch-plate','V'));else {const miniature=el('span','swatch-frame-scene');miniature.dataset.frame=v;const layer=profileFrame(v);if(layer)miniature.append(layer);else miniature.append(frameCorner(v));p.append(miniature)}}
  else if(key==='effect'){const fx=effectArt(v);if(fx)p.append(fx)}
  else if(key==='prefix')p.append(cloverFive());
  else if(key==='finish'||key==='intensity')p.append(el('span','swatch-tone'));

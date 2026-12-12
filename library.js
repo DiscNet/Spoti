@@ -1,8 +1,8 @@
 import {isAvatarName,avatarType,preserveGif,AVATAR_BYTES} from './profile-avatar.js?v=1';
-import {teamAppearance,normalizeTags} from './team-card-model.js?v=2';
-import {renderTeamCard,replayTeamEffect} from './team-card.js?v=2';
-import {mountDecorGallery,readDecorGallery,setDecorGallery} from './team-decor-gallery.js?v=1';
-import {cloverFive} from './team-decor-art.js?v=1';
+import {teamAppearance,normalizeTags,GRIMOIRE_COLLECTION} from './team-card-model.js?v=3';
+import {renderTeamCard,replayTeamEffect} from './team-card.js?v=3';
+import {mountDecorGallery,readDecorGallery,setDecorGallery} from './team-decor-gallery.js?v=2';
+import {cloverFive,ornamentArt,profileFrame,effectArt} from './team-decor-art.js?v=2';
 const $=id=>document.getElementById(id);
 const isProfile=document.body.dataset.page==='profile';
 let navigating=false,initialLoadSignal=null,profileRenderSeq=0,profileAvatarVersion=null,profileCoverName=null;
@@ -70,7 +70,7 @@ function setMode(next){
 function setBusy(next){
  busy=next;
  if($('submit'))$('submit').disabled=next||!cfg;
- for(const id of ['upload','logout','files','edit-profile','save-profile','close-profile','profile-photo','remove-avatar','profile-name','profile-bio','profile-tagline','profile-accent','profile-preset','profile-shape','profile-motion','profile-view','profile-sort','profile-cover','remove-cover','profile-team-public','profile-team-avatar','profile-team-cover','profile-team-layout','team-replay-effect','profile-team-description','profile-team-status','profile-team-admin','edit-team-card','rename-username','rename-submit']){
+ for(const id of ['upload','logout','files','edit-profile','save-profile','close-profile','profile-photo','remove-avatar','profile-name','profile-bio','profile-tagline','profile-accent','profile-preset','profile-shape','profile-motion','profile-view','profile-sort','profile-cover','remove-cover','profile-team-public','profile-team-avatar','profile-team-cover','profile-team-layout','team-replay-effect','team-grimoire-preset','profile-team-description','profile-team-status','profile-team-admin','edit-team-card','rename-username','rename-submit']){
   const el=$(id);if(el)el.disabled=next
  }
  for(const tag of document.querySelectorAll('[data-team-tag],[data-team-decor]'))tag.disabled=next;
@@ -309,7 +309,7 @@ async function renderProfile(){
  const current=()=>generation===epoch&&renderId===profileRenderSeq&&!!user;
  const version=p.avatar?user.id+'/'+p.avatar:null;
  const cached=presentation()?.read();
- displayProfileName(name,p.team.prefix);message('identity','@'+profileUsername);
+ displayProfileName(name,p.team.prefix);applyProfileDecor(p.team,p.motion);message('identity','@'+profileUsername);
  message('profile-description',p.bio);$('profile-description').hidden=!p.bio;
  message('profile-status-line',p.tagline);$('profile-status-line').hidden=!p.tagline;
  if(profileAvatarVersion!==version){
@@ -331,6 +331,14 @@ async function renderProfile(){
  await Promise.all([avatarTask,coverTask]);
 }
 function displayProfileName(name,prefix){const title=$('profile-display-name');if(!title)return;title.classList.toggle('profile-name-with-prefix',prefix==='clover5');title.replaceChildren();if(prefix==='clover5')title.append(cloverFive());title.append(document.createTextNode(name))}
+function applyProfileDecor(look,motion){
+ const banner=$('studio-cover'),portrait=$('profile-decor-portrait');if(!banner||!portrait)return;
+ for(const el of [banner,portrait]){for(const key of ['frame','ornament','finish','intensity','effect'])el.dataset[key]=look[key];el.dataset.motion=motion;el.classList.add('profile-decor-surface')}
+ banner.querySelector('.team-profile-frame')?.remove();portrait.querySelector('.team-ornament-art')?.remove();banner.querySelector('.team-effect-art')?.remove();
+ const frame=profileFrame(look.frame);if(frame)banner.append(frame);
+ if(look.ornament!=='none')portrait.append(ornamentArt(look.ornament));
+ if(motion!=='off'){const fx=effectArt(look.effect);if(fx){banner.append(fx);banner.dataset.play='yes'}}
+}
 function editorValues(){
  return {team:{...readDecorGallery($('team-decor-gallery')),showCover:$('profile-team-cover').checked,showAdmin:session?.isAdmin===true&&$('profile-team-admin').checked,layout:$('profile-team-layout').value,description:$('profile-team-description').value.trim().slice(0,160),status:$('profile-team-status').value.trim().slice(0,60),tags:normalizeTags([...document.querySelectorAll('[data-team-tag]:checked')].map(el=>el.dataset.teamTag))},teamPublic:$('profile-team-public').checked,teamAvatar:$('profile-team-avatar').checked,name:$('profile-name').value.trim().slice(0,48),bio:$('profile-bio').value.trim().slice(0,160),tagline:$('profile-tagline').value.trim().slice(0,60),accent:choice($('profile-accent').value,OPTIONS.accent,'violet'),preset:choice($('profile-preset').value,OPTIONS.preset,'aurora'),shape:choice($('profile-shape').value,OPTIONS.shape,'round'),motion:choice($('profile-motion').value,OPTIONS.motion,'full'),view:choice($('profile-view').value,OPTIONS.view,'grid'),sort:choice($('profile-sort').value,OPTIONS.sort,'recent')}
 }
@@ -371,6 +379,7 @@ async function normalizeProfileImage(file,width,height){
 on('edit-profile','click',openProfile);
 on('edit-team-card','click',()=>{openProfile();if($('profile-dialog').open)requestAnimationFrame(()=>$('team-card-editor').scrollIntoView({block:'start'}))});
 mountDecorGallery($('team-decor-gallery'),previewProfile);
+on('team-grimoire-preset','click',()=>{setDecorGallery($('team-decor-gallery'),GRIMOIRE_COLLECTION);previewProfile()});
 on('team-replay-effect','click',()=>replayTeamEffect($('team-card-preview')?.firstElementChild));
 for(const id of ['public','avatar','cover','admin','layout','description','status'])on('profile-team-'+id,'input',previewProfile);
 for(const tag of document.querySelectorAll('[data-team-tag]'))tag.addEventListener('change',()=>{if(document.querySelectorAll('[data-team-tag]:checked').length>5)tag.checked=false;previewProfile()});

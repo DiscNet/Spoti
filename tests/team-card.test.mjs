@@ -33,9 +33,23 @@ test('catalog is bounded and all decorations persist through public member proje
  const u={...user,user_metadata:{...user.user_metadata,vimo_team_frame:'intaglio',vimo_team_ornament:'laurel',vimo_team_effect:'petals',vimo_team_plate:'seal',vimo_team_prefix:'clover5',vimo_team_finish:'jade',vimo_team_name_font:'serif',vimo_team_intensity:'bold'}};
  const p=publicMember(member,u,'');
  for(const [k,v] of Object.entries({frame:'intaglio',ornament:'laurel',effect:'petals',plate:'seal',prefix:'clover5',finish:'jade',nameFont:'serif',intensity:'bold'}))assert.equal(p[k],v);
- assert.equal(p.admin,false);assert.equal(teamAppearance({}).prefix,'none');assert.equal(normalizeDecor({prefix:'<svg>',ornament:'admin'}).ornament,'none');assert.equal(Object.values(TEAM_CATALOG).flat().length,49);
+ assert.equal(p.admin,false);assert.equal(teamAppearance({}).prefix,'none');assert.equal(normalizeDecor({prefix:'<svg>',ornament:'admin'}).ornament,'none');assert.equal(Object.values(TEAM_CATALOG).flat().length,67);
 });
 test('five-leaf symbol and gallery share real vector designs',()=>{
  const art=read('team-decor-art.js'),lib=read('library.js'),card=read('team-card.js');
  assert.ok(art.includes('i<5;i++'));assert.ok(art.includes('i*72'));assert.ok(card.includes('nameLine.append(cloverFive())'));assert.ok(lib.includes('displayProfileName(name,p.team.prefix)'));assert.ok(lib.includes('vimo_team_prefix:p.team.prefix'));assert.ok(read('team-decor-gallery.js').includes('ornamentArt(v)'));assert.ok(card.includes('observer.unobserve(e.target)'));assert.ok(read('perfil.html').includes('id="team-decor-gallery"'));
+});
+
+test('new collection persists without granting administrative permission',()=>{
+ const u={...user,user_metadata:{...user.user_metadata,vimo_team_frame:'grimoire',vimo_team_ornament:'shadowHalo',vimo_team_effect:'redMist',vimo_team_finish:'obsidian',vimo_team_prefix:'clover5'}};
+ const p=publicMember(member,u,'');assert.equal(p.frame,'grimoire');assert.equal(p.ornament,'shadowHalo');assert.equal(p.effect,'redMist');assert.equal(p.finish,'obsidian');assert.equal(p.prefix,'clover5');assert.equal(p.admin,false);
+ assert.equal(teamAppearance({vimo_team_ornament:'crystal',vimo_team_frame:'line'}).ornament,'crystal');
+});
+test('five solid black leaf paths and shared profile decorations',()=>{
+ const a=read('team-decor-art.js'),css=read('team-card.css'),lib=read('library.js');
+ assert.ok(a.includes("fill:'#080708'"));assert.ok(a.includes("'data-clover-leaf':i+1"));
+ assert.ok(a.includes('shadowOrnament'));assert.ok(a.includes('shadowEffect'));assert.ok(a.includes('darkEdge'));
+ assert.ok(css.includes('chapter-redMist'));assert.ok(css.includes('prefers-reduced-motion:reduce'));
+ assert.ok(lib.includes('applyProfileDecor(p.team,p.motion)'));assert.ok(lib.includes('GRIMOIRE_COLLECTION'));
+ assert.ok(read('perfil.html').includes('id="profile-decor-portrait"'));assert.ok(read('perfil.html').includes('id="team-grimoire-preset"'));
 });

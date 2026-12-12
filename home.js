@@ -1,5 +1,5 @@
 import {team as fallback} from './team-credits.js?v=2';
-import {renderTeamCard} from './team-card.js?v=2';
+import {renderTeamCard} from './team-card.js?v=3';
 const $=id=>document.getElementById(id),valid=p=>typeof p?.name==='string'&&p.name.trim()&&typeof p.role==='string'&&p.role.trim();
 function render(team){
  $('team-developer-card').replaceChildren(renderTeamCard(valid(team.developer)?team.developer:fallback.developer));
