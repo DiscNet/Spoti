@@ -1,5 +1,6 @@
 import {isAvatarName,avatarType,validGifHeader,AVATAR_BYTES} from '../../profile-avatar.js';
 import {isAdmin,adminOverview} from './roles.js';
+import {parseMembers} from './team.js';
 // Store only the rotating refresh token in a host-only HttpOnly cookie.
 // Access tokens are kept in memory by the account page.
 const COOKIE='__Secure-vimo_refresh', PATH='/api/library-session', TTL=30*24*60*60;
@@ -8,7 +9,7 @@ function readCookie(req){try{const part=String(req.headers.cookie||'').split(';'
 function validUser(u){return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(u?.id||'')}
 function profileUser(u){
  if(!validUser(u))return undefined;
- const fields=['vimo_display_name','vimo_team_public','vimo_team_avatar','vimo_bio','vimo_tagline','vimo_avatar','vimo_cover','vimo_accent','vimo_preset','vimo_shape','vimo_motion','vimo_view','vimo_sort'],meta={};
+ const fields=['vimo_display_name','vimo_team_public','vimo_team_avatar','vimo_team_cover','vimo_team_description','vimo_team_status','vimo_team_tags','vimo_team_admin','vimo_team_layout','vimo_team_frame','vimo_bio','vimo_tagline','vimo_avatar','vimo_cover','vimo_accent','vimo_preset','vimo_shape','vimo_motion','vimo_view','vimo_sort'],meta={};
  for(const field of fields){const value=u.user_metadata?.[field];if(typeof value==='string'&&value.length<=256)meta[field]=value}
  return {id:u.id,user_metadata:meta};
 }
@@ -87,6 +88,7 @@ export default async function handler(req,res){
    if(!/^[a-z0-9_]{3,24}$/.test(username||''))return res.status(200).json({authenticated:true,complete:false});
    return res.status(200).json({authenticated:true,complete:true,username,name:name||username,isAdmin:isAdmin(u),shape,avatarVersion,avatarUnchanged:unchanged,avatar})
   }
-  return res.status(200).json({access_token:data.access_token,profileUser:profileUser(data.user),isAdmin:validUser(data.user)&&isAdmin(data.user)})
+  const member=validUser(data.user)?parseMembers(process.env.VIMO_TEAM_MEMBERS).find(x=>x.userId===data.user.id.toLowerCase()):null;
+  return res.status(200).json({access_token:data.access_token,profileUser:profileUser(data.user),isAdmin:validUser(data.user)&&isAdmin(data.user),teamMember:member?{kind:member.kind,role:member.role,description:member.description}:null})
  }catch{console.warn('vimo_session_unavailable');return res.status(503).json({error:'Autenticação temporariamente indisponível.'})}
 }

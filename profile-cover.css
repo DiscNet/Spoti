@@ -1,0 +1,15 @@
+.studio-cover,.editor-preview-cover,.team-card-cover{position:relative;overflow:hidden;background:radial-gradient(ellipse at 70% 5%,rgba(var(--accent-rgb),.48),transparent 55%),linear-gradient(112deg,#11111a,var(--accent-dark) 65%,#100f18);height:clamp(190px,24vw,310px)}
+.cover-orbit{position:absolute;width:62%;aspect-ratio:1;border:1px solid rgba(var(--accent-rgb),.27);border-radius:50%;pointer-events:none;transform:rotate(-27deg) scaleY(.55);box-shadow:0 0 70px rgba(var(--accent-rgb),.12),inset 0 0 70px rgba(var(--accent-rgb),.09)}
+.orbit-one{top:-115%;right:-12%;width:93%}.orbit-two{left:-22%;bottom:-145%;width:92%;border-width:2px}
+.cover-texture{position:absolute;inset:0;background:repeating-linear-gradient(105deg,transparent 0 9px,rgba(255,255,255,.035) 10px 11px,transparent 12px 20px);mask-image:linear-gradient(90deg,transparent,#000);pointer-events:none}
+[data-preset=orbit] .cover-texture{background:repeating-radial-gradient(ellipse at 75% 35%,transparent 0 22px,rgba(var(--accent-rgb),.2) 23px 24px,transparent 25px 40px);mask-image:none}
+[data-preset=ribbon] .cover-texture{background:repeating-linear-gradient(128deg,transparent 0 34px,rgba(var(--accent-rgb),.12) 35px 53px,transparent 54px 72px);mask-image:none}
+[data-preset=grid] .cover-texture{background:linear-gradient(rgba(var(--accent-rgb),.13) 1px,transparent 1px),linear-gradient(90deg,rgba(var(--accent-rgb),.13) 1px,transparent 1px);background-size:30px 30px;mask-image:linear-gradient(135deg,transparent,#000)}
+[data-preset=minimal] .cover-orbit,[data-preset=minimal] .cover-texture{display:none}
+:is(.studio-cover,.editor-preview,.team-card-cover)[data-preset=minimal]{background:linear-gradient(110deg,var(--accent-dark),#111018)}
+.studio-cover img,.editor-preview-cover img,.team-card-cover img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.cover-shade{position:absolute;inset:0;background:linear-gradient(0deg,#15121b 0%,#15121b00 60%);pointer-events:none}
+
+@keyframes studio-orbit{0%,100%{transform:rotate(-28deg) scaleY(.55) translateX(-2%)}50%{transform:rotate(-18deg) scaleY(.62) translateX(3%)}}
+.cover-orbit{animation:studio-orbit 18s ease-in-out infinite}.orbit-two{animation-delay:-8s;animation-duration:23s}
+@media(prefers-reduced-motion:reduce){.cover-orbit{animation:none!important}}

@@ -5,7 +5,7 @@ import session from '../server/account/session.js';
 import team from '../server/account/team.js';
 
 // Fixed routes only. Never dispatch to arbitrary modules or URLs.
-const handlers = Object.freeze({config, login, signup, session, team, 'team-avatar':team});
+const handlers = Object.freeze({config, login, signup, session, team, 'team-avatar':team, 'team-cover':team});
 export default function handler(req,res) {
  res.setHeader('Cache-Control','no-store');
  const route = req.query?.route;

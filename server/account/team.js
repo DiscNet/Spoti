@@ -1,4 +1,6 @@
 import {isAvatarName,avatarType,validGifHeader,AVATAR_BYTES} from '../../profile-avatar.js';
+import {teamAppearance,validCoverName} from '../../team-card-model.js';
+import {isAdmin} from './roles.js';
 // Server-only, curated membership. Use permanent account UUIDs, never a mutable username.
 // Public card identifiers are independent slugs, not auth UUIDs.
 export function parseMembers(raw){
@@ -15,21 +17,22 @@ export function parseMembers(raw){
  }
  return out;
 }
-export function publicMember(member,user){
+export function publicMember(member,user,adminIds=process.env.VIMO_ADMIN_IDS){
  if(!member||user?.id?.toLowerCase()!==member.userId)return null;
  const m=user.user_metadata||{};
  // Publication is an explicit, revocable choice. No fallback to email/login/real name.
  if(m.vimo_team_public!=='yes'||typeof m.vimo_display_name!=='string')return null;
  const name=m.vimo_display_name.trim().slice(0,48);if(!name)return null;
  const avatarName=m.vimo_team_avatar==='yes'&&isAvatarName(m.vimo_avatar)?m.vimo_avatar:null;
- return {id:member.id,kind:member.kind,role:member.role,description:member.description,name,avatarName};
+ const look=teamAppearance(m),coverName=look.showCover&&validCoverName(m.vimo_cover)?m.vimo_cover:null;
+ return {id:member.id,kind:member.kind,role:member.role,description:look.description||member.description,name,avatarName,coverName,accent:look.accent,preset:look.preset,shape:look.shape,motion:look.motion,layout:look.layout,frame:look.frame,tags:look.tags,status:look.status,admin:look.showAdmin&&isAdmin(user,adminIds)};
 }
 export default async function handler(req,res){
  res.setHeader('Cache-Control','no-store, max-age=0');res.setHeader('X-Content-Type-Options','nosniff');
  if(req.method!=='GET'){res.setHeader('Allow','GET');return res.status(405).json({error:'Método inválido.'})}
- const members=parseMembers(process.env.VIMO_TEAM_MEMBERS),avatarRoute=req.query?.route==='team-avatar';
+ const members=parseMembers(process.env.VIMO_TEAM_MEMBERS),avatarRoute=req.query?.route==='team-avatar',coverRoute=req.query?.route==='team-cover',imageRoute=avatarRoute||coverRoute;
  const missing=()=>res.status(404).json({error:'Imagem indisponível.'});
- if(!members.length)return avatarRoute?missing():res.status(200).json({developer:null,collaborators:[]});
+ if(!members.length)return imageRoute?missing():res.status(200).json({developer:null,collaborators:[]});
  const url=(process.env.SUPABASE_URL||'').trim().replace(/\/$/,''),secret=(process.env.SUPABASE_SERVER_KEY||'').trim();
  if(!/^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(url)||!secret.startsWith('sb_secret_'))return res.status(503).json({error:'Equipe indisponível.'});
  const get=path=>fetch(url+path,{headers:{apikey:secret},signal:AbortSignal.timeout(6500),redirect:'error',cache:'no-store'});
@@ -39,12 +42,13 @@ export default async function handler(req,res){
   const data=await r.json();return publicMember(member,data.user||data);
  }
  try{
-  if(avatarRoute){
+  if(imageRoute){
    const member=members.find(x=>x.id===req.query?.id);if(!member)return missing();
-   const p=await load(member);if(!p?.avatarName)return missing();
-   const r=await get('/storage/v1/object/authenticated/vimo-library/'+encodeURIComponent(member.userId)+'/image/'+encodeURIComponent(p.avatarName));
+   const p=await load(member),filename=coverRoute?p?.coverName:p?.avatarName;if(!filename)return missing();
+   const expected=coverRoute?(filename.endsWith('.webp')?'image/webp':'image/jpeg'):avatarType(filename);
+   const r=await get('/storage/v1/object/authenticated/vimo-library/'+encodeURIComponent(member.userId)+'/image/'+encodeURIComponent(filename));
    const type=(r.headers.get('content-type')||'').split(';')[0];
-   if(!r.ok||type!==avatarType(p.avatarName)||Number(r.headers.get('content-length')||0)>AVATAR_BYTES||!r.body)return missing();
+   if(!r.ok||type!==expected||Number(r.headers.get('content-length')||0)>AVATAR_BYTES||!r.body)return missing();
    const reader=r.body.getReader(),chunks=[];let total=0;
    try{for(;;){const {done,value}=await reader.read();if(done)break;total+=value.byteLength;if(total>AVATAR_BYTES){await reader.cancel();return missing()}chunks.push(Buffer.from(value))}}finally{reader.releaseLock()}
    const bytes=Buffer.concat(chunks);if(!bytes.length||type==='image/gif'&&!validGifHeader(bytes))return missing();
@@ -53,7 +57,7 @@ export default async function handler(req,res){
   const profiles=[];
   for(let i=0;i<members.length;i+=4)profiles.push(...await Promise.all(members.slice(i,i+4).map(load)));
   // Do not leak userId, login username, email, private bio, storage name or auth metadata.
-  const cards=profiles.filter(Boolean).map(p=>({name:p.name,kind:p.kind,role:p.role,description:p.description,avatar:p.avatarName?'/api/account?route=team-avatar&id='+encodeURIComponent(p.id):null}));
+  const cards=profiles.filter(Boolean).map(p=>({name:p.name,kind:p.kind,role:p.role,description:p.description,avatar:p.avatarName?'/api/account?route=team-avatar&id='+encodeURIComponent(p.id):null,cover:p.coverName?'/api/account?route=team-cover&id='+encodeURIComponent(p.id):null,accent:p.accent,preset:p.preset,shape:p.shape,motion:p.motion,layout:p.layout,frame:p.frame,tags:p.tags,status:p.status,admin:p.admin}));
   return res.status(200).json({developer:cards.find(p=>p.kind==='developer')||null,collaborators:cards.filter(p=>p.kind==='collaborator')})
  }catch{return res.status(503).json({error:'Equipe temporariamente indisponível.'})}
 }

@@ -1,4 +1,6 @@
 import {isAvatarName,avatarType,preserveGif,AVATAR_BYTES} from './profile-avatar.js?v=1';
+import {teamAppearance,normalizeTags} from './team-card-model.js?v=1';
+import {renderTeamCard} from './team-card.js?v=1';
 const $=id=>document.getElementById(id);
 const isProfile=document.body.dataset.page==='profile';
 let navigating=false,initialLoadSignal=null,profileRenderSeq=0,profileAvatarVersion=null,profileCoverName=null;
@@ -15,7 +17,7 @@ function announceAccount(reason){presentation()?.clear();try{localStorage.setIte
 function updateHeader(){
  if(!isProfile||!user||!profileUsername)return;
  const p=readProfile(),admin=session?.isAdmin===true;
- $('profile-admin-status').hidden=!admin;$('profile-admin-panel').hidden=!admin;
+ $('profile-admin-status').hidden=!admin;$('profile-admin-panel').hidden=!admin;$('team-edit-shortcut').hidden=!session?.teamMember;
  window.dispatchEvent(new CustomEvent('vimo:account-identity',{detail:{authenticated:true,complete:true,username:profileUsername,name:p.name||profileUsername,isAdmin:admin,shape:p.shape,avatarVersion:p.avatar?user.id+'/'+p.avatar:null,avatarUrl:profileAvatarUrl}}))
 }
 window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
@@ -24,7 +26,7 @@ const KINDS=['image','audio','video'],LABELS={image:'Imagem',audio:'Música',vid
 const LIMIT=50*1024*1024,SESSION_KEY='vimo.library.session.v1';
 let cfg=null,session=null,user=null,mode='login',items=[],filter='all',epoch=0,busy=false,refreshing=null,previewUrl=null,profileAvatarUrl=null,profileDraftUrl=null,profileUsername='',avatarDraft=null,coverDraft=null,coverUrl=null,coverDraftUrl=null,viewMode='grid',sortMode='recent';
 function message(id,text){const el=$(id);if(el)el.textContent=text}
-function setSession(next){session=typeof next?.access_token==='string'?{access_token:next.access_token,profileUser:next.profileUser,isAdmin:next.isAdmin===true}:null}
+function setSession(next){session=typeof next?.access_token==='string'?{access_token:next.access_token,profileUser:next.profileUser,isAdmin:next.isAdmin===true,teamMember:next.teamMember||null}:null}
 async function sessionRequest(action,refresh_token){
  const call=async()=>{
   const r=await fetch('/api/library-session',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,...(refresh_token?{refresh_token}:{})}),credentials:'same-origin',cache:'no-store',redirect:'error',signal:AbortSignal.timeout(25000)});
@@ -66,9 +68,11 @@ function setMode(next){
 function setBusy(next){
  busy=next;
  if($('submit'))$('submit').disabled=next||!cfg;
- for(const id of ['upload','logout','files','edit-profile','save-profile','close-profile','profile-photo','remove-avatar','profile-name','profile-bio','profile-tagline','profile-accent','profile-preset','profile-shape','profile-motion','profile-view','profile-sort','profile-cover','remove-cover','profile-team-public','profile-team-avatar','rename-username','rename-submit']){
+ for(const id of ['upload','logout','files','edit-profile','save-profile','close-profile','profile-photo','remove-avatar','profile-name','profile-bio','profile-tagline','profile-accent','profile-preset','profile-shape','profile-motion','profile-view','profile-sort','profile-cover','remove-cover','profile-team-public','profile-team-avatar','profile-team-cover','profile-team-layout','profile-team-frame','profile-team-description','profile-team-status','profile-team-admin','edit-team-card','rename-username','rename-submit']){
   const el=$(id);if(el)el.disabled=next
  }
+ for(const tag of document.querySelectorAll('[data-team-tag]'))tag.disabled=next;
+ if($('profile-team-admin'))$('profile-team-admin').disabled=next||session?.isAdmin!==true;
 }
 function err(text,status=0){const e=new Error(text);e.status=status;return e}
 async function request(path,{method='GET',body,token,headers={},raw=false}={}){
@@ -265,7 +269,7 @@ const choice=(v,allowed,fallback)=>allowed.includes(v)?v:fallback;
 const clean=(v,max)=>typeof v==='string'?v.slice(0,max):'';
 function readProfile(){
  const d=user?.user_metadata||{};
- return {teamPublic:d.vimo_team_public==='yes',teamAvatar:d.vimo_team_avatar==='yes',name:clean(d.vimo_display_name,48),bio:clean(d.vimo_bio,160),tagline:clean(d.vimo_tagline,60),avatar:isAvatarName(d.vimo_avatar)?d.vimo_avatar:null,cover:isCoverName(d.vimo_cover)?d.vimo_cover:null,
+ return {team:teamAppearance(d),teamPublic:d.vimo_team_public==='yes',teamAvatar:d.vimo_team_avatar==='yes',name:clean(d.vimo_display_name,48),bio:clean(d.vimo_bio,160),tagline:clean(d.vimo_tagline,60),avatar:isAvatarName(d.vimo_avatar)?d.vimo_avatar:null,cover:isCoverName(d.vimo_cover)?d.vimo_cover:null,
  accent:choice(d.vimo_accent,OPTIONS.accent,'violet'),preset:choice(d.vimo_preset,OPTIONS.preset,'aurora'),shape:choice(d.vimo_shape,OPTIONS.shape,'round'),motion:choice(d.vimo_motion,OPTIONS.motion,'full'),view:choice(d.vimo_view,OPTIONS.view,'grid'),sort:choice(d.vimo_sort,OPTIONS.sort,'recent')}
 }
 function applyAppearance(p){
@@ -325,7 +329,7 @@ async function renderProfile(){
  await Promise.all([avatarTask,coverTask]);
 }
 function editorValues(){
- return {teamPublic:$('profile-team-public').checked,teamAvatar:$('profile-team-avatar').checked,name:$('profile-name').value.trim().slice(0,48),bio:$('profile-bio').value.trim().slice(0,160),tagline:$('profile-tagline').value.trim().slice(0,60),accent:choice($('profile-accent').value,OPTIONS.accent,'violet'),preset:choice($('profile-preset').value,OPTIONS.preset,'aurora'),shape:choice($('profile-shape').value,OPTIONS.shape,'round'),motion:choice($('profile-motion').value,OPTIONS.motion,'full'),view:choice($('profile-view').value,OPTIONS.view,'grid'),sort:choice($('profile-sort').value,OPTIONS.sort,'recent')}
+ return {team:{showCover:$('profile-team-cover').checked,showAdmin:session?.isAdmin===true&&$('profile-team-admin').checked,layout:$('profile-team-layout').value,frame:$('profile-team-frame').value,description:$('profile-team-description').value.trim().slice(0,160),status:$('profile-team-status').value.trim().slice(0,60),tags:normalizeTags([...document.querySelectorAll('[data-team-tag]:checked')].map(el=>el.dataset.teamTag))},teamPublic:$('profile-team-public').checked,teamAvatar:$('profile-team-avatar').checked,name:$('profile-name').value.trim().slice(0,48),bio:$('profile-bio').value.trim().slice(0,160),tagline:$('profile-tagline').value.trim().slice(0,60),accent:choice($('profile-accent').value,OPTIONS.accent,'violet'),preset:choice($('profile-preset').value,OPTIONS.preset,'aurora'),shape:choice($('profile-shape').value,OPTIONS.shape,'round'),motion:choice($('profile-motion').value,OPTIONS.motion,'full'),view:choice($('profile-view').value,OPTIONS.view,'grid'),sort:choice($('profile-sort').value,OPTIONS.sort,'recent')}
 }
 function previewProfile(){
  if(!isProfile)return;
@@ -333,12 +337,17 @@ function previewProfile(){
  preview.dataset.accent=p.accent;preview.dataset.preset=p.preset;preview.dataset.shape=p.shape;
  message('preview-name',name);message('preview-handle','@'+profileUsername);message('preview-status',p.tagline);
  showAvatar('edit-avatar',avatarDraft==='remove'?null:profileDraftUrl||profileAvatarUrl,initials(name));
- showCover('edit-cover-image',coverDraft==='remove'?null:coverDraftUrl||coverUrl)
+ showCover('edit-cover-image',coverDraft==='remove'?null:coverDraftUrl||coverUrl);
+ const member=session?.teamMember,look=p.team;
+ $('team-card-preview').replaceChildren(renderTeamCard({name:p.name||'Seu nickname',role:member?.role||'Integrante da equipe',description:look.description||member?.description||'',status:look.status,tags:look.tags,admin:look.showAdmin,accent:p.accent,preset:p.preset,shape:p.shape,motion:p.motion,layout:look.layout,frame:look.frame,avatar:p.teamAvatar&&avatarDraft!=='remove'?profileDraftUrl||profileAvatarUrl:null,cover:look.showCover&&coverDraft!=='remove'?coverDraftUrl||coverUrl:null},{preview:true}));
 }
 function openProfile(){
  if(!user||busy)return;const p=readProfile();clearDraft();
  for(const key of ['name','bio','tagline','accent','preset','shape','motion','view','sort'])$('profile-'+key).value=p[key];
  $('profile-team-public').checked=p.teamPublic;$('profile-team-avatar').checked=p.teamAvatar;
+ const look=p.team;$('profile-team-cover').checked=look.showCover;$('profile-team-admin').checked=look.showAdmin&&session?.isAdmin===true;$('team-admin-option').hidden=session?.isAdmin!==true;$('profile-team-admin').disabled=session?.isAdmin!==true;
+ for(const field of ['layout','frame','description','status'])$('profile-team-'+field).value=look[field];
+ for(const tag of document.querySelectorAll('[data-team-tag]'))tag.checked=look.tags.includes(tag.dataset.teamTag);
  previewProfile();message('profile-status','');$('profile-dialog').showModal()
 }
 async function normalizeProfileImage(file,width,height){
@@ -356,6 +365,9 @@ async function normalizeProfileImage(file,width,height){
  }finally{bitmap.close()}
 }
 on('edit-profile','click',openProfile);
+on('edit-team-card','click',()=>{openProfile();if($('profile-dialog').open)requestAnimationFrame(()=>$('team-card-editor').scrollIntoView({block:'start'}))});
+for(const id of ['public','avatar','cover','admin','layout','frame','description','status'])on('profile-team-'+id,'input',previewProfile);
+for(const tag of document.querySelectorAll('[data-team-tag]'))tag.addEventListener('change',()=>{if(document.querySelectorAll('[data-team-tag]:checked').length>5)tag.checked=false;previewProfile()});
 on('close-profile','click',()=>{if(!busy)$('profile-dialog').close()});
 on('profile-dialog','cancel',e=>{if(busy)e.preventDefault()});
 on('profile-dialog','close',clearDraft);
@@ -416,7 +428,7 @@ on('profile-form','submit',async e=>{
   if(coverDraft==='remove')cover=null;
   else if(coverDraft instanceof Blob){cover=await uploadProfileImage('cover',coverDraft);uploaded.push(cover)}
   if(epoch!==generation)return;
-  const data={vimo_team_public:p.teamPublic&&p.name?'yes':'no',vimo_team_avatar:p.teamPublic&&p.name&&p.teamAvatar?'yes':'no',vimo_display_name:p.name,vimo_bio:p.bio,vimo_tagline:p.tagline,vimo_avatar:avatar,vimo_cover:cover,vimo_accent:p.accent,vimo_preset:p.preset,vimo_shape:p.shape,vimo_motion:p.motion,vimo_view:p.view,vimo_sort:p.sort};
+  const data={vimo_team_cover:p.teamPublic&&p.name&&p.team.showCover?'yes':'no',vimo_team_admin:p.teamPublic&&p.name&&p.team.showAdmin?'yes':'no',vimo_team_layout:p.team.layout,vimo_team_frame:p.team.frame,vimo_team_description:p.team.description,vimo_team_status:p.team.status,vimo_team_tags:p.team.tags.join(','),vimo_team_public:p.teamPublic&&p.name?'yes':'no',vimo_team_avatar:p.teamPublic&&p.name&&p.teamAvatar?'yes':'no',vimo_display_name:p.name,vimo_bio:p.bio,vimo_tagline:p.tagline,vimo_avatar:avatar,vimo_cover:cover,vimo_accent:p.accent,vimo_preset:p.preset,vimo_shape:p.shape,vimo_motion:p.motion,vimo_view:p.view,vimo_sort:p.sort};
   const updated=await authed('/auth/v1/user',{method:'PUT',body:{data}});
   if(epoch!==generation)return;
   committed=true;user=updated;announceAccount('profile');applyAppearance(readProfile());await renderProfile();render();updateHeader();
