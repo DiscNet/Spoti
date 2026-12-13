@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {createCanvas,loadImage} from '@napi-rs/canvas';
-import {parseWelcomeQuery,readWelcomeImage,renderWelcome,rasterDimensions} from '../server/welcome-render.js';
+import {parseWelcomeQuery,readWelcomeImage,renderWelcome,rasterDimensions,layoutWelcomeText} from '../server/welcome-render.js';
 const url='https://www.vimobr.space/uploaded/'+'a'.repeat(32)+'/12345678-1234-1234-1234-123456789abc.png';
 test('welcome accepts public upload and Discord image links, rejects other hosts and invalid input',()=>{
  assert.deepEqual(parseWelcomeQuery({image:url}),{image:url,text:'Seja bem vindo!',color:'#ff2525'});
@@ -32,4 +32,23 @@ test('welcome reuses authenticated image function and docs console',()=>{
  assert.ok(JSON.parse(read('vercel.json')).rewrites.some(r=>r.source==='/api/welcome'&&r.destination==='/api/brat?format=welcome'));
  const api=read('api/brat.js');assert.ok(api.indexOf('await authorizeApiKey')<api.indexOf('await renderWelcome'));
  assert.ok(read('docs.html').includes('id="welcome-form"'));assert.ok(read('docs.js').includes("mountBratConsole('welcome','/api/welcome','png')"));
+});
+
+test('caption uses real ink bounds and fits accents, descenders and long words',()=>{
+ const g=createCanvas(1024,1024).getContext('2d');
+ for(const text of ['Seja bem vindo!','Olá, João! À bientôt, gyp','W'.repeat(60),'Bem-vindo ao VimoBr, esperamos que tenha uma ótima experiência']){
+  const layout=layoutWelcomeText(g,text);
+  assert.ok(layout.rows.length>=1&&layout.rows.length<=2);
+  assert.ok(layout.width<=790&&layout.height<=164);
+  assert.ok(layout.rows.every(r=>r.ascent>0&&r.descent>=0&&Number.isFinite(r.left)&&Number.isFinite(r.right)));
+  assert.equal(layout.rows.map(r=>r.text).join('').replace(/\s/g,''),text.replace(/\s/g,''));
+ }
+});
+test('welcome decoration is deterministic and long messages render as valid PNG',async()=>{
+ const canvas=createCanvas(96,96),g=canvas.getContext('2d');g.fillStyle='#183044';g.fillRect(0,0,96,96);
+ const options=parseWelcomeQuery({image:url,text:'Olá, João! Seja muito bem-vindo ao nosso servidor.',color:'#5522ff'});
+ const deps={loadSource:async()=>canvas};
+ const a=await renderWelcome(options,deps),b=await renderWelcome(options,deps);
+ assert.deepEqual(a,b);
+ assert.equal(a.readUInt32BE(16),1024);
 });

@@ -65,6 +65,100 @@ function rounded(ctx,x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,
 function cover(ctx,img,x,y,w,h){const s=Math.max(w/img.width,h/img.height);ctx.drawImage(img,x+(w-img.width*s)/2,y+(h-img.height*s)/2,img.width*s,img.height*s)}
 function strokeGlow(ctx,color,width=4,blur=24){ctx.save();ctx.shadowColor=rgba(color,1);ctx.shadowBlur=blur;ctx.lineWidth=width+2;ctx.strokeStyle=rgba(color,.85);ctx.stroke();ctx.restore();ctx.lineWidth=width;ctx.strokeStyle=color;ctx.stroke()}
 function circle(ctx,x,y,r){ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.closePath()}
+// Measure visible ink rather than relying on a middle baseline or stretched glyphs.
+const segmenter=new Intl.Segmenter('pt-BR',{granularity:'grapheme'});
+function inkMetrics(ctx,text,fs){
+ const m=ctx.measureText(text);
+ const left=Number.isFinite(m.actualBoundingBoxLeft)?m.actualBoundingBoxLeft:0;
+ const right=Number.isFinite(m.actualBoundingBoxRight)?m.actualBoundingBoxRight:m.width;
+ return {text,left,right,width:Math.max(m.width,left+right),ascent:Math.max(0,m.actualBoundingBoxAscent||fs*.78),descent:Math.max(0,m.actualBoundingBoxDescent||fs*.12)};
+}
+export function layoutWelcomeText(ctx,text,maxWidth=790){
+ prepareFont();ctx.save();ctx.textAlign='left';ctx.textBaseline='alphabetic';
+ try{
+  for(let fs=76;fs>=18;fs-=2){
+   ctx.font=fs+'px "'+FONT+'"';
+   const fits=s=>inkMetrics(ctx,s,fs).width<=maxWidth;
+   let lines=[text];
+   if(!fits(text)){
+    if(fs>56)continue;
+    lines=[];let line='';
+    for(const word of text.split(' ')){
+     const joined=line?line+' '+word:word;
+     if(fits(joined)){line=joined;continue}
+     if(line){lines.push(line);line=''}
+     if(fits(word)){line=word;continue}
+     for(const {segment} of segmenter.segment(word)){
+      if(line&&!fits(line+segment)){lines.push(line);line=''}
+      line+=segment;
+     }
+    }
+    if(line)lines.push(line);
+   }
+   if(lines.length>2||lines.some(s=>!fits(s)))continue;
+   const rows=lines.map(s=>inkMetrics(ctx,s,fs)),gap=Math.round(fs*.18);
+   const height=rows.reduce((n,row)=>n+row.ascent+row.descent,0)+gap*(rows.length-1);
+   if(height>164)continue;
+   return {fontSize:fs,rows,height,gap,width:Math.max(...rows.map(row=>row.width))};
+  }
+  throw Error('Welcome text layout unavailable');
+ }finally{ctx.restore()}
+}
+function seededRandom(text){
+ let seed=2166136261;for(const ch of text){seed=Math.imul(seed^ch.codePointAt(0),16777619)}
+ return ()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296};
+}
+function mote(g,x,y,r,color,alpha,white=false){
+ const glow=g.createRadialGradient(x,y,0,x,y,r*4);
+ glow.addColorStop(0,rgba(color,alpha*.7));glow.addColorStop(1,rgba(color,0));
+ g.fillStyle=glow;g.fillRect(x-r*4,y-r*4,r*8,r*8);
+ circle(g,x,y,r);g.fillStyle=white?'rgba(255,255,255,'+alpha+')':rgba(color,alpha);g.fill();
+}
+function spark(g,x,y,r,color){
+ g.save();g.translate(x,y);g.shadowColor=rgba(color,.9);g.shadowBlur=14;
+ g.beginPath();g.moveTo(0,-r);g.quadraticCurveTo(1,-1,r*.7,0);g.quadraticCurveTo(1,1,0,r);g.quadraticCurveTo(-1,1,-r*.7,0);g.quadraticCurveTo(-1,-1,0,-r);g.fillStyle='rgba(255,255,255,.8)';g.fill();g.restore();
+}
+function drawParticles(g,color,cx,cy,avatarR,seed){
+ const rand=seededRandom(seed);
+ for(let i=0;i<58;i++){
+  const x=60+rand()*904,y=60+rand()*904,r=1+rand()*3.2,alpha=.12+rand()*.3;
+  if(Math.hypot(x-cx,y-cy)<avatarR+22||(y>620&&y<890&&Math.abs(x-cx)<450))continue;
+  mote(g,x,y,r,color,alpha,i%5===0);
+ }
+ for(let i=0;i<22;i++){
+  const a=i*Math.PI*2/22+(rand()-.5)*.19,d=avatarR+27+rand()*67;
+  const x=cx+Math.cos(a)*d,y=cy+Math.sin(a)*d;
+  if(y>625)continue;
+  mote(g,x,y,1.2+rand()*2.5,color,.32+rand()*.38,i%4===0);
+ }
+ for(const [dx,dy,r] of [[-205,-119,10],[189,-146,7],[-234,42,5],[207,106,8],[-119,-218,5]])spark(g,cx+dx,cy+dy,r,color);
+}
+function arcDetail(g,cx,cy,r,start,end,color,width){
+ g.save();g.beginPath();g.arc(cx,cy,r,start,end);g.lineCap='round';g.lineWidth=width;g.strokeStyle=color;g.stroke();g.restore();
+}
+function drawCaption(g,text,color,cx){
+ const {fontSize,rows,height,gap,width}=layoutWelcomeText(g,text);
+ const bw=Math.min(890,Math.max(300,width+88)),bh=Math.max(110,height+54),bx=cx-bw/2,by=650;
+ rounded(g,bx,by,bw,bh,32);
+ g.save();g.shadowColor=rgba(color,.78);g.shadowBlur=34;g.fillStyle='rgba(9,5,12,.86)';g.fill();g.restore();
+ const glass=g.createLinearGradient(bx,by,bx,by+bh);glass.addColorStop(0,'rgba(255,255,255,.18)');glass.addColorStop(.38,rgba(color,.14));glass.addColorStop(1,'rgba(0,0,0,.28)');g.fillStyle=glass;g.fill();
+ g.lineWidth=2.5;g.strokeStyle=rgba(color,.84);g.stroke();
+ rounded(g,bx+6,by+6,bw-12,bh-12,26);g.strokeStyle='rgba(255,255,255,.13)';g.lineWidth=1;g.stroke();
+ g.save();rounded(g,bx+6,by+6,bw-12,bh-12,26);g.clip();
+ const shine=g.createLinearGradient(bx,by,bx+bw*.75,by+bh*.35);shine.addColorStop(0,'rgba(255,255,255,.2)');shine.addColorStop(1,'rgba(255,255,255,0)');
+ g.beginPath();g.moveTo(bx,by);g.lineTo(bx+bw*.75,by);g.quadraticCurveTo(bx+bw*.25,by+bh*.25,bx,by+bh*.3);g.closePath();g.fillStyle=shine;g.fill();g.restore();
+ g.save();g.font=fontSize+'px "'+FONT+'"';g.textAlign='left';g.textBaseline='alphabetic';
+ const [r,gr,b]=rgb(color),luma=.2126*r+.7152*gr+.0722*b;
+ const mix=luma<75?.52:.18;
+ const ink='rgb('+[r,gr,b].map(v=>Math.round(v+(255-v)*mix)).join(',')+')';
+ let cursor=by+(bh-height)/2;
+ for(const row of rows){
+  const baseline=cursor+row.ascent,origin=cx+(row.left-row.right)/2;
+  g.shadowColor=rgba(color,.85);g.shadowBlur=16;g.fillStyle=ink;g.fillText(row.text,origin,baseline);
+  cursor+=row.ascent+row.descent+gap;
+ }
+ g.restore();
+}
 export async function renderWelcome(options,{loadSource=readWelcomeImage}={}){
  const img=await loadSource(options.image);prepareFont();
  const {text,color}=options,size=WELCOME_SIZE,canvas=createCanvas(size,size),g=canvas.getContext('2d');
@@ -78,16 +172,15 @@ export async function renderWelcome(options,{loadSource=readWelcomeImage}={}){
  const reflection=g.createLinearGradient(80,22,370,325);reflection.addColorStop(0,'rgba(255,255,255,.34)');reflection.addColorStop(.42,'rgba(255,255,255,.12)');reflection.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=reflection;g.fill();g.restore();
  const edge=g.createRadialGradient(96,82,5,96,82,400);edge.addColorStop(0,'rgba(255,255,255,.17)');edge.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=edge;g.fillRect(x,y,w,h);
  const halo=g.createRadialGradient(cx,cy,avatarR*.78,cx,cy,avatarR+85);halo.addColorStop(0,rgba(color,.48));halo.addColorStop(.38,rgba(color,.28));halo.addColorStop(1,rgba(color,0));g.fillStyle=halo;g.fillRect(cx-260,cy-260,520,520);
+ drawParticles(g,color,cx,cy,avatarR,options.image+'|'+text+'|'+color);
  g.save();circle(g,cx,cy,avatarR);g.clip();g.fillStyle='#111';g.fillRect(cx-avatarR,cy-avatarR,avatarR*2,avatarR*2);cover(g,img,cx-avatarR,cy-avatarR,avatarR*2,avatarR*2);g.restore();
  circle(g,cx,cy,avatarR+5);strokeGlow(g,color,5,36);
  circle(g,cx,cy,avatarR+12);g.lineWidth=1.5;g.strokeStyle=rgba(color,.56);g.stroke();
- let fs=76;for(;fs>22;fs-=2){g.font=fs+'px "'+FONT+'"';if(g.measureText(text).width<=800)break}
- g.font=fs+'px "'+FONT+'"';const tw=Math.min(800,g.measureText(text).width),bw=Math.min(886,Math.max(300,tw+76)),bh=Math.max(100,fs+50),bx=cx-bw/2,by=650;
- rounded(g,bx,by,bw,bh,32);
- g.save();g.shadowColor=rgba(color,.75);g.shadowBlur=32;g.fillStyle='rgba(9,5,12,.76)';g.fill();g.restore();
- const glass=g.createLinearGradient(bx,by,bx,by+bh);glass.addColorStop(0,'rgba(255,255,255,.19)');glass.addColorStop(.45,rgba(color,.15));glass.addColorStop(1,'rgba(0,0,0,.22)');g.fillStyle=glass;g.fill();
- g.lineWidth=2.5;g.strokeStyle=rgba(color,.82);g.stroke();
- g.save();g.font=fs+'px "'+FONT+'"';g.textAlign='center';g.textBaseline='middle';g.shadowColor=rgba(color,1);g.shadowBlur=22;g.fillStyle=color;g.fillText(text,cx,by+bh/2,800);g.shadowBlur=0;g.lineWidth=.65;g.strokeStyle='rgba(255,255,255,.46)';g.strokeText(text,cx,by+bh/2,800);g.restore();
+ // Segmented orbital accents and a short specular arc on the outer ring.
+ arcDetail(g,cx,cy,avatarR+19,-2.65,-1.78,'rgba(255,255,255,.56)',2);
+ arcDetail(g,cx,cy,avatarR+19,.18,.7,rgba(color,.9),2.5);
+ arcDetail(g,cx,cy,avatarR+5,3.7,4.8,'rgba(255,255,255,.66)',2);
+ drawCaption(g,text,color,cx);
  g.restore();
  rounded(g,x,y,w,h,r);strokeGlow(g,color,5,34);
  rounded(g,x+6,y+6,w-12,h-12,r-6);g.strokeStyle='rgba(255,255,255,.28)';g.lineWidth=1;g.stroke();
