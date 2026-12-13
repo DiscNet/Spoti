@@ -302,6 +302,10 @@
   ],
   "rewrites": [
     {
+      "source": "/api/welcome-compact",
+      "destination": "/api/brat?format=welcome-compact"
+    },
+    {
       "source": "/api/welcome",
       "destination": "/api/brat?format=welcome"
     },

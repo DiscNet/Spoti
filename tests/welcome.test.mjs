@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {createCanvas,loadImage} from '@napi-rs/canvas';
-import {parseWelcomeQuery,readWelcomeImage,renderWelcome,rasterDimensions,layoutWelcomeText,layoutWelcomeCaption} from '../server/welcome-render.js';
+import {parseWelcomeQuery,readWelcomeImage,renderWelcome,rasterDimensions,layoutWelcomeText,layoutWelcomeCaption,layoutWelcomeCompact,renderWelcomeCompact} from '../server/welcome-render.js';
 const url='https://www.vimobr.space/uploaded/'+'a'.repeat(32)+'/12345678-1234-1234-1234-123456789abc.png';
 test('welcome accepts public upload and Discord image links, rejects other hosts and invalid input',()=>{
  assert.deepEqual(parseWelcomeQuery({image:url}),{image:url,text:'Seja bem vindo!',subtext:'Siga as regras e aproveite bem!',color:'#ff2525'});
@@ -78,4 +78,30 @@ test('subtitle renders visible pixels and docs sends subtext without affecting B
  const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
  assert.ok(read('docs.html').includes('id="welcome-subtext"'));
  assert.ok(read('docs.js').includes("u.searchParams.set('subtext',subtext.value.trim())"));
+});
+
+test('compact caption fits two rows each and retains complete text',()=>{
+ const g=createCanvas(1024,384).getContext('2d');
+ for(const [text,subtext] of [['Seja bem vindo!','Siga as regras e aproveite bem!'],['W'.repeat(60),'W'.repeat(90)],['Olá, João!','']]){
+  const l=layoutWelcomeCompact(g,text,subtext);
+  assert.ok(l.boxHeight<=268&&l.boxWidth===622&&l.title.width<=554);
+  assert.equal(l.title.rows.map(r=>r.text).join('').replace(/\s/g,''),text.replace(/\s/g,''));
+  if(subtext){assert.ok(l.subtitle.width<=554);assert.equal(l.subtitle.rows.map(r=>r.text).join('').replace(/\s/g,''),subtext.replace(/\s/g,''))}else assert.equal(l.subtitle,null);
+ }
+});
+test('compact renderer emits real landscape PNG and keeps avatar on left',async()=>{
+ const src=createCanvas(96,96),g=src.getContext('2d');g.fillStyle='#326fce';g.fillRect(0,0,96,96);
+ const opts=parseWelcomeQuery({image:url}),deps={loadSource:async()=>src};
+ const a=await renderWelcomeCompact(opts,deps),b=await renderWelcomeCompact({...opts,subtext:''},deps);
+ assert.equal(a.readUInt32BE(16),1024);assert.equal(a.readUInt32BE(20),384);assert.notDeepEqual(a,b);
+ const out=createCanvas(1024,384),ctx=out.getContext('2d');ctx.drawImage(await loadImage(a),0,0);
+ const center=ctx.getImageData(181,192,1,1).data;assert.ok(center[2]>center[0]+80);
+ const border=ctx.getImageData(512,18,1,1).data;assert.ok(border[0]>border[2]+100);
+ assert.ok(ctx.getImageData(0,0,1,1).data[3]<32);
+});
+test('compact uses same authenticated image handler, distinct filename and Docs console',()=>{
+ const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
+ assert.ok(JSON.parse(read('vercel.json')).rewrites.some(r=>r.source==='/api/welcome-compact'&&r.destination==='/api/brat?format=welcome-compact'));
+ const api=read('api/brat.js');assert.ok(api.indexOf('await authorizeApiKey')<api.indexOf('await renderWelcomeCompact(options)'));assert.ok(api.includes("welcome-compact.png"));
+ assert.ok(read('docs.html').includes('id="welcome-compact-form"'));assert.ok(read('docs.js').includes("mountBratConsole('welcome-compact','/api/welcome-compact','png')"));
 });

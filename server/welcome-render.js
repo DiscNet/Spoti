@@ -206,3 +206,67 @@ export async function renderWelcome(options,{loadSource=readWelcomeImage}={}){
  rounded(g,x+6,y+6,w-12,h-12,r-6);g.strokeStyle='rgba(255,255,255,.28)';g.lineWidth=1;g.stroke();
  const bytes=await canvas.encode('png');if(bytes.length>4*1024*1024)throw Object.assign(Error('PNG too large'),{name:'WelcomeTooLarge'});return bytes;
 }
+
+// Horizontal counterpart: same secure image loader, fonts and rendering primitives.
+export const WELCOME_COMPACT_WIDTH=1024,WELCOME_COMPACT_HEIGHT=384;
+export function layoutWelcomeCompact(ctx,text,subtext=DEFAULT_SUBTEXT){
+ const title=layoutWelcomeText(ctx,text,554,{start:64,min:14,wrapAt:52,maxHeight:118});
+ const subtitle=subtext?layoutWelcomeText(ctx,subtext,554,{family:SUBFONT,start:Math.min(30,Math.max(14,Math.floor(title.fontSize*.58/2)*2)),min:12,wrapAt:30,maxHeight:68}):null;
+ const gap=subtitle?12:0,height=title.height+gap+(subtitle?.height||0);
+ return {title,subtitle,gap,height,boxHeight:Math.max(112,height+54),boxWidth:622};
+}
+export async function renderWelcomeCompact(options,{loadSource=readWelcomeImage}={}){
+ const img=await loadSource(options.image);prepareFont();
+ const {text,subtext=DEFAULT_SUBTEXT,color}=options,W=WELCOME_COMPACT_WIDTH,H=WELCOME_COMPACT_HEIGHT;
+ const canvas=createCanvas(W,H),g=canvas.getContext('2d');
+ g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';
+ const x=18,y=18,w=W-36,h=H-36,r=46,cx=181,cy=192,ar=108;
+ g.save();rounded(g,x,y,w,h,r);g.clip();
+ g.fillStyle='#100d14';g.fillRect(x,y,w,h);cover(g,img,x,y,w,h);
+ const dark=g.createLinearGradient(x,0,W,0);
+ dark.addColorStop(0,'rgba(0,0,0,.47)');dark.addColorStop(.36,'rgba(0,0,0,.67)');dark.addColorStop(1,'rgba(0,0,0,.82)');
+ g.fillStyle=dark;g.fillRect(x,y,w,h);
+ const halo=g.createRadialGradient(cx,cy,ar*.62,cx,cy,ar+83);
+ halo.addColorStop(0,rgba(color,.48));halo.addColorStop(.5,rgba(color,.25));halo.addColorStop(1,rgba(color,0));g.fillStyle=halo;g.fillRect(x,y,w,h);
+ // Long sweeping reflection, fitted to the shallow landscape frame.
+ g.beginPath();g.moveTo(x,y);g.lineTo(700,y);g.bezierCurveTo(550,61,330,67,226,118);g.bezierCurveTo(125,165,59,208,x,246);g.closePath();
+ const light=g.createLinearGradient(65,18,415,207);
+ light.addColorStop(0,'rgba(255,255,255,.34)');light.addColorStop(.48,'rgba(255,255,255,.11)');light.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=light;g.fill();
+ const l=layoutWelcomeCompact(g,text,subtext),bx=344,by=cy-l.boxHeight/2,bw=l.boxWidth,bh=l.boxHeight;
+ const rand=seededRandom(options.image+'|'+text+'|'+color+'|compact');
+ for(let i=0;i<60;i++){
+  const px=40+rand()*(W-80),py=35+rand()*(H-70),pr=1+rand()*2.5,alpha=.14+rand()*.36;
+  if(Math.hypot(px-cx,py-cy)<ar+15||px>bx-10&&px<bx+bw+10&&py>by-12&&py<by+bh+12)continue;
+  mote(g,px,py,pr,color,alpha,i%5===0);
+ }
+ for(const [dx,dy,s] of [[-123,-96,7],[123,-92,9],[121,110,5],[-120,86,5]])spark(g,cx+dx,cy+dy,s,color);
+ g.save();circle(g,cx,cy,ar);g.clip();g.fillStyle='#111';g.fillRect(cx-ar,cy-ar,ar*2,ar*2);cover(g,img,cx-ar,cy-ar,ar*2,ar*2);g.restore();
+ circle(g,cx,cy,ar+4);strokeGlow(g,color,4,25);
+ circle(g,cx,cy,ar+11);g.lineWidth=1.3;g.strokeStyle=rgba(color,.54);g.stroke();
+ arcDetail(g,cx,cy,ar+16,-2.85,-1.65,'rgba(255,255,255,.54)',1.8);
+ arcDetail(g,cx,cy,ar+16,.22,1.15,rgba(color,.87),2);
+ // Compact glass plate. Center the two-line block vertically, align its ink at left.
+ rounded(g,bx,by,bw,bh,27);
+ g.save();g.shadowColor=rgba(color,.6);g.shadowBlur=24;g.fillStyle='rgba(9,5,12,.8)';g.fill();g.restore();
+ const glass=g.createLinearGradient(bx,by,bx+bw*.35,by+bh);
+ glass.addColorStop(0,'rgba(255,255,255,.19)');glass.addColorStop(.4,rgba(color,.13));glass.addColorStop(1,'rgba(0,0,0,.22)');g.fillStyle=glass;g.fill();
+ g.strokeStyle=rgba(color,.75);g.lineWidth=2;g.stroke();
+ rounded(g,bx+5,by+5,bw-10,bh-10,22);g.strokeStyle='rgba(255,255,255,.14)';g.lineWidth=1;g.stroke();
+ g.save();rounded(g,bx+5,by+5,bw-10,bh-10,22);g.clip();
+ const gloss=g.createLinearGradient(bx,by,bx+bw*.8,by+bh*.4);gloss.addColorStop(0,'rgba(255,255,255,.2)');gloss.addColorStop(1,'rgba(255,255,255,0)');
+ g.beginPath();g.moveTo(bx,by);g.lineTo(bx+bw*.8,by);g.quadraticCurveTo(bx+bw*.3,by+bh*.25,bx,by+bh*.42);g.closePath();g.fillStyle=gloss;g.fill();g.restore();
+ const [red,green,blue]=rgb(color),mix=(.2126*red+.7152*green+.0722*blue)<75?.52:.18;
+ const ink='rgb('+[red,green,blue].map(v=>Math.round(v+(255-v)*mix)).join(',')+')';
+ g.save();g.textAlign='left';g.textBaseline='alphabetic';
+ let cursor=by+(bh-l.height)/2;
+ g.font=l.title.fontSize+'px "'+FONT+'"';g.shadowColor=rgba(color,.85);g.shadowBlur=12;g.fillStyle=ink;
+ for(const row of l.title.rows){g.fillText(row.text,bx+34+row.left,cursor+row.ascent);cursor+=row.ascent+row.descent+l.title.gap}
+ if(l.subtitle){
+  cursor+=l.gap-l.title.gap;g.font=l.subtitle.fontSize+'px "'+SUBFONT+'"';g.shadowColor='rgba(0,0,0,.7)';g.shadowBlur=5;g.fillStyle='rgba(255,255,255,.9)';
+  for(const row of l.subtitle.rows){g.fillText(row.text,bx+34+row.left,cursor+row.ascent);cursor+=row.ascent+row.descent+l.subtitle.gap}
+ }
+ g.restore();g.restore();
+ rounded(g,x,y,w,h,r);strokeGlow(g,color,4,26);
+ rounded(g,x+5,y+5,w-10,h-10,r-5);g.strokeStyle='rgba(255,255,255,.26)';g.lineWidth=1;g.stroke();
+ const bytes=await canvas.encode('png');if(bytes.length>4*1024*1024)throw Object.assign(Error('PNG too large'),{name:'WelcomeTooLarge'});return bytes;
+}

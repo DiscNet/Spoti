@@ -1,6 +1,6 @@
 function mountBratConsole(prefix,path,format){
 const $=id=>document.getElementById(id.replace(/^brat-/,prefix+'-'));
-const isWelcome=prefix==='welcome',filename=(isWelcome?'welcome':'brat')+'.'+format,media='image/'+format;
+const isWelcome=prefix==='welcome'||prefix==='welcome-compact',filename=(isWelcome?prefix:'brat')+'.'+format,media='image/'+format;
 if(!$('brat-form'))return;
 const form=$('brat-form'),text=$('brat-text'),count=$('brat-count'),urlField=$('brat-url'),curl=$('brat-curl'),submit=$('brat-submit'),preview=$('brat-preview'),placeholder=$('brat-placeholder'),status=$('brat-status'),http=$('brat-http'),meta=$('brat-meta'),download=$('brat-download');
 const apiKey=$('brat-api-key'),image=isWelcome?$('brat-image'):null,color=isWelcome?$('brat-color'):null,subtext=isWelcome?$('brat-subtext'):null,subcount=isWelcome?$('brat-subtext-count'):null;
@@ -39,6 +39,7 @@ sync();
 mountBratConsole('brat','/api/brat','png');
 mountBratConsole('brat-gif','/api/brat-gif','gif');
 mountBratConsole('welcome','/api/welcome','png');
+mountBratConsole('welcome-compact','/api/welcome-compact','png');
 
 // Catalogue is independent of each route's console. Native details preserve form/results.
 const catalog=document.getElementById('docs-catalog');
