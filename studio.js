@@ -1,19 +1,166 @@
 (() => {
- 'use strict';
- document.addEventListener('DOMContentLoaded',()=>{
-   const art=document.querySelector('#panel-spotify .art');
-   if(art&&'IntersectionObserver' in window){
-     const observer=new IntersectionObserver(([entry])=>{art.dataset.studioVisible=String(entry.isIntersecting)},{threshold:.08});
-     observer.observe(art);
-   }
-   const allowed=new Set(['instagram','local-audio','image-lab']);
-   for(const button of document.querySelectorAll('[data-studio-open]')){
-     button.addEventListener('click',()=>{
-       const tool=button.dataset.studioOpen;
-       if(!allowed.has(tool)||!window.SpotiNavigation?.open(tool))return;
-       document.querySelector('[role="tab"][aria-selected="true"]')?.focus();
-       window.scrollTo({top:0,behavior:'instant'});
-     });
-   }
- },{once:true});
+  'use strict';
+
+  document.addEventListener('DOMContentLoaded', () => {
+    const art = document.querySelector('#panel-spotify .art');
+    if (art && 'IntersectionObserver' in window) {
+      const observer = new IntersectionObserver(([entry]) => {
+        art.dataset.studioVisible = String(entry.isIntersecting);
+      }, { threshold: .08 });
+      observer.observe(art);
+    }
+
+    const categories = [...document.querySelectorAll('.category-tabs .category-tab')];
+    const tabs = [...document.querySelectorAll('.tool-tabs .tool-tab[data-tool]')];
+    const activeTab = () => tabs.find(tab => tab.getAttribute('aria-selected') === 'true');
+
+    // Reveal just the clipped part of a tab. Scrolling the document here would
+    // disturb the editor or player when a tool is restored from a deep link.
+    function reveal(button) {
+      if (!button) return;
+      const bar = button.parentElement;
+      const left = button.offsetLeft - bar.scrollLeft;
+      const right = left + button.offsetWidth - bar.clientWidth;
+      if (left < 0) bar.scrollLeft += left - 4;
+      else if (right > 0) bar.scrollLeft += right + 4;
+    }
+    function revealSelection() {
+      reveal(categories.find(item => item.getAttribute('aria-pressed') === 'true'));
+      reveal(activeTab());
+    }
+    let frame;
+    function scheduleReveal() {
+      if (frame) return;
+      frame = requestAnimationFrame(() => {
+        frame = 0;
+        revealSelection();
+      });
+    }
+    function openTool(tab) {
+      if (!tab || !window.SpotiNavigation?.open(tab.dataset.tool)) return;
+      window.scrollTo({ top: 0, behavior: 'instant' });
+      tab.focus({ preventScroll: true });
+      scheduleReveal();
+    }
+    document.addEventListener('spoti:tool', scheduleReveal);
+    window.addEventListener('resize', scheduleReveal, { passive: true });
+    document.querySelector('.tool-tabs')?.addEventListener('transitionend', event => {
+      if (event.propertyName === 'width') scheduleReveal();
+    });
+    document.fonts?.ready.then(scheduleReveal);
+    scheduleReveal();
+
+    const shortcuts = new Set(['instagram', 'local-audio', 'image-lab']);
+    for (const button of document.querySelectorAll('[data-studio-open]')) {
+      button.addEventListener('click', () => {
+        if (shortcuts.has(button.dataset.studioOpen)) {
+          openTool(tabs.find(tab => tab.dataset.tool === button.dataset.studioOpen));
+        }
+      });
+    }
+
+    const dialog = document.getElementById('work-finder');
+    const trigger = document.getElementById('work-find');
+    if (!dialog?.showModal || !trigger) return;
+    const field = document.getElementById('work-query');
+    const matches = document.getElementById('work-matches');
+    const status = document.getElementById('work-count');
+    const normalize = text => text.toLocaleLowerCase('pt-BR').normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '').trim();
+    const names = new Map(categories.map(button => [button.dataset.category, button.textContent.trim()]));
+    const aliases = {
+      spotify: 'música faixa álbum playlist mp3',
+      instagram: 'reels publicação foto vídeo',
+      youtube: 'vídeo música mp3 mp4',
+      'download-other': 'tiktok vídeo',
+      'local-audio': 'converter mp3 extrair som vídeo',
+      shazam: 'reconhecer identificar música',
+      'image-lab': 'editar foto textura efeitos halftone dither ascii pixel mosaico',
+      'image-generator': 'gerar criar imagem inteligência artificial prompt',
+      'image-upscale': 'ampliar imagem resolução 2x 4x',
+      'image-other': 'remover fundo recorte transparente',
+      'video-cut': 'cortar recortar aparar duração proporção tamanho',
+      'video-lab': 'editar efeitos blur desfoque velocidade ascii',
+      nick: 'nome letras fontes tipografia símbolos',
+      'liquid-glass-lab': 'vidro refração óptica',
+      megadrive: 'sega', nes: 'famicom', n64: 'n64', ps2: 'ps2', psp: 'playstation portable',
+      android: 'apk', jelly: 'jelly arena'
+    };
+    const entries = tabs.map(tab => {
+      const tool = tab.dataset.tool;
+      const group = names.get(tab.dataset.category);
+      const label = tab.textContent.trim();
+      const title = normalize(label);
+      return { tab, group, label, title, search: normalize([label, group, aliases[tool]].join(' ')) };
+    });
+    function render() {
+      const term = normalize(field.value);
+      const words = term.split(/\s+/);
+      const results = entries.filter(entry => words.every(word => entry.search.includes(word)));
+      if (term) results.sort((a, b) => Number(b.title.startsWith(term)) - Number(a.title.startsWith(term)));
+      status.textContent = results.length === 0 ? 'Nenhuma ferramenta encontrada. Tente outro nome.'
+        : results.length === 1 ? '1 ferramenta' : results.length + ' ferramentas';
+      const list = document.createDocumentFragment();
+      for (const { tab, label, group } of results) {
+        const item = document.createElement('button');
+        item.type = 'button';
+        const icon = tab.querySelector('svg')?.cloneNode(true);
+        if (icon) {
+          icon.setAttribute('aria-hidden', 'true');
+          item.append(icon);
+        }
+        const name = document.createElement('span');
+        name.textContent = label;
+        const category = document.createElement('small');
+        category.textContent = group;
+        item.append(name, category);
+        if (tab === activeTab()) item.setAttribute('aria-current', 'true');
+        item.addEventListener('click', () => {
+          dialog.close();
+          openTool(tab);
+        });
+        list.append(item);
+      }
+      matches.replaceChildren(list);
+      matches.scrollTop = 0;
+    }
+    function show() {
+      field.value = '';
+      render();
+      dialog.showModal();
+      field.focus();
+    }
+    if (/Mac|iPhone|iPad/.test(navigator.platform)) trigger.querySelector('kbd').textContent = '⌘ K';
+    trigger.hidden = false;
+    trigger.addEventListener('click', show);
+    document.getElementById('work-close').addEventListener('click', () => dialog.close());
+    field.addEventListener('input', render);
+    document.addEventListener('keydown', event => {
+      if (!(event.ctrlKey || event.metaKey) || event.key.toLowerCase() !== 'k' ||
+          event.altKey || event.isComposing || event.repeat || !trigger.getClientRects().length ||
+          document.querySelector('dialog[open]') || event.target.closest('input,textarea,select,[contenteditable]')) return;
+      event.preventDefault();
+      show();
+    });
+    dialog.addEventListener('keydown', event => {
+      if (event.isComposing) return;
+      if (event.target === field && event.key === 'Enter') {
+        event.preventDefault();
+        matches.firstElementChild?.click();
+        return;
+      }
+      if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
+      const items = [field, ...matches.children];
+      const i = items.indexOf(event.target);
+      if (i === -1) return;
+      event.preventDefault();
+      items[(i + (event.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length].focus();
+    });
+    dialog.addEventListener('click', event => {
+      if (event.target !== dialog) return;
+      const rect = dialog.getBoundingClientRect();
+      if (event.clientX < rect.left || event.clientX > rect.right ||
+          event.clientY < rect.top || event.clientY > rect.bottom) dialog.close();
+    });
+  }, { once: true });
 })();
