@@ -1,19 +1,21 @@
+import {fixedCurve,fixedProduct} from './fixed-motion.js';
 import {roundedLineInterval} from './rounded-rect.js?v=1';
 // Growth ray: sharedassets0 #1354, ShootScaleChange #2539,
 // GunTransform #2277, Ability #2182, ScaleChanger #2596.
 export const GROWTH=Object.freeze({id:26,prepareTicks:35,fireTicks:20,cooldown:2.5,range:100,offset:2.46,offsetY:.35,recoil:.35,playerMultiplier:.800000011920929,multiplier:.800000011920929,smallMultiplier:1.399999976158142,smallInverseMass:.05000000074505806,minScale:.1,maxScale:5,flareSeconds:1/3,blackHoleFactor:.01999999955});
 // Serialized fixed-point keys: time, value, inSlope, outSlope.
 // ScaleChanger.UpdateSim adds the evaluated value on each simulation tick.
-export const GROWTH_KEYS=Object.freeze([[0,0,-.057167552,-.057167552],[.025938518,-.006519303,-.021715293,-.021715293],[.268516153,.053611945,-.006904286,-.006904286],[.453186035,-.003277991,-.0024093,-.0024093],[.502096355,.000109486,-.015299241,-.015299241]]);
-export function growthCurve(t){
- if(t<=0)return GROWTH_KEYS[0][1];if(t>=GROWTH_KEYS.at(-1)[0])return GROWTH_KEYS.at(-1)[1];
- let i=1;while(t>GROWTH_KEYS[i][0])i++;
- const [a,v,,out]=GROWTH_KEYS[i-1],[b,w,inSlope]=GROWTH_KEYS[i],d=b-a,u=(t-a)/d,u2=u*u,u3=u2*u;
- return (2*u3-3*u2+1)*v+(u3-2*u2+u)*d*out+(-2*u3+3*u2)*w+(u3-u2)*d*inSlope
-}
+const rawKeys=[
+ [0n,0n,-245532768n,-245532768n],
+ [111405088n,-28000192n,-93266472n,-93266472n],
+ [1153268096n,230261552n,-29653684n,-29653684n],
+ [1946419200n,-14078864n,-10347865n,-10347865n],
+ [2156487424n,470240n,-65709740n,-65709740n]
+];
+export const GROWTH_KEYS=Object.freeze(rawKeys.map(row=>row.map(x=>Number(x)/4294967296)));
+export const growthCurve=t=>fixedCurve(rawKeys,t);
 // Arena-only balancing: three accepted increases per player per round.
 export const PLAYER_GROWTH_LIMIT=3;
-export const PLAYER_GROWTH_BOOST=1.8;
 export function reserveGrowth(target,kind){
  if(!target||target.eliminated||target.swallowed)return false;
  if(kind!=='player')return true;
@@ -22,12 +24,14 @@ export function reserveGrowth(target,kind){
  target.growthCount=count+1;return true;
 }
 export function growthMultiplier(target,player=false){
- if(player)return GROWTH.playerMultiplier*PLAYER_GROWTH_BOOST;
+ if(player)return GROWTH.playerMultiplier;
  return (target.sizeFactor||1)/(target.mass||Infinity)>GROWTH.smallInverseMass?GROWTH.smallMultiplier:GROWTH.multiplier
 }
-// Web calibration: retain the recovered curve, but reduce the additive gain.
-export const ARENA_GROWTH_GAIN=.4;
-export function growTick(size,t,multiplier,dt=1/60){return Math.max(GROWTH.minScale,Math.min(GROWTH.maxScale,size+growthCurve(t)*multiplier*ARENA_GROWTH_GAIN*dt*60))}
+// ScaleChanger #2596 and #2597 apply the whole curve once per tick.
+export function growTick(size,t,multiplier,dt=1/60,limit=GROWTH.maxScale){
+ const delta=fixedProduct(growthCurve(t),multiplier);
+ return Math.max(GROWTH.minScale,Math.min(limit,size+delta*(dt*60)))
+}
 // Source XGunRaycastFlare #150, four sprite records, top-down texture rows.
 export const GROWTH_FLARE_FRAMES=Object.freeze([[0,24],[24,23],[47,21],[68,24]]);
 export function growthFlareFrame(age){return Math.max(0,Math.min(3,Math.floor(age/GROWTH.flareSeconds*4)))}

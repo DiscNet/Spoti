@@ -1,9 +1,10 @@
+import {surfaceData} from './surface-data.js';
 import {roundedContact} from './rounded-rect.js?v=1';
 import {resizeDimensions} from './platform-transform.js?v=1';
 // Level6: source archive MonoBehaviours GameSessionHandler (268),
 // BoplBody (247–252), AnimateVelocity (294–299), StickyRoundedRectangle.
 // Curve keys are the recovered AnimationCurve time/value/tangent samples.
-// This is a floating-platform browser approximation, not Unity's DetPhysics solver.
+// Custom platforms without a serialized profile use the web defaults.
 export const MAP_ENTRY_KEYS=Object.freeze([
  [0,0,4.964,4.964],[.2159,1.072,1.261,1.261],
  [.4528,.9577,.03211,.03211],[.5764,1.016,.01585,.01585],
@@ -40,7 +41,9 @@ export function preparePlatform(p,map,w,h){
  const dx=p.x-w/2,dy=p.y-h/2,len=Math.hypot(dx,dy)||1;
  p.entryX=p.x+dx/len*k.entryRadius*map.scale;p.entryY=p.y+dy/len*k.entryRadius*map.scale;
  p.delay=(p.id*37%7)/6*k.maxDelay;
- p.vx=p.vy=p.omega=p.loadX=p.loadY=p.loadTorque=0;
+ const profile=surfaceData(p);
+ p.vx=(profile?.startX||0)*map.scale;p.vy=-(profile?.startY||0)*map.scale;p.omega=-(profile?.spin||0);
+ p.loadX=p.loadY=p.loadTorque=0;
  setPlatformPose(p,p.entryX,p.entryY,p.homeAngle);return p
 }
 // Capsule contact: separating axes from both segment normals and endpoint
@@ -66,11 +69,55 @@ export function islandContact(a,b){
  }
  return best
 }
-export function resolveIslandContacts(platforms,scale){
+// Contact point on the overlap of the two supporting features. For a flat
+// face use its span along the tangent, avoiding a spurious corner torque.
+function feature(p,nx,ny){
+ const c=Math.cos(p.angle),s=Math.sin(p.angle);
+ const x=nx*c+ny*s,y=ny*c-nx*s,h=p.half,v=p.halfY||0;
+ const xx=Math.abs(x)<1e-7?0:Math.sign(x)*h,yy=Math.abs(y)<1e-7?0:Math.sign(y)*v;
+ return {x:p.x+xx*c-yy*s+nx*p.rad,y:p.y+xx*s+yy*c+ny*p.rad,span:(xx?0:h)+(yy?0:v)}
+}
+export function resolveImpact(a,b,nx,ny,scale){
+ const fa=feature(a,nx,ny),fb=feature(b,-nx,-ny);
+ const tangent=(fb.y-fa.y)*nx-(fb.x-fa.x)*ny;
+ const mid=(Math.max(-fa.span,tangent-fb.span)+Math.min(fa.span,tangent+fb.span))*.5;
+ const cx=fa.x-ny*mid,cy=fa.y+nx*mid;
+ const arm=p=>{
+  const x=cx-p.x,y=cy-p.y,d=Math.hypot(x,y)||1;
+  return {x:x/d,y:y/d}
+ };
+ const ra=arm(a),rb=arm(b),ma=surfaceData(a),mb=surfaceData(b);
+ const ia=1/a.mass,ib=1/b.mass,iaa=1/(a.inertia||Infinity),ibb=1/(b.inertia||Infinity);
+ const ta=ra.x*ny-ra.y*nx,tb=rb.x*ny-rb.y*nx;
+ const inertia=1/(ia+ib+ta*ta*iaa+tb*tb*ibb);
+ const relative=()=>({
+  x:(b.vx-a.vx)/scale-b.omega*rb.y+a.omega*ra.y,
+  y:(b.vy-a.vy)/scale+b.omega*rb.x-a.omega*ra.x
+ });
+ const v=relative(),closing=v.x*nx+v.y*ny;
+ if(closing>=0)return 0;
+ function impulse(x,y){
+  a.vx-=x*ia*scale;a.vy-=y*ia*scale;b.vx+=x*ib*scale;b.vy+=y*ib*scale;
+  a.omega-=(ra.x*y-ra.y*x)*iaa;b.omega+=(rb.x*y-rb.y*x)*ibb
+ }
+ const bounce=Math.max(ma?.bounce??(a.stone?.05:0),mb?.bounce??(b.stone?.05:0));
+ const j=-(1+(closing< -2?bounce:0))*closing*inertia;
+ impulse(nx*j,ny*j);
+ const after=relative(),slide=(after.y*nx-after.x*ny)*inertia;
+ const friction=Math.max(ma?.friction??(a.stone?.5:.3),mb?.friction??(b.stone?.5:.3));
+ const dynamic=Math.max(ma?.dynamic??(a.stone?.5:.4),mb?.dynamic??(b.stone?.5:.4));
+ const jt=Math.abs(slide)<j*friction?-slide:-Math.sign(slide)*j*dynamic;
+ impulse(-ny*jt,nx*jt);
+ return -closing
+}
+export function resolveIslandContacts(platforms,scale,onImpact){
  for(let iteration=0;iteration<10;iteration++){
   let any=false;
   for(let i=0;i<platforms.length;i++)for(let j=i+1;j<platforms.length;j++){
-   const a=platforms[i],b=platforms[j];if(a.swallowed||b.swallowed||a.phased||b.phased)continue;const q=islandContact(a,b);if(!q)continue;
+   const a=platforms[i],b=platforms[j];if(a.swallowed||b.swallowed||a.phased||b.phased)continue;
+   const reach=a.half+(a.halfY||0)+a.rad+b.half+(b.halfY||0)+b.rad;
+   if(Math.abs(a.x-b.x)>reach||Math.abs(a.y-b.y)>reach)continue;
+   const q=islandContact(a,b);if(!q)continue;
    const {nx,ny,depth}=q,ia=1/a.mass,ib=1/b.mass,sum=ia+ib;
    // Propagate active carrying only in the direction of the contact.
    // A passive island adopts a new home when pushed, not when bumped
@@ -81,18 +128,14 @@ export function resolveIslandContacts(platforms,scale){
    const separation=depth+Math.max(.002,scale*.0002);
    setPlatformPose(a,a.x-nx*separation*ia/sum,a.y-ny*separation*ia/sum,a.angle);
    setPlatformPose(b,b.x+nx*separation*ib/sum,b.y+ny*separation*ib/sum,b.angle);
-   const closing=(b.vx-a.vx)*nx+(b.vy-a.vy)*ny;
-   // Boulder.Drop uses a restitution of 0.5. Settle small contacts instead
-   // of converting gravity into visible jitter each step.
-   if(closing<0){
-    const restitution=(a.stone||b.stone)&&closing< -2*scale?.5:0;
-    const impulse=-(1+restitution)*closing/sum;a.vx-=nx*impulse*ia;a.vy-=ny*impulse*ia;b.vx+=nx*impulse*ib;b.vy+=ny*impulse*ib}
+   const speed=resolveImpact(a,b,nx,ny,scale);
+   if(onImpact&&speed>8)onImpact(a,b,speed);
    any=true;
   }
   if(!any)break;
  }
 }
-export function advancePlatforms(map,dt,players=[],extraContacts=null){
+export function advancePlatforms(map,dt,players=[],extraContacts=null,onImpact=null){
  const k=PLATFORM_RULES;
  if(map.intro<k.entrySeconds+k.maxDelay){
   map.intro=Math.min(k.entrySeconds+k.maxDelay,map.intro+dt);
@@ -100,14 +143,38 @@ export function advancePlatforms(map,dt,players=[],extraContacts=null){
   return false
  }
  const living=map.platforms.filter(p=>!p.swallowed&&!p.phased);if(!living.length)return true;
+ // AnimateVelocity.UpdateSim applies linear/rotational drive once per
+ // simulation tick. Collision substeps only advance the resulting pose.
+ for(const p of living){
+  const m=surfaceData(p);if(!m)continue;
+  const ticks=dt*60,weight=clamp(p.holeWeight??(p.holePulled?1:0),0,1);
+  p.holeBlend=(p.holeBlend||0)+(weight-(p.holeBlend||0))*(1-Math.exp(-dt*12));
+  const spring=m.speed*(1-p.holeBlend),damp=m.mu*(1-p.holeBlend)+.8*p.holeBlend;
+  p.vx+=((p.homeX-p.x)*spring-p.vx*damp+p.loadX)*dt;
+  p.vy+=((p.homeY-p.y)*spring-p.vy*damp+p.loadY+m.gravity*40*map.scale)*dt;
+  p.omega+=p.loadTorque*dt;
+  if(m.align){
+   const diff=p.homeAngle-p.angle;
+   const shortest=Math.atan2(Math.sin(diff),Math.cos(diff));
+   p.omega=(p.omega+shortest*m.rotationSpeed*dt)*Math.pow(1-m.rotationMu,ticks)
+  }
+  const drag=Math.pow(m.drag,ticks);
+  p.vx*=drag;p.vy*=drag;p.omega*=Math.pow(m.spinDrag,ticks)
+ }
  const travel=Math.max(0,...living.map(p=>(Math.hypot(p.vx,p.vy)+Math.abs(p.omega)*(p.half+(p.halfY||0)+p.rad))*dt));
  const stepCount=Math.min(32,Math.max(1,Math.ceil(travel/Math.max(.5,Math.min(...living.map(p=>p.rad))*.25)),Math.ceil(dt*120)));
  const step=dt/stepCount;
  for(let sub=0;sub<stepCount;sub++){for(const p of living){
   let loadY=0,torque=0;
   for(const b of players){if(b.eliminated||b.blink||!b.grounded||b.platformId!==p.id)continue;const offset=clamp((b.x-p.x)/Math.max(1,p.half+p.rad),-1,1);loadY+=30*map.scale/p.mass;torque+=offset*6/p.mass}
+  if(surfaceData(p)){
+   p.vy+=loadY*step;p.omega+=torque*step;
+   setPlatformPose(p,p.x+p.vx*step,p.y+p.vy*step,p.angle+p.omega*step);
+   continue
+  }
   // Boulders are free sticky bodies. Only static islands have spring targets.
   if(p.stone){
+   p.omega*=Math.pow(Math.fround(.997),step*60);
    p.vx+=p.loadX*step;p.vy+=(p.loadY+loadY+40*map.scale*(map.gravity??1))*step;p.omega+=(p.loadTorque+torque)*step;
    setPlatformPose(p,p.x+p.vx*step,p.y+p.vy*step,p.angle+p.omega*step);
    p.homeX=p.x;p.homeY=p.y;p.homeAngle=p.angle;continue
@@ -128,8 +195,8 @@ export function advancePlatforms(map,dt,players=[],extraContacts=null){
   if((y<=p.homeY-limit&&p.vy<0)||(y>=p.homeY+limit&&p.vy>0))p.vy=0;
   if(Math.abs(angle-p.homeAngle)>=k.maxAngle)p.omega=0;
   setPlatformPose(p,x,y,angle);
- }resolveIslandContacts(map.platforms,map.scale);
-  if(extraContacts){extraContacts(map.platforms,map.scale);resolveIslandContacts(map.platforms,map.scale)}
+ }resolveIslandContacts(map.platforms,map.scale,onImpact);
+  if(extraContacts){extraContacts(map.platforms,map.scale);resolveIslandContacts(map.platforms,map.scale,onImpact)}
   // Rebase only after all contact corrections for this substep, preserving
   // the final non-overlapping position rather than the old spring anchor.
   for(const p of map.platforms){if(p.transmittedPush&&!p.carryPush){const margin=PLATFORM_CARRY.edgeMargin*map.scale,w=p.transmittedPush.w;p.homeX=clamp(p.x,margin,w-margin);p.homeY=Math.max(margin,p.y)}}
@@ -180,7 +247,7 @@ export function transportPoint(point,old,p){
  const delta=p.angle-old.angle,c=Math.cos(delta),s=Math.sin(delta),x=point.x-old.x,y=point.y-old.y;
  point.x=p.x+x*c-y*s;point.y=p.y+x*s+y*c;if(Number.isFinite(point.angle))point.angle+=delta
 }
-export function platformSnapshot(map){if(!map)return null;const base=map.platforms.slice(0,map.baseCount??map.platforms.length),created=map.platforms.slice(base.length);const state={intro:map.intro,phased:base.map(p=>p.phased||0),phaseDelay:base.map(p=>p.phaseDelay||0),poses:base.map(p=>[p.x,p.y,p.angle,p.vx,p.vy,p.omega]),sizes:base.map(p=>p.sizeFactor||1),swallowed:base.filter(p=>p.swallowed).map(p=>p.id)};if(created.length)state.created=created.map(p=>({id:p.id,x:p.x,y:p.y,angle:p.angle,vx:p.vx,vy:p.vy,omega:p.omega,half:p.half,halfY:p.halfY,rad:p.rad,mass:p.mass,inertia:p.inertia,sizeFactor:p.sizeFactor,copy:!!p.copy,stone:!!p.stone,material:p.material,age:p.age,phaseDelay:p.phaseDelay||0,phased:p.phased||0,texture:p.texture,ownerSeat:p.ownerSeat,ownerSlot:p.ownerSlot,color:p.color,swallowed:!!p.swallowed}));return state}
+export function platformSnapshot(map){if(!map)return null;const base=map.platforms.slice(0,map.baseCount??map.platforms.length),created=map.platforms.slice(base.length);const state={intro:map.intro,phased:base.map(p=>p.phased||0),phaseDelay:base.map(p=>p.phaseDelay||0),poses:base.map(p=>[p.x,p.y,p.angle,p.vx,p.vy,p.omega]),sizes:base.map(p=>p.sizeFactor||1),swallowed:base.filter(p=>p.swallowed).map(p=>p.id)};if(created.length)state.created=created.map(p=>({id:p.id,x:p.x,y:p.y,angle:p.angle,vx:p.vx,vy:p.vy,omega:p.omega,half:p.half,halfY:p.halfY,rad:p.rad,mass:p.mass,inertia:p.inertia,sizeFactor:p.sizeFactor,copy:!!p.copy,stone:!!p.stone,profile:p.profile,material:p.material,age:p.age,phaseDelay:p.phaseDelay||0,phased:p.phased||0,texture:p.texture,ownerSeat:p.ownerSeat,ownerSlot:p.ownerSlot,color:p.color,swallowed:!!p.swallowed}));return state}
 export function applyPlatformSnapshot(map,state){
  const baseCount=map?.baseCount??map?.platforms.length;
  if(!map||!state||!Number.isFinite(state.intro)||!Array.isArray(state.poses)||state.poses.length!==baseCount||!state.poses.every(v=>Array.isArray(v)&&v.length===6&&v.every(n=>Number.isFinite(n)&&Math.abs(n)<1e5)))return false;

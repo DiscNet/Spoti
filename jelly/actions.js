@@ -1,12 +1,14 @@
 // Transient round state. Gameplay uses 60 fixed updates per second, positions
 // in canvas units, directions in world space, and stable IDs for attachments.
+import {releaseLine,simulateLine} from './rope-motion.js';
+import {tickBite} from './slime-contact.js';
 import {ACTIONS,ABILITIES} from './roster.js';
 import {roundedGap,roundedNearest,roundedSurface} from './rounded-rect.js?v=1';
 import {rayCircle,closestGrowthTarget} from './growth-ray.js?v=7';
 import {chargeAbilitySlot} from './ability-slots.js?v=7';
 import {curveValue} from './platform-transform.js?v=1';
 import {clamp,live,tangible,dist,norm,move,dir,unit,emit as fx,launch,attach,movingRockets,throwPose,makeAnchor as anchor,followAnchor,
- segmentDistance,sceneRay,resizeHit,resizeIsland,phaseHit,phasePlayer,phasePlatform,fanOut,copyIsland,
+ segmentDistance,sceneRay,resizeHit,stepLooseGrowth,resizeIsland,phaseHit,phasePlayer,phasePlatform,fanOut,copyIsland,
  duplicateHole,takeStone,launchStone,timeFactor} from './interactions.js';
 export {segmentDistance,live};
 export const createActions=()=>({next:1,items:[],effects:[],stop:null,elapsed:0});
@@ -41,14 +43,14 @@ export function rescue(w,b){
  if(!marks.length){
   const twin=w.state.items.find(o=>o.type==='clone'&&o.seat===b.seat&&tangible(o));
   if(!twin)return false;
-  twin.gone=true;
-  Object.assign(b,{x:twin.x,y:twin.y,action:null,hook:null,ragdoll:null,blink:0,hiddenTime:0,trail:[],trailPos:null,reviving:.14});
+  twin.gone=true;releaseLine(b);
+  Object.assign(b,{x:twin.x,y:twin.y,action:null,hook:null,bite:null,ragdoll:null,blink:0,hiddenTime:0,trail:[],trailPos:null,reviving:.14});
   launch(b,twin.vx,twin.vy);w.reset(b);fx(w,'copy',b,3*unit(b),.32,{seat:b.seat});return true
  }
  for(const [i,o] of marks.entries()){
   o.gone=true;fx(w,'revive',o,5*unit(b),.85,{seat:b.seat});
   if(i){add(w,'clone',b,{x:o.x,y:o.y,r:b.r,life:120,facing:b.facing,grounded:false,nx:0,ny:-1,animState:'fall',animClock:0},3);continue}
-  Object.assign(b,{x:o.x,y:o.y,action:null,hook:null,ragdoll:null,blink:0,hiddenTime:0,trail:[],trailPos:null,reviving:.6});
+  releaseLine(b);Object.assign(b,{x:o.x,y:o.y,action:null,hook:null,bite:null,ragdoll:null,blink:0,hiddenTime:0,trail:[],trailPos:null,reviving:.6});
   launch(b,0,0);w.reset(b);
  }
  return true
@@ -309,6 +311,7 @@ function projectile(w,o,dt){
   const impact=bounce(w,o,dt,o.type==='boulder'?.78:.5);
   o.angle+=dt*(o.vx/(o.r||1));
   if(impact&&o.type==='smoke'){explode(w,o);return}
+  if(impact&&Math.hypot(o.vx,o.vy)>12*u&&o.age>(o.bumpAt||0)){o.bumpAt=o.age+.16;w.sound('bump')}
  }
  if(o.fuse!=null){o.fuse-=dt;if(o.fuse<=0){explode(w,o);return}}
  const armed=o.age>(o.armedAt??(o.type==='mine'?2:.14));
@@ -335,7 +338,7 @@ function projectile(w,o,dt){
 function handleLine(w,b,dt,raw){
  const h=b.hook;if(!h)return;
  const u=w.map.scale;
- if(raw.jump){b.hook=null;return}
+ if(raw.jump){releaseLine(b);return}
  if(h.flight){
   const v=dir(h.angle),range=100*u*dt;
   const target=closestGrowthTarget(h.x,h.y,v.x,v.y,range,w.players.filter(tangible),w.map.platforms.filter(live),[],undefined,b.seat);
@@ -344,7 +347,7 @@ function handleLine(w,b,dt,raw){
    if(d<target.distance)Object.assign(target,{target:o,distance:d,kind:'item',...move(h,v,d)});
   }
   h.x=target.x;h.y=target.y;h.travel+=range;
-  if(!target.target){if(h.travel>=80*u)b.hook=null;return}
+  if(!target.target){if(h.travel>=80*u)releaseLine(b);return}
   h.flight=false;h.length=dist(h,b);
   fx(w,'dust',h,u*2,.26,{angle:h.angle,seat:b.seat});
   if(target.kind==='platform')Object.assign(h,anchor(target.target,roundedNearest(target.target,0,h.x,h.y)));
@@ -352,23 +355,13 @@ function handleLine(w,b,dt,raw){
   else h.item=target.target.id
  }
  let p=null;
- if(h.wall!=null){if(!follow(w,h)){b.hook=null;return}}
+ if(h.wall!=null){if(!follow(w,h)){releaseLine(b);return}}
  else{
   p=h.player!=null?w.players.find(o=>o.seat===h.player):w.state.items.find(o=>o.id===h.item);
-  if(!p||p.eliminated||p.gone||p.blink){b.hook=null;return}
+  if(!p||!tangible(p)){releaseLine(b);return}
   h.x=p.x;h.y=p.y
  }
- const n=norm(h.x-b.x,h.y-b.y),d=dist(h,b);
- if(raw.slots?.[h.slot])h.length=Math.max(.25*u,h.length-24*u*dt);
- if(d<1.1*u||d>140*u){b.hook=null;return}
- if(d<=h.length)return;
- const closing=(b.vx-(p?.vx||0))*n.x+(b.vy-(p?.vy||0))*n.y;
- const k=clamp((d-h.length)*22-closing,0,55*u)*Math.min(1,dt*18);
- if(k<.01)return;
- launch(b,b.vx+n.x*k,b.vy+n.y*k);
- const base=h.wall!=null?wall(w,h.wall):null;
- if(base){base.vx-=n.x*k/base.mass;base.vy-=n.y*k/base.mass}
- if(p){if(h.player!=null)launch(p,p.vx-n.x*k*.5,p.vy-n.y*k*.5);else{p.vx-=n.x*k;p.vy-=n.y*k}}
+ simulateLine(w,b,h,p,!!raw.slots?.[h.slot],dt)
 }
 const engineKeys=[[0,0,-.1068,-.1068],[1.4461,29.0352,7.0869,7.0869],[3.9635,7.7462,-7.6133,-7.6133],[5.5181,0,.0663,.0663]];
 function updateAnchors(w,o,dt){
@@ -418,6 +411,7 @@ export function worldStep(w,dt){
   if(dt<1e-6)return
  }
  s.elapsed+=dt;
+ stepLooseGrowth(w,dt);
  for(const p of w.map.platforms){
   if(w.competitive&&s.elapsed>=120&&!p.stone)suddenDeath(w,p,dt);
   if(p.stone&&!p.swallowed&&!p.phased){
@@ -475,7 +469,16 @@ function begin(w,b,id,raw){
  if(aiming(b))w.slow(b);
  if(id===22){w.sound('invisible');fx(w,'vanish',b,3*unit(b),.38,{seat:b.seat});b.hiddenTime=6;finish(b);return}
  b.hiddenTime=0;
- if(id===33){w.sound('hook');b.hook={...move(b,dir(angle),u*.5),slot,angle,flight:true,travel:0};finish(b);return}
+ if(id===33){
+  if(b.hook?.slot!==slot){
+   releaseLine(b);w.sound('hook');
+   // FireHook cancels self-imposed speed, preserving external forces.
+   b.selfVx=b.selfVy=0;
+   b.vx=b.externalVx||0;b.vy=b.externalVy||0;
+   b.hook={...move(b,dir(angle),u*.5),slot,angle,flight:true,travel:0}
+  }
+  b.action=null;return
+ }
  if(id===13){
   w.sound('heal');add(w,'revive',b,{life:900,r:1.25*u},1);fx(w,'revive',b,4*u,.8,{seat:b.seat});phase(a,'exit');return
  }
@@ -485,6 +488,7 @@ function begin(w,b,id,raw){
   if(closest){a.carried=closest.id;closest.held=b.seat}
  }
  if(id===2){a.original=b.r;b.r=2.1*u;launch(b,b.vx,b.vy+4*u);fx(w,'dust',b,5*u,.38,{seat:b.seat})}
+ if(id===34)w.sound('chargeUp');
  if(id===30){a.angle=Math.atan2(b.vy||1,b.vx||0);a.speed=clamp(Math.hypot(b.vx,b.vy)/u,12,75);launch(b,b.vx,b.vy)}
  if(id===23){launch(b,0,-12*u)}
  if(id===5){a.dir=raw.left?-1:raw.right?1:b.facing||1}
@@ -505,7 +509,7 @@ export function magneticReaction(w,b,thrown,angle=0){
   if(item)item.held=null
  }
  if(a)finish(b);
- b.hook=null;b.hiddenTime=0;b.drillExit=0;
+ releaseLine(b);b.bite=null;b.hiddenTime=0;b.drillExit=0;
  b.ragdoll={fast:thrown,age:0,left:thrown?.3:.1};
  const impulse=thrown?60*w.map.scale:0;
  launch(b,Math.cos(angle)*impulse/1.5,Math.sin(angle)*impulse)
@@ -548,7 +552,7 @@ function drill(w,b,a,held,dt){
  const under=w.map.platforms.some(p=>live(p)&&roundedGap(p,b.r,b.x,b.y)<0);
  if(!held)a.end=true;
  if(a.end&&!under&&a.age>.18){
-  launch(b,b.vx*.75,b.vy*.75);b.drillExit=.2;b.drillAngle=a.angle;
+  launch(b,b.vx*.75,b.vy*.75);w.sound('drillEnd');b.drillExit=.2;b.drillAngle=a.angle;
   finish(b);return 'own'
  }
  if(under!==!!a.under){
@@ -594,6 +598,7 @@ function meteor(w,b,a,held,dt){
 export function playerAction(w,b,raw,input,dt){
  if(frozen(w,b))return timeFactor(w.state)>1e-6?'lock':'own';
  if(phasePlayer(w,b,dt))return 'own';
+ if(tickBite(w,b,dt))return 'own';
  if(b.ragdoll){
   b.ragdoll.age+=dt;
   if(b.magnetOwner!=null)return 'own';

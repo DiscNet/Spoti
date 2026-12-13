@@ -8,7 +8,10 @@ import {roundedSurface,roundedNearest,rectPerimeter} from './rounded-rect.js?v=1
 import {PLATFORM_FORM,PLATFORM_CURVES,curveValue,platformFrame,resizeDimensions,aimDirection,slerpAngle,platformActive,platformHurtboxOff,nextPlatformState,resizeWithCursor,ejectionPosition,beginRemoval,tickRemoval} from './platform-transform.js?v=1';
 import {sweepSurfaceTravel,gapPush} from './gap-motion.js?v=2';
 import {capsuleLineInterval,crushPair,snapshotCrushPlatforms,advanceCrush} from './crush.js?v=3';
-import {jumpSelfVelocity,airSelfX} from './jump-motion.js?v=1';
+import {alignInput,airVelocity,launchSpeed,groundSpeed,travelStep,attenuate} from './fixed-motion.js';
+import {slimeContacts,resizeSlime} from './slime-contact.js';
+import {releaseLine,lineSnapshot,resetLineAfterDash} from './rope-motion.js';
+import {surfaceData} from './surface-data.js';
 import {practiceSeat,practiceRespawnReady,practiceInput} from './practice.js?v=1';
 import {SPIKE,SPIKE_ART,spikeFrame,spikeAnchor,spikePose,replaceSpike,spikeSweptTouches,resolveSpikeContacts,validSpike} from './spike.js?v=4';
 import {COLORS,DEFAULTS,settings,nextColor} from './logic.js';
@@ -17,7 +20,7 @@ import {ATOM,makeAtomMarker,atomMarkerFor,atomSwapPlan,validAtomMarker} from './
 import {resolveRoundLoadout} from './random-ability.js?v=2';
 import {MAGNET,magnetActive,magnetChanneling,magnetPulling,magnetTip,magnetBand,magnetPickup,magnetFollow,magnetCurve,magnetFrame,MAGNET_SPRITES} from './magnet.js?v=3';
 import {beginAbilityTick,abilityHeld,chargeAbilitySlot,slotAbilityBusy} from './ability-slots.js?v=7';
-import {GROWTH,GROWTH_KEYS,growthMultiplier,reserveGrowth,growTick,growthFrame,advanceGrowthCast,growthAimMotion,GROWTH_FLARE_FRAMES,growthFlareFrame} from './growth-ray.js?v=7';
+import {rayCapsule,GROWTH,GROWTH_KEYS,growthMultiplier,reserveGrowth,growTick,growthFrame,advanceGrowthCast,growthAimMotion,GROWTH_FLARE_FRAMES,growthFlareFrame} from './growth-ray.js?v=7';
 import {createTouchControls} from './touch-controls.js?v=2';
 import {preparePlatform,advancePlatforms,platformVelocityAt,platformContactImpulse,nudgeIslandForEffect,transportPoint,platformSnapshot,applyPlatformSnapshot,mapEntering,PLATFORM_RULES,PLATFORM_CARRY,carryPlatform,setPlatformSize} from './platform-physics.js?v=9';
 import {HOLE,holePlacementBlocked,makeHole,growHole,advanceHole,holePull,mergeHoles,activePlatforms,castFrame,playerHoleDelta,platformHoleAcceleration,arenaPlatformPull,arenaPlayerDelta,arenaHoleField} from './black-hole.js?v=9';
@@ -97,7 +100,7 @@ addEventListener('blur',cancelMouseAbility);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)cancelMouseAbility()});
 // PlayerPhysics on GameObject Player, sharedassets0.assets object 2185.
 // Fixed-point values decoded as signed Q32.32. Time conversion assumes 60 simulation ticks/sec.
-const BOPL_PHYSICS=Object.freeze({maxSpeed:19,jumpStrength:45,accel:180,radius:.76,gravityPerTick:1.7,maxFallSpeed:45,gravityModifier:1,jumpExtraXStrength:.6,jumpKeptMomentum:1,jumpNormalScaleFactor:1,extraJumpTeleportMultiplier:.01,airAccel:3,ticks:60});
+const BOPL_PHYSICS=Object.freeze({maxSpeed:19,accel:180,radius:.76,gravityModifier:1,ticks:60});
 let selectedMap='level6',mapGeometry=null;
 const refreshMap=bindArenas(id=>{setOnlineMap(id);sendOnlineLobby(true)},()=>!onlineActive||onlineRoom.role==='host');
 function makeMap(w,h){return buildArena(selectedMap,w,h)}
@@ -136,21 +139,19 @@ function resetOnIsland(b,map){resetVisual(b);const loc=spawnContact(map,b.seat,b
  const p=map.platforms[loc?.id??0];attachSurface(b,p,surfaceAt(p,b.r,loc?.u??p.half));clearMotion(b);b.surfaceSpeed=0;b.detachId=null;b.detachTime=0;b.surfaceInputKey='';b.surfaceDirection=0;b.animState='idle';b.animClock=0;b.trailX=null;b.trailPlatform=null;b.trailPos=null}
 // Resolve screen direction onto the tangent on press/change, then keep the
 // same perimeter direction through a corner, including a perpendicular tangent.
-function surfaceInput(b,input,nx,ny){const x=Number(!!input.right)-Number(!!input.left),y=Number(!!input.down)-Number(!!input.up),key=x+','+y;
- if(!x&&!y){b.surfaceInputKey='';b.surfaceDirection=0;return 0}
+function surfaceInput(b,input,nx,ny){
+ const x=input.move?.x??(Number(!!input.right)-Number(!!input.left));
+ const y=input.move?.y??(Number(!!input.down)-Number(!!input.up));
+ if(Math.hypot(x,y)<.01){b.surfaceInputKey='';b.surfaceDirection=0;return 0}
+ const key=Math.round(Math.atan2(y,x)*8/Math.PI);
  if(b.surfaceInputKey!==key||!b.surfaceDirection){
-  const projection=(-ny*x+nx*y)/Math.hypot(x,y);
-  if(Math.abs(projection)>.05)b.surfaceDirection=Math.sign(projection);
-  else if(Math.abs(b.surfaceSpeed||0)>.5)b.surfaceDirection=Math.sign(b.surfaceSpeed);
-  else b.surfaceDirection=0;
-  b.surfaceInputKey=key
- }return b.surfaceDirection
+  b.surfaceDirection=alignInput(x,y,nx,ny);b.surfaceInputKey=key
+ }
+ return b.surfaceDirection
 }
 function approach(v,target,amount){return v+Math.max(-amount,Math.min(amount,target-v))}
-function jumpVelocity(q,tangentSpeed,scale){return jumpSelfVelocity(q,tangentSpeed,scale,BOPL_PHYSICS)}
-// Character movement adaptation. Own motion and external effects are
-// separate channels; vx/vy are the derived world velocity used by rendering.
-// The original Unity fixed-point solver and detachment predicates are not ported.
+// Separate actor input from physical impulses. Only the former gets
+// AddGravityFactor. External velocity decays after the displacement.
 const BOW_MOTION=Object.freeze({entryMomentum:.1,gravityModifier:.03,maxSlowMoSpeed:9,airControlBlend:.5});
 function ensureMotion(b){if(!Number.isFinite(b.selfVx)){b.selfVx=b.vx||0;b.selfVy=0;b.externalVx=0;b.externalVy=b.vy||0}}
 function syncMotion(b){b.vx=b.selfVx+b.externalVx;b.vy=b.selfVy+b.externalVy}
@@ -162,12 +163,12 @@ function beginBowMotion(b){
  if(!b.grounded){b.selfVx*=BOW_MOTION.entryMomentum;b.selfVy*=BOW_MOTION.entryMomentum;b.externalVx*=BOW_MOTION.entryMomentum;b.externalVy*=BOW_MOTION.entryMomentum;syncMotion(b)}
  b.surfaceDirection=0;b.surfaceInputKey='';
 }
-function bowAirMovement(b,axis,dt,scale){
+function bowAirMovement(b,axis,dt,scale,takeoff=false){
  ensureMotion(b);
  const k=BOPL_PHYSICS,m=BOW_MOTION,phase=aimMotionPhase(b),active=phase!=='idle',drawing=phase==='draw',ticks=k.ticks*dt;
- const gravityScale=(active?m.gravityModifier:k.gravityModifier)*(mapGeometry?.gravity??1);
- b.externalVy+=(k.gravityPerTick*scale-(b.selfVy+b.externalVy)*k.gravityPerTick/k.maxFallSpeed)*gravityScale*ticks;
- if(!drawing)b.selfVx=airSelfX(b.selfVx,axis,scale,k,ticks,active?m.airControlBlend:1);
+ const gravity=(active?m.gravityModifier:k.gravityModifier)*(mapGeometry?.playerGravity??1);
+ const own=airVelocity(b.selfVx,b.selfVy,axis,scale,gravity*ticks,drawing?0:active?m.airControlBlend*ticks:ticks,takeoff);
+ b.selfVx=own.x;b.selfVy=own.y;
  if(active){const max=(drawing||phase==='magnet'?m.maxSlowMoSpeed:k.maxSpeed)*scale,mag=Math.hypot(b.selfVx,b.selfVy);if(mag>max){b.selfVx*=max/mag;b.selfVy*=max/mag}}
  syncMotion(b)
 }
@@ -196,14 +197,25 @@ function checkArenaCrush(b,map,previous,previousRadius,dt){
  eliminateRoundPlayer(b,false,'crush');return true
 }
 function stepIsland(b,input,dt,map,w){
+ const ended=moveOnIsland(b,input,dt,map,w);
+ if(!ended)attenuate(b,map.scale);
+ return ended
+}
+function moveOnIsland(b,input,dt,map,w){
+ let takeoff=null;
  ensureMotion(b);const axis=input.move?.x??(Number(!!input.right)-Number(!!input.left)),k=BOPL_PHYSICS,speed=k.maxSpeed*map.scale,active=aimMotionPhase(b)!=='idle';b.detachTime=Math.max(0,(b.detachTime||0)-dt);
  let p=b.grounded?activePlatforms(map).find(v=>v.id===b.platformId):null;
  if(p){const contact=surfaceAt(p,b.r,b.surfaceU);const outward=b.externalVx*contact.nx+b.externalVy*contact.ny;
  // Tangential transport and rounding noise must not break a sticky contact.
  if(outward>Math.max(1,map.scale*1.5)){b.detachId=p.id;b.detachTime=.10;b.grounded=false;b.platformId=null;b.x+=contact.nx*.02*map.scale;b.y+=contact.ny*.02*map.scale;b.surfaceDirection=0;b.surfaceInputKey='';p=null}}
- if(p){const q=surfaceAt(p,b.r,b.surfaceU);const direction=surfaceInput(b,active?{}:input,q.nx,q.ny),target=direction*speed*(input.move?Math.min(1,Math.hypot(input.move.x,input.move.y)):1);const own=approach(-q.ny*b.selfVx+q.nx*b.selfVy,target,k.accel*map.scale*dt),external=approach(-q.ny*b.externalVx+q.nx*b.externalVy,0,(1-(b.holeWeight||0))*k.accel*map.scale*dt);b.surfaceSpeed=own+external;
+ if(p){
+ const q=surfaceAt(p,b.r,b.surfaceU),direction=surfaceInput(b,active?{}:input,q.nx,q.ny);
+ const prior=-q.ny*b.selfVx+q.nx*b.selfVy;
+ const own=groundSpeed(prior,direction,map.scale,dt,surfaceData(p)?.material===2);
+ const external=-q.ny*b.externalVx+q.nx*b.externalVy;
+ b.surfaceSpeed=own+external;
  if(active||!input.jump){
- const travel=b.surfaceSpeed*dt,obstacles=activePlatforms(map).filter(v=>v.id!==p.id);
+ const travel=travelStep(b.surfaceSpeed,0,dt,map.scale).x,obstacles=activePlatforms(map).filter(v=>v.id!==p.id);
  const result=sweepSurfaceTravel({u:b.surfaceU,travel,r:b.r,surface:u=>surfaceAt(p,b.r,u),obstacles});
  const next=result.q;attachSurface(b,p,next);
  if(result.blocker){
@@ -215,26 +227,30 @@ if(direction)b.facing=direction;if(b.y+b.r>=map.water+Math.max(b.r,10)){eliminat
  b.detachId=p.id;b.detachTime=.10;b.grounded=false;b.platformId=null;
  // Original Jump writes the entire jump vector to selfImposedVelocity.
  // Preserve genuine platform/external motion separately; never store the edge jump impulse there.
- tone('jump');const v=jumpVelocity(q,own,map.scale);b.selfVx=v.x;b.selfVy=v.y;
+ tone('jump');takeoff=launchSpeed(q,prior,map.scale);b.selfVx=takeoff.x;b.selfVy=takeoff.y;
  const carry=platformVelocityAt(p,q.x,q.y);platformContactImpulse(p,b,q.nx,q.ny,8*map.scale,map.scale);
  b.externalVx=-q.ny*external+carry.x;b.externalVy=q.nx*external+carry.y;syncMotion(b);
- b.x+=q.nx*.02*map.scale;b.y+=q.ny*.02*map.scale;b.surfaceInputKey='';b.surfaceDirection=0;b.surfaceSpeed=0;p=null;
+ b.surfaceInputKey='';b.surfaceDirection=0;b.surfaceSpeed=0;p=null;
  }
- // All airborne ticks, including the takeoff tick, use the same movement integration.
- bowAirMovement(b,axis,dt,map.scale);
- const ox=b.x,oy=b.y,dx=b.vx*dt,dy=b.vy*dt;
- const islandTravel=Math.max(0,...map.platforms.map(p=>p.previousPose?Math.hypot(p.x-p.previousPose.x,p.y-p.previousPose.y)+Math.abs(p.angle-p.previousPose.angle)*(p.half+(p.halfY||0)+p.rad):0));
+ // Sweep the immediate jump displacement too, so a nearby ceiling
+ // cannot be skipped. The first gravity tick occurs after takeoff.
+ bowAirMovement(b,axis,dt,map.scale,!!takeoff);
+ const delta=travelStep(b.vx,b.vy,dt,map.scale);
+ const ox=b.x,oy=b.y,dx=delta.x+(takeoff?.offsetX||0),dy=delta.y+(takeoff?.offsetY||0);
+ const islands=activePlatforms(map);
+ const islandTravel=Math.max(0,...islands.map(p=>p.previousPose?Math.hypot(p.x-p.previousPose.x,p.y-p.previousPose.y)+Math.abs(p.angle-p.previousPose.angle)*(p.half+(p.halfY||0)+p.rad):0));
  const steps=Math.min(96,Math.max(1,Math.ceil((Math.hypot(dx,dy)+islandTravel)/Math.max(.5,b.r*.22))));
  b.grounded=false;b.platformId=null;
  for(let i=0;i<=steps;i++){const t=i/steps;b.x=ox+dx*t;b.y=oy+dy*t;let best=null,hit=null;
- for(const candidate of activePlatforms(map)){const prev=candidate.previousPose,pose=prev?{...candidate,x:prev.x+(candidate.x-prev.x)*t,y:prev.y+(candidate.y-prev.y)*t,angle:prev.angle+(candidate.angle-prev.angle)*t}:candidate;const q=nearestSurface(pose,b.r,b.x,b.y),carry=platformVelocityAt(candidate,q.x,q.y),normalSpeed=(b.vx-carry.x)*q.nx+(b.vy-carry.y)*q.ny,slop=Math.max(.25,b.r*.075);
+ for(const candidate of islands){const prev=candidate.previousPose,pose=prev?{...candidate,x:prev.x+(candidate.x-prev.x)*t,y:prev.y+(candidate.y-prev.y)*t,angle:prev.angle+(candidate.angle-prev.angle)*t}:candidate;const q=nearestSurface(pose,b.r,b.x,b.y),carry=platformVelocityAt(candidate,q.x,q.y),normalSpeed=(b.vx-carry.x)*q.nx+(b.vy-carry.y)*q.ny,slop=Math.max(.25,b.r*.075);
   if(candidate.id===b.detachId&&b.detachTime>0&&normalSpeed>=0)continue;
   // Test every side of the moving capsule. A small contact tolerance accepts
   // grazing underside contacts, but never captures a separated outward jump.
   if(q.gap>slop||(q.gap>=-slop&&normalSpeed>0))continue;
   if(!best||q.gap<best.gap){best=q;hit=candidate}}
  if(hit)best=surfaceAt(hit,b.r,best.u);
- if(hit){const carry=platformVelocityAt(hit,best.x,best.y);const approachSpeed=Math.max(0,-((b.vx-carry.x)*best.nx+(b.vy-carry.y)*best.ny));platformContactImpulse(hit,b,best.nx,best.ny,approachSpeed*.12,map.scale);const own=Math.max(-speed,Math.min(speed,-best.ny*b.selfVx+best.nx*b.selfVy)),external=-best.ny*(b.externalVx-carry.x)+best.nx*(b.externalVy-carry.y);b.surfaceInputKey='';b.surfaceDirection=0;b.detachId=null;b.detachTime=0;attachSurface(b,hit,best);setSurfaceMotion(b,best,own,external);resetVisual(b);break}}
+ if(hit){const carry=platformVelocityAt(hit,best.x,best.y);const approachSpeed=Math.max(0,-((b.vx-carry.x)*best.nx+(b.vy-carry.y)*best.ny));platformContactImpulse(hit,b,best.nx,best.ny,approachSpeed*.12,map.scale);const own=Math.max(-speed,Math.min(speed,-best.ny*b.selfVx+best.nx*b.selfVy)),external=-best.ny*(b.externalVx-carry.x)+best.nx*(b.externalVy-carry.y);b.surfaceInputKey='';b.surfaceDirection=0;b.detachId=null;b.detachTime=0;attachSurface(b,hit,best);setSurfaceMotion(b,best,own,external);
+  if(approachSpeed>23*map.scale&&!b.type)tone('land');resetVisual(b);break}}
  if(!b.grounded){b.nx=0;b.ny=-1;b.x=Math.max(b.r,Math.min(w-b.r,b.x))}
  if(b.y+b.r>=map.water+Math.max(b.r,10)){eliminateRoundPlayer(b,true);return true}return false
 }
@@ -356,13 +372,14 @@ function paintFaces(parent){
  }
 }
 const EXTRA_CAUSES={tesla:1,rock:2,grenade:4,roll:5,boulder:6,engine:7,gust:11,mine:12,cloud:19,meteor:23,drill:30,beam:34};
-const ROUND_CAUSE_LABELS={tesla:'Bobina de Tesla',rock:'Rocha',grenade:'Granada',roll:'Rolamento',boulder:'Arremesso',engine:'Propulsor',gust:'Rajada',mine:'Mina',cloud:'Fumaça',meteor:'Meteoro',drill:'Broca',beam:'Feixe',void:'Espaço',water:'Água',arrow:'Flecha',rocket:'Explosão',hole:'Buraco negro',spike:'Spike',crush:'Esmagamento',other:'Eliminado'};
+const ROUND_CAUSE_LABELS={bite:'Engolido',tesla:'Bobina de Tesla',rock:'Rocha',grenade:'Granada',roll:'Rolamento',boulder:'Arremesso',engine:'Propulsor',gust:'Rajada',mine:'Mina',cloud:'Fumaça',meteor:'Meteoro',drill:'Broca',beam:'Feixe',void:'Espaço',water:'Água',arrow:'Flecha',rocket:'Explosão',hole:'Buraco negro',spike:'Spike',crush:'Esmagamento',other:'Eliminado'};
 function roundCauseFace(cause){return cause==='water'?'worried':'sad'}
 let eliminationCorner=null,roundCauses=new Map();
 function roundCauseBadge(cause){
  if(Object.hasOwn(EXTRA_CAUSES,cause))return '<img alt="" src="./assets/menu/ability-'+EXTRA_CAUSES[cause]+'.png">';
  if(cause==='spike')return '<img alt="" src="./assets/menu/ability-15.png">';
  if(cause==='arrow'||cause==='rocket'||cause==='hole')return '<img alt="" src="./assets/menu/ability-'+(cause==='arrow'?16:cause==='hole'?25:24)+'.png">';
+ if(cause==='bite')return '<span class="j-cause-water" title="Engolido" aria-hidden="true">◕</span>';
  if(cause==='crush')return '<span class="j-cause-water" title="Esmagamento" aria-hidden="true">↕</span>';
  if(cause==='water')return '<span class="j-cause-water" aria-hidden="true">≈</span>';
  return ''
@@ -401,11 +418,11 @@ function eliminateRoundPlayer(b,water=false,cause=water?'water':'other'){
   if(!b.action){if(rockRadius)b.r=rockRadius;finishMagnet(b);finishCarry(b);finishSpike(b);if(rocketActive(b))finishRocket(b,false);b.bowPhase='idle';b.growthPhase='idle';b.dash=null;b.holeClock=-1}
   return
  }
- tone(water?'water':'splat');b.action=null;b.hiddenTime=0;b.hook=null;
+ if(cause!=='bite')tone(water?'water':'splat');b.bite=null;b.action=null;b.hiddenTime=0;releaseLine(b);
  if(!practiceActive)showEliminationPortrait(b,cause);
  for(const owner of bodies)if(magnetTargets.get(owner)?.object===b){magnetForget(owner);if(magnetActive(owner))owner.magnetPhase='pulling'}
  if(practiceActive){b.practiceDelay=1.2;growthJobs=growthJobs.filter(job=>job.target!==b)}
- finishMagnet(b);if(platformActive(b))finishPlatformForm(b);b.eliminated=true;roundFx.push({seat:b.seat,x:b.x,y:water&&mapGeometry?mapGeometry.water:b.y,r:b.r,water,age:0,color:b.color});
+ finishMagnet(b);if(platformActive(b))finishPlatformForm(b);b.eliminated=true;if(cause!=='bite')roundFx.push({seat:b.seat,x:b.x,y:water&&mapGeometry?mapGeometry.water:b.y,r:b.r,water,age:0,color:b.color});
  clearMotion(b);finishCarry(b);finishSpike(b);b.holeClock=-1;b.growthPhase='idle';b.trail=[];b.dash=null;b.bowPhase='idle';b.bowPendingRelease=false;if(rocketActive(b))finishRocket(b,false);
 }
 // Respawn one avatar, keeping the other avatar, ability timers and arena objects intact.
@@ -441,7 +458,7 @@ function updateRoundPresentation(dt){
  const remaining=bodies.filter(b=>!b.eliminated);
  if(!onlineActive&&bodies.length===1){if(!remaining.length&&!roundFx.length){spawn(true);jumpPrev=[false,false];touchControls.clear();keys.clear();mouseAbilityHeld=false;mouseAbilityTap=false}return}
  if(!roundEnding&&bodies.length>=2&&new Set(remaining.map(groupOf)).size<2)roundEnding={age:0,shown:false};
- if(roundEnding&&!roundEnding.shown){roundEnding.age+=dt;if(roundFx.length===0&&roundEnding.age>=.25){roundEnding.shown=true;const winner=remaining[0]?.seat??null;if(winner!==null)for(const b of bodies)if(groupOf(b)===groupOf(remaining[0]))roundScores[b.seat]++;showRoundResult(winner)}}
+ if(roundEnding&&!roundEnding.shown){roundEnding.age+=dt;if(roundFx.length===0&&roundEnding.age>=.25&&!remaining.some(p=>p.bite)){roundEnding.shown=true;const winner=remaining[0]?.seat??null;if(winner!==null)for(const b of bodies)if(groupOf(b)===groupOf(remaining[0]))roundScores[b.seat]++;showRoundResult(winner)}}
 }
 function drawRoundEffects(){
  for(const e of roundFx){
@@ -505,7 +522,7 @@ function showRoundResult(winner){
  paintFaces(panel);keys.clear();cancelMouseAbility();panel.querySelector('button').focus({preventScroll:true})
 }
 function drawCelebration(b,v){
- if(!roundEnding||roundEnding.shown||!b.grounded||b.hiddenTime||b.blink||b.action||b.rocket||b.dash)return false;
+ if(!roundEnding||roundEnding.shown||b.bite||!b.grounded||b.hiddenTime||b.blink||b.action||b.rocket||b.dash)return false;
  if(b.ragdoll)return false;
  if(celebrate(ctx,b,v,prefs.reduce?0:roundEnding.age))return true;
  const atlas=window.jellyPlayerAtlas?.(b.seat,'celebration');
@@ -530,7 +547,7 @@ function moveClone(twin,owner,dt){
  if(!twin.gone)advanceAnimation(twin,dt,grounded)
 }
 function arenaWorld(){
- return {state:actionState,players:bodies,map:mapGeometry,arrows:bowShots,rockets:releasedRockets,holes:blackHoles,markers:atomMarkers,moveClone,reduce:prefs.reduce,
+ return {state:actionState,players:bodies,map:mapGeometry,arrows:bowShots,rockets:releasedRockets,holes:blackHoles,markers:atomMarkers,moveClone,reduce:prefs.reduce,spawning,group:groupOf,
    reset:resetVisual,slow:beginBowMotion,sound:tone,random:Math.random,retire:retireFormAttachments,competitive:bodies.length>1&&!practiceActive,
    eliminate:eliminateRoundPlayer,sheltered:platformHurtboxOff,
    grow(target,kind){
@@ -893,23 +910,13 @@ function drawRocketObjects(){
 }
 
  // Dash: parameters recovered from sharedassets0.assets #2171 and Ability #2204,
- // supplied Bopl_Transformacao_Dash archive. Screen-space capsule approximation.
+ // Dash.performDash uses a center ray against the full rounded island.
  const DASH=Object.freeze({id:3,pause:.01,length:13,updates:2,cooldown:4,leaveSpeed:60,smearBase:4.1,smearScaling:.2});
  function dashCircleHit(x,y,dx,dy,cx,cy,r,max){
  const ox=x-cx,oy=y-cy,proj=ox*dx+oy*dy,c=ox*ox+oy*oy-r*r;
  if(c<=0)return proj<0||c<-.001?0:Infinity;
  const disc=proj*proj-c;if(disc<0)return Infinity;
  const t=-proj-Math.sqrt(disc);return t>=0&&t<=max?t:Infinity
-}
-function dashCapsuleHit(x,y,dx,dy,p,max){
- const c=Math.cos(p.angle),s=Math.sin(p.angle),ox=(x-p.x)*c+(y-p.y)*s,oy=-(x-p.x)*s+(y-p.y)*c,vx=dx*c+dy*s,vy=-dx*s+dy*c;
- let best=Math.min(dashCircleHit(ox,oy,vx,vy,-p.half,0,p.rad,max),dashCircleHit(ox,oy,vx,vy,p.half,0,p.rad,max));
- if(Math.abs(oy)<p.rad&&Math.abs(ox)<=p.half)best=0;
- if(Math.abs(vy)>1e-9)for(const side of [-1,1]){
-  if(side*vy>=0)continue;const t=(side*p.rad-oy)/vy;
-  if(t>=0&&t<=max&&Math.abs(ox+vx*t)<=p.half)best=Math.min(best,t)
- }
- return best
 }
 function dashAim(raw){
  const x=raw?.x||0,y=raw?.y||0,m=Math.hypot(x,y);
@@ -928,7 +935,7 @@ function dashWaterDistance(y,dy,water,max){return dy>0&&y+dy*max>water?Math.max(
   d.phase='smear';d.counter=0;d.distance=range;d.surface=null;d.trainingFloor=false;
   clearMotion(b);
   for(const p of activePlatforms(map)){
-   const t=dashCapsuleHit(d.x,d.y,d.dir.x,d.dir.y,p,range);
+   const t=rayCapsule(d.x,d.y,d.dir.x,d.dir.y,p);
    if(t<d.distance){d.distance=t;d.surface={id:p.id,u:nearestSurface(p,b.r,d.x+d.dir.x*t,d.y+d.dir.y*t).u}}
   }
   if(!map&&d.dir.y>0){const t=(ground-b.r-d.y)/d.dir.y;if(t>=0&&t<d.distance){d.distance=t;d.trainingFloor=true}}
@@ -956,9 +963,11 @@ function dashWaterDistance(y,dy,water,max){return dy>0&&y+dy*max>water?Math.max(
   if(p){attachSurface(b,p,surfaceAt(p,b.r,d.surface.u));b.detachId=null;b.detachTime=0}
   else {b.x=Math.max(b.r,Math.min(w-b.r,d.x+d.dir.x*d.distance));b.y=d.y+d.dir.y*d.distance;if(d.trainingFloor)b.y=ground-b.r}
   b.grounded=false;b.platformId=null;b.surfaceSpeed=0;b.surfaceDirection=0;b.surfaceInputKey='';
-  b.selfVx=d.dir.x*DASH.leaveSpeed*u;b.selfVy=d.dir.y*DASH.leaveSpeed*u;b.externalVx=b.externalVy=0;syncMotion(b);
+  // Dash.ExitAbility halves exit speed in space. The cast itself keeps its range.
+  const exit=DASH.leaveSpeed*u*(map?.biome===2?.5:1);
+  b.selfVx=d.dir.x*exit;b.selfVy=d.dir.y*exit;b.externalVx=b.externalVy=0;syncMotion(b);
   b.facing=d.dir.x<0?-1:1;b.animState=b.vy<0?'jump':'fall';b.animClock=0;b.trailX=null;b.trailPos=null;
-  b.dash=null;resetVisual(b);
+  b.dash=null;resetLineAfterDash(b);resetVisual(b);
  }
  function updateDash(b,held,raw,dt,map,w,ground){
   
@@ -1415,6 +1424,9 @@ function drawAbilityHud(b){
    const progress=Math.min(1,b.action.age/(id===8?9:id===4||id===19?.82:id===34?(b.action.ground?72:78)/60:1));ctx.strokeStyle='#fff591';ctx.lineWidth=2.5;
    ctx.beginPath();ctx.arc(x,y,radius-1,-Math.PI/2,-Math.PI/2+Math.PI*2*progress);ctx.stroke()
   }
+  if(id===33&&b.hook?.slot===i){
+   ctx.strokeStyle='#c6fcff';ctx.lineWidth=2;ctx.beginPath();ctx.arc(x,y,radius-1,0,Math.PI*2);ctx.stroke()
+  }
   if(id===ATOM.id&&atomMarkerFor(atomMarkers,b.seat,i)){ctx.strokeStyle='#e6ffff';ctx.lineWidth=2;ctx.beginPath();ctx.arc(x,y,radius-1,0,Math.PI*2);ctx.stroke()}
   if(busy&&recharge>0){ctx.strokeStyle='#effaff';ctx.lineWidth=2;ctx.beginPath();ctx.arc(x,y,radius-1,-Math.PI/2,-Math.PI/2+Math.PI*2*(1-Math.min(1,recharge/total)));ctx.stroke()}
   ctx.restore()
@@ -1502,7 +1514,7 @@ const formImageReady=()=>formAtlas.complete&&formAtlas.naturalWidth===325;
 function platformFormColor(b){return /^#[0-9a-f]{6}$/i.test(b.color||'')?b.color:'#f2e540'}
 function retireFormAttachments(id){
  for(const o of actionState.items)if(o.wall===id)o.gone=true;
- for(const b of bodies)if(b.hook?.wall===id)b.hook=null;
+ for(const b of bodies)if(b.hook?.wall===id)releaseLine(b);
  spikes=spikes.filter(s=>s.platformId!==id);
  for(const a of bowShots)if(a.stuck?.id===id)a.stuck=null;
  for(const b of bodies){if(b.platformId===id){b.grounded=false;b.platformId=null;b.surfaceSpeed=0;resetVisual(b)}b.trail=(b.trail||[]).filter(t=>t.platformId!==id);if(b.trailPos?.platformId===id)b.trailPos=null}
@@ -1704,24 +1716,25 @@ function updateGrowthCast(b,held,raw,dt,map){
  if(state.done){chargeAbilitySlot(b,GROWTH.id,GROWTH.cooldown);return false}
  return true
 }
-function stepGrowth(dt,map){
+function stepGrowth(dt,map,world,tick){
  for(const beam of growthBeams)beam.age+=dt;
  growthBeams=growthBeams.filter(e=>e.age<GROWTH.flareSeconds).slice(-24);
- for(const b of bodies)b.growthGlow=Math.max(0,(b.growthGlow||0)-dt*2);
+ for(const b of bodies)b.growthGlow=Math.max(0,(b.growthGlow||0)-(frozen(world,b)?dt:tick)*2);
  for(const p of activePlatforms(map))p.growthGlow=Math.max(0,(p.growthGlow||0)-dt*2);
  for(const j of growthJobs){
   const p=j.target;if(p.eliminated||p.swallowed){j.done=true;continue}
   if(p.blink||p.phased)continue;
-  const isPlayer=j.kind==='player',time=isPlayer?j.time:j.time+dt,next=growTick(p.sizeFactor||1,time,j.multiplier,dt);
+  const isPlayer=j.kind==='player',elapsed=isPlayer&&!frozen(world,p)?tick:dt;
+  if(elapsed<1e-6)continue;
+  const time=isPlayer?j.time:j.time+elapsed,next=growTick(p.sizeFactor||1,time,j.multiplier,elapsed);
   if(isPlayer){
-   const old=p.sizeFactor||1,ratio=next/old;p.sizeFactor=next;p.r*=ratio;if(p.action?.id===2)p.action.original*=ratio;
-   if(p.grounded){const island=activePlatforms(map).find(v=>v.id===p.platformId);if(island)attachSurface(p,island,nearestSurface(island,p.r,p.x,p.y));else p.y-=p.r-p.r/ratio}
+   resizeSlime({map},p,next);
    p.growthGlow=1;
   }else{
    const ratio=setPlatformSize(p,next);p.growthGlow=1;
    for(const b of bodies)if(!b.eliminated&&b.grounded&&b.platformId===p.id){const x=p.x+(b.x-p.x)*ratio,y=p.y+(b.y-p.y)*ratio;attachSurface(b,p,nearestSurface(p,b.r,x,y))}
   }
-  j.time+=dt;if(j.time>GROWTH_KEYS.at(-1)[0]+1e-9)j.done=true
+  j.time+=elapsed;if(j.time>GROWTH_KEYS.at(-1)[0]+1e-9)j.done=true
  }
  growthJobs=growthJobs.filter(j=>!j.done)
 }
@@ -1774,26 +1787,44 @@ function stepAtoms(dt,map){
  for(const p of atomMarkers){
   if(p.blink){p.blink=Math.max(0,p.blink-dt);continue}
   p.age+=dt;if(p.magnetOwner!=null)continue;
-  // Web approximation of the source movable marker body: field forces
-  // and inertia, no extra gravity on a resting floating marker.
+  // TeleportIndicator #2537 floats and rebounds relative to a moving surface.
   for(const h of blackHoles){if(h.blink)continue;const a=arenaHoleField(h,p.x,p.y,unit,{mass:p.mass});p.vx+=a.x*dt;p.vy+=a.y*dt}
-  p.x+=p.vx*dt;p.y+=p.vy*dt;p.vx*=Math.pow(.985,dt*60);p.vy*=Math.pow(.985,dt*60);
-  for(const island of activePlatforms(map)){const q=nearestSurface(island,p.r,p.x,p.y);if(q.gap<0){p.x=q.x;p.y=q.y;const v=p.vx*q.nx+p.vy*q.ny;if(v<0){p.vx-=v*q.nx;p.vy-=v*q.ny}}}
+  p.x+=p.vx*dt;p.y+=p.vy*dt;p.vx*=Math.pow(ATOM.drag,dt*60);p.vy*=Math.pow(ATOM.drag,dt*60);
+  for(const island of activePlatforms(map)){
+   const q=nearestSurface(island,p.r,p.x,p.y);if(q.gap>=0)continue;
+   p.x=q.x;p.y=q.y;
+   const surface=platformVelocityAt(island,q.x,q.y);
+   const vn=(p.vx-surface.x)*q.nx+(p.vy-surface.y)*q.ny;
+   if(vn>=0)continue;
+   const impulse=-vn*(vn< -2*unit?1+ATOM.bounce:1)/(1/p.mass+1/island.mass);
+   p.vx+=q.nx*impulse/p.mass;p.vy+=q.ny*impulse/p.mass;
+   island.vx-=q.nx*impulse/island.mass;island.vy-=q.ny*impulse/island.mass
+  }
  }
  atomMarkers=atomMarkers.filter(p=>p.y<(map?.water??height)+p.r&&p.x>-p.r*4&&p.x<width+p.r*4&&p.y>-p.r*4&&!bodies.find(b=>b.seat===p.seat)?.eliminated&&!blackHoles.some(h=>!h.blink&&!p.blink&&Math.hypot(h.x-p.x,h.y-p.y)<h.r));
  for(const e of atomEffects)e.age+=dt;atomEffects=atomEffects.filter(e=>e.age<ATOM.effectDuration);
+}
+function impactSound(a,b,speed){
+ if(a.stone||b.stone)tone(speed>22?'stoneImpact':'bounce');
+ else if(speed>13)tone('impact')
 }
 function simulateArena(tick,gamepads){
  if(roundEnding?.shown)return;
  const world=arenaWorld();
  if(!mapEntering(mapGeometry))worldStep(world,tick);
  const dt=tick*timeFactor(actionState),paused=dt<1e-6;
- const crushBefore=snapshotCrushPlatforms(mapGeometry?.platforms||[]),crushRadii=new Map(bodies.map(b=>[b,b.r]));for(const p of rocketEffects)p.age+=dt;rocketEffects=rocketEffects.filter(p=>rocketFxFrame(p.age)>=0);captureVisuals();if(!paused&&!mapEntering(mapGeometry)){stepPlatformForms(dt,mapGeometry);stepGrowth(dt,mapGeometry);stepBlackHoles(dt,mapGeometry);stepAtoms(dt,mapGeometry)}if(!paused&&mapGeometry){const old=mapGeometry.platforms.map(p=>({x:p.x,y:p.y,angle:p.angle,half:p.half,halfY:p.halfY,rad:p.rad}));advancePlatforms(mapGeometry,dt,bodies,spikes.length?(platforms,scale)=>resolveSpikeContacts(spikes,platforms.filter(p=>!p.phased),scale):null);for(const p of mapGeometry.platforms)p.previousPose=old[p.id];for(const b of bodies){if(b.eliminated||b.blink||platformHurtboxOff(b))continue;const p=b.grounded?activePlatforms(mapGeometry).find(v=>v.id===b.platformId):null;if(p){ensureMotion(b);const before=surfaceAt({...p,...old[p.id]},b.r,b.surfaceU),q=surfaceAt(p,b.r,b.surfaceU),own=-before.ny*b.selfVx+before.nx*b.selfVy,external=-before.ny*b.externalVx+before.nx*b.externalVy,outward=before.nx*b.externalVx+before.ny*b.externalVy;attachSurface(b,p,q);setSurfaceMotion(b,q,own,external);if(outward>mapGeometry.scale*1.5||((b.holePullX||b.holePullY)&&outward>0)){b.externalVx+=q.nx*outward;b.externalVy+=q.ny*outward;syncMotion(b)}}for(const mark of b.trail||[]){const platform=mapGeometry.platforms[mark.platformId];if(platform&&!platform.swallowed&&old[platform.id])transportPoint(mark,old[platform.id],platform)}if(b.trailPos&&p)transportPoint(b.trailPos,old[p.id],p)}}const entering=mapEntering(mapGeometry),f=floor();if(!paused)stepReleasedRocketVisuals(dt,width,height,mapGeometry,f);bodies.forEach(b=>{if(b.eliminated)return;const i=b.seat;const remote=onlineActive&&onlineRoom.role==='host'&&i===1,received=remote&&performance.now()-remoteInputAt<650?remoteInput:{},raw=remote?{...received,jump:!!(received.jump||remoteJump),slots:[0,1,2].map(j=>!!(received.slots?.[j]||remoteSlots[j]))}:readNetworkInput(i,gamepads);
+ const crushBefore=snapshotCrushPlatforms(mapGeometry?.platforms||[]),crushRadii=new Map(bodies.map(b=>[b,b.r]));for(const p of rocketEffects)p.age+=dt;rocketEffects=rocketEffects.filter(p=>rocketFxFrame(p.age)>=0);captureVisuals();
+ if(!mapEntering(mapGeometry)){
+  if(!paused)stepPlatformForms(dt,mapGeometry);
+  stepGrowth(dt,mapGeometry,world,tick);
+  if(!paused){stepBlackHoles(dt,mapGeometry);stepAtoms(dt,mapGeometry)}
+ }
+ if(!paused&&mapGeometry){const old=mapGeometry.platforms.map(p=>({x:p.x,y:p.y,angle:p.angle,half:p.half,halfY:p.halfY,rad:p.rad}));advancePlatforms(mapGeometry,dt,bodies,spikes.length?(platforms,scale)=>resolveSpikeContacts(spikes,platforms.filter(p=>!p.phased),scale):null,impactSound);for(const p of mapGeometry.platforms)p.previousPose=old[p.id];for(const b of bodies){if(b.eliminated||b.blink||platformHurtboxOff(b))continue;const p=b.grounded?activePlatforms(mapGeometry).find(v=>v.id===b.platformId):null;if(p){ensureMotion(b);const before=surfaceAt({...p,...old[p.id]},b.r,b.surfaceU),q=surfaceAt(p,b.r,b.surfaceU),own=-before.ny*b.selfVx+before.nx*b.selfVy,external=-before.ny*b.externalVx+before.nx*b.externalVy,outward=before.nx*b.externalVx+before.ny*b.externalVy;attachSurface(b,p,q);setSurfaceMotion(b,q,own,external);if(outward>mapGeometry.scale*1.5||((b.holePullX||b.holePullY)&&outward>0)){b.externalVx+=q.nx*outward;b.externalVy+=q.ny*outward;syncMotion(b)}}for(const mark of b.trail||[]){const platform=mapGeometry.platforms[mark.platformId];if(platform&&!platform.swallowed&&old[platform.id])transportPoint(mark,old[platform.id],platform)}if(b.trailPos&&p)transportPoint(b.trailPos,old[p.id],p)}}const entering=mapEntering(mapGeometry),f=floor();if(!paused)stepReleasedRocketVisuals(dt,width,height,mapGeometry,f);bodies.forEach(b=>{if(b.eliminated)return;const i=b.seat;const remote=onlineActive&&onlineRoom.role==='host'&&i===1,received=remote&&performance.now()-remoteInputAt<650?remoteInput:{},raw=remote?{...received,jump:!!(received.jump||remoteJump),slots:[0,1,2].map(j=>!!(received.slots?.[j]||remoteSlots[j]))}:readNetworkInput(i,gamepads);
  if(remote){remoteJump=false;remoteSlots=[false,false,false]}
  if(!remote&&!b.practiceDummy)touchControls.consume(deviceSeats[i]);
  if(frozen(world,b)&&paused){b.slotHeld=[...raw.slots];jumpPrev[i]=!!raw.jump;return}
  const dt=frozen(world,b)?tick*timeFactor(actionState):tick;
- beginAbilityTick(b,raw.slots,dt,entering||spawning(b)||b.magnetOwner!=null||!!b.ragdoll||!!b.blink||b.reviving>0);
+ beginAbilityTick(b,raw.slots,dt,entering||spawning(b)||b.magnetOwner!=null||!!b.bite||!!b.ragdoll||!!b.blink||b.reviving>0);
  if(b.magnetOwner!=null){
   if(b.ragdoll)b.ragdoll.age+=dt;
   jumpPrev[i]=!!raw.jump;return
@@ -1805,7 +1836,7 @@ function simulateArena(tick,gamepads){
  const result=playerAction(world,b,raw,input,dt);
  if(result!=='pass'){
   if(result==='lock'&&!b.eliminated)stepIsland(b,{},dt,mapGeometry,width);
-  if(!b.eliminated){advanceAnimation(b,dt,wasGrounded);updateTrail(b,dt,wasGrounded,prefs.reduce)}
+  if(!b.eliminated&&!b.bite){advanceAnimation(b,dt,wasGrounded);updateTrail(b,dt,wasGrounded,prefs.reduce)}
   jumpPrev[i]=jump;return
  }
  const formOwnsTick=updatePlatformForm(b,abilityHeld(b,PLATFORM_FORM.id),raw,dt,mapGeometry);
@@ -1831,7 +1862,7 @@ function simulateArena(tick,gamepads){
  updateBow(b,locked?{}:input,!locked&&abilityHeld(b,16),dt,locked?null:pointer);
  const movement=locked?{}:input;
  const respawned=mapGeometry?stepIsland(b,movement,dt,mapGeometry,width):(stepTraining(b,movement,dt,width,f),false);if(!respawned){finishBowMovementOnLanding(b,wasGrounded);advanceAnimation(b,dt,wasGrounded);updateTrail(b,dt,wasGrounded,prefs.reduce||matchMedia('(prefers-reduced-motion: reduce)').matches)}else{b.bowPhase='idle';b.bowClock=0;b.bowPendingRelease=false;if(rocketActive(b))finishRocket(b)}jumpPrev[i]=!!jump});mouseAbilityTap=false;
- if(!entering)resolveBeams(world,tick);
+ if(!entering){resolveBeams(world,tick);slimeContacts(world,frozen)}
  if(!entering&&!paused){stepSpikes(dt,mapGeometry);for(const b of bodies)if(!b.action&&!b.blink)checkArenaCrush(b,mapGeometry,crushBefore,crushRadii.get(b),dt);updateBowShots(dt);resolveRocketRoundEvents()}updateRoundPresentation(tick);}
 function onlineSeat(){return onlineRoom.role==='guest'?1:0}
 function defaultOnlineDevice(){return matchMedia('(pointer:coarse)').matches?'touch:0':'keyboard'}
@@ -1884,8 +1915,8 @@ function sendOnlineLobby(force=false){
 }
 function sendOnlineSnapshot(force=false){
  if(!onlineActive||onlineRoom.role!=='host'||!onlineRoom.connected||screen!=='arena')return;
- const fields=['action','ragdoll','brakeTime','drillExit','drillAngle','turnTime','blink','hiddenTime','reviving','hook','seat','x','y','vx','vy','r','sizeFactor','growthCount','growthPhase','growthClock','growthAim','growthGlow','formState','formClock','formElapsed','formAngle','formPlatformId','formCursor','formClip','spikePhase','spikeClock','magnetPhase','magnetClock','magnetPullTime','magnetVisualTime','magnetAim','magnetHolding','magnetOwner','color','team','loadout','slotCooldowns','activeAbilitySlot','grounded','platformId','surfaceU','surfaceSpeed','nx','ny','facing','animState','animClock','visualEpoch','eliminated','bowPhase','bowClock','bowPendingRelease','bowLockedCharge','bowReleaseGround','bowAim','dash','rocketPhase','rocketClip','rocketClipClock','rocket','carryPhase','carryClock','carryMoving','carryTangent','carryNormal','spawnClock','holeClock','holeGrounded','holeFacing'];
- const players=bodies.map(b=>{const out={};for(const k of fields)if(b[k]!==undefined)out[k]=b[k];out.trail=b.trail.slice(-12).map(({x,y,r,age,angle,platformId,landing,color})=>({x,y,r,age,angle,platformId,landing,color}));return out});
+ const fields=['action','bite','ragdoll','brakeTime','drillExit','drillAngle','turnTime','blink','hiddenTime','reviving','hook','seat','x','y','vx','vy','r','sizeFactor','growthCount','growthPhase','growthClock','growthAim','growthGlow','formState','formClock','formElapsed','formAngle','formPlatformId','formCursor','formClip','spikePhase','spikeClock','magnetPhase','magnetClock','magnetPullTime','magnetVisualTime','magnetAim','magnetHolding','magnetOwner','color','team','loadout','slotCooldowns','activeAbilitySlot','grounded','platformId','surfaceU','surfaceSpeed','nx','ny','facing','animState','animClock','visualEpoch','eliminated','bowPhase','bowClock','bowPendingRelease','bowLockedCharge','bowReleaseGround','bowAim','dash','rocketPhase','rocketClip','rocketClipClock','rocket','carryPhase','carryClock','carryMoving','carryTangent','carryNormal','spawnClock','holeClock','holeGrounded','holeFacing'];
+ const players=bodies.map(b=>{const out={};for(const k of fields)if(b[k]!==undefined)out[k]=b[k];if(b.hook)out.hook=lineSnapshot(b.hook);out.trail=b.trail.slice(-12).map(({x,y,r,age,angle,platformId,landing,color})=>({x,y,r,age,angle,platformId,landing,color}));return out});
  const winner=roundEnding?.shown?(bodies.filter(b=>!b.eliminated).length===1?bodies.find(b=>!b.eliminated).seat:null):null;
  onlineRoom.send('snapshot',{phase:onlinePhase,map:selectedMap,serial:roundSerial,cues:cueLog,actions:actionState,platformState:platformSnapshot(mapGeometry),players,shots:bowShots,bursts:bowBursts,rockets:releasedRockets,holes:blackHoles,spikes,growthBeams,atomMarkers,atomEffects,effects:rocketEffects,roundFx,ending:roundEnding,causes:[...roundCauses],scores:roundScores,winner},!force)
 }

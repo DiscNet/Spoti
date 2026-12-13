@@ -1,6 +1,7 @@
 // Shared rules for the arcade simulation. All distances are canvas units.
 // The scene's scale is the number of pixels in one game unit.
-import {rayCircle,traceGrowthCast} from './growth-ray.js?v=7';
+import {ATOM} from './atom.js?v=1';
+import {GROWTH_KEYS,growTick,growthMultiplier,rayCircle,traceGrowthCast} from './growth-ray.js?v=7';
 import {roundedGap,roundedNearest,roundedSurface,localPoint,worldPoint} from './rounded-rect.js?v=1';
 import {setPlatformSize,setPlatformPose} from './platform-physics.js?v=9';
 import {curveValue} from './platform-transform.js?v=1';
@@ -91,15 +92,40 @@ export function resizeHit(w,p,kind,sign){
  if(kind==='hole'){
   p.fromR=p.r;p.growthClock=0;p.mass=clamp(p.mass*(1+sign*.02),.5,10000);return
  }
- const prev=p.sizeFactor||p.scale||1,t=clamp(prev+sign*.8,.1,5),k=t/prev;
- p.sizeFactor=t;
- if(p.u!=null)p.u*=k;
- if(p.r!=null)p.r*=k;
- if(kind==='marker')p.scale=t;
+ // Keep independent casts, even for two rays that hit the same object.
+ // A WeakMap keeps animation history out of guest snapshots and copies.
+ const size=p.sizeFactor||p.scale||1;
+ const mass=p.mass||(baseMass[p.type]||baseMass[kind]||0)*size;
+ const multiplier=sign*growthMultiplier({mass,sizeFactor:size},p.type==='clone');
+ const jobs=scaleJobs.get(p)||[];
+ jobs.push({time:0,multiplier,kind});scaleJobs.set(p,jobs);
  if(kind==='item'&&p.type==='cloud')p.life=Math.max(p.age+.3,p.life+sign);
  emit(w,'scale',p,p.r||u,.32,{color:sign>0?'#80ff95':'#ff91bb'})
 }
-
+const scaleJobs=new WeakMap();
+const baseMass={marker:ATOM.baseMass,rocket:5,arrow:5,grenade:3,smoke:2.4,boulder:12,cloud:10,mine:7,engine:1,coil:1};
+export function stepLooseGrowth(w,dt){
+ if(dt<=0)return;
+ function step(p){
+  const jobs=scaleJobs.get(p);if(!jobs||p.gone||p.blink||p.spent)return;
+  for(let i=jobs.length-1;i>=0;i--){
+   const j=jobs[i],marker=j.kind==='marker',clone=p.type==='clone';
+   const prev=p.sizeFactor||p.scale||1;
+   j.time+=dt;
+   const size=growTick(prev,j.time,j.multiplier,dt,marker?ATOM.maxScale:clone?3:5);
+   p.sizeFactor=clone?Math.max(Math.fround(.3),size):size;
+   const ratio=p.sizeFactor/prev;
+   if(p.u!=null)p.u*=ratio;
+   if(p.r!=null)p.r*=ratio;
+   if(p.mass!=null)p.mass*=ratio;
+   if(marker)p.scale=p.sizeFactor;
+   if(j.time>GROWTH_KEYS.at(-1)[0])jobs.splice(i,1)
+  }
+  if(!jobs.length)scaleJobs.delete(p)
+ }
+ for(const group of [w.state.items,w.markers,w.arrows,w.rockets])if(group)for(const p of group)step(p);
+ for(const b of w.players)if(b.rocket)step(b.rocket)
+}
 // MachoThrow2 takes material from the supporting surface. Preserve each
 // passenger's location on that surface and update the rotating collider.
 export function resizeIsland(w,p,size){
@@ -141,7 +167,7 @@ export function copyIsland(w,b,p,v){
  const len=p.half+p.rad+(p.halfY||0);
  const x=clamp(p.x+v.x*len,2*u,w.map.width-2*u),y=Math.max(2*u,p.y+v.y*len);
  if(prev){prev.swallowed=true;w.retire(id)}
- const c={id,copy:true,created:true,texture:p.texture,ownerSeat:b.seat,ownerSlot:b.activeAbilitySlot,color:b.color,
+ const c={id,copy:true,created:true,texture:p.texture,profile:p.profile,ownerSeat:b.seat,ownerSlot:b.activeAbilitySlot,color:b.color,
   angle:p.angle,homeAngle:p.angle,x,y,homeX:x,homeY:y,half:p.half,halfY:p.halfY||.01*u,rad:p.rad,sizeFactor:p.sizeFactor||1,
   mass:p.mass,inertia:p.inertia,worldUnit:u,vx:v.x*35*u,vy:v.y*35*u,omega:0,loadX:0,loadY:0,loadTorque:0};
  setPlatformPose(c,x,y,c.angle);w.map.platforms[id]=c;

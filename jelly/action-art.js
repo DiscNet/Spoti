@@ -149,6 +149,10 @@ export function specialSprite(g,b,v,map,w){
  }
  if(b.reviving>0)light(g,v,u*(2+2*b.reviving),'#abfffb');
  if(!atlas?.naturalWidth)return false;
+ if(b.bite){
+  const k='hero.'+b.bite.stage,id=frameAt(k,b.bite.clock,false),cell=CELLS[id];
+  if(cell)return draw(g,id,v.x,v.y,Math.max(cell[6],cell[7])*u,c,Math.atan2(b.nx,-b.ny),'pivot',b.facing<0)
+ }
  if(b.ragdoll){
   const key=b.ragdoll.fast?'hero.ragdollFast':'hero.ragdollSlow';
   return clip(g,key,w?.reduce?0:b.ragdoll.age,v.x,v.y,2.45*u,c,0,'center',b.facing<0)
@@ -266,11 +270,13 @@ export function drawActions(g,w,over=false){
  g.save();g.lineCap='round';
  if(!over){
   for(const b of players)if(b.hook&&!b.eliminated){
-   const h=b.hook,d=Math.hypot(h.x-b.x,h.y-b.y),l=Math.max(d,h.length||0);
-   const sag=Math.min(7*u,.64*Math.sqrt(l*l-d*d));
-   g.beginPath();g.moveTo(b.x,b.y);g.quadraticCurveTo((b.x+h.x)/2,(b.y+h.y)/2+sag,h.x,h.y);
-   g.lineWidth=.31*u;g.strokeStyle='#162c41';g.stroke();
-   g.lineWidth=.145*u;g.strokeStyle=b.color;g.stroke();
+   const h=b.hook;
+   g.beginPath();g.moveTo(b.x,b.y);
+   if(h.nodes)for(let i=1;i<h.nodes.length-1;i++)g.lineTo(h.nodes[i].x,h.nodes[i].y);
+   else if(Array.isArray(h.path))for(const p of h.path.slice(0,82))if(Array.isArray(p))g.lineTo(p[0],p[1]);
+   g.lineTo(h.x,h.y);g.lineJoin='round';
+   g.lineWidth=.32*u;g.strokeStyle='#162c41';g.stroke();
+   g.lineWidth=.2*u;g.strokeStyle=b.color;g.stroke();
    draw(g,600,b.hook.x,b.hook.y,1.25*u,b.color,b.hook.angle)
   }
   for(const [a,b,t] of connectedCoils(s.items))sparks(g,a,b,u,t);

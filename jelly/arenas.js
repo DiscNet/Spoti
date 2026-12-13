@@ -1,4 +1,5 @@
 import {SHAPES,TEXTURES,SCENES} from './scenes.js';
+import {surfaceIndex} from './surface-data.js';
 import {preparePlatform} from './platform-physics.js?v=9';
 import {roundedNearest,roundedGap} from './rounded-rect.js?v=1';
 
@@ -15,11 +16,11 @@ export function buildArena(id,w,h){
  const scene=findArena(id);
  const scale=Math.min(w*9/960,h/60),ox=w/2,oy=h/2+8*scale;
  const map={id:scene.id,biome:scene.biome,width:w,height:h,scale,ox,oy,intro:0,
-   water:scene.biome===2?h+6*scale:oy-scene.water*scale,gravity:scene.biome===2?.34:1,
+   water:scene.biome===2?h+6*scale:oy-scene.water*scale,gravity:1,playerGravity:scene.biome===2?.5:1,
    starts:scene.starts.map(([x,y])=>({x:ox+x*scale,y:oy-y*scale})),baseCount:scene.parts.length};
  map.platforms=scene.parts.map(([type,x,y,angle],id)=>{
    const [texture,hx,hy,radius,mass,inertia]=SHAPES[type];
-   const p={id,texture,x:ox+x*scale,y:oy-y*scale,angle:-angle,half:hx*scale,halfY:hy<=.01?0:hy*scale,
+   const p={id,texture,profile:surfaceIndex(Number(scene.id.slice(5)),id),x:ox+x*scale,y:oy-y*scale,angle:-angle,half:hx*scale,halfY:hy<=.01?0:hy*scale,
      rad:radius*scale,baseMass:mass,baseInertia:inertia,worldUnit:scale};
    return preparePlatform(p,map,w,h);
  });

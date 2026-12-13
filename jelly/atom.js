@@ -2,10 +2,10 @@
 // Teleport #2348, TeleportIndicator #2544, InstantAbility #2405,
 // TeleportedObjectEffect #2374, DPhysicsCircle #2460.
 // Coordinates below are exclusively virtual 2D arena units.
-export const ATOM=Object.freeze({id:29,offset:1.5,castRadius:2,markerRadius:5.159999847412109,colliderRadius:1.3200000524520874,minScale:.1,maxScale:6,cooldown:3,effectDuration:.6000000238418579,lineMinDistanceSq:40});
+export const ATOM=Object.freeze({id:29,offset:1.5,castRadius:2,markerRadius:5.159999847412109,baseMass:3,drag:Math.fround(.98),bounce:.5,colliderRadius:1.3200000524520874,minScale:.1,maxScale:6,cooldown:3,effectDuration:.6000000238418579,lineMinDistanceSq:40});
 export function makeAtomMarker(b,slot,unit){
  const size=b.sizeFactor||1,nx=b.grounded&&Number.isFinite(b.nx)?b.nx:0,ny=b.grounded&&Number.isFinite(b.ny)?b.ny:-1;
- return {seat:b.seat,slot,x:b.x+nx*ATOM.offset*unit*size,y:b.y+ny*ATOM.offset*unit*size,scale:size,r:ATOM.colliderRadius*unit*size,age:0,color:b.color,vx:0,vy:0,mass:3.5}
+ return {seat:b.seat,slot,x:b.x+nx*ATOM.offset*unit*size,y:b.y+ny*ATOM.offset*unit*size,scale:size,r:ATOM.colliderRadius*unit*size,age:0,color:b.color,vx:0,vy:0,mass:ATOM.baseMass*size}
 }
 export function atomMarkerFor(markers,seat,slot){return markers.find(p=>p.seat===seat&&p.slot===slot)||null}
 export function atomSwapPlan(caster,marker,entities,unit){

@@ -56,7 +56,8 @@ test('sprite keys resolve to valid atlas cells including the last frame',()=>{
 for(const id of ACTIONS)test(ABILITIES[id][0]+' responds to its own slot and survives a JSON round trip',()=>{
  const {w,b,step}=match([id,id,id]);
  step(1,1);
- assert.ok(b.action?.id===id||b.slotCooldowns[1]>0);
+ if(id===33){assert.equal(b.hook.slot,1);assert.equal(b.slotCooldowns[1],0)}
+ else assert.ok(b.action?.id===id||b.slotCooldowns[1]>0);
  step(1,id===8?545:id===34?80:45);
  const clone=readActionState(JSON.parse(JSON.stringify(w.state)));
  assert.equal(clone.items.length,w.state.items.length);
@@ -189,7 +190,10 @@ test('ray selects a reflected marker and stops at a nearer object on the outboun
  const marker={x:first.bounce.x+50,y:250,r:12,scale:1.5};w.markers=[marker];
  const hit=sceneRay(w,b,Math.PI/4,100*u);
  assert.equal(hit.kind,'marker');assert.equal(hit.target,marker);assert.ok(hit.heading.y<0);
- resizeHit(w,marker,'marker',1);assert.equal(marker.scale,2.3);assert.ok(marker.r>12);
+ resizeHit(w,marker,'marker',1);assert.equal(marker.scale,1.5);
+ for(let i=0;i<31;i++)worldStep(w,dt);
+ assert.equal((marker.scale-.5)*4294967296,7945194701);
+ assert.ok(Math.abs(marker.r-8*marker.scale)<1e-8);
  const arrow={x:(hit.origin.x+hit.bounce.x)/2,y:(hit.origin.y+hit.bounce.y)/2,u};
  w.arrows=[arrow];const close=sceneRay(w,b,Math.PI/4,100*u);
  assert.equal(close.target,arrow);assert.equal(close.bounce,null);
