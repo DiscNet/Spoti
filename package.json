@@ -12,7 +12,7 @@
     "@aws-sdk/client-s3": "3.926.0",
     "@napi-rs/canvas": "0.1.80",
     "@expo-google-fonts/roboto": "0.4.3",
-    "emoji-datasource-twitter": "16.0.0"
+    "emoji-datasource-google": "16.0.0"
   },
   "scripts": {
     "postinstall": "node scripts/prepare-mp3.mjs && npm test",

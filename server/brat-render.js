@@ -29,7 +29,7 @@ export const graphemes=value=>Array.from(segmenter.segment(value),part=>part.seg
 let emojiIndex;
 function getEmojiIndex(){
  if(emojiIndex)return emojiIndex;
- const root=join(dirname(require.resolve('emoji-datasource-twitter/package.json')),'img','twitter','64');
+ const root=join(dirname(require.resolve('emoji-datasource-google/package.json')),'img','google','64');
  const files=new Map();
  for(const file of readdirSync(root)){
   if(!/^[0-9a-f]+(?:-[0-9a-f]+)*\.png$/.test(file))continue;
@@ -142,6 +142,7 @@ export async function renderBrat(options){
  const emojiAdvance=n=>n*.98/compressed;
  const measure=(s,n)=>{if(measuredFont!==n){ctx.font=fontSpec(n);measuredFont=n}return runs(s).reduce((sum,part)=>sum+(part.asset?emojiAdvance(n):ctx.measureText(part.text).width),0)};
  const emojiLayer=images.size?createCanvas(size,size):null,emojiCtx=emojiLayer?.getContext('2d');
+ if(emojiCtx){emojiCtx.imageSmoothingEnabled=true;emojiCtx.imageSmoothingQuality='high'}
  const layout=layoutBrat(text,size,measure),{font,lineHeight,lines,margin,width,top}=layout;
  ctx.font=fontSpec(font);ctx.fillStyle='#000';ctx.textBaseline='alphabetic';ctx.textAlign='left';ctx.direction='ltr';
  const metrics=ctx.measureText('Ágj'),ascent=metrics.actualBoundingBoxAscent||font*.78,descent=metrics.actualBoundingBoxDescent||font*.2;
@@ -170,6 +171,6 @@ export async function renderBrat(options){
  for(let i=0;i<pixels.data.length;i+=4){pixels.data[i]=ink[0];pixels.data[i+1]=ink[1];pixels.data[i+2]=ink[2]}
  ctx.putImageData(pixels,0,0);
  const canvas=createCanvas(size,size),out=canvas.getContext('2d');out.fillStyle=bg;out.fillRect(0,0,size,size);out.drawImage(layer,0,0);
- if(emojiLayer){const colorPixels=emojiCtx.getImageData(0,0,size,size);blurEmoji(colorPixels.data,size,radius);emojiCtx.putImageData(colorPixels,0,0);out.drawImage(emojiLayer,0,0);}
+ if(emojiLayer){const colorPixels=emojiCtx.getImageData(0,0,size,size);blurEmoji(colorPixels.data,size,Math.max(1,radius-1));emojiCtx.putImageData(colorPixels,0,0);out.drawImage(emojiLayer,0,0);}
  return canvas.encode('png');
 }

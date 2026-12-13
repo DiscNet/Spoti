@@ -67,3 +67,12 @@ test('emoji PNG preserves color on white and black backgrounds',async()=>{
   assert.ok(colored>1000,'emoji must not be monochrome or missing');
  }
 });
+
+test('BRAT uses the Google Noto set for expressive shaded emoji',async()=>{
+ const asset=emojiAsset('😡');assert.ok(asset);assert.match(asset,/emoji-datasource-google[\\/]img[\\/]google[\\/]64[\\/]/);
+ const png=await renderBrat(parseBratQuery({text:'vimo br creative tools 😡😡😡'}));
+ const canvas=createCanvas(512,512),ctx=canvas.getContext('2d');ctx.drawImage(await loadImage(png),0,0);
+ const pixels=ctx.getImageData(0,0,512,512).data;let colored=0;
+ for(let i=0;i<pixels.length;i+=4)if(pixels[i]>pixels[i+2]+45&&pixels[i]>pixels[i+1]+15)colored++;
+ assert.ok(colored>100,'enraged faces retain their colors');
+});
