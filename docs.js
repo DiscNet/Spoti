@@ -4,13 +4,14 @@ const isWelcome=prefix==='welcome'||prefix==='welcome-compact',filename=(isWelco
 if(!$('brat-form'))return;
 const form=$('brat-form'),text=$('brat-text'),count=$('brat-count'),urlField=$('brat-url'),curl=$('brat-curl'),submit=$('brat-submit'),preview=$('brat-preview'),placeholder=$('brat-placeholder'),status=$('brat-status'),http=$('brat-http'),meta=$('brat-meta'),download=$('brat-download');
 const apiKey=$('brat-api-key'),image=isWelcome?$('brat-image'):null,color=isWelcome?$('brat-color'):null,subtext=isWelcome?$('brat-subtext'):null,subcount=isWelcome?$('brat-subtext-count'):null;
+const scale=isWelcome?$('brat-scale'):null,expand=isWelcome?$('brat-expand'):null;
 const compactFields=prefix==='welcome-compact'?['server','role','channel','members'].map(name=>({name,el:$('brat-'+name)})):[];
 let objectUrl=null,running=false;
 const validKey=()=>/^vimo_[a-f0-9]{64}$/.test(apiKey.value.trim());
 const validInput=()=>isWelcome?Boolean(image.value.trim())&&image.validity.valid&&Array.from(text.value).length<=60&&Array.from(subtext.value).length<=90&&compactFields.every(({el})=>el.validity.valid):Boolean(text.value.trim());
 function endpoint(includeSecret=false){
  const u=new URL(path,location.origin);
- u.searchParams.set('text',text.value.trim());if(isWelcome){u.searchParams.set('image',image.value.trim());u.searchParams.set('color',color.value);u.searchParams.set('subtext',subtext.value.trim());for(const {name,el} of compactFields){if(el.value.trim())u.searchParams.set(name,el.value.trim())}}else u.searchParams.set('background',form.querySelector('[name=background]:checked').value);u.searchParams.set('apikey',includeSecret?apiKey.value.trim():'SUA_API_KEY');return u;
+ u.searchParams.set('text',text.value.trim());if(isWelcome){u.searchParams.set('image',image.value.trim());u.searchParams.set('color',color.value);u.searchParams.set('subtext',subtext.value.trim());u.searchParams.set('scale',scale.value);for(const {name,el} of compactFields){if(el.value.trim())u.searchParams.set(name,el.value.trim())}}else u.searchParams.set('background',form.querySelector('[name=background]:checked').value);u.searchParams.set('apikey',includeSecret?apiKey.value.trim():'SUA_API_KEY');return u;
 }
 function sync(){const u=endpoint();urlField.value=u.href;u.searchParams.delete('apikey');curl.textContent="curl --get '"+u.href.replace(/'/g,'%27')+"' --data-urlencode \"apikey=$VIMO_API_KEY\" -o "+filename;count.textContent=Array.from(text.value).length+' / '+(isWelcome?60:240);if(subcount)subcount.textContent=Array.from(subtext.value).length+' / 90';submit.disabled=running||!validInput()||!validKey();$('brat-copy').disabled=!validKey()||!validInput()}
 function report(value,error=false){status.textContent=value;status.dataset.error=String(error)}
@@ -20,6 +21,7 @@ $('brat-copy').addEventListener('click',()=>{if(validKey()&&validInput())copy(en
 form.addEventListener('submit',async e=>{
  e.preventDefault();if(running||!validInput()||!validKey())return;
  running=true;sync();http.textContent='...';report('Gerando imagem…');const u=endpoint(true),started=performance.now();
+ if(isWelcome)status.closest('.docs-response').scrollIntoView({block:'nearest'});
  try{
   const response=await fetch(u,{cache:'no-store',redirect:'error',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(format==="gif"||isWelcome?35000:15000)});
   http.textContent='HTTP '+response.status;
@@ -28,7 +30,8 @@ form.addEventListener('submit',async e=>{
   const blob=await response.blob();if(!blob.size||blob.size>4*1024*1024)throw Error('Resposta inválida.');
   const next=URL.createObjectURL(blob);let dimensions;try{const img=new Image();img.src=next;await img.decode();dimensions=img.naturalWidth+' × '+img.naturalHeight}catch{URL.revokeObjectURL(next);throw Error('Não foi possível abrir o '+format.toUpperCase()+'.')}
   if(objectUrl)URL.revokeObjectURL(objectUrl);objectUrl=next;preview.src=next;preview.hidden=false;placeholder.hidden=true;download.href=next;download.hidden=false;
-  meta.textContent=dimensions+' · '+(blob.size/1024).toFixed(1)+' KiB · '+Math.round(performance.now()-started)+' ms';report('Imagem gerada com sucesso.');
+  if(expand)expand.href=next;
+  meta.textContent=dimensions+' · '+(blob.size/1024).toFixed(1)+' KiB · '+Math.round(performance.now()-started)+' ms';report(expand?'Imagem gerada. Toque para ampliar.':'Imagem gerada com sucesso.');
  }catch(error){report(String(error.message||'Falha na requisição.').replace(/vimo_[a-f0-9]{64}/g,'[chave ocultada]'),true);if(http.textContent==='...')http.textContent='ERRO'}
  finally{running=false;sync()}
 });

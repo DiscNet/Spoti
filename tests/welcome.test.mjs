@@ -125,3 +125,57 @@ test('compact design responds to supplied metadata and fits the reserved caption
  assert.ok(l.boxHeight<=196);
  assert.ok(168-l.boxHeight/2>=70&&168+l.boxHeight/2<=266);
 });
+
+test('both Welcome routes keep legacy dimensions by default and accept only the two documented scales',()=>{
+ for(const parse of [parseWelcomeQuery,parseWelcomeCompactQuery]){
+  assert.deepEqual(parse({image:url,scale:'1'}),parse({image:url}));
+  assert.equal(parse({image:url,scale:'2'}).scale,2);
+  for(const scale of ['','0','3','2.0','-1','1e9',['1','2']]){
+   assert.throws(()=>parse({image:url,scale}),/escala/);
+  }
+ }
+});
+
+test('2× PNGs preserve transparent corners and both ends of a wide transparent logo',async()=>{
+ const logo=createCanvas(400,120),paint=logo.getContext('2d');
+ // A square crop would lose the red and blue marks entirely.
+ paint.fillStyle='#ff0000';paint.fillRect(10,40,50,40);
+ paint.fillStyle='#00ff00';paint.fillRect(60,40,280,40);
+ paint.fillStyle='#0000ff';paint.fillRect(340,40,50,40);
+ for(const [parse,render,h,cx,cy] of [
+  [parseWelcomeQuery,renderWelcome,2048,1024,752],
+  [parseWelcomeCompactQuery,renderWelcomeCompact,768,362,384]
+ ]){
+  const opts=parse({image:url,scale:'2',server:'VimoBr',channel:'#apresente-se-a-comunidade',role:'Colaborador da comunidade'});
+  const bytes=await render(opts,{loadSource:async()=>logo});
+  assert.deepEqual(rasterDimensions(bytes,'image/png'),[2048,h]);
+  assert.ok(bytes.length<=4*1024*1024);
+  const g=createCanvas(2048,h).getContext('2d');
+  g.drawImage(await loadImage(bytes),0,0);
+  assert.ok(g.getImageData(0,0,1,1).data[3]<32);
+  const pixels=g.getImageData(0,cy,2048,1).data;
+  assert.equal(pixels[cx*4+1],255);
+  const hasMark=(start,end,channel)=>{
+   for(let x=start;x<end;x++){
+    if(pixels[x*4+channel]>240&&pixels[x*4+1]<15&&pixels[x*4+2-channel]<15)return true;
+   }
+   return false;
+  };
+  assert.ok(hasMark(0,cx,0)&&hasMark(cx,2*cx,2));
+ }
+});
+
+test('both Docs consoles ship full-resolution examples and expose the optional scale',()=>{
+ const read=path=>readFileSync(new URL('../'+path,import.meta.url));
+ const html=read('docs.html').toString();
+ for(const [prefix,h] of [['welcome',2048],['welcome-compact',768]]){
+  const asset='assets/'+prefix+'-example.webp';
+  assert.deepEqual(rasterDimensions(read(asset),'image/webp'),[2048,h]);
+  assert.ok(html.includes('src="/'+asset+'"'));
+  assert.ok(html.includes('id="'+prefix+'-expand"'));
+  const select=html.split('<select id="'+prefix+'-scale">')[1].split('</select>')[0];
+  assert.match(select,/value="1"/);
+  assert.match(select,/value="2" selected/);
+ }
+ assert.ok(read('docs.js').toString().includes("u.searchParams.set('scale',scale.value)"));
+});
