@@ -27,37 +27,10 @@ export function parseBratQuery(query={}){
 const compressed=.88;
 const segmenter=new Intl.Segmenter('und',{granularity:'grapheme'});
 export const graphemes=value=>Array.from(segmenter.segment(value),part=>part.segment);
-// Original high-resolution shaded expressions, independent of platform emoji fonts.
-const shadedFaces=new Set(['1f621','1f620','1f610','1f611','1f612','1f614','1f615','1f641','1f642','1f60a','1f603','1f604','1f600']);
-function createShadedFace(code){
- const c=createCanvas(256,256),g=c.getContext('2d');g.scale(2.56,2.56);
- const angry=code==='1f621'||code==='1f620',rage=code==='1f621';
- const grad=g.createLinearGradient(0,3,0,97);
- grad.addColorStop(0,rage?'#ffb33e':'#ffe780');grad.addColorStop(.31,rage?'#ffd173':'#ffdb59');grad.addColorStop(.66,rage?'#ff8b24':'#ffbf26');grad.addColorStop(1,rage?'#e94c04':'#ed8c08');
- g.beginPath();g.arc(50,50,47.5,0,Math.PI*2);g.fillStyle=grad;g.fill();
- const shine=g.createRadialGradient(38,19,1,45,43,51);shine.addColorStop(0,'rgba(255,250,210,.24)');shine.addColorStop(1,'rgba(255,180,0,0)');g.fillStyle=shine;g.fill();
- g.strokeStyle=rage?'#ee7918':'#edac20';g.lineWidth=1.1;g.stroke();
- const ink=rage?'#763316':'#633909';g.fillStyle=ink;g.strokeStyle=ink;g.lineCap='round';g.lineJoin='round';
- const closed=code==='1f611'||code==='1f614'||code==='1f60a'||code==='1f604';
- for(const x of [34,66]){
-  g.beginPath();
-  if(closed){g.lineWidth=3.7;g.moveTo(x-6,54);g.quadraticCurveTo(x,code==='1f614'?59:47,x+6,54);g.stroke()}
-  else{g.ellipse(x,56,4.9,8.1,0,0,Math.PI*2);g.fill()}
- }
- if(angry){g.lineWidth=4.3;g.beginPath();g.moveTo(21,43);g.quadraticCurveTo(30,41,41,51);g.moveTo(79,43);g.quadraticCurveTo(70,41,59,51);g.stroke()}
- else if(['1f612','1f615','1f614'].includes(code)){g.lineWidth=2.6;g.beginPath();g.moveTo(25,42);g.quadraticCurveTo(34,38,41,42);g.moveTo(59,42);g.quadraticCurveTo(66,38,75,42);g.stroke()}
- g.beginPath();
- if(['1f600','1f603','1f604'].includes(code)){g.moveTo(30,64);g.quadraticCurveTo(50,72,70,64);g.quadraticCurveTo(67,88,50,88);g.quadraticCurveTo(33,88,30,64);g.fill();g.save();g.clip();g.fillStyle='#fffdf4';g.fillRect(28,64,44,8);g.restore()}
- else if(['1f642','1f60a'].includes(code)){g.lineWidth=3.6;g.moveTo(37,69);g.quadraticCurveTo(50,82,63,69);g.stroke()}
- else if(['1f610','1f611'].includes(code)){g.lineWidth=3.6;g.moveTo(39,73);g.lineTo(61,73);g.stroke()}
- else if(code==='1f615'||code==='1f612'){g.lineWidth=4;g.moveTo(38,76);g.lineTo(62,69);g.stroke()}
- else{g.lineWidth=4.5;g.moveTo(37,77);g.quadraticCurveTo(50,63,63,77);g.stroke()}
- return c;
-}
 let emojiIndex;
 function getEmojiIndex(){
  if(emojiIndex)return emojiIndex;
- const root=join(dirname(require.resolve('emoji-datasource-google/package.json')),'img','google','64');
+ const root=join(dirname(require.resolve('emoji-datasource-apple/package.json')),'img','apple','64');
  const files=new Map();
  for(const file of readdirSync(root)){
   if(!/^[0-9a-f]+(?:-[0-9a-f]+)*\.png$/.test(file))continue;
@@ -73,13 +46,14 @@ export function emojiKey(value){
 }
 export function emojiAsset(value){
  const key=emojiKey(value);if(!key)return null;
- return shadedFaces.has(key)?'brat-face:'+key:getEmojiIndex().get(key)||null;
+ return getEmojiIndex().get(key)||null;
 }
 export function licensedEmojiAsset(value){const key=emojiKey(value);return key?'licensed:'+key:null}
 export function splitBratRuns(value,resolveAsset=emojiAsset){
  const runs=[];
  for(const cluster of graphemes(value)){
   const asset=resolveAsset(cluster);
+  if(!asset&&emojiKey(cluster))throw licensedEmojiError();
   if(asset)runs.push({text:cluster,asset});
   else if(runs.length&&!runs[runs.length-1].asset)runs[runs.length-1].text+=cluster;
   else runs.push({text:cluster,asset:null});
@@ -144,24 +118,12 @@ function blurPlane(src,size,radius){
   }
  }
 }
-// Text and emoji layers are blurred independently; use premultiplied color to avoid dark fringes.
+// Blur only the text layer; preserve original emoji artwork and its native shading.
 function blurAlpha(pixels,size,radius){
  const src=new Uint8ClampedArray(size*size);
  for(let i=0;i<src.length;i++)src[i]=pixels[i*4+3];
  blurPlane(src,size,radius);
  for(let i=0;i<src.length;i++)pixels[i*4+3]=src[i];
-}
-function blurEmoji(pixels,size,radius){
- if(!radius)return;
- const count=size*size,alpha=new Uint8ClampedArray(count),plane=new Uint8ClampedArray(count);
- for(let i=0;i<count;i++)alpha[i]=pixels[i*4+3];
- blurPlane(alpha,size,radius);
- for(let c=0;c<3;c++){
-  for(let i=0;i<count;i++)plane[i]=pixels[i*4+c]*pixels[i*4+3]/255;
-  blurPlane(plane,size,radius);
-  for(let i=0;i<count;i++)pixels[i*4+c]=alpha[i]?Math.min(255,plane[i]*255/alpha[i]):0;
- }
- for(let i=0;i<count;i++)pixels[i*4+3]=alpha[i];
 }
 export async function renderBrat(options,{licensedSource=createLicensedEmojiSource()}={}){
  const {text,background}=options,size=BRAT_SIZE,blur=BRAT_BLUR;prepareFont();
@@ -175,7 +137,7 @@ export async function renderBrat(options,{licensedSource=createLicensedEmojiSour
  if(licensedSource){
   images=await licensedSource.load(assets.map(a=>a.slice(9)));
   if(assets.some(a=>!images.has(a)))throw licensedEmojiError();
- }else for(const asset of assets)images.set(asset,asset.startsWith('brat-face:')?createShadedFace(asset.slice(10)):await loadImage(asset));
+ }else for(const asset of assets)images.set(asset,await loadImage(asset));
  const emojiAdvance=n=>n*.98/compressed;
  const measure=(s,n)=>{if(measuredFont!==n){ctx.font=fontSpec(n);measuredFont=n}return runs(s).reduce((sum,part)=>sum+(part.asset?emojiAdvance(n):ctx.measureText(part.text).width),0)};
  const emojiLayer=images.size?createCanvas(size,size):null,emojiCtx=emojiLayer?.getContext('2d');
@@ -208,6 +170,6 @@ export async function renderBrat(options,{licensedSource=createLicensedEmojiSour
  for(let i=0;i<pixels.data.length;i+=4){pixels.data[i]=ink[0];pixels.data[i+1]=ink[1];pixels.data[i+2]=ink[2]}
  ctx.putImageData(pixels,0,0);
  const canvas=createCanvas(size,size),out=canvas.getContext('2d');out.fillStyle=bg;out.fillRect(0,0,size,size);out.drawImage(layer,0,0);
- if(emojiLayer){const colorPixels=emojiCtx.getImageData(0,0,size,size);blurEmoji(colorPixels.data,size,licensedSource?0:Math.max(1,radius-1));emojiCtx.putImageData(colorPixels,0,0);out.drawImage(emojiLayer,0,0);}
+ if(emojiLayer)out.drawImage(emojiLayer,0,0);
  return canvas.encode('png');
 }

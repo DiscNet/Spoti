@@ -68,9 +68,13 @@ test('emoji PNG preserves color on white and black backgrounds',async()=>{
  }
 });
 
-test('BRAT uses original shaded expressions for angry faces',async()=>{
- const asset=emojiAsset('😡');assert.ok(asset);assert.equal(asset,'brat-face:1f621');assert.equal(emojiAsset('😠'),'brat-face:1f620');assert.equal(emojiAsset('😊'),'brat-face:1f60a');
- const png=await renderBrat(parseBratQuery({text:'vimo br creative tools 😡😡😡'}));
+test('BRAT resolves the reference expressions to the bundled Apple image set',async()=>{
+ for(const emoji of ['😡','🥵','😞','😠','😊']){
+  const asset=emojiAsset(emoji);assert.ok(asset,emoji);
+  assert.match(asset,/emoji-datasource-apple[\\/]img[\\/]apple[\\/]64[\\/]/);
+ }
+ assert.ok(!readFileSync(new URL('../server/brat-render.js',import.meta.url),'utf8').includes('createShadedFace'));
+ const png=await renderBrat(parseBratQuery({text:'okarun api 😡🥵😞'}));
  const canvas=createCanvas(512,512),ctx=canvas.getContext('2d');ctx.drawImage(await loadImage(png),0,0);
  const pixels=ctx.getImageData(0,0,512,512).data;let colored=0;
  for(let i=0;i<pixels.length;i+=4)if(pixels[i]>pixels[i+2]+45&&pixels[i]>pixels[i+1]+15)colored++;

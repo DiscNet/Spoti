@@ -33,7 +33,7 @@
     },
     "api/brat.js": {
       "maxDuration": 20,
-      "includeFiles": "node_modules/{@expo-google-fonts/roboto/400Regular/Roboto_400Regular.ttf,emoji-datasource-google/img/google/64/*.png,emoji-datasource-google/package.json}"
+      "includeFiles": "node_modules/{@expo-google-fonts/roboto/400Regular/Roboto_400Regular.ttf,emoji-datasource-apple/img/apple/64/*.png,emoji-datasource-apple/package.json}"
     }
   },
   "headers": [
