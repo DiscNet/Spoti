@@ -238,6 +238,32 @@
           "value": "no-cache"
         }
       ]
+    },
+    {
+      "source": "/api",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-store"
+        },
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        }
+      ]
+    },
+    {
+      "source": "/api-dashboard.html",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-store"
+        },
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        }
+      ]
     }
   ],
   "buildCommand": "node scripts/build-site.mjs",
@@ -266,6 +292,11 @@
     {
       "source": "/docs.html",
       "destination": "/docs",
+      "permanent": true
+    },
+    {
+      "source": "/api-dashboard.html",
+      "destination": "/api",
       "permanent": true
     }
   ],
@@ -317,6 +348,10 @@
     {
       "source": "/docs",
       "destination": "/docs.html"
+    },
+    {
+      "source": "/api",
+      "destination": "/api-dashboard.html"
     }
   ]
 }

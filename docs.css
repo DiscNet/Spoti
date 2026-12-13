@@ -80,3 +80,6 @@ body{margin:0;background:var(--d-bg);min-height:100vh}a{text-decoration:none;col
  .docs-nav-head{display:none}
  .docs-response-body{grid-template-columns:minmax(0,112px) minmax(0,1fr)}
 }
+
+#brat-api-key{display:block;width:100%;min-height:44px;border:1px solid var(--d-line);background:var(--d-bg);color:inherit;padding:8px 10px;font:13px monospace;border-radius:2px}
+#brat-form>label[for="brat-api-key"] a{color:var(--d-accent);text-decoration:underline}

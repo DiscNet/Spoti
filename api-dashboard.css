@@ -1,0 +1,39 @@
+/* Dense account console; keep the same palette as Docs. */
+.keys-main{max-width:1000px;margin:auto;padding:clamp(14px,3vw,32px)}
+.keys-heading{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.keys-heading h1{font-size:36px;margin:0;letter-spacing:-.06em;font-weight:650}
+.keys-heading h1 span,.keys-link,.keys-section code{color:var(--d-accent)}
+.keys-heading p:last-child,.keys-section p,.keys-secret p{font-size:13px;color:var(--d-muted);line-height:1.5;margin:6px 0}
+.keys-heading button{font-size:12px;white-space:nowrap}
+.keys-status{min-height:18px;font-size:12px;color:var(--d-muted)}
+.keys-status[data-error=true]{color:var(--d-error)}
+.keys-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-block:1px solid var(--d-line)}
+.keys-stats>div{padding:12px 10px;display:grid;gap:4px;min-width:0}
+.keys-stats>div+div{border-left:1px solid var(--d-line)}
+.keys-stats span,.keys-stats small{font-size:10px;color:var(--d-muted)}
+.keys-stats strong{font-size:20px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.keys-stats>div:last-child strong{font-size:13px;line-height:1.4}
+.keys-section,.keys-secret{border-top:1px solid var(--d-line);margin-top:18px;padding-top:12px}
+.keys-secret{border:1px solid var(--d-accent);padding:12px}
+.keys-secret h2,.keys-section h2{font-size:15px;margin:0}
+.keys-secret>button{margin-top:8px}
+.keys-section-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.keys-section-head span{font:11px monospace;color:var(--d-muted)}
+.keys-create label{display:block;font-size:12px;margin-bottom:5px}
+.keys-create input,.keys-secret input,#brat-api-key{border:1px solid var(--d-line);background:var(--d-bg);color:inherit;padding:8px;min-height:44px;min-width:0;flex:1;font:13px monospace;border-radius:2px}
+.keys-primary{background:var(--d-btn);color:var(--d-btn-text);border-color:var(--d-btn);font-weight:600}
+.keys-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:10px;align-items:center;padding:12px 0;border-bottom:1px solid var(--d-line)}
+.keys-row h3{margin:0 0 4px;font-size:14px;overflow-wrap:anywhere}
+.keys-row code{font:12px monospace;color:var(--d-muted)}
+.keys-row dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 8px;margin:0;font-size:11px}
+.keys-row dt{color:var(--d-muted)}
+.keys-row dd{margin:0;overflow-wrap:anywhere}
+.keys-actions{display:flex;gap:5px;flex-wrap:wrap}
+.keys-actions button{font-size:12px;padding:6px 9px}
+.keys-actions button:last-child{color:var(--d-error)}
+.keys-section pre{overflow-wrap:anywhere;white-space:pre-wrap;border:1px solid var(--d-line);padding:10px;background:var(--d-code);font-size:11px}
+.keys-note{font-size:11px!important}
+.keys-link{display:inline-flex;align-items:center;min-height:44px;font-size:13px}
+#keys-login{font-size:14px;padding:14px 0}#keys-login a{color:var(--d-accent)}
+@media(max-width:690px){.keys-main{padding:12px}.keys-heading h1{font-size:29px}.keys-stats>div{padding:10px 6px}.keys-stats strong{font-size:17px}.keys-row{grid-template-columns:1fr 1fr;gap:8px}.keys-actions{grid-column:1/-1}.keys-secret .docs-copy-field{flex-wrap:wrap}.keys-secret input{flex-basis:100%}.keys-heading button{padding:6px;font-size:11px}}
+@media(max-width:350px){.keys-row{grid-template-columns:1fr}.keys-stats>div:last-child strong{font-size:11px}.docs-header{gap:8px}}
