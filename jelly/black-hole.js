@@ -81,7 +81,7 @@ export function arenaPlayerDelta(h,b,scale,dt){
 }
 export function mergeHoles(holes,scale){
  for(let i=0;i<holes.length;i++){for(let j=i+1;j<holes.length;){
-  const a=holes[i],b=holes[j];if(Math.hypot(a.x-b.x,a.y-b.y)>a.r+b.r){j++;continue}
+  const a=holes[i],b=holes[j];if(a.blink||b.blink||Math.hypot(a.x-b.x,a.y-b.y)>a.r+b.r){j++;continue}
   const winner=a.mass>=b.mass?a:b,loser=winner===a?b:a;
   growHole(winner,loser.mass,scale,true);holes[i]=winner;holes.splice(j,1)
  }}

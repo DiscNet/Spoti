@@ -30,8 +30,8 @@ export function setPlatformPose(p,x,y,angle){
 }
 // Source inverse mass and inertia scale by the old/new scale ratio.
 export function setPlatformSize(p,size){
- const next=clamp(size,.1,5),prior=p.sizeFactor||1,ratio=next/prior;
- p.sizeFactor=next;if(p.created){resizeDimensions(p,p.half*ratio/p.worldUnit,p.halfY*ratio/p.worldUnit,p.rad*ratio/p.worldUnit,p.worldUnit);setPlatformPose(p,p.x,p.y,p.angle);return ratio}p.rad*=ratio;p.half*=ratio;if(p.halfY)p.halfY*=ratio;p.mass*=ratio;p.inertia*=ratio;
+ const next=clamp(size,p.stone?.75:.1,5),prior=p.sizeFactor||1,ratio=next/prior;
+ p.sizeFactor=next;if(p.created&&!p.stone&&!p.texture){resizeDimensions(p,p.half*ratio/p.worldUnit,p.halfY*ratio/p.worldUnit,p.rad*ratio/p.worldUnit,p.worldUnit);setPlatformPose(p,p.x,p.y,p.angle);return ratio}p.rad*=ratio;p.half*=ratio;if(p.halfY)p.halfY*=ratio;p.mass*=ratio;p.inertia*=ratio;
  setPlatformPose(p,p.x,p.y,p.angle);return ratio
 }
 export function preparePlatform(p,map,w,h){
@@ -82,7 +82,11 @@ export function resolveIslandContacts(platforms,scale){
    setPlatformPose(a,a.x-nx*separation*ia/sum,a.y-ny*separation*ia/sum,a.angle);
    setPlatformPose(b,b.x+nx*separation*ib/sum,b.y+ny*separation*ib/sum,b.angle);
    const closing=(b.vx-a.vx)*nx+(b.vy-a.vy)*ny;
-   if(closing<0){const impulse=-closing/sum;a.vx-=nx*impulse*ia;a.vy-=ny*impulse*ia;b.vx+=nx*impulse*ib;b.vy+=ny*impulse*ib}
+   // Boulder.Drop uses a restitution of 0.5. Settle small contacts instead
+   // of converting gravity into visible jitter each step.
+   if(closing<0){
+    const restitution=(a.stone||b.stone)&&closing< -2*scale?.5:0;
+    const impulse=-(1+restitution)*closing/sum;a.vx-=nx*impulse*ia;a.vy-=ny*impulse*ia;b.vx+=nx*impulse*ib;b.vy+=ny*impulse*ib}
    any=true;
   }
   if(!any)break;
@@ -101,7 +105,13 @@ export function advancePlatforms(map,dt,players=[],extraContacts=null){
  const step=dt/stepCount;
  for(let sub=0;sub<stepCount;sub++){for(const p of living){
   let loadY=0,torque=0;
-  for(const b of players){if(b.eliminated||!b.grounded||b.platformId!==p.id)continue;const offset=clamp((b.x-p.x)/Math.max(1,p.half+p.rad),-1,1);loadY+=30*map.scale/p.mass;torque+=offset*6/p.mass}
+  for(const b of players){if(b.eliminated||b.blink||!b.grounded||b.platformId!==p.id)continue;const offset=clamp((b.x-p.x)/Math.max(1,p.half+p.rad),-1,1);loadY+=30*map.scale/p.mass;torque+=offset*6/p.mass}
+  // Boulders are free sticky bodies. Only static islands have spring targets.
+  if(p.stone){
+   p.vx+=p.loadX*step;p.vy+=(p.loadY+loadY+40*map.scale*(map.gravity??1))*step;p.omega+=(p.loadTorque+torque)*step;
+   setPlatformPose(p,p.x+p.vx*step,p.y+p.vy*step,p.angle+p.omega*step);
+   p.homeX=p.x;p.homeY=p.y;p.homeAngle=p.angle;continue
+  }
   // While inside a hole's field, do not let the web-only home spring
   // cancel the attraction. The ordinary spring resumes outside the field.
   const target=clamp(p.holeWeight??(p.holePulled?1:0),0,1);
@@ -170,14 +180,14 @@ export function transportPoint(point,old,p){
  const delta=p.angle-old.angle,c=Math.cos(delta),s=Math.sin(delta),x=point.x-old.x,y=point.y-old.y;
  point.x=p.x+x*c-y*s;point.y=p.y+x*s+y*c;if(Number.isFinite(point.angle))point.angle+=delta
 }
-export function platformSnapshot(map){if(!map)return null;const base=map.platforms.slice(0,map.baseCount??map.platforms.length),created=map.platforms.slice(base.length);const state={intro:map.intro,phased:base.map(p=>p.phased||0),poses:base.map(p=>[p.x,p.y,p.angle,p.vx,p.vy,p.omega]),sizes:base.map(p=>p.sizeFactor||1),swallowed:base.filter(p=>p.swallowed).map(p=>p.id)};if(created.length)state.created=created.map(p=>({id:p.id,x:p.x,y:p.y,angle:p.angle,vx:p.vx,vy:p.vy,omega:p.omega,half:p.half,halfY:p.halfY,rad:p.rad,mass:p.mass,inertia:p.inertia,sizeFactor:p.sizeFactor,copy:!!p.copy,phased:p.phased||0,texture:p.texture,ownerSeat:p.ownerSeat,ownerSlot:p.ownerSlot,color:p.color,swallowed:!!p.swallowed}));return state}
+export function platformSnapshot(map){if(!map)return null;const base=map.platforms.slice(0,map.baseCount??map.platforms.length),created=map.platforms.slice(base.length);const state={intro:map.intro,phased:base.map(p=>p.phased||0),phaseDelay:base.map(p=>p.phaseDelay||0),poses:base.map(p=>[p.x,p.y,p.angle,p.vx,p.vy,p.omega]),sizes:base.map(p=>p.sizeFactor||1),swallowed:base.filter(p=>p.swallowed).map(p=>p.id)};if(created.length)state.created=created.map(p=>({id:p.id,x:p.x,y:p.y,angle:p.angle,vx:p.vx,vy:p.vy,omega:p.omega,half:p.half,halfY:p.halfY,rad:p.rad,mass:p.mass,inertia:p.inertia,sizeFactor:p.sizeFactor,copy:!!p.copy,stone:!!p.stone,material:p.material,age:p.age,phaseDelay:p.phaseDelay||0,phased:p.phased||0,texture:p.texture,ownerSeat:p.ownerSeat,ownerSlot:p.ownerSlot,color:p.color,swallowed:!!p.swallowed}));return state}
 export function applyPlatformSnapshot(map,state){
  const baseCount=map?.baseCount??map?.platforms.length;
  if(!map||!state||!Number.isFinite(state.intro)||!Array.isArray(state.poses)||state.poses.length!==baseCount||!state.poses.every(v=>Array.isArray(v)&&v.length===6&&v.every(n=>Number.isFinite(n)&&Math.abs(n)<1e5)))return false;
  if(state.sizes!==undefined&&(!Array.isArray(state.sizes)||state.sizes.length!==baseCount||!state.sizes.every(n=>Number.isFinite(n)&&n>=.1&&n<=5)))return false;
  const created=state.created??[];if(!Array.isArray(created)||created.length>32-baseCount||!created.every((p,i)=>p&&p.id===baseCount+i&&[p.x,p.y,p.angle,p.vx,p.vy,p.omega,p.half,p.halfY,p.rad,p.mass,p.inertia,p.sizeFactor].every(v=>Number.isFinite(v)&&Math.abs(v)<1e6)&&p.half>0&&p.halfY>0&&p.rad>0&&p.mass>0&&p.inertia>0&&p.sizeFactor>=.1&&p.sizeFactor<=5&&[0,1].includes(p.ownerSeat)&&[0,1,2].includes(p.ownerSlot)&&/^#[0-9a-f]{6}$/i.test(p.color)))return false;
  map.intro=clamp(state.intro,0,PLATFORM_RULES.entrySeconds+PLATFORM_RULES.maxDelay);
- for(let i=0;i<baseCount;i++){const p=map.platforms[i],[x,y,a,vx,vy,omega]=state.poses[i];setPlatformSize(p,state.sizes?.[i]??1);setPlatformPose(p,x,y,a);p.vx=vx;p.vy=vy;p.omega=omega;p.phased=Number.isFinite(state.phased?.[i])?clamp(state.phased[i],0,4):0;p.swallowed=Array.isArray(state.swallowed)&&state.swallowed.includes(p.id)}
+ for(let i=0;i<baseCount;i++){const p=map.platforms[i],[x,y,a,vx,vy,omega]=state.poses[i];setPlatformSize(p,state.sizes?.[i]??1);setPlatformPose(p,x,y,a);p.vx=vx;p.vy=vy;p.omega=omega;p.phaseDelay=Number.isFinite(state.phaseDelay?.[i])?clamp(state.phaseDelay[i],0,1):0;p.phased=Number.isFinite(state.phased?.[i])?clamp(state.phased[i],0,4):0;p.swallowed=Array.isArray(state.swallowed)&&state.swallowed.includes(p.id)}
  map.platforms.length=baseCount;for(const q of created){const p={...q,created:true,worldUnit:map.scale,homeX:q.x,homeY:q.y,homeAngle:q.angle,loadX:0,loadY:0,loadTorque:0};setPlatformPose(p,q.x,q.y,q.angle);map.platforms.push(p)}
  return true
 }
