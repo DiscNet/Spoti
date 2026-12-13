@@ -348,46 +348,87 @@ html[data-vimo-theme="light"] .vimo-workspace {
 #work-main .media-search-item .media-search-art { border-radius: 8px; }
 #work-main .feedback { font-size: 14px; text-align: left; }
 #work-main #panel-spotify #result { border-radius: 18px; color: var(--ink); background: var(--surface); }
+/* Orthographic 12 × 8 product render, viewed at 42° from the normal. The
+   moving layers use the projected spindle and pivot, in % of the same frame. */
 #work-main #panel-spotify > .art {
-  width: min(97%, 536px); max-width: none; aspect-ratio: 1.19;
-  grid-column: 2; grid-row: 1;
+  width: min(100%, 602px); max-width: none; aspect-ratio: 3 / 2;
+  grid-column: 2; grid-row: 1; perspective: none; container-type: inline-size;
+  isolation: isolate; user-select: none; -webkit-user-select: none;
+  --deck-tint: none;
 }
+html[data-vimo-accent="wine"] #work-main #panel-spotify > .art { --deck-tint: hue-rotate(70deg) saturate(.88); }
+html[data-vimo-accent="green"] #work-main #panel-spotify > .art { --deck-tint: hue-rotate(-115deg) saturate(.77); }
 #work-main #panel-spotify .studio-halo {
-  background: radial-gradient(ellipse at center, #9c57f44f 0, #8f37ee23 50%, transparent 70%);
-  opacity: .86;
+  inset: -10% -2%; transform: none; opacity: .76; pointer-events: none;
+  animation: none;
+  background: radial-gradient(ellipse, var(--desk-accent) 0, var(--desk-light) 48%, transparent 70%);
 }
-#work-main #panel-spotify .art-ground { background: #180b426b; filter: blur(26px); }
+#work-main #panel-spotify .art-ground {
+  inset: 55% 8% 5% 10%; height: auto; border-radius: 35%;
+  background: #14092199; transform: rotate(-9deg); filter: blur(4cqw);
+}
 #work-main #panel-spotify .deck {
-  border-radius: 6% / 7.8%;
-  border: 1px solid #d3acf9;
-  background:
-    linear-gradient(119deg, #fff4 0%, transparent 32%, #40168213 65%, #ffdfff22 88%),
-    linear-gradient(139deg, #b98afb, #653c99 34%, #342049 78%, #966ac8);
-  box-shadow: inset 0 2px 2px #ffffff99, inset -2px -2px 4px #dbb7ff80,
-    inset 0 0 0 6px #7e47b025, inset 0 0 0 7px #ffffff20,
-    0 2px 0 #9d73ce, 0 5px 0 #472774, 0 7px 0 #221136, 0 14px 16px #2a124e63, 0 25px 48px #59249a38;
+  inset: 0; transform: none; border: none; border-radius: 0;
+  background: none; box-shadow: none;
+}
+#work-main #panel-spotify .deck::after { content: none; }
+#work-main #panel-spotify .deck-body {
+  display: block; width: 100%; height: 100%; object-fit: contain;
+  filter: var(--deck-tint); pointer-events: none;
 }
 #work-main #panel-spotify .platter {
-  box-shadow: 0 0 0 2px #442562, 0 0 0 4px #d5b6ff55, 0 5px 11px #0f061ee6;
+  left: 39.83183%; top: 45.42738%; width: 52.45%; transform: translate(-50%,-50%) scaleY(.743145);
+  background: none; box-shadow: none; touch-action: pan-y pinch-zoom;
 }
+#work-main #panel-spotify .vinyl {
+  inset: 0; background: transparent; border: 0; box-shadow: none; pointer-events: none;
+}
+/* Reflections stay aligned with the light, only the fine details rotate. */
+#work-main #panel-spotify .record-surface {
+  background: conic-gradient(from 6deg,transparent 6%, #ffffff09 15%,transparent 18% 63%,#ffffff0a 65%,transparent 72%);
+}
+#work-main #panel-spotify .record-surface::before, #work-main #panel-spotify .record-surface::after { content: none; }
+#work-main #panel-spotify .vinyl canvas { opacity: .12; filter: var(--deck-tint); }
 #work-main #panel-spotify .sleeve {
-  background: conic-gradient(from 22deg,#efdaff,#b892eb,#e2bcff,#935bce,#efdaff);
-  box-shadow: 0 0 0 2px #d0a8ff, 0 0 0 4px #382356;
+  inset: 33.68%; background: var(--desk-action);
+  box-shadow: 0 0 0 .18cqw #0f081c, 0 0 0 .35cqw #d0bbff44;
 }
-#work-main #panel-spotify .sleeve span { color: #2e1748; }
-#work-main #panel-spotify .maker { color: #f1dfff; font-weight: 600; letter-spacing: -.055em; right: 6.5%; bottom: 8%; }
-.deck-dial {
-  position: absolute; right: 6.9%; bottom: 21%; width: 8.4%; aspect-ratio: 1; border-radius: 50%;
-  background: conic-gradient(from -10deg,#afa8c5,#fffbff 40deg,#8a739b 93deg,#fffbff 170deg,#80709c 253deg,#efebff 303deg,#afa8c5);
-  box-shadow: 0 0 0 1px #fff9, 0 2px 0 2px #514367, 0 4px 5px #130a247d, 0 0 0 5px #210d454a;
+#work-main #panel-spotify .record-label {
+  position: absolute; inset: 0; color: #fff;
+  background: linear-gradient(142deg,#d4aaff -25%, #8437d9 38%, #5f21b5 65%, #e482f8 115%);
 }
-.deck-dial::before {
-  content: ""; position: absolute; left: 49%; top: 4%; width: 5%; height: 31%;
-  background: #42265c; transform: rotate(36deg); transform-origin: 50% 145%;
+#work-main #panel-spotify .record-label svg { width: 100%; height: 100%; }
+#work-main #panel-spotify .sleeve .record-label span {
+  top: 14%; left: 0; color: white; font: 700 3.1cqw/1.15 var(--desk-font); letter-spacing: -.07em;
 }
-.deck-grooves {
-  position: absolute; bottom: 6.8%; left: 11%; width: 11%; height: 4.7%; border-radius: 3px;
-  background: repeating-linear-gradient(90deg, #2d1349bd 0 4%, #b990e344 4% 7%, transparent 7% 12.5%);
+#work-main #panel-spotify .sleeve:has(#deck-track-cover:not([hidden])) .record-label { display: none; }
+#work-main #panel-spotify #deck-track-cover { position: absolute; inset: 0; opacity: 1; mix-blend-mode: normal; object-fit: cover; }
+#work-main #panel-spotify .spindle {
+  width: 4.9%; left: 47.55%; top: 47.55%; background: radial-gradient(circle at 31% 25%,#fff 0 12%,#e0d8ee 38%,#7c748a 67%,#322a41 80%);
+  box-shadow: 0 .3cqw .3cqw #15092aa3, 0 0 0 .25cqw #291c4870;
+}
+#work-main #panel-spotify .tonearm {
+  width: 16.66667%; height: 75%; left: 73.66009%; top: 17.24631%;
+  transform-origin: 50% 25%; margin: 0; pointer-events: none;
+  transform: translate(-50%,-25%) scaleY(.778) rotate(-5deg);
+  filter: drop-shadow(.35cqw 1.32cqw .62cqw #150b29b0);
+}
+#work-main #panel-spotify .tonearm img { width: 100%; height: 100%; display: block; }
+#work-main #panel-spotify .deck-lamp {
+  top: 78.26%; bottom: auto; left: 23.14%; transform: translate(-50%,-50%) scaleY(.75);
+  width: 1.25%; background: var(--desk-accent);
+  box-shadow: 0 0 1.4cqw .28cqw var(--desk-accent); opacity: .82;
+}
+#work-main #panel-spotify .art[data-playing] .deck-lamp { opacity: 1; background: white; }
+@media (prefers-reduced-motion: no-preference) {
+  html[data-motion="playing"]:not(.tab-hidden) #work-main #panel-spotify .art[data-playing][data-studio-visible="true"] .studio-halo {
+    animation: deck-light 5s ease-in-out infinite alternate;
+  }
+}
+@keyframes deck-light { from { opacity: .6; } to { opacity: .94; } }
+@media (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference) {
+  html[data-motion="playing"] .platter { cursor: grab; }
+  html[data-motion="playing"] .platter:active { cursor: grabbing; }
 }
 
 /* Original, pre-rendered objects share a single texture. Filters stay off user media. */
@@ -699,8 +740,8 @@ html[data-vimo-theme="light"] .vimo-workspace {
   @container (min-width: 1051px) {
     #site-content:has(#panel-spotify:not([hidden])) #work-main { padding-top: clamp(28px,3.5svh,34px); }
     #work-main #hero-title { font-size: clamp(60px,5.8cqw,78px); }
-    #work-main #panel-spotify > .art { width: min(96%,500px); }
-    #work-main #panel-spotify { row-gap: 19px; }
+    #work-main #panel-spotify > .art { width: min(100%,583px); }
+    #work-main #panel-spotify { row-gap: 28px; }
     #work-main #panel-spotify .intro { margin-block: 17px 22px; }
     #work-main #panel-spotify .studio-explore { margin-top: 7px; padding-top: 20px; }
     #work-main .studio-explore-heading { margin-bottom: 14px; }
@@ -863,4 +904,201 @@ html[data-motion="paused"] #work-main .upscale-file-drop::before { transition: n
 }
 @media (forced-colors:active) {
   #studio-header .header-navigation nav :is([aria-selected="true"],[aria-pressed="true"]) { outline: 2px solid Highlight; outline-offset: -3px; }
+}
+
+/* Small screens have two choices at once: the current category and its tool.
+   Keep the scrollable strips as a fallback if dialogs aren't supported. */
+.work-switch, .work-appearance { display: none; }
+/* Player symbols should not depend on the device's music glyphs. */
+.vimo-workspace:not(.diagnostics-route) #music-dock #music-play {
+  font-size: 0; min-width: 44px; min-height: 44px;
+}
+.vimo-workspace:not(.diagnostics-route) #music-dock #music-play::before {
+  content: ""; display: block; margin: auto; width: 0; height: 0;
+  border: solid transparent; border-width: 8px 0 8px 13px;
+  border-left-color: currentColor; transform: translateX(1.5px);
+}
+.vimo-workspace:not(.diagnostics-route) #music-dock #music-play[aria-label="Pausar"]::before {
+  box-sizing: border-box; width: 13px; height: 15px; border: solid currentColor; border-width: 0 4px; transform: none;
+}
+#studio-header [data-state="signed-in"] [data-account-guest],
+#studio-header [data-vimo-account] [hidden] { display: none !important; }
+#work-picker {
+  width: min(100%, 540px); max-width: none; margin: auto auto 0; padding: 12px 12px max(16px,env(safe-area-inset-bottom));
+  background: var(--desk-panel); color: var(--desk-ink); border: 1px solid var(--desk-line);
+  border-radius: 26px 26px 0 0; font: 16px/1.4 var(--desk-font);
+  max-height: 85dvh; overscroll-behavior: contain;
+}
+#work-picker::backdrop { background: #0e061a85; -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+#work-picker[open] { display: flex; flex-direction: column; }
+#work-picker .picker-heading {
+  display: flex; flex: none; justify-content: space-between; align-items: center;
+  padding: 0 0 8px 12px; border-bottom: 1px solid var(--desk-line);
+}
+#work-picker-title { font: 650 21px/1.3 var(--desk-font); margin: 0; letter-spacing: -.04em; }
+#work-picker-close {
+  display: grid; place-items: center; width: 44px; height: 44px;
+  border-radius: 50%; color: var(--desk-muted); background: var(--desk-wash);
+}
+#work-options { overflow: auto; min-height: 0; padding-top: 9px; }
+#work-options button {
+  width: 100%; display: flex; align-items: center; justify-content: start; min-height: 56px; gap: 16px;
+  padding: 10px 18px 10px 14px; border-radius: 15px; font-weight: 500; text-align: left;
+}
+#work-options button svg { width: 23px; height: 23px; color: var(--desk-accent); }
+#work-options button:is([aria-current],:hover) { color: var(--desk-accent); background: var(--desk-wash); }
+#work-options button[aria-current]::after {
+  content: ""; width: 7px; height: 13px; margin: -3px 0 0 auto; border: solid currentColor;
+  border-width: 0 2px 2px 0; transform: rotate(45deg);
+}
+#work-options button:focus-visible { outline-offset: -3px; }
+@media (prefers-reduced-motion:no-preference) {
+  html[data-motion="playing"] #work-picker[open] { animation: picker-enter .28s var(--desk-ease); }
+}
+@keyframes picker-enter { from { opacity: .2; transform: translateY(32px); } }
+
+@media (max-width: 760px), (max-width: 940px) and (max-height: 540px) {
+  #site-content { --desk-space: clamp(16px,5.1vw,25px); }
+  #studio-header.is-compact :is(.work-categories,.header-glass-content) { display: none; }
+  #studio-header.is-compact .studio-topbar .mast {
+    width: var(--desk-width); min-height: 62px; gap: 13px 5px; flex-wrap: wrap;
+    padding-block: 9px 12px; justify-content: space-between;
+  }
+  #studio-header.is-compact .vimo-nav-brand { gap: 4px; }
+  #studio-header.is-compact .brand { font-size: 22px; gap: 5px; }
+  #studio-header.is-compact .brand-mark { display: flex; width: 27px; height: 27px; }
+  #studio-header.is-compact #vimo-side-toggle { margin-left: -10px; }
+  #studio-header.is-compact .mast-actions { gap: clamp(4px,1.6vw,12px); }
+  #studio-header.is-compact .mast-actions .chat-launch { margin: 0; padding: 0; flex: 0 0 44px; }
+  #studio-header.is-compact .mast-actions #work-find {
+    flex: 0 0 44px; background: none; border: none; color: var(--ink);
+  }
+  #studio-header.is-compact #work-find :is(span,kbd) { display: none; }
+  #studio-header.is-compact .mast-actions #work-find svg { width: 22px; height: 22px; }
+  #studio-header.is-compact .mast-actions [data-account-avatar] { width: 36px; height: 36px; }
+  #studio-header.is-compact .mast-actions [data-account-admin] { right: -2px; top: -4px; }
+  #studio-header.is-compact .work-switch {
+    display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px;
+    width: 100%; margin: 0 auto;
+  }
+  #studio-header.is-compact .work-switch button {
+    display: flex; min-width: 0; min-height: 47px; align-items: center; gap: 9px;
+    border-radius: 17px; padding: 6px 15px 6px 13px; border: 1px solid var(--rule);
+    background: color-mix(in srgb,var(--surface) 72%, transparent);
+    font: 550 14px/1.17 var(--desk-font); letter-spacing: -.018em; color: var(--ink);
+    box-shadow: inset 0 1px 1px #ffffff1a; text-align: left; overflow-wrap: anywhere;
+  }
+  #studio-header.is-compact .work-switch button svg { width: 20px; height: 20px; }
+  #studio-header.is-compact .work-switch button::after {
+    content: ""; width: 7px; height: 7px; flex: none; transform: rotate(45deg); margin: -3px 0 0 auto;
+    border: solid currentColor; border-width: 0 1.65px 1.65px 0; opacity: .84;
+  }
+  #studio-header.is-compact .work-switch #work-tool {
+    background: linear-gradient(122deg,var(--desk-light), var(--desk-wash)), var(--surface);
+    border-color: color-mix(in srgb, var(--accent) 32%, transparent); color: var(--accent);
+  }
+  #studio-header.is-compact .work-switch button:active { box-shadow: inset 0 0 0 2px var(--accent); }
+  /* The two lens surfaces are hidden in compact mode, so their source
+     canvases can go out of view and suspend their animation loops. */
+  #site-content:has(#studio-header.is-compact) .ambient .studio-fluted,
+  #site-content:has(#panel-spotify:not([hidden])) .ambient .studio-relief { display: none; }
+  #vimo-side-menu .work-appearance {
+    display: flex; align-items: center; gap: 8px; padding-block: 8px;
+    border-block: 1px solid var(--desk-line); font: 15px/1.3 var(--desk-font);
+  }
+  .work-appearance strong { margin-right: auto; font-weight: 550; }
+  #vimo-side-menu .work-appearance button {
+    display: grid; place-items: center; flex: 0 0 44px; height: 44px; padding: 0;
+    border-radius: 50%; background: var(--desk-wash); color: var(--desk-ink);
+  }
+  #vimo-side-menu .work-appearance .vimo-theme-toggle svg { width: 20px; height: 20px; }
+  #site-content:has(#panel-spotify:not([hidden])) #work-main { padding-top: clamp(18px,3svh,30px); }
+  #work-main #panel-spotify { row-gap: clamp(16px,2.6svh,24px); }
+  #work-main #panel-spotify > .art, #work-main #panel-spotify:has(#result:not([hidden])) > .art {
+    grid-row: 1; width: min(98%,clamp(250px,47svh,399px));
+  }
+  #work-main #panel-spotify > .task { grid-row: 2; }
+  #work-main #panel-spotify #result { grid-row: 3; margin-top: 0; }
+  #work-main #panel-spotify:has(#result:not([hidden])) > .studio-explore { grid-row: auto; }
+  #work-main #hero-title { font-size: clamp(40px,11.7vw,58px); line-height: 1.02; letter-spacing: -.056em; }
+  #work-main #hero-title em { font-size: 1.13em; line-height: 1.01; padding-right: .035em; }
+  #work-main #panel-spotify .work-source { display: none; }
+  #work-main #panel-spotify .intro {
+    font-size: clamp(15px,3.9vw,17px); line-height: 1.47; max-width: 39ch;
+    text-wrap: balance; margin: clamp(12px,1.9svh,18px) auto clamp(17px,2.4svh,23px);
+  }
+  #work-main #panel-spotify #form .form-row { gap: 8px; padding: 5px; }
+  #work-main #panel-spotify #form .field { padding-inline-start: 10px; gap: 8px; }
+  #work-main #panel-spotify #submit { padding-inline: 18px; min-height: 46px; font-size: 15px; }
+  #work-main #panel-spotify .media-search { margin-top: 6px; }
+  #work-main #panel-spotify .media-authorization { gap: 10px; font-size: 13px; line-height: 1.38; justify-content: center; }
+  #work-main #panel-spotify .media-authorization input { width: 18px; height: 18px; margin: 0; }
+  #work-main #panel-spotify .studio-explore { margin-top: 0; padding-top: 20px; }
+  /* Idle on Spotify: keep the library in the grid. Active playback stays pinned. */
+  body.vimo-workspace:has(#panel-spotify > #music-dock) { padding-bottom: env(safe-area-inset-bottom); }
+  #work-main #panel-spotify > #music-dock {
+    position: relative; inset: auto; transform: none; grid-column: 1 / -1; width: min(100%,570px); justify-self: center;
+  }
+  #work-main #panel-spotify > #music-dock .music-dock-inner {
+    padding: 5px 6px 5px 14px; gap: 8px; border-radius: 17px; box-shadow: none;
+    -webkit-backdrop-filter: none; backdrop-filter: none;
+  }
+  #work-main #music-dock #music-artist, #work-main #music-dock #music-play:disabled { display: none; }
+  #work-main #music-dock #music-title { font: 550 14px/1.4 var(--desk-font); color: var(--ink); }
+  #work-main #music-dock #music-toggle {
+    font: 600 14px/1.4 var(--desk-font); color: var(--accent); background: var(--desk-wash);
+    padding-inline: 14px; border-radius: 13px;
+  }
+  #work-main #music-dock #music-library { max-height: min(55dvh,425px); }
+  #work-main #music-dock .music-library-head h2 { font-size: 19px; }
+}
+@media (max-width: 365px) {
+  #studio-header.is-compact .brand { font-size: 20px; }
+  #studio-header.is-compact .work-switch button { gap: 6px; font-size: 13.5px; padding-inline: 10px 12px; }
+  #work-main #panel-spotify #submit { padding-inline: 14px; }
+}
+@media (max-width: 344px) {
+  #studio-header.is-compact .mast-actions { gap: 2px; }
+  #studio-header.is-compact .brand-mark { display: none; }
+  #studio-header.is-compact .work-switch { gap: 6px; }
+  #studio-header.is-compact .work-switch button svg { width: 17px; height: 17px; }
+  #work-main #panel-spotify .media-authorization { font-size: 12.5px; }
+}
+@media (max-width: 760px) and (max-height: 680px) {
+  #work-main #hero-title { font-size: clamp(32px,9vw,44px); }
+  #work-main #hero-title span, #work-main #hero-title em { display: inline; }
+  #work-main #panel-spotify > .art { width: min(91%,clamp(217px,43svh,293px)); }
+}
+/* Keep the artwork in view beside the form on a rotated phone. A narrow
+   portrait viewport stays in one column even with the keyboard open. */
+@media (min-width: 560px) and (max-width: 940px) and (max-height: 540px) {
+  @container (min-width: 560px) {
+    #work-main #panel-spotify {
+      grid-template-columns: minmax(0,1.2fr) minmax(0,1fr); column-gap: 18px;
+    }
+    #work-main #panel-spotify > .art, #work-main #panel-spotify:has(#result:not([hidden])) > .art {
+      grid-column: 2; grid-row: 1; width: 100%; max-width: 370px;
+    }
+    #work-main #panel-spotify > .task { grid-row: 1; text-align: left; }
+    #work-main #panel-spotify #result { grid-column: 1 / -1; grid-row: 2; }
+    #work-main #hero-title { font-size: clamp(30px,4.8vw,43px); }
+    #work-main #hero-title span, #work-main #hero-title em { display: inline; }
+    #work-main #panel-spotify .intro { font-size: 15px; margin: 12px 0 16px; text-wrap: pretty; }
+    #work-main #panel-spotify .media-authorization { justify-content: flex-start; }
+    #work-main #panel-spotify #submit { padding-inline: 14px; }
+    #work-main #panel-spotify #submit > svg { display: none; }
+    #studio-header.is-compact .studio-topbar .mast { flex-wrap: nowrap; gap: 12px; padding-block: 8px; }
+    #studio-header.is-compact .mast-actions { order: 2; gap: 4px; }
+    #studio-header.is-compact .work-switch { flex: 1; max-width: 398px; min-width: 0; gap: 7px; }
+    #studio-header.is-compact .work-switch button { font-size: 13.5px; gap: 6px; padding-inline: 10px 12px; }
+  }
+  @container (max-width: 680px) {
+    #studio-header.is-compact .studio-topbar .mast { gap: 6px; }
+    #studio-header.is-compact .brand-mark { display: none; }
+    #studio-header.is-compact .brand { font-size: 20px; }
+  }
+  @container (max-width: 622px) {
+    #studio-header.is-compact .work-switch button svg { display: none; }
+    #work-main #panel-spotify #form .field svg { display: none; }
+  }
 }
