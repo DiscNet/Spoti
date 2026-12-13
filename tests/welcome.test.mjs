@@ -1,0 +1,35 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {createCanvas,loadImage} from '@napi-rs/canvas';
+import {parseWelcomeQuery,readWelcomeImage,renderWelcome,rasterDimensions} from '../server/welcome-render.js';
+const url='https://www.vimobr.space/uploaded/'+'a'.repeat(32)+'/12345678-1234-1234-1234-123456789abc.png';
+test('welcome accepts public upload and Discord image links, rejects other hosts and invalid input',()=>{
+ assert.deepEqual(parseWelcomeQuery({image:url}),{image:url,text:'Seja bem vindo!',color:'#ff2525'});
+ assert.equal(parseWelcomeQuery({image:'https://cdn.discordapp.com/avatars/123/abcdef.png?size=512',text:'Olá Vimo',color:'#CCAAFF'}).text,'Olá Vimo');
+ for(const image of ['http://www.vimobr.space/a.png','https://127.0.0.1/a.png','https://www.vimobr.space.evil.com/a.png','https://www.vimobr.space/api/account','https://cdn.discordapp.com/other.png','https://cdn.discordapp.com@localhost/avatars/123/abcdef.png',url+'?x=1'])assert.throws(()=>parseWelcomeQuery({image}));
+ assert.throws(()=>parseWelcomeQuery({image:url,text:'x'.repeat(61)}));assert.throws(()=>parseWelcomeQuery({image:url,color:'red'}));
+});
+test('source fetch is bounded, no redirects or caller credentials',async()=>{
+ const canvas=createCanvas(32,32);canvas.getContext('2d').fillRect(0,0,32,32);const png=await canvas.encode('png');
+ assert.deepEqual(rasterDimensions(png,'image/png'),[32,32]);
+ const img=await readWelcomeImage(url,{request:async(u,opts)=>{assert.equal(u,url);assert.equal(opts.redirect,'error');assert.ok(!opts.headers.Authorization);return new Response(png,{headers:{'content-type':'image/png'}})}});
+ assert.equal(img.width,32);
+ await assert.rejects(readWelcomeImage(url,{request:async()=>new Response('<svg/>',{headers:{'content-type':'image/svg+xml'}})}),{name:'WelcomeImageError'});
+ await assert.rejects(readWelcomeImage(url,{request:async()=>new Response(png,{headers:{'content-type':'image/png','content-length':'4000000'}})}),{name:'WelcomeImageError'});
+});
+test('renders real 1024 PNG with transparent exterior, red frame and portrait',async()=>{
+ const source=createCanvas(400,400),c=source.getContext('2d');c.fillStyle='#326fce';c.fillRect(0,0,400,400);
+ const png=await renderWelcome(parseWelcomeQuery({image:url}),{loadSource:async()=>source});
+ assert.equal(png.readUInt32BE(16),1024);assert.equal(png.readUInt32BE(20),1024);
+ const out=createCanvas(1024,1024),g=out.getContext('2d');g.drawImage(await loadImage(png),0,0);
+ assert.ok(g.getImageData(0,0,1,1).data[3]<32);
+ const center=g.getImageData(512,445,1,1).data;assert.ok(center[2]>center[0]+80);
+ const border=g.getImageData(512,22,1,1).data;assert.ok(border[0]>border[2]+100);
+});
+test('welcome reuses authenticated image function and docs console',()=>{
+ const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
+ assert.ok(JSON.parse(read('vercel.json')).rewrites.some(r=>r.source==='/api/welcome'&&r.destination==='/api/brat?format=welcome'));
+ const api=read('api/brat.js');assert.ok(api.indexOf('await authorizeApiKey')<api.indexOf('await renderWelcome'));
+ assert.ok(read('docs.html').includes('id="welcome-form"'));assert.ok(read('docs.js').includes("mountBratConsole('welcome','/api/welcome','png')"));
+});

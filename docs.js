@@ -1,25 +1,26 @@
 function mountBratConsole(prefix,path,format){
 const $=id=>document.getElementById(id.replace(/^brat-/,prefix+'-'));
-const filename='brat.'+format,media='image/'+format;
+const isWelcome=prefix==='welcome',filename=(isWelcome?'welcome':'brat')+'.'+format,media='image/'+format;
 if(!$('brat-form'))return;
 const form=$('brat-form'),text=$('brat-text'),count=$('brat-count'),urlField=$('brat-url'),curl=$('brat-curl'),submit=$('brat-submit'),preview=$('brat-preview'),placeholder=$('brat-placeholder'),status=$('brat-status'),http=$('brat-http'),meta=$('brat-meta'),download=$('brat-download');
-const apiKey=$('brat-api-key');
+const apiKey=$('brat-api-key'),image=isWelcome?$('brat-image'):null,color=isWelcome?$('brat-color'):null;
 let objectUrl=null,running=false;
 const validKey=()=>/^vimo_[a-f0-9]{64}$/.test(apiKey.value.trim());
+const validInput=()=>isWelcome?Boolean(image.value.trim())&&image.validity.valid&&Array.from(text.value).length<=60:Boolean(text.value.trim());
 function endpoint(includeSecret=false){
  const u=new URL(path,location.origin);
- u.searchParams.set('text',text.value.trim());u.searchParams.set('background',form.querySelector('[name=background]:checked').value);u.searchParams.set('apikey',includeSecret?apiKey.value.trim():'SUA_API_KEY');return u;
+ u.searchParams.set('text',text.value.trim());if(isWelcome){u.searchParams.set('image',image.value.trim());u.searchParams.set('color',color.value)}else u.searchParams.set('background',form.querySelector('[name=background]:checked').value);u.searchParams.set('apikey',includeSecret?apiKey.value.trim():'SUA_API_KEY');return u;
 }
-function sync(){const u=endpoint();urlField.value=u.href;u.searchParams.delete('apikey');curl.textContent="curl --get '"+u.href.replace(/'/g,'%27')+"' --data-urlencode \"apikey=$VIMO_API_KEY\" -o "+filename;count.textContent=Array.from(text.value).length+' / 240';submit.disabled=running||!text.value.trim()||!validKey();$('brat-copy').disabled=!validKey()}
+function sync(){const u=endpoint();urlField.value=u.href;u.searchParams.delete('apikey');curl.textContent="curl --get '"+u.href.replace(/'/g,'%27')+"' --data-urlencode \"apikey=$VIMO_API_KEY\" -o "+filename;count.textContent=Array.from(text.value).length+' / '+(isWelcome?60:240);submit.disabled=running||!validInput()||!validKey();$('brat-copy').disabled=!validKey()||!validInput()}
 function report(value,error=false){status.textContent=value;status.dataset.error=String(error)}
 async function copy(value,field){try{await navigator.clipboard.writeText(value);report('Copiado.')}catch{if(field){field.focus();field.select();report('Selecione e copie o endereço manualmente.')}else report('Selecione o exemplo e copie manualmente.')}}
 form.addEventListener('input',sync);form.addEventListener('change',sync);
-$('brat-copy').addEventListener('click',()=>{if(validKey())copy(endpoint(true).href,null)});$('brat-copy-curl').addEventListener('click',()=>copy(curl.textContent));
+$('brat-copy').addEventListener('click',()=>{if(validKey()&&validInput())copy(endpoint(true).href,null)});$('brat-copy-curl').addEventListener('click',()=>copy(curl.textContent));
 form.addEventListener('submit',async e=>{
- e.preventDefault();if(running||!text.value.trim()||!validKey())return;
+ e.preventDefault();if(running||!validInput()||!validKey())return;
  running=true;sync();http.textContent='...';report('Gerando imagem…');const u=endpoint(true),started=performance.now();
  try{
-  const response=await fetch(u,{cache:'no-store',redirect:'error',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(format==="gif"?35000:15000)});
+  const response=await fetch(u,{cache:'no-store',redirect:'error',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(format==="gif"||isWelcome?35000:15000)});
   http.textContent='HTTP '+response.status;
   if(!response.ok){const data=await response.json().catch(()=>({}));throw Error(data.error||'Não foi possível gerar a imagem.')}
   if(response.headers.get('content-type')?.split(';')[0]!==media)throw Error('A API não retornou '+format.toUpperCase()+'.');
@@ -37,6 +38,7 @@ sync();
 }
 mountBratConsole('brat','/api/brat','png');
 mountBratConsole('brat-gif','/api/brat-gif','gif');
+mountBratConsole('welcome','/api/welcome','png');
 
 // Catalogue is independent of each route's console. Native details preserve form/results.
 const catalog=document.getElementById('docs-catalog');

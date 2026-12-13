@@ -33,7 +33,7 @@
     },
     "api/brat.js": {
       "maxDuration": 30,
-      "includeFiles": "node_modules/{@expo-google-fonts/roboto/400Regular/Roboto_400Regular.ttf,emoji-datasource-apple/img/apple/64/*.png,emoji-datasource-apple/package.json}"
+      "includeFiles": "node_modules/{@expo-google-fonts/roboto/400Regular/Roboto_400Regular.ttf,@expo-google-fonts/roboto/700Bold/Roboto_700Bold.ttf,emoji-datasource-apple/img/apple/64/*.png,emoji-datasource-apple/package.json}"
     }
   },
   "headers": [
@@ -301,6 +301,10 @@
     }
   ],
   "rewrites": [
+    {
+      "source": "/api/welcome",
+      "destination": "/api/brat?format=welcome"
+    },
     {
       "source": "/api/brat-gif",
       "destination": "/api/brat?format=gif"
