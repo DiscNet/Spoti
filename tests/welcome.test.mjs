@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {createCanvas,loadImage} from '@napi-rs/canvas';
-import {parseWelcomeQuery,readWelcomeImage,renderWelcome,rasterDimensions,layoutWelcomeText,layoutWelcomeCaption,layoutWelcomeCompact,renderWelcomeCompact} from '../server/welcome-render.js';
+import {parseWelcomeQuery,readWelcomeImage,renderWelcome,rasterDimensions,layoutWelcomeText,layoutWelcomeCaption,layoutWelcomeCompact,renderWelcomeCompact,parseWelcomeCompactQuery} from '../server/welcome-render.js';
 const url='https://www.vimobr.space/uploaded/'+'a'.repeat(32)+'/12345678-1234-1234-1234-123456789abc.png';
 test('welcome accepts public upload and Discord image links, rejects other hosts and invalid input',()=>{
  assert.deepEqual(parseWelcomeQuery({image:url}),{image:url,text:'Seja bem vindo!',subtext:'Siga as regras e aproveite bem!',color:'#ff2525'});
@@ -104,4 +104,24 @@ test('compact uses same authenticated image handler, distinct filename and Docs 
  assert.ok(JSON.parse(read('vercel.json')).rewrites.some(r=>r.source==='/api/welcome-compact'&&r.destination==='/api/brat?format=welcome-compact'));
  const api=read('api/brat.js');assert.ok(api.indexOf('await authorizeApiKey')<api.indexOf('await renderWelcomeCompact(options)'));assert.ok(api.includes("welcome-compact.png"));
  assert.ok(read('docs.html').includes('id="welcome-compact-form"'));assert.ok(read('docs.js').includes("mountBratConsole('welcome-compact','/api/welcome-compact','png')"));
+});
+
+test('compact metadata validates inputs, stays separate from square welcome and does not invent a count',()=>{
+ const base=parseWelcomeCompactQuery({image:url});
+ assert.equal(base.members,null);assert.equal(base.role,'Novo membro');assert.equal(base.channel,'#regras');
+ const custom=parseWelcomeCompactQuery({image:url,server:'  Vimo   BR ',role:'Visitante',channel:'#geral',members:'12345'});
+ assert.equal(custom.server,'Vimo BR');assert.equal(custom.members,12345);
+ assert.equal(parseWelcomeCompactQuery({image:url,members:'0'}).members,0);
+ for(const members of ['-1','1.5','1000000000','abc',['12']])assert.throws(()=>parseWelcomeCompactQuery({image:url,members}));
+ assert.throws(()=>parseWelcomeCompactQuery({image:url,server:'x'.repeat(41)}));
+ assert.ok(!Object.hasOwn(parseWelcomeQuery({image:url,server:'Test'}),'server'));
+});
+test('compact design responds to supplied metadata and fits the reserved caption band',async()=>{
+ const src=createCanvas(96,96);src.getContext('2d').fillRect(0,0,96,96);
+ const deps={loadSource:async()=>src},opts=parseWelcomeCompactQuery({image:url});
+ const a=await renderWelcomeCompact(opts,deps),b=await renderWelcomeCompact({...opts,server:'VimoBr',role:'Visitante',channel:'#geral',members:1452},deps);
+ assert.notDeepEqual(a,b);assert.deepEqual(a,await renderWelcomeCompact(opts,deps));
+ const l=layoutWelcomeCompact(createCanvas(1024,384).getContext('2d'),'W'.repeat(60),'W'.repeat(90));
+ assert.ok(l.boxHeight<=196);
+ assert.ok(168-l.boxHeight/2>=70&&168+l.boxHeight/2<=266);
 });
