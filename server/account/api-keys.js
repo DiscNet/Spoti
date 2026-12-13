@@ -49,7 +49,7 @@ export async function apiKeyAction(req,res,identity,rpc){
  }catch{console.warn('vimo_api_key_management_unavailable');return reply(503,{error:'Gerenciamento indisponível. Confira a instalação de api-keys-setup.sql no Supabase.'})}
 }
 export async function authorizeApiKey(raw,rpc){
- if(raw===undefined)return {ok:true,anonymous:true};
+ if(raw===undefined||raw==='')return {ok:false,status:401,error:'Parâmetro obrigatório: apikey.'};
  if(typeof raw!=='string'||!KEY.test(raw))return {ok:false,status:401,error:'API Key inválida.'};
  try{
   const valid=await (rpc||makeKeyRpc())('vimo_api_key_use',{p_hash:hash(raw)});

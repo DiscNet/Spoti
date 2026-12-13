@@ -17,8 +17,8 @@ test('list never returns key hashes or secrets, rotation scoped to account',asyn
  const r=res();await apiKeyAction({body:{action:'api-key-list'}},r,user,async()=>({status:'ok',keys:[row]}));assert.equal(r.body.keys[0].requests,7);assert.ok(!('key_hash' in r.body.keys[0]));assert.ok(!('secret' in r.body.keys[0]));
  const rot=res();await apiKeyAction({body:{action:'api-key-rotate',id}},rot,user,async(n,p)=>{assert.equal(p.p_user,user.id);assert.equal(p.p_id,id);return {status:'missing'}});assert.equal(rot.code,404);assert.ok(!rot.body.secret);
 });
-test('public BRAT remains available, optional key is validated and counted via atomic RPC',async()=>{
- assert.deepEqual(await authorizeApiKey(undefined),{ok:true,anonymous:true});
+test('BRAT requires a key validated and counted via atomic RPC',async()=>{
+ for(const missing of [undefined,'',null,['a','b']])assert.equal((await authorizeApiKey(missing,()=>assert.fail('must not call'))).status,401);
  assert.equal((await authorizeApiKey('bad',()=>assert.fail('must not call'))).status,401);
  const k=generateApiKey();let calls=0;
  assert.equal((await authorizeApiKey(k.secret,async(n,p)=>{calls++;assert.equal(n,'vimo_api_key_use');assert.deepEqual(p,{p_hash:k.digest});return true})).ok,true);
@@ -29,5 +29,8 @@ test('SQL and routes are private and owner scoped',()=>{
  const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
  const sql=read('api-keys-setup.sql');assert.ok(sql.includes('enable row level security'));assert.ok(sql.includes('where id=p_id and user_id=p_user'));assert.ok(sql.includes('requests=requests+1'));assert.ok(sql.includes('to service_role'));assert.ok(sql.includes('pg_advisory_xact_lock'));
  assert.ok(read('index.html').includes('href="/api" id="vimo-open-api"'));assert.ok(read('server/account/session.js').includes('await apiKeyAction(req,res,identity)'));assert.ok(JSON.parse(read('vercel.json')).rewrites.some(r=>r.source==='/api'&&r.destination==='/api-dashboard.html'));
- assert.ok(read('api/brat.js').includes("authorizeApiKey(req.headers?.['x-api-key'])"));
+ assert.ok(read('api/brat.js').includes("authorizeApiKey(req.query?.apikey)"));
+ assert.ok(!read('api/brat.js').includes("req.headers?.['x-api-key']"));
+ assert.ok(read('docs.js').includes("u.searchParams.set('apikey',includeSecret?apiKey.value.trim():'SUA_API_KEY')"));
+ assert.ok(read('docs.html').includes('<code>apikey</code> <span>*</span>'));
 });
