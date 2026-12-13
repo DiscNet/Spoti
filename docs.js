@@ -29,3 +29,25 @@ form.addEventListener('submit',async e=>{
 });
 window.addEventListener('pagehide',e=>{apiKey.value='';sync();if(!e.persisted&&objectUrl)URL.revokeObjectURL(objectUrl)});
 sync();
+
+// Catalogue is independent of each route's console. Native details preserve form/results.
+const catalog=document.getElementById('docs-catalog');
+if(catalog){
+ const search=document.getElementById('docs-search'),routes=[...catalog.querySelectorAll('details.docs-route')],categories=[...catalog.querySelectorAll('.docs-category')],counter=document.getElementById('docs-route-count'),empty=document.getElementById('docs-no-routes');
+ const normalize=value=>value.normalize('NFD').replace(/\p{Diacritic}/gu,'').toLocaleLowerCase('pt-BR');
+ function filterRoutes(){
+  const term=normalize(search.value.trim());let visible=0;
+  for(const route of routes){route.hidden=!normalize(route.dataset.route||route.querySelector('summary').textContent).includes(term);if(!route.hidden)visible++}
+  for(const category of categories){const items=[...category.querySelectorAll('.docs-route')];category.hidden=items.every(route=>route.hidden);const number=category.querySelector('.docs-category-heading span');if(number)number.textContent=String(items.filter(route=>!route.hidden).length).padStart(2,'0')}
+  counter.textContent=visible+' '+(visible===1?'rota disponível':'rotas disponíveis');empty.hidden=visible!==0;
+ }
+ function openLinkedRoute(){
+  const target=routes.find(route=>'#'+route.id===location.hash);
+  if(target){if(target.hidden){search.value='';filterRoutes()}target.open=true}
+ }
+ search.addEventListener('input',filterRoutes);
+ // One expanded route at a time, without destroying any console or its result.
+ for(const route of routes)route.addEventListener('toggle',()=>{if(route.open)for(const other of routes)if(other!==route)other.open=false});
+ window.addEventListener('hashchange',openLinkedRoute);
+ filterRoutes();openLinkedRoute();
+}

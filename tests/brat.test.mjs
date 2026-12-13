@@ -107,3 +107,12 @@ test('rendered licensed emoji has softened pixels outside the original solid rec
  for(let x=0;x<512;x++){const i=x*4;if(row[i]>245&&row[i+1]>115&&row[i+1]<245&&row[i+2]>20&&row[i+2]<240)transitions++}
  assert.ok(transitions>=2,'emoji edges must be softly blended into the background');
 });
+
+test('Docs starts with a collapsed searchable catalogue and retains the BRAT console',()=>{
+ const html=readFileSync(new URL('../docs.html',import.meta.url),'utf8');
+ const js=readFileSync(new URL('../docs.js',import.meta.url),'utf8');
+ assert.match(html,/<details class="docs-route" id="brat" data-route="[^"]+">/);
+ assert.match(html,/<summary class="docs-route-summary">[\s\S]*?<\/summary>[\s\S]*?id="brat-form"[\s\S]*?id="brat-preview"[\s\S]*?Parâmetros da rota[\s\S]*?<\/details>/);
+ assert.ok(html.includes('id="docs-search"'));
+ assert.ok(js.includes('other.open=false'));assert.ok(js.includes('target.open=true'));
+});
