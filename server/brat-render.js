@@ -26,6 +26,33 @@ export function parseBratQuery(query={}){
 const compressed=.88;
 const segmenter=new Intl.Segmenter('und',{granularity:'grapheme'});
 export const graphemes=value=>Array.from(segmenter.segment(value),part=>part.segment);
+// Original high-resolution shaded expressions, independent of platform emoji fonts.
+const shadedFaces=new Set(['1f621','1f620','1f610','1f611','1f612','1f614','1f615','1f641','1f642','1f60a','1f603','1f604','1f600']);
+function createShadedFace(code){
+ const c=createCanvas(256,256),g=c.getContext('2d');g.scale(2.56,2.56);
+ const angry=code==='1f621'||code==='1f620',rage=code==='1f621';
+ const grad=g.createLinearGradient(0,3,0,97);
+ grad.addColorStop(0,rage?'#ffb33e':'#ffe780');grad.addColorStop(.31,rage?'#ffd173':'#ffdb59');grad.addColorStop(.66,rage?'#ff8b24':'#ffbf26');grad.addColorStop(1,rage?'#e94c04':'#ed8c08');
+ g.beginPath();g.arc(50,50,47.5,0,Math.PI*2);g.fillStyle=grad;g.fill();
+ const shine=g.createRadialGradient(38,19,1,45,43,51);shine.addColorStop(0,'rgba(255,250,210,.24)');shine.addColorStop(1,'rgba(255,180,0,0)');g.fillStyle=shine;g.fill();
+ g.strokeStyle=rage?'#ee7918':'#edac20';g.lineWidth=1.1;g.stroke();
+ const ink=rage?'#763316':'#633909';g.fillStyle=ink;g.strokeStyle=ink;g.lineCap='round';g.lineJoin='round';
+ const closed=code==='1f611'||code==='1f614'||code==='1f60a'||code==='1f604';
+ for(const x of [34,66]){
+  g.beginPath();
+  if(closed){g.lineWidth=3.7;g.moveTo(x-6,54);g.quadraticCurveTo(x,code==='1f614'?59:47,x+6,54);g.stroke()}
+  else{g.ellipse(x,56,4.9,8.1,0,0,Math.PI*2);g.fill()}
+ }
+ if(angry){g.lineWidth=4.3;g.beginPath();g.moveTo(21,43);g.quadraticCurveTo(30,41,41,51);g.moveTo(79,43);g.quadraticCurveTo(70,41,59,51);g.stroke()}
+ else if(['1f612','1f615','1f614'].includes(code)){g.lineWidth=2.6;g.beginPath();g.moveTo(25,42);g.quadraticCurveTo(34,38,41,42);g.moveTo(59,42);g.quadraticCurveTo(66,38,75,42);g.stroke()}
+ g.beginPath();
+ if(['1f600','1f603','1f604'].includes(code)){g.moveTo(30,64);g.quadraticCurveTo(50,72,70,64);g.quadraticCurveTo(67,88,50,88);g.quadraticCurveTo(33,88,30,64);g.fill();g.save();g.clip();g.fillStyle='#fffdf4';g.fillRect(28,64,44,8);g.restore()}
+ else if(['1f642','1f60a'].includes(code)){g.lineWidth=3.6;g.moveTo(37,69);g.quadraticCurveTo(50,82,63,69);g.stroke()}
+ else if(['1f610','1f611'].includes(code)){g.lineWidth=3.6;g.moveTo(39,73);g.lineTo(61,73);g.stroke()}
+ else if(code==='1f615'||code==='1f612'){g.lineWidth=4;g.moveTo(38,76);g.lineTo(62,69);g.stroke()}
+ else{g.lineWidth=4.5;g.moveTo(37,77);g.quadraticCurveTo(50,63,63,77);g.stroke()}
+ return c;
+}
 let emojiIndex;
 function getEmojiIndex(){
  if(emojiIndex)return emojiIndex;
@@ -42,7 +69,7 @@ function getEmojiIndex(){
 export function emojiAsset(value){
  if(value.includes('\ufe0e')||!/[\p{Extended_Pictographic}\p{Emoji_Presentation}\u20e3]/u.test(value))return null;
  const key=Array.from(value).filter(x=>x!=='\ufe0f').map(x=>x.codePointAt(0).toString(16)).join('-');
- return getEmojiIndex().get(key)||null;
+ return shadedFaces.has(key)?'brat-face:'+key:getEmojiIndex().get(key)||null;
 }
 export function splitBratRuns(value){
  const runs=[];
@@ -138,7 +165,7 @@ export async function renderBrat(options){
  const fontSpec=n=>n+'px "'+family+'"';
  const runsCache=new Map(),images=new Map();
  const runs=s=>{if(!runsCache.has(s))runsCache.set(s,splitBratRuns(s));return runsCache.get(s)};
- for(const part of runs(text))if(part.asset&&!images.has(part.asset))images.set(part.asset,await loadImage(part.asset));
+ for(const part of runs(text))if(part.asset&&!images.has(part.asset))images.set(part.asset,part.asset.startsWith('brat-face:')?createShadedFace(part.asset.slice(10)):await loadImage(part.asset));
  const emojiAdvance=n=>n*.98/compressed;
  const measure=(s,n)=>{if(measuredFont!==n){ctx.font=fontSpec(n);measuredFont=n}return runs(s).reduce((sum,part)=>sum+(part.asset?emojiAdvance(n):ctx.measureText(part.text).width),0)};
  const emojiLayer=images.size?createCanvas(size,size):null,emojiCtx=emojiLayer?.getContext('2d');
