@@ -167,14 +167,14 @@ a, button { -webkit-tap-highlight-color: transparent; touch-action: manipulation
   font-size: min(7.9vw, 109px);
   font-weight: 700;
   line-height: .985;
-  letter-spacing: -.077em;
+  letter-spacing: -.063em;
 }
 .home-intro em, .section-heading em, .home-end em {
   font-family: var(--serif);
   font-weight: 400;
   font-style: italic;
   color: var(--home-accent);
-  letter-spacing: -.037em;
+  letter-spacing: -.031em;
 }
 .home-intro em { font-size: .94em; white-space: nowrap; }
 .home-lead {
@@ -264,7 +264,7 @@ a, button { -webkit-tap-highlight-color: transparent; touch-action: manipulation
   line-height: 1.1;
   font-weight: 600;
   font-size: clamp(34px, 3.35vw, 47px);
-  letter-spacing: -.059em;
+  letter-spacing: -.048em;
 }
 .section-heading em, .home-end em { font-size: 1.13em; }
 .section-heading .home-link { font-size: 14px; color: var(--home-muted); gap: 0; }
@@ -381,34 +381,49 @@ a, button { -webkit-tap-highlight-color: transparent; touch-action: manipulation
   background: #fff;
   clip-path: polygon(0 0, 100% 0, 100% 60%, 50% 100%, 0 60%);
 }
-.glass-type, .glass-lens {
+/* Clip the lettering under the lens so only the magnified sample is visible there. */
+.feature-glass .feature-art {
+  --lens-radius: 48px;
+  --lens-shift: 35px;
+  --cutout: radial-gradient(circle at calc(50% + var(--lens-shift)) 50%, transparent calc(var(--lens-radius) - 1px), #000 var(--lens-radius));
+  color: var(--home-accent);
+  font: italic 400 112px/1 var(--serif);
+  letter-spacing: -.035em;
+}
+.glass-type {
+  position: absolute;
+  inset: 0;
   display: grid;
   place-items: center;
-  position: absolute;
-  inset: 11% 0 auto;
-  height: 105px;
-  color: var(--home-accent);
-  font: italic 400 108px/.95 var(--serif);
-  letter-spacing: -.07em;
-  padding-right: .07em;
+  -webkit-mask-image: var(--cutout);
+  mask-image: var(--cutout);
 }
 .glass-lens {
-  inset: 13% auto auto 50%;
-  width: 100px;
-  height: 100px;
+  position: absolute;
+  left: calc(50% + var(--lens-shift) - var(--lens-radius));
+  top: calc(50% - var(--lens-radius));
+  width: calc(2 * var(--lens-radius));
+  aspect-ratio: 1;
   border-radius: 50%;
-  border: 1px solid #fffe;
-  background: linear-gradient(145deg, #fff9, #fff1 34%, #a557e436 75%, #fff8);
-  box-shadow: inset 3px 3px 6px #fff9, inset -3px -4px 7px #5e248b55, 0 6px 12px #7b3ba036;
+  background: linear-gradient(145deg, #fff8, #fff1 36%, #a557e42b 75%, #fff6);
+  box-shadow: inset 0 0 0 1px #fffd, inset 4px 4px 7px #fffa, inset -3px -4px 8px #5e248b44, 0 5px 14px #7b3ba02e;
   overflow: hidden;
 }
-.glass-lens::after {
-  content: "a";
+.glass-lens::before {
+  content: "Aa";
   position: absolute;
-  font-size: 130px;
-  left: 5%;
-  top: -15%;
-  transform: rotate(-6deg);
+  left: calc(50% - var(--lens-shift));
+  top: 50%;
+  transform: translate(-50%, -50%) scale(1.2);
+  transform-origin: calc(50% + var(--lens-shift)) 50%;
+}
+.glass-lens::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(152deg, #fff8, transparent 39%);
+  box-shadow: inset 0 0 0 1px #ffffffa6, inset -2px -3px 6px #fff6;
 }
 
 .home-secondary {
@@ -440,6 +455,13 @@ a, button { -webkit-tap-highlight-color: transparent; touch-action: manipulation
 .team-panel-head h3 { margin: 0; font-size: 24px; letter-spacing: -.045em; }
 .team-members { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 237px), 1fr)); }
 .team-members:empty { display: none; }
+.team-members .team-card:only-child:not([data-layout="compact"]) .team-card-cover {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 10 / 3;
+  min-height: 135px;
+  max-height: 225px;
+}
 .team-note, .team-count, .team-empty { color: var(--home-muted); }
 .team-note, .team-count { font-size: 13px; margin: 0; }
 .team-empty {
@@ -582,9 +604,7 @@ a, button { -webkit-tap-highlight-color: transparent; touch-action: manipulation
   .photo-front { width: 88%; height: auto; aspect-ratio: 1.3; right: 3%; top: 22%; }
   .photo-back { left: 3%; top: 30%; }
   .video-selection { border-inline-width: 7px; }
-  .glass-type { font-size: 82px; height: 80px; }
-  .glass-lens { width: 73px; height: 73px; }
-  .glass-lens::after { font-size: 96px; }
+  .feature-glass .feature-art { --lens-radius: 35px; --lens-shift: 24px; font-size: 82px; }
   .home-secondary { display: grid; grid-template-columns: 1fr; margin-top: 15px; gap: 0; }
   .home-secondary a { padding: 4px; min-height: 50px; }
   .home-secondary a + a { border-top: 1px solid var(--home-line); }
