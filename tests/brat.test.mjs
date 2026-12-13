@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {createCanvas,loadImage} from '@napi-rs/canvas';
-import {parseBratQuery,layoutBrat,positionBratLine,renderBrat,graphemes,splitBratRuns,emojiAsset,licensedEmojiAsset} from '../server/brat-render.js';
+import {parseBratQuery,layoutBrat,positionBratLine,renderBrat,graphemes,splitBratRuns,emojiAsset,licensedEmojiAsset,blurEmoji} from '../server/brat-render.js';
 test('BRAT defaults, options and bounded inputs',()=>{
  assert.deepEqual(parseBratQuery({text:'  VIMO  BR  '}),{text:'vimo br',size:512,blur:1.5,background:'white'});
  assert.deepEqual(parseBratQuery({text:'ação',size:'1024',blur:'0',background:'green'}),{text:'ação',size:512,blur:1.5,background:'green'});
@@ -88,4 +88,22 @@ test('licensed source uses exact Unicode keys and never silently substitutes mis
  const output=await renderBrat(parseBratQuery({text:'sei la 😡😡😡'}),{licensedSource:{async load(keys){requested=keys;return new Map([['licensed:1f621',original]])}}});
  assert.deepEqual(requested,['1f621']);assert.equal(output.readUInt32BE(16),512);
  await assert.rejects(renderBrat(parseBratQuery({text:'😡'}),{licensedSource:{async load(){return new Map()}}}),{name:'LicensedEmojiUnavailable'});
+});
+
+test('emoji blur softens edges while preserving color and transparent surroundings',()=>{
+ const size=15,pixels=new Uint8ClampedArray(size*size*4);
+ for(let y=5;y<10;y++)for(let x=5;x<10;x++){const i=(y*size+x)*4;pixels.set([255,100,0,255],i)}
+ blurEmoji(pixels,size,1);
+ const edge=(7*size+4)*4,center=(7*size+7)*4;
+ assert.ok(pixels[edge+3]>0&&pixels[edge+3]<255);
+ assert.ok(pixels[center]>240&&pixels[center+1]>85&&pixels[center+1]<115);
+ assert.equal(pixels[3],0);
+});
+test('rendered licensed emoji has softened pixels outside the original solid rectangle',async()=>{
+ const asset=createCanvas(64,64),ctx=asset.getContext('2d');ctx.fillStyle='#ff6600';ctx.fillRect(0,0,64,64);
+ const png=await renderBrat(parseBratQuery({text:'😡'}),{licensedSource:{async load(){return new Map([['licensed:1f621',asset]])}}});
+ const out=createCanvas(512,512),g=out.getContext('2d');g.drawImage(await loadImage(png),0,0);
+ const row=g.getImageData(0,256,512,1).data;let transitions=0;
+ for(let x=0;x<512;x++){const i=x*4;if(row[i]>245&&row[i+1]>115&&row[i+1]<245&&row[i+2]>20&&row[i+2]<240)transitions++}
+ assert.ok(transitions>=2,'emoji edges must be softly blended into the background');
 });

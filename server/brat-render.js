@@ -118,12 +118,25 @@ function blurPlane(src,size,radius){
   }
  }
 }
-// Blur only the text layer; preserve original emoji artwork and its native shading.
+// Blur text and color emoji separately; preserve native emoji shading and transparency.
 function blurAlpha(pixels,size,radius){
  const src=new Uint8ClampedArray(size*size);
  for(let i=0;i<src.length;i++)src[i]=pixels[i*4+3];
  blurPlane(src,size,radius);
  for(let i=0;i<src.length;i++)pixels[i*4+3]=src[i];
+}
+// Premultiplied RGB filtering avoids dark halos on transparent emoji edges.
+export function blurEmoji(pixels,size,radius){
+ if(!radius)return;
+ const count=size*size,alpha=new Uint8ClampedArray(count),plane=new Uint8ClampedArray(count);
+ for(let i=0;i<count;i++)alpha[i]=pixels[i*4+3];
+ blurPlane(alpha,size,radius);
+ for(let c=0;c<3;c++){
+  for(let i=0;i<count;i++)plane[i]=pixels[i*4+c]*pixels[i*4+3]/255;
+  blurPlane(plane,size,radius);
+  for(let i=0;i<count;i++)pixels[i*4+c]=alpha[i]?Math.min(255,plane[i]*255/alpha[i]):0;
+ }
+ for(let i=0;i<count;i++)pixels[i*4+3]=alpha[i];
 }
 export async function renderBrat(options,{licensedSource=createLicensedEmojiSource()}={}){
  const {text,background}=options,size=BRAT_SIZE,blur=BRAT_BLUR;prepareFont();
@@ -170,6 +183,11 @@ export async function renderBrat(options,{licensedSource=createLicensedEmojiSour
  for(let i=0;i<pixels.data.length;i+=4){pixels.data[i]=ink[0];pixels.data[i+1]=ink[1];pixels.data[i+2]=ink[2]}
  ctx.putImageData(pixels,0,0);
  const canvas=createCanvas(size,size),out=canvas.getContext('2d');out.fillStyle=bg;out.fillRect(0,0,size,size);out.drawImage(layer,0,0);
- if(emojiLayer)out.drawImage(emojiLayer,0,0);
+ if(emojiLayer){
+  const colorPixels=emojiCtx.getImageData(0,0,size,size);
+  // Fixed, softer blur for both bundled Apple and private licensed assets.
+  blurEmoji(colorPixels.data,size,Math.max(1,radius-1));
+  emojiCtx.putImageData(colorPixels,0,0);out.drawImage(emojiLayer,0,0);
+ }
  return canvas.encode('png');
 }
