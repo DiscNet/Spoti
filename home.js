@@ -9,3 +9,30 @@ function render(team){
 }
 render(fallback);
 (async()=>{try{const r=await fetch('/api/account?route=team',{cache:'no-store',signal:AbortSignal.timeout(15000)});if(!r.ok)throw Error('unavailable');render(await r.json())}catch{$('team-load-status').textContent='Perfis da equipe temporariamente indisponíveis.'}})();
+
+// The plain links remain available if this module is blocked or still loading.
+const menu = document.querySelector('.home-menu');
+const nav = $('home-nav');
+const mobile = matchMedia('(max-width: 900px)');
+const expanded = () => menu.getAttribute('aria-expanded') === 'true';
+const closeMenu = () => menu.setAttribute('aria-expanded', 'false');
+
+menu.hidden = false;
+menu.addEventListener('click', () => {
+  menu.setAttribute('aria-expanded', String(!expanded()));
+});
+nav.addEventListener('click', event => {
+  if (event.target.closest('a')) closeMenu();
+});
+document.addEventListener('keydown', event => {
+  if (event.key === 'Escape' && expanded()) {
+    closeMenu();
+    menu.focus();
+  }
+});
+function dismissOutside(event) {
+  if (expanded() && !menu.contains(event.target) && !nav.contains(event.target)) closeMenu();
+}
+document.addEventListener('focusin', dismissOutside);
+document.addEventListener('pointerdown', dismissOutside);
+mobile.addEventListener('change', closeMenu);
