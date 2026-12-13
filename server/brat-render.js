@@ -1,4 +1,5 @@
 import {createCanvas,GlobalFonts,loadImage} from '@napi-rs/canvas';
+import {createLicensedEmojiSource,licensedEmojiError} from './brat-licensed-emoji.js';
 import {readdirSync} from 'node:fs';
 import {dirname,join} from 'node:path';
 import {createRequire} from 'node:module';
@@ -66,15 +67,19 @@ function getEmojiIndex(){
  if(!files.size)throw Error('Emoji assets unavailable');
  return emojiIndex=files;
 }
-export function emojiAsset(value){
+export function emojiKey(value){
  if(value.includes('\ufe0e')||!/[\p{Extended_Pictographic}\p{Emoji_Presentation}\u20e3]/u.test(value))return null;
- const key=Array.from(value).filter(x=>x!=='\ufe0f').map(x=>x.codePointAt(0).toString(16)).join('-');
+ return Array.from(value).filter(x=>x!=='\ufe0f').map(x=>x.codePointAt(0).toString(16)).join('-');
+}
+export function emojiAsset(value){
+ const key=emojiKey(value);if(!key)return null;
  return shadedFaces.has(key)?'brat-face:'+key:getEmojiIndex().get(key)||null;
 }
-export function splitBratRuns(value){
+export function licensedEmojiAsset(value){const key=emojiKey(value);return key?'licensed:'+key:null}
+export function splitBratRuns(value,resolveAsset=emojiAsset){
  const runs=[];
  for(const cluster of graphemes(value)){
-  const asset=emojiAsset(cluster);
+  const asset=resolveAsset(cluster);
   if(asset)runs.push({text:cluster,asset});
   else if(runs.length&&!runs[runs.length-1].asset)runs[runs.length-1].text+=cluster;
   else runs.push({text:cluster,asset:null});
@@ -158,14 +163,19 @@ function blurEmoji(pixels,size,radius){
  }
  for(let i=0;i<count;i++)pixels[i*4+3]=alpha[i];
 }
-export async function renderBrat(options){
+export async function renderBrat(options,{licensedSource=createLicensedEmojiSource()}={}){
  const {text,background}=options,size=BRAT_SIZE,blur=BRAT_BLUR;prepareFont();
  const layer=createCanvas(size,size),ctx=layer.getContext('2d');
  let measuredFont=0;
  const fontSpec=n=>n+'px "'+family+'"';
- const runsCache=new Map(),images=new Map();
- const runs=s=>{if(!runsCache.has(s))runsCache.set(s,splitBratRuns(s));return runsCache.get(s)};
- for(const part of runs(text))if(part.asset&&!images.has(part.asset))images.set(part.asset,part.asset.startsWith('brat-face:')?createShadedFace(part.asset.slice(10)):await loadImage(part.asset));
+ const runsCache=new Map();let images=new Map();
+ const resolveAsset=licensedSource?licensedEmojiAsset:emojiAsset;
+ const runs=s=>{if(!runsCache.has(s))runsCache.set(s,splitBratRuns(s,resolveAsset));return runsCache.get(s)};
+ const assets=[...new Set(runs(text).filter(part=>part.asset).map(part=>part.asset))];
+ if(licensedSource){
+  images=await licensedSource.load(assets.map(a=>a.slice(9)));
+  if(assets.some(a=>!images.has(a)))throw licensedEmojiError();
+ }else for(const asset of assets)images.set(asset,asset.startsWith('brat-face:')?createShadedFace(asset.slice(10)):await loadImage(asset));
  const emojiAdvance=n=>n*.98/compressed;
  const measure=(s,n)=>{if(measuredFont!==n){ctx.font=fontSpec(n);measuredFont=n}return runs(s).reduce((sum,part)=>sum+(part.asset?emojiAdvance(n):ctx.measureText(part.text).width),0)};
  const emojiLayer=images.size?createCanvas(size,size):null,emojiCtx=emojiLayer?.getContext('2d');
@@ -198,6 +208,6 @@ export async function renderBrat(options){
  for(let i=0;i<pixels.data.length;i+=4){pixels.data[i]=ink[0];pixels.data[i+1]=ink[1];pixels.data[i+2]=ink[2]}
  ctx.putImageData(pixels,0,0);
  const canvas=createCanvas(size,size),out=canvas.getContext('2d');out.fillStyle=bg;out.fillRect(0,0,size,size);out.drawImage(layer,0,0);
- if(emojiLayer){const colorPixels=emojiCtx.getImageData(0,0,size,size);blurEmoji(colorPixels.data,size,Math.max(1,radius-1));emojiCtx.putImageData(colorPixels,0,0);out.drawImage(emojiLayer,0,0);}
+ if(emojiLayer){const colorPixels=emojiCtx.getImageData(0,0,size,size);blurEmoji(colorPixels.data,size,licensedSource?0:Math.max(1,radius-1));emojiCtx.putImageData(colorPixels,0,0);out.drawImage(emojiLayer,0,0);}
  return canvas.encode('png');
 }

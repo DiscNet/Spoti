@@ -32,7 +32,7 @@
       "maxDuration": 20
     },
     "api/brat.js": {
-      "maxDuration": 10,
+      "maxDuration": 20,
       "includeFiles": "node_modules/{@expo-google-fonts/roboto/400Regular/Roboto_400Regular.ttf,emoji-datasource-google/img/google/64/*.png,emoji-datasource-google/package.json}"
     }
   },

@@ -14,5 +14,5 @@ export default async function handler(req,res){
   let options;try{options=parseBratQuery(req.query)}catch(error){return res.status(400).json({error:error.message})}
   const png=await renderBrat(options);
   res.setHeader('Content-Type','image/png');res.setHeader('Content-Disposition','inline; filename="brat.png"');res.setHeader('Content-Length',String(png.length));return res.status(200).send(png);
- }catch(error){console.warn('vimo_brat_render_failed',error?.name);return res.status(500).json({error:'Não foi possível gerar a imagem.'})}
+ }catch(error){if(error?.name==='LicensedEmojiUnavailable')return res.status(503).json({error:'Conjunto original de emojis temporariamente indisponível.'});console.warn('vimo_brat_render_failed',error?.name);return res.status(500).json({error:'Não foi possível gerar a imagem.'})}
 }

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {createCanvas,loadImage} from '@napi-rs/canvas';
-import {parseBratQuery,layoutBrat,positionBratLine,renderBrat,graphemes,splitBratRuns,emojiAsset} from '../server/brat-render.js';
+import {parseBratQuery,layoutBrat,positionBratLine,renderBrat,graphemes,splitBratRuns,emojiAsset,licensedEmojiAsset} from '../server/brat-render.js';
 test('BRAT defaults, options and bounded inputs',()=>{
  assert.deepEqual(parseBratQuery({text:'  VIMO  BR  '}),{text:'vimo br',size:512,blur:1.5,background:'white'});
  assert.deepEqual(parseBratQuery({text:'ação',size:'1024',blur:'0',background:'green'}),{text:'ação',size:512,blur:1.5,background:'green'});
@@ -75,4 +75,13 @@ test('BRAT uses original shaded expressions for angry faces',async()=>{
  const pixels=ctx.getImageData(0,0,512,512).data;let colored=0;
  for(let i=0;i<pixels.length;i+=4)if(pixels[i]>pixels[i+2]+45&&pixels[i]>pixels[i+1]+15)colored++;
  assert.ok(colored>100,'enraged faces retain their colors');
+});
+
+test('licensed source uses exact Unicode keys and never silently substitutes missing original assets',async()=>{
+ assert.equal(licensedEmojiAsset('😡'),'licensed:1f621');assert.equal(licensedEmojiAsset('👩‍💻'),'licensed:1f469-200d-1f4bb');assert.equal(licensedEmojiAsset('❤️'),'licensed:2764');
+ const original=createCanvas(64,64),ctx=original.getContext('2d');ctx.fillStyle='#ff6600';ctx.fillRect(0,0,64,64);
+ let requested;
+ const output=await renderBrat(parseBratQuery({text:'sei la 😡😡😡'}),{licensedSource:{async load(keys){requested=keys;return new Map([['licensed:1f621',original]])}}});
+ assert.deepEqual(requested,['1f621']);assert.equal(output.readUInt32BE(16),512);
+ await assert.rejects(renderBrat(parseBratQuery({text:'😡'}),{licensedSource:{async load(){return new Map()}}}),{name:'LicensedEmojiUnavailable'});
 });
