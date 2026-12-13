@@ -3,6 +3,7 @@ import {createRequire} from 'node:module';
 const require=createRequire(import.meta.url);
 const palettes=Object.freeze({white:['#ffffff',[0,0,0]],green:['#8ace00',[0,0,0]],black:['#101010',[255,255,255]]});
 const family='VimoBr Brat';
+export const BRAT_SIZE=512,BRAT_BLUR=1.5;
 let fontReady=false;
 function prepareFont(){
  if(fontReady)return;
@@ -14,12 +15,8 @@ export function parseBratQuery(query={}){
  if(typeof query.text!=='string'||query.text.length>600)throw Error('Informe o texto (até 240 caracteres).');
  const text=query.text.normalize('NFC').replace(/[\u0000-\u001f\u007f]/g,' ').replace(/\s+/gu,' ').trim().toLocaleLowerCase('pt-BR');
  if(!text||Array.from(text).length>240)throw Error('Informe o texto (até 240 caracteres).');
- const number=(value,fallback,min,max,integer=false)=>{
-  if(value===undefined)return fallback;
-  if(typeof value!=='string'||!/^\d+(?:\.\d+)?$/.test(value))throw Error('Parâmetro numérico inválido.');
-  const n=Number(value);if(!Number.isFinite(n)||n<min||n>max||integer&&!Number.isInteger(n))throw Error('Parâmetro numérico fora do limite.');return n
- };
- const size=number(query.size,512,256,1024,true),blur=number(query.blur,1.5,0,5);
+ // Legacy size and blur query parameters are ignored to preserve old links.
+ const size=BRAT_SIZE,blur=BRAT_BLUR;
  const background=query.background===undefined?'white':query.background;
  if(typeof background!=='string'||!Object.hasOwn(palettes,background))throw Error('Use background=white, green ou black.');
  return {text,size,blur,background};
@@ -86,7 +83,7 @@ function blurAlpha(pixels,size,radius){
  for(let i=0;i<src.length;i++)pixels[i*4+3]=src[i];
 }
 export async function renderBrat(options){
- const {text,size,blur,background}=options;prepareFont();
+ const {text,background}=options,size=BRAT_SIZE,blur=BRAT_BLUR;prepareFont();
  const layer=createCanvas(size,size),ctx=layer.getContext('2d');
  let measuredFont=0;
  const fontSpec=n=>n+'px "'+family+'"';
