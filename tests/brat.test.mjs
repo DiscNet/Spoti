@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {parseBratQuery,layoutBrat,renderBrat} from '../server/brat-render.js';
+import {parseBratQuery,layoutBrat,positionBratLine,renderBrat} from '../server/brat-render.js';
 test('BRAT defaults, options and bounded inputs',()=>{
  assert.deepEqual(parseBratQuery({text:'  VIMO  BR  '}),{text:'vimo br',size:512,blur:1.5,background:'white'});
  assert.equal(parseBratQuery({text:'ação',size:'1024',blur:'0',background:'green'}).size,1024);
@@ -24,4 +24,17 @@ test('documentation and endpoint are published',()=>{
  assert.ok(read('index.html').includes('href="/docs" id="vimo-open-docs"'));
  assert.ok(JSON.parse(read('vercel.json')).rewrites.some(r=>r.source==='/docs'&&r.destination==='/docs.html'));
  assert.ok(read('docs.js').includes('/api/brat'));assert.ok(read('scripts/build-site.mjs').includes("'docs.html'"));
+});
+
+test('single-word rows share the left margin without horizontal stretching, multi-word rows stay justified',()=>{
+ const margin=28,width=456;
+ for(const text of ['eita','bixo','sabido']){
+  const words=[{text,width:text.length*40}];
+  assert.deepEqual(positionBratLine({words},margin,width),[{...words[0],x:margin}]);
+ }
+ const words=[{text:'eita',width:100},{text:'bixo',width:110},{text:'sabido',width:160}];
+ const positions=positionBratLine({words},margin,width);
+ assert.equal(positions[0].x,margin);
+ assert.equal(positions[2].x+positions[2].width,margin+width);
+ assert.equal(positions[1].x-positions[0].x-positions[0].width,positions[2].x-positions[1].x-positions[1].width);
 });

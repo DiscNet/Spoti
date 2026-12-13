@@ -57,6 +57,14 @@ export function layoutBrat(text,size,measure){
  if(!best)throw Error('Texto muito longo para o tamanho selecionado.');
  return best;
 }
+// Every line starts at the same left margin. Justification distributes only
+// the spaces between words; a single word is never centered or stretched.
+export function positionBratLine(line,margin,width){
+ const total=line.words.reduce((sum,w)=>sum+w.width,0);
+ const gap=line.words.length>1?Math.max(0,(width-total)/(line.words.length-1)):0;
+ let x=margin;
+ return line.words.map(word=>{const placed={...word,x};x+=word.width+gap;return placed});
+}
 // Two separable box passes approximate a soft Gaussian blur without relying on
 // browser filters, platform fonts, or external network requests.
 function blurAlpha(pixels,size,radius){
@@ -84,16 +92,12 @@ export async function renderBrat(options){
  const fontSpec=n=>n+'px "'+family+'"';
  const measure=(s,n)=>{if(measuredFont!==n){ctx.font=fontSpec(n);measuredFont=n}return ctx.measureText(s).width};
  const layout=layoutBrat(text,size,measure),{font,lineHeight,lines,margin,width,top}=layout;
- ctx.font=fontSpec(font);ctx.fillStyle='#000';ctx.textBaseline='alphabetic';
+ ctx.font=fontSpec(font);ctx.fillStyle='#000';ctx.textBaseline='alphabetic';ctx.textAlign='left';ctx.direction='ltr';
  const metrics=ctx.measureText('Ágj'),ascent=metrics.actualBoundingBoxAscent||font*.78,descent=metrics.actualBoundingBoxDescent||font*.2;
  for(let i=0;i<lines.length;i++){
   const line=lines[i],baseline=top+i*lineHeight+(lineHeight-ascent-descent)/2+ascent;
-  if(line.words.length===1){
-   const word=line.words[0],w=word.width/compressed,scale=Math.min(width/Math.max(w,1),1.2);
-   ctx.save();ctx.translate((size-w*scale)/2,baseline);ctx.scale(scale,1);ctx.fillText(word.text,0,0);ctx.restore();
-  }else{
-   const total=line.words.reduce((sum,w)=>sum+w.width,0),gap=(width-total)/(line.words.length-1);let x=margin;
-   for(const word of line.words){ctx.save();ctx.translate(x,baseline);ctx.scale(compressed,1);ctx.fillText(word.text,0,0);ctx.restore();x+=word.width+gap}
+  for(const word of positionBratLine(line,margin,width)){
+   ctx.save();ctx.translate(word.x,baseline);ctx.scale(compressed,1);ctx.fillText(word.text,0,0);ctx.restore();
   }
  }
  const pixels=ctx.getImageData(0,0,size,size);
