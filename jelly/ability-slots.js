@@ -1,6 +1,7 @@
 // Cooldowns and input edges belong to equipped slots, not ability IDs.
 // One cast owns the character at a time; other slots continue recharging.
 export function abilityInProgress(b){
+ if(b.action&&b.action.slot===b.activeAbilitySlot)return true;
  switch(b.loadout?.[b.activeAbilitySlot]){
   case 3:return !!b.dash;
   case 9:return b.carryPhase==='enter'||b.carryPhase==='channel';

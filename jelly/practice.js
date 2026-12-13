@@ -1,7 +1,7 @@
 // Local practice uses the ordinary avatar and scene simulation, without a second input device.
 export function practiceSeat(devices,enabled,online){
- if(!enabled||online||!Array.isArray(devices)||devices.length!==2||devices.filter(Boolean).length!==1)return -1;
- return devices[0]?1:0;
+ if(!enabled||online||!Array.isArray(devices)||devices.length<2||devices.length>4||devices.filter(Boolean).length!==1)return -1;
+ return devices.findIndex(id=>!id);
 }
 export function practiceRespawnReady(body,dt){
  if(!body.eliminated)return false;

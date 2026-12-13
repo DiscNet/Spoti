@@ -1,0 +1,23 @@
+#setup #j-lobby-heading{display:none}
+#setup #arena-picker,#scene-dialog button{font:900 clamp(12px,1.8vmin,19px)/1.1 system-ui;color:#184975;background:#e6f5ff;border:3px solid #275780;border-radius:15px;cursor:pointer;box-shadow:0 3px 0 #275780;padding:8px 13px;min-height:40px}
+#setup #arena-picker{position:absolute;z-index:11;right:max(10px,env(safe-area-inset-right));top:max(8px,env(safe-area-inset-top));min-width:112px}
+#setup #arena-picker:disabled{cursor:default}
+#scene-dialog{box-sizing:border-box;width:min(1040px,95vw);max-height:91dvh;padding:clamp(10px,2vw,24px);margin:auto;background:#c7e8ff;border:4px solid #285678;box-shadow:0 6px 0 #1a4163;border-radius:26px;color:#184975;overflow:hidden}
+#scene-dialog[open]{display:flex;flex-direction:column;gap:12px}
+#scene-dialog::backdrop{background:#0c263d9e}
+#scene-dialog header,#scene-filters{display:flex;align-items:center;justify-content:flex-start;gap:7px}
+#scene-dialog h2{margin:0 auto 0 0;font:1000 clamp(16px,3vw,32px)/1 system-ui;text-transform:uppercase;letter-spacing:-.03em}
+#scene-dialog #scene-random{background:#baf681;color:#385d2b;border-color:#477431;box-shadow:0 3px #477431}
+#scene-dialog #scene-close{width:42px;font-size:24px;padding:3px}
+#scene-filters button{flex:1;font-size:clamp(11px,1.5vw,16px);padding:6px 1px}
+#scene-dialog button[aria-pressed=true]{background:#276397;color:#fff}
+#scene-dialog button:hover,#scene-dialog button:focus-visible,#setup #arena-picker:focus-visible{outline:3px solid #ffb72e;outline-offset:1px}
+#scene-list{display:grid;grid-auto-rows:max-content;align-items:start;grid-template-columns:repeat(auto-fill,minmax(min(165px,43%),1fr));gap:12px;align-content:start;overflow:auto;overscroll-behavior:contain;padding:6px 6px 12px;min-height:0}
+#scene-list button{padding:0;overflow:hidden;width:100%;min-height:90px;flex:none}
+#scene-list canvas{display:block;width:100%;height:auto}
+#scene-list span{display:flex;align-items:center;justify-content:space-between;padding:8px;gap:4px;font-size:clamp(11px,1.7vmin,15px)}
+#scene-list small{font-size:.8em;opacity:.82}
+@media(max-height:490px){#scene-dialog{max-height:96dvh;gap:8px}#setup #arena-picker{top:4px;min-height:34px;padding-block:6px}#scene-dialog header button,#scene-filters button{min-height:32px}}
+@media(max-width:520px){#setup #arena-picker{font-size:11px;min-width:0;padding:5px 7px;right:5px}#setup #start{min-width:0;padding-inline:10px;font-size:13px}#scene-dialog{width:96vw;border-radius:18px}}
+#setup .j-ability-popup .j-ability:hover,#setup .j-ability-popup .j-ability:focus-visible{filter:brightness(1.08);outline:2px solid #164c76;box-shadow:0 0 0 3px white}
+#setup .j-ability-popup:has(.j-ability:is(:hover,:focus-visible))::after{content:attr(data-tip);position:absolute;bottom:100%;background:#163a5c;color:white;left:50%;transform:translate(-50%,-3px);border-radius:9px;font:800 13px system-ui;padding:4px 8px;width:max-content;max-width:98%;pointer-events:none}

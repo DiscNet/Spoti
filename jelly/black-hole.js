@@ -3,7 +3,7 @@ import {roundedGap} from './rounded-rect.js?v=1';
 // BlackHole (TypeDef 93), BlackHoleClap (94), prefab #2142 and clip #2078.
 // All coordinates are exclusively virtual game-world units.
 // The original fixed-point solver and shader are not reproduced.
-export const HOLE=Object.freeze({id:25,mass:15,G:100,controlledPlatformMultiplier:.1,minDistance:.1,growth:1,baseGrowth:1,mergeGrowth:10,startRadius:1.24,minRadius:.15,drag:.99,influence:5,playerForce:429400/4294967296,playerInverseMass:35,distortionSpeed:5,offsetX:6,offsetY:3,airDamping:.05,frameTicks:5,enterTicks:15,exitTicks:15,cooldown:1.26});
+export const HOLE=Object.freeze({id:25,mass:15,G:100,controlledPlatformMultiplier:.1,minDistance:.1,growth:1,baseGrowth:1,mergeGrowth:10,startRadius:1.24,minRadius:.15,drag:.99,influence:5,playerForce:429400/4294967296,playerInverseMass:35,distortionSpeed:5,offsetX:6,offsetY:3,airDamping:.05,frameTicks:5,enterTicks:15,exitTicks:15,cooldown:4.5});
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 export function holeTargetRadius(mass,scale){return Math.max(HOLE.minRadius,HOLE.startRadius*.01*(100+Math.abs(mass)*HOLE.growth))*scale}
 export function makeHole(x,y,scale,seat){return {x,y,vx:0,vy:0,mass:HOLE.mass,r:HOLE.minRadius*scale,fromR:HOLE.minRadius*scale,growthClock:0,age:0,seat}}
@@ -86,7 +86,7 @@ export function mergeHoles(holes,scale){
   growHole(winner,loser.mass,scale,true);holes[i]=winner;holes.splice(j,1)
  }}
 }
-export function activePlatforms(map){return (map?.platforms||[]).filter(p=>!p.swallowed)}
+export function activePlatforms(map){return (map?.platforms||[]).filter(p=>!p.swallowed&&!p.phased)}
 export function castFrame(clock,grounded=true){return (grounded?0:6)+Math.max(0,Math.min(5,Math.floor((clock*60+1e-7)/HOLE.frameTicks)))}
 
 // One shared black hole per arena, including the wind-up reservation.
