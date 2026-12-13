@@ -155,13 +155,16 @@ export async function prepareBrat(options,{licensedSource=createLicensedEmojiSou
  const measure=(s,n)=>{if(measuredFont!==n){ctx.font=fontSpec(n);measuredFont=n}return runs(s).reduce((sum,part)=>sum+(part.asset?emojiAdvance(n):ctx.measureText(part.text).width),0)};
  const emojiLayer=images.size?createCanvas(size,size):null,emojiCtx=emojiLayer?.getContext('2d');
  if(emojiCtx){emojiCtx.imageSmoothingEnabled=true;emojiCtx.imageSmoothingQuality='high'}
- const layout=layoutBrat(text,size,measure),{font,lineHeight,lines,margin,width,top}=layout;
- ctx.font=fontSpec(font);ctx.fillStyle='#000';ctx.textBaseline='alphabetic';ctx.textAlign='left';ctx.direction='ltr';
- const metrics=ctx.measureText('Ágj'),ascent=metrics.actualBoundingBoxAscent||font*.78,descent=metrics.actualBoundingBoxDescent||font*.2;
- const wordCount=lines.reduce((sum,line)=>sum+line.words.length,0);
- function draw(visible=wordCount){
+ const finalLayout=layoutBrat(text,size,measure);
+ const wordCount=finalLayout.lines.reduce((sum,line)=>sum+line.words.length,0);
+ function draw(visible=wordCount,frameText=text){
+ // Recalculate the full layout for each accumulated prefix, reusing loaded glyphs.
+ // Reset font tracking because the previous draw may have changed the canvas font.
+ measuredFont=0;
+ const {font,lineHeight,lines,margin,width,top}=frameText===text?finalLayout:layoutBrat(frameText,size,measure);
  ctx.clearRect(0,0,size,size);emojiCtx?.clearRect(0,0,size,size);
  ctx.font=fontSpec(font);ctx.fillStyle='#000';ctx.textBaseline='alphabetic';ctx.textAlign='left';ctx.direction='ltr';
+ const metrics=ctx.measureText('Ágj'),ascent=metrics.actualBoundingBoxAscent||font*.78,descent=metrics.actualBoundingBoxDescent||font*.2;
  let placed=0;
  for(let i=0;i<lines.length;i++){
   const line=lines[i],baseline=top+i*lineHeight+(lineHeight-ascent-descent)/2+ascent;
@@ -197,7 +200,7 @@ export async function prepareBrat(options,{licensedSource=createLicensedEmojiSou
  }
  return canvas;
  }
- return {size,wordCount,draw};
+ return {size,wordCount,draw,drawPrefix:prefix=>draw(Infinity,prefix)};
 }
 export async function renderBrat(options,dependencies){
  const prepared=await prepareBrat(options,dependencies);
