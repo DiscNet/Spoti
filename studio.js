@@ -69,19 +69,19 @@
       .replace(/[\u0300-\u036f]/g, '').trim();
     const names = new Map(categories.map(button => [button.dataset.category, button.textContent.trim()]));
     const aliases = {
-      spotify: 'música faixa álbum playlist mp3',
-      instagram: 'reels publicação foto vídeo',
-      youtube: 'vídeo música mp3 mp4',
-      'download-other': 'tiktok vídeo',
+      spotify: 'baixar buscar música faixa álbum playlist mp3',
+      instagram: 'baixar reels publicação foto vídeo',
+      youtube: 'baixar buscar vídeo música mp3 mp4',
+      'download-other': 'baixar tiktok vídeo áudio fotos',
       'local-audio': 'converter mp3 extrair som vídeo',
       shazam: 'reconhecer identificar música',
-      'image-lab': 'editar foto textura efeitos halftone dither ascii pixel mosaico',
+      'image-lab': 'editar buscar pesquisar foto textura efeitos halftone dither ascii pixel mosaico',
       'image-generator': 'gerar criar imagem inteligência artificial prompt',
       'image-upscale': 'ampliar imagem resolução 2x 4x',
-      'image-other': 'remover fundo recorte transparente',
+      'image-other': 'remover tirar fundo foto imagem recorte transparente',
       'video-cut': 'cortar recortar aparar duração proporção tamanho',
       'video-lab': 'editar efeitos blur desfoque velocidade ascii',
-      nick: 'nome letras fontes tipografia símbolos',
+      nick: 'gerar criar nome apelido letras fontes tipografia símbolos',
       'liquid-glass-lab': 'vidro refração óptica',
       megadrive: 'sega', nes: 'famicom', n64: 'n64', ps2: 'ps2', psp: 'playstation portable',
       android: 'apk', jelly: 'jelly arena'
@@ -95,7 +95,9 @@
     });
     function render() {
       const term = normalize(field.value);
-      const words = term.split(/\s+/);
+      const parts = term.split(/\s+/);
+      const keywords = parts.filter(word => !/^(a|o|um|uma|de|do|da|em|no|na|para|com)$/.test(word));
+      const words = keywords.length ? keywords : parts;
       const results = entries.filter(entry => words.every(word => entry.search.includes(word)));
       if (term) results.sort((a, b) => Number(b.title.startsWith(term)) - Number(a.title.startsWith(term)));
       status.textContent = results.length === 0 ? 'Nenhuma ferramenta encontrada. Tente outro nome.'
