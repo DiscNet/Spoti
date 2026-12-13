@@ -12,7 +12,7 @@ async function checkDocsSession({force=false}={}){
  if(!force&&docsSession&&docsSession.expiresAt>Date.now()+30000)return docsSession;
  docsSessionPending=(async()=>{
   try{
-   const r=await fetch('/api/library-session',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'docs-access'}),cache:'no-store',redirect:'error',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(15000)});
+   const r=await fetch('/api/library-session',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'docs-access'}),cache:'no-store',redirect:'error',referrerPolicy:'same-origin',signal:AbortSignal.timeout(15000)});
    if(!r.ok){setDocsSession(null,r.status===503?'Não foi possível verificar a equipe. Use uma API Key.':'Use uma API Key para testar as rotas.');return null}
    const data=await r.json();
    if(!['administrator','developer','collaborator'].includes(data.role)||typeof data.access_token!=='string'||!data.access_token){setDocsSession(null,'Use uma API Key para testar as rotas.');return null}
@@ -59,7 +59,7 @@ form.addEventListener('submit',async e=>{
    if(!session)throw Error('Sessão da equipe indisponível. Entre novamente ou use uma API Key.');
    const params=endpoint(false).searchParams;params.delete('apikey');
    const payload=JSON.stringify(Object.fromEntries(params));
-   const run=token=>fetch(path,{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:payload,cache:'no-store',redirect:'error',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(timeout)});
+   const run=token=>fetch(path,{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:payload,cache:'no-store',redirect:'error',referrerPolicy:'same-origin',signal:AbortSignal.timeout(timeout)});
    response=await run(session.token);
    // Retry only a rejected authentication, before any rendering can have occurred.
    if(response.status===401){const fresh=await checkDocsSession({force:true});if(fresh)response=await run(fresh.token)}
