@@ -2,10 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {createCanvas,loadImage} from '@napi-rs/canvas';
-import {parseWelcomeQuery,readWelcomeImage,renderWelcome,rasterDimensions,layoutWelcomeText} from '../server/welcome-render.js';
+import {parseWelcomeQuery,readWelcomeImage,renderWelcome,rasterDimensions,layoutWelcomeText,layoutWelcomeCaption} from '../server/welcome-render.js';
 const url='https://www.vimobr.space/uploaded/'+'a'.repeat(32)+'/12345678-1234-1234-1234-123456789abc.png';
 test('welcome accepts public upload and Discord image links, rejects other hosts and invalid input',()=>{
- assert.deepEqual(parseWelcomeQuery({image:url}),{image:url,text:'Seja bem vindo!',color:'#ff2525'});
+ assert.deepEqual(parseWelcomeQuery({image:url}),{image:url,text:'Seja bem vindo!',subtext:'Siga as regras e aproveite bem!',color:'#ff2525'});
  assert.equal(parseWelcomeQuery({image:'https://cdn.discordapp.com/avatars/123/abcdef.png?size=512',text:'Olá Vimo',color:'#CCAAFF'}).text,'Olá Vimo');
  for(const image of ['http://www.vimobr.space/a.png','https://127.0.0.1/a.png','https://www.vimobr.space.evil.com/a.png','https://www.vimobr.space/api/account','https://cdn.discordapp.com/other.png','https://cdn.discordapp.com@localhost/avatars/123/abcdef.png',url+'?x=1'])assert.throws(()=>parseWelcomeQuery({image}));
  assert.throws(()=>parseWelcomeQuery({image:url,text:'x'.repeat(61)}));assert.throws(()=>parseWelcomeQuery({image:url,color:'red'}));
@@ -51,4 +51,31 @@ test('welcome decoration is deterministic and long messages render as valid PNG'
  const a=await renderWelcome(options,deps),b=await renderWelcome(options,deps);
  assert.deepEqual(a,b);
  assert.equal(a.readUInt32BE(16),1024);
+});
+
+test('subtitle defaults, normalizes custom text and can be hidden explicitly',()=>{
+ assert.equal(parseWelcomeQuery({image:url,subtext:'  Leia   as regras!  '}).subtext,'Leia as regras!');
+ assert.equal(parseWelcomeQuery({image:url,subtext:''}).subtext,'');
+ assert.throws(()=>parseWelcomeQuery({image:url,subtext:'a'.repeat(91)}));
+ assert.throws(()=>parseWelcomeQuery({image:url,subtext:['a','b']}));
+});
+test('caption fits title and subtitle in card, including long unbroken text',()=>{
+ const g=createCanvas(1024,1024).getContext('2d');
+ for(const [title,subtitle] of [['Seja bem vindo!','Siga as regras e aproveite bem!'],['W'.repeat(60),'W'.repeat(90)],['Olá, João!','Aproveite a experiência!']]){
+  const l=layoutWelcomeCaption(g,title,subtitle);
+  assert.ok(l.subtitle&&l.subtitle.fontSize<=l.title.fontSize);
+  assert.ok(l.boxHeight+650<=950&&l.boxWidth<=890);
+  assert.ok(l.subtitle.rows.length<=2);
+  assert.equal(l.subtitle.rows.map(r=>r.text).join('').replace(/\s/g,''),subtitle.replace(/\s/g,''));
+ }
+ assert.equal(layoutWelcomeCaption(g,'Olá','').subtitle,null);
+});
+test('subtitle renders visible pixels and docs sends subtext without affecting BRAT',async()=>{
+ const src=createCanvas(96,96);src.getContext('2d').fillRect(0,0,96,96);
+ const opts=parseWelcomeQuery({image:url}),deps={loadSource:async()=>src};
+ const a=await renderWelcome(opts,deps),b=await renderWelcome({...opts,subtext:''},deps);
+ assert.notDeepEqual(a,b);
+ const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
+ assert.ok(read('docs.html').includes('id="welcome-subtext"'));
+ assert.ok(read('docs.js').includes("u.searchParams.set('subtext',subtext.value.trim())"));
 });

@@ -3,15 +3,15 @@ const $=id=>document.getElementById(id.replace(/^brat-/,prefix+'-'));
 const isWelcome=prefix==='welcome',filename=(isWelcome?'welcome':'brat')+'.'+format,media='image/'+format;
 if(!$('brat-form'))return;
 const form=$('brat-form'),text=$('brat-text'),count=$('brat-count'),urlField=$('brat-url'),curl=$('brat-curl'),submit=$('brat-submit'),preview=$('brat-preview'),placeholder=$('brat-placeholder'),status=$('brat-status'),http=$('brat-http'),meta=$('brat-meta'),download=$('brat-download');
-const apiKey=$('brat-api-key'),image=isWelcome?$('brat-image'):null,color=isWelcome?$('brat-color'):null;
+const apiKey=$('brat-api-key'),image=isWelcome?$('brat-image'):null,color=isWelcome?$('brat-color'):null,subtext=isWelcome?$('brat-subtext'):null,subcount=isWelcome?$('brat-subtext-count'):null;
 let objectUrl=null,running=false;
 const validKey=()=>/^vimo_[a-f0-9]{64}$/.test(apiKey.value.trim());
-const validInput=()=>isWelcome?Boolean(image.value.trim())&&image.validity.valid&&Array.from(text.value).length<=60:Boolean(text.value.trim());
+const validInput=()=>isWelcome?Boolean(image.value.trim())&&image.validity.valid&&Array.from(text.value).length<=60&&Array.from(subtext.value).length<=90:Boolean(text.value.trim());
 function endpoint(includeSecret=false){
  const u=new URL(path,location.origin);
- u.searchParams.set('text',text.value.trim());if(isWelcome){u.searchParams.set('image',image.value.trim());u.searchParams.set('color',color.value)}else u.searchParams.set('background',form.querySelector('[name=background]:checked').value);u.searchParams.set('apikey',includeSecret?apiKey.value.trim():'SUA_API_KEY');return u;
+ u.searchParams.set('text',text.value.trim());if(isWelcome){u.searchParams.set('image',image.value.trim());u.searchParams.set('color',color.value);u.searchParams.set('subtext',subtext.value.trim())}else u.searchParams.set('background',form.querySelector('[name=background]:checked').value);u.searchParams.set('apikey',includeSecret?apiKey.value.trim():'SUA_API_KEY');return u;
 }
-function sync(){const u=endpoint();urlField.value=u.href;u.searchParams.delete('apikey');curl.textContent="curl --get '"+u.href.replace(/'/g,'%27')+"' --data-urlencode \"apikey=$VIMO_API_KEY\" -o "+filename;count.textContent=Array.from(text.value).length+' / '+(isWelcome?60:240);submit.disabled=running||!validInput()||!validKey();$('brat-copy').disabled=!validKey()||!validInput()}
+function sync(){const u=endpoint();urlField.value=u.href;u.searchParams.delete('apikey');curl.textContent="curl --get '"+u.href.replace(/'/g,'%27')+"' --data-urlencode \"apikey=$VIMO_API_KEY\" -o "+filename;count.textContent=Array.from(text.value).length+' / '+(isWelcome?60:240);if(subcount)subcount.textContent=Array.from(subtext.value).length+' / 90';submit.disabled=running||!validInput()||!validKey();$('brat-copy').disabled=!validKey()||!validInput()}
 function report(value,error=false){status.textContent=value;status.dataset.error=String(error)}
 async function copy(value,field){try{await navigator.clipboard.writeText(value);report('Copiado.')}catch{if(field){field.focus();field.select();report('Selecione e copie o endereço manualmente.')}else report('Selecione o exemplo e copie manualmente.')}}
 form.addEventListener('input',sync);form.addEventListener('change',sync);

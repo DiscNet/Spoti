@@ -2,7 +2,7 @@ import {createCanvas,loadImage,GlobalFonts} from '@napi-rs/canvas';
 import {createRequire} from 'node:module';
 const require=createRequire(import.meta.url);
 export const WELCOME_SIZE=1024,WELCOME_MAX_BYTES=3*1024*1024;
-const DEFAULT_TEXT='Seja bem vindo!',DEFAULT_COLOR='#ff2525',FONT='Vimo Welcome';
+const DEFAULT_TEXT='Seja bem vindo!',DEFAULT_SUBTEXT='Siga as regras e aproveite bem!',DEFAULT_COLOR='#ff2525',FONT='Vimo Welcome',SUBFONT='Vimo Welcome Regular';
 const uploadPath=/^\/uploaded\/[a-f0-9]{32}\/[a-f0-9-]{36}\.(?:jpe?g|png|webp)$/;
 const r2Path=/^\/vimo-public-images\/[a-f0-9]{32}\/[a-f0-9-]{36}\.(?:jpe?g|png|webp)$/;
 const discordPath=/^\/(?:avatars\/\d+\/[a-f0-9]+|embed\/avatars\/\d+|attachments\/\d+\/\d+\/[a-zA-Z0-9_.%-]+)\.(?:jpe?g|png|webp)$/;
@@ -24,9 +24,12 @@ export function parseWelcomeQuery(query={},env=process.env){
  if(query.text!==undefined&&(typeof query.text!=='string'||query.text.length>240))throw Error('Informe um texto de até 60 caracteres.');
  const text=(query.text??DEFAULT_TEXT).normalize('NFC').replace(/[\u0000-\u001f\u007f]/g,' ').replace(/\s+/gu,' ').trim()||DEFAULT_TEXT;
  if(Array.from(text).length>60)throw Error('Informe um texto de até 60 caracteres.');
+ if(query.subtext!==undefined&&(typeof query.subtext!=='string'||query.subtext.length>360))throw Error('Informe um subtexto de até 90 caracteres.');
+ const subtext=(query.subtext??DEFAULT_SUBTEXT).normalize('NFC').replace(/[\u0000-\u001f\u007f]/g,' ').replace(/\s+/gu,' ').trim();
+ if(Array.from(subtext).length>90)throw Error('Informe um subtexto de até 90 caracteres.');
  const color=query.color??DEFAULT_COLOR;
  if(typeof color!=='string'||!/^#[0-9a-f]{6}$/i.test(color))throw Error('Use uma cor hexadecimal no formato #RRGGBB.');
- return {image,text,color:color.toLowerCase()};
+ return {image,text,subtext,color:color.toLowerCase()};
 }
 // Inspect only supported raster headers before native decoding; bound dimensions and reject animation.
 export function rasterDimensions(b,type){
@@ -58,7 +61,7 @@ export async function readWelcomeImage(value,{request=fetch,env=process.env}={})
  }catch{throw sourceError()}
 }
 let fontReady=false;
-function prepareFont(){if(!fontReady){if(!GlobalFonts.registerFromPath(require.resolve('@expo-google-fonts/roboto/700Bold/Roboto_700Bold.ttf'),FONT))throw Error('Welcome font unavailable');fontReady=true}}
+function prepareFont(){if(!fontReady){if(!GlobalFonts.registerFromPath(require.resolve('@expo-google-fonts/roboto/700Bold/Roboto_700Bold.ttf'),FONT))throw Error('Welcome font unavailable');if(!GlobalFonts.registerFromPath(require.resolve('@expo-google-fonts/roboto/400Regular/Roboto_400Regular.ttf'),SUBFONT))throw Error('Welcome subtext font unavailable');fontReady=true}}
 const rgb=hex=>[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16));
 const rgba=(color,a)=>'rgba('+rgb(color).join(',')+','+a+')';
 function rounded(ctx,x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath()}
@@ -73,15 +76,15 @@ function inkMetrics(ctx,text,fs){
  const right=Number.isFinite(m.actualBoundingBoxRight)?m.actualBoundingBoxRight:m.width;
  return {text,left,right,width:Math.max(m.width,left+right),ascent:Math.max(0,m.actualBoundingBoxAscent||fs*.78),descent:Math.max(0,m.actualBoundingBoxDescent||fs*.12)};
 }
-export function layoutWelcomeText(ctx,text,maxWidth=790){
+export function layoutWelcomeText(ctx,text,maxWidth=790,{family=FONT,start=76,min=18,wrapAt=56,maxHeight=164}={}){
  prepareFont();ctx.save();ctx.textAlign='left';ctx.textBaseline='alphabetic';
  try{
-  for(let fs=76;fs>=18;fs-=2){
-   ctx.font=fs+'px "'+FONT+'"';
+  for(let fs=start;fs>=min;fs-=2){
+   ctx.font=fs+'px "'+family+'"';
    const fits=s=>inkMetrics(ctx,s,fs).width<=maxWidth;
    let lines=[text];
    if(!fits(text)){
-    if(fs>56)continue;
+    if(fs>wrapAt)continue;
     lines=[];let line='';
     for(const word of text.split(' ')){
      const joined=line?line+' '+word:word;
@@ -98,11 +101,20 @@ export function layoutWelcomeText(ctx,text,maxWidth=790){
    if(lines.length>2||lines.some(s=>!fits(s)))continue;
    const rows=lines.map(s=>inkMetrics(ctx,s,fs)),gap=Math.round(fs*.18);
    const height=rows.reduce((n,row)=>n+row.ascent+row.descent,0)+gap*(rows.length-1);
-   if(height>164)continue;
+   if(height>maxHeight)continue;
    return {fontSize:fs,rows,height,gap,width:Math.max(...rows.map(row=>row.width))};
   }
   throw Error('Welcome text layout unavailable');
  }finally{ctx.restore()}
+}
+export function layoutWelcomeCaption(ctx,text,subtext=DEFAULT_SUBTEXT){
+ const title=layoutWelcomeText(ctx,text);
+ const subtitle=subtext?layoutWelcomeText(ctx,subtext,760,{family:SUBFONT,start:Math.min(34,Math.max(16,Math.floor(title.fontSize*.56/2)*2)),min:12,wrapAt:34,maxHeight:66}):null;
+ const gapBetween=subtitle?12:0;
+ const height=title.height+gapBetween+(subtitle?.height||0);
+ const width=Math.max(title.width,subtitle?.width||0);
+ const boxHeight=Math.max(110,height+54),boxWidth=Math.min(890,Math.max(300,width+88));
+ return {title,subtitle,gapBetween,height,boxHeight,boxWidth};
 }
 function seededRandom(text){
  let seed=2166136261;for(const ch of text){seed=Math.imul(seed^ch.codePointAt(0),16777619)}
@@ -136,9 +148,9 @@ function drawParticles(g,color,cx,cy,avatarR,seed){
 function arcDetail(g,cx,cy,r,start,end,color,width){
  g.save();g.beginPath();g.arc(cx,cy,r,start,end);g.lineCap='round';g.lineWidth=width;g.strokeStyle=color;g.stroke();g.restore();
 }
-function drawCaption(g,text,color,cx){
- const {fontSize,rows,height,gap,width}=layoutWelcomeText(g,text);
- const bw=Math.min(890,Math.max(300,width+88)),bh=Math.max(110,height+54),bx=cx-bw/2,by=650;
+function drawCaption(g,text,subtext,color,cx){
+ const {title,subtitle,gapBetween,height,boxWidth:bw,boxHeight:bh}=layoutWelcomeCaption(g,text,subtext);
+ const bx=cx-bw/2,by=650;
  rounded(g,bx,by,bw,bh,32);
  g.save();g.shadowColor=rgba(color,.78);g.shadowBlur=34;g.fillStyle='rgba(9,5,12,.86)';g.fill();g.restore();
  const glass=g.createLinearGradient(bx,by,bx,by+bh);glass.addColorStop(0,'rgba(255,255,255,.18)');glass.addColorStop(.38,rgba(color,.14));glass.addColorStop(1,'rgba(0,0,0,.28)');g.fillStyle=glass;g.fill();
@@ -147,21 +159,29 @@ function drawCaption(g,text,color,cx){
  g.save();rounded(g,bx+6,by+6,bw-12,bh-12,26);g.clip();
  const shine=g.createLinearGradient(bx,by,bx+bw*.75,by+bh*.35);shine.addColorStop(0,'rgba(255,255,255,.2)');shine.addColorStop(1,'rgba(255,255,255,0)');
  g.beginPath();g.moveTo(bx,by);g.lineTo(bx+bw*.75,by);g.quadraticCurveTo(bx+bw*.25,by+bh*.25,bx,by+bh*.3);g.closePath();g.fillStyle=shine;g.fill();g.restore();
- g.save();g.font=fontSize+'px "'+FONT+'"';g.textAlign='left';g.textBaseline='alphabetic';
+ g.save();g.font=title.fontSize+'px "'+FONT+'"';g.textAlign='left';g.textBaseline='alphabetic';
  const [r,gr,b]=rgb(color),luma=.2126*r+.7152*gr+.0722*b;
  const mix=luma<75?.52:.18;
  const ink='rgb('+[r,gr,b].map(v=>Math.round(v+(255-v)*mix)).join(',')+')';
  let cursor=by+(bh-height)/2;
- for(const row of rows){
+ for(const row of title.rows){
   const baseline=cursor+row.ascent,origin=cx+(row.left-row.right)/2;
   g.shadowColor=rgba(color,.85);g.shadowBlur=16;g.fillStyle=ink;g.fillText(row.text,origin,baseline);
-  cursor+=row.ascent+row.descent+gap;
+  cursor+=row.ascent+row.descent+title.gap;
+ }
+ if(subtitle){
+  cursor+=gapBetween-title.gap;
+  g.font=subtitle.fontSize+'px "'+SUBFONT+'"';g.shadowColor='rgba(0,0,0,.7)';g.shadowBlur=6;g.fillStyle='rgba(255,255,255,.9)';
+  for(const row of subtitle.rows){
+   g.fillText(row.text,cx+(row.left-row.right)/2,cursor+row.ascent);
+   cursor+=row.ascent+row.descent+subtitle.gap;
+  }
  }
  g.restore();
 }
 export async function renderWelcome(options,{loadSource=readWelcomeImage}={}){
  const img=await loadSource(options.image);prepareFont();
- const {text,color}=options,size=WELCOME_SIZE,canvas=createCanvas(size,size),g=canvas.getContext('2d');
+ const {text,subtext=DEFAULT_SUBTEXT,color}=options,size=WELCOME_SIZE,canvas=createCanvas(size,size),g=canvas.getContext('2d');
  g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';
  const x=22,y=22,w=980,h=980,r=70,cx=512,cy=445,avatarR=151;
  g.save();rounded(g,x,y,w,h,r);g.clip();
@@ -180,7 +200,7 @@ export async function renderWelcome(options,{loadSource=readWelcomeImage}={}){
  arcDetail(g,cx,cy,avatarR+19,-2.65,-1.78,'rgba(255,255,255,.56)',2);
  arcDetail(g,cx,cy,avatarR+19,.18,.7,rgba(color,.9),2.5);
  arcDetail(g,cx,cy,avatarR+5,3.7,4.8,'rgba(255,255,255,.66)',2);
- drawCaption(g,text,color,cx);
+ drawCaption(g,text,subtext,color,cx);
  g.restore();
  rounded(g,x,y,w,h,r);strokeGlow(g,color,5,34);
  rounded(g,x+6,y+6,w-12,h-12,r-6);g.strokeStyle='rgba(255,255,255,.28)';g.lineWidth=1;g.stroke();
