@@ -151,3 +151,5 @@ body{margin:0;background:var(--d-bg);min-height:100vh}a{text-decoration:none;col
 @media(min-width:691px) and (min-height:620px){
  :is(#welcome,#welcome-compact) .docs-response{position:sticky;top:15px}
 }
+
+.docs-team-status{margin:0 0 12px;padding:8px 10px;border-left:2px solid var(--d-line);font-size:12px;color:var(--d-muted);line-height:1.5}.docs-team-status[data-active="true"]{border-left-color:var(--d-accent);color:var(--d-text,inherit)}.docs-key-group>label{display:block}.docs-key-group label a{color:var(--d-accent);text-decoration:underline}

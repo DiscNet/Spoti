@@ -2,6 +2,7 @@ import {isAvatarName,avatarType,validGifHeader,AVATAR_BYTES} from '../../profile
 import {isAdmin,adminOverview} from './roles.js';
 import {imageUploadAction} from './image-upload.js';
 import {apiKeyAction} from './api-keys.js';
+import {resolveDocsRole} from './docs-access.js';
 import {parseMembers} from './team.js';
 import {loadManagedMembers,adminTeamAction} from './team-management.js';
 // Store only the rotating refresh token in a host-only HttpOnly cookie.
@@ -24,7 +25,7 @@ export default async function handler(req,res){
  const origin=req.headers.origin;
  if(origin){try{if(new URL(origin).host!==req.headers.host)return res.status(403).json({error:'Origem não permitida.'})}catch{return res.status(403).json({error:'Origem inválida.'})}}
  const action=req.body?.action;
- if(!['adopt','restore','logout','summary','admin','team-list','team-search','team-add','team-remove','image-upload-list','image-upload-create','image-upload-delete','api-key-list','api-key-create','api-key-rotate','api-key-rename','api-key-revoke'].includes(action))return res.status(400).json({error:'Operação inválida.'});
+ if(!['adopt','restore','logout','summary','docs-access','admin','team-list','team-search','team-add','team-remove','image-upload-list','image-upload-create','image-upload-delete','api-key-list','api-key-create','api-key-rotate','api-key-rename','api-key-revoke'].includes(action))return res.status(400).json({error:'Operação inválida.'});
  const existing=readCookie(req), token=action==='adopt'?req.body?.refresh_token:existing;
  if(action==='logout')res.setHeader('Set-Cookie',cookie('',0));
  if(!validToken(token))return action==='logout'?res.status(200).json({signedOut:true}):res.status(401).json({error:'Sessão não encontrada.'});
@@ -45,6 +46,17 @@ export default async function handler(req,res){
    return res.status(200).json({signedOut:true})
   }
   res.setHeader('Set-Cookie',cookie(data.refresh_token));
+  if(action==='docs-access'){
+   let identity=data.user;
+   if(!validUser(identity)){
+    const result=await fetch(url+'/auth/v1/user',{headers:{apikey:key,Authorization:'Bearer '+data.access_token},signal:AbortSignal.timeout(6500),redirect:'error',cache:'no-store'});
+    if(!result.ok)return res.status(503).json({error:'Não foi possível verificar a identidade.'});
+    identity=await result.json();
+   }
+   const access=await resolveDocsRole(identity);
+   if(!access.ok)return res.status(access.status).json({error:access.error});
+   return res.status(200).json({role:access.role,access_token:data.access_token,expiresIn:Math.min(3600,Math.max(1,Number(data.expires_in)||300))});
+  }
   if(action.startsWith('image-upload-')||action.startsWith('api-key-')){
    let identity=data.user;
    if(!validUser(identity)){
