@@ -32,7 +32,7 @@
       "maxDuration": 20
     },
     "api/brat.js": {
-      "maxDuration": 20,
+      "maxDuration": 30,
       "includeFiles": "node_modules/{@expo-google-fonts/roboto/400Regular/Roboto_400Regular.ttf,emoji-datasource-apple/img/apple/64/*.png,emoji-datasource-apple/package.json}"
     }
   },
@@ -301,6 +301,10 @@
     }
   ],
   "rewrites": [
+    {
+      "source": "/api/brat-gif",
+      "destination": "/api/brat?format=gif"
+    },
     {
       "source": "/uploaded/:owner/:file",
       "destination": "/api/uploaded?owner=:owner&file=:file"

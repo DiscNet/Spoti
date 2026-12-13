@@ -1,18 +1,20 @@
 import {guardRequest} from '../lib/request-guard.js';
 import {authorizeApiKey} from '../server/account/api-keys.js';
 import {parseBratQuery,renderBrat} from '../server/brat-render.js';
+import {renderBratGif} from '../server/brat-gif.js';
 export default async function handler(req,res){
  res.setHeader('X-Content-Type-Options','nosniff');res.setHeader('Cache-Control','no-store');
  res.setHeader('Access-Control-Allow-Origin','*');res.setHeader('Cross-Origin-Resource-Policy','cross-origin');
  res.setHeader('Referrer-Policy','no-referrer');res.setHeader('Access-Control-Allow-Methods','GET, OPTIONS');
  if(req.method==='OPTIONS')return res.status(204).end();
  if(req.method!=='GET'){res.setHeader('Allow','GET, OPTIONS');return res.status(405).json({error:'Use GET.'})}
- if(!guardRequest(req,res,'brat'))return;
+ const animated=req.query?.format==='gif';
+ if(!guardRequest(req,res,animated?'brat-gif':'brat'))return;
  try{
   const auth=await authorizeApiKey(req.query?.apikey);
   if(!auth.ok)return res.status(auth.status).json({error:auth.error});
   let options;try{options=parseBratQuery(req.query)}catch(error){return res.status(400).json({error:error.message})}
-  const png=await renderBrat(options);
-  res.setHeader('Content-Type','image/png');res.setHeader('Content-Disposition','inline; filename="brat.png"');res.setHeader('Content-Length',String(png.length));return res.status(200).send(png);
- }catch(error){if(error?.name==='LicensedEmojiUnavailable')return res.status(503).json({error:'Conjunto original de emojis temporariamente indisponível.'});console.warn('vimo_brat_render_failed',error?.name);return res.status(500).json({error:'Não foi possível gerar a imagem.'})}
+  const bytes=animated?await renderBratGif(options):await renderBrat(options);
+  res.setHeader('Content-Type',animated?'image/gif':'image/png');res.setHeader('Content-Disposition',animated?'inline; filename="brat.gif"':'inline; filename="brat.png"');res.setHeader('Content-Length',String(bytes.length));return res.status(200).send(bytes);
+ }catch(error){if(error?.name==='BratGifTooLarge')return res.status(413).json({error:'GIF excede o limite de tamanho.'});if(error?.name==='LicensedEmojiUnavailable')return res.status(503).json({error:'Conjunto original de emojis temporariamente indisponível.'});console.warn('vimo_brat_render_failed',error?.name);return res.status(500).json({error:'Não foi possível gerar a imagem.'})}
 }

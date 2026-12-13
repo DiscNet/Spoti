@@ -138,7 +138,7 @@ export function blurEmoji(pixels,size,radius){
  }
  for(let i=0;i<count;i++)pixels[i*4+3]=alpha[i];
 }
-export async function renderBrat(options,{licensedSource=createLicensedEmojiSource()}={}){
+export async function prepareBrat(options,{licensedSource=createLicensedEmojiSource()}={}){
  const {text,background}=options,size=BRAT_SIZE,blur=BRAT_BLUR;prepareFont();
  const layer=createCanvas(size,size),ctx=layer.getContext('2d');
  let measuredFont=0;
@@ -158,9 +158,15 @@ export async function renderBrat(options,{licensedSource=createLicensedEmojiSour
  const layout=layoutBrat(text,size,measure),{font,lineHeight,lines,margin,width,top}=layout;
  ctx.font=fontSpec(font);ctx.fillStyle='#000';ctx.textBaseline='alphabetic';ctx.textAlign='left';ctx.direction='ltr';
  const metrics=ctx.measureText('Ágj'),ascent=metrics.actualBoundingBoxAscent||font*.78,descent=metrics.actualBoundingBoxDescent||font*.2;
+ const wordCount=lines.reduce((sum,line)=>sum+line.words.length,0);
+ function draw(visible=wordCount){
+ ctx.clearRect(0,0,size,size);emojiCtx?.clearRect(0,0,size,size);
+ ctx.font=fontSpec(font);ctx.fillStyle='#000';ctx.textBaseline='alphabetic';ctx.textAlign='left';ctx.direction='ltr';
+ let placed=0;
  for(let i=0;i<lines.length;i++){
   const line=lines[i],baseline=top+i*lineHeight+(lineHeight-ascent-descent)/2+ascent;
   for(const word of positionBratLine(line,margin,width)){
+   if(placed++>=visible)continue;
    let x=word.x;
    for(const part of runs(word.text)){
     if(part.asset){
@@ -189,5 +195,11 @@ export async function renderBrat(options,{licensedSource=createLicensedEmojiSour
   blurEmoji(colorPixels.data,size,Math.max(1,radius-1));
   emojiCtx.putImageData(colorPixels,0,0);out.drawImage(emojiLayer,0,0);
  }
- return canvas.encode('png');
+ return canvas;
+ }
+ return {size,wordCount,draw};
+}
+export async function renderBrat(options,dependencies){
+ const prepared=await prepareBrat(options,dependencies);
+ return prepared.draw().encode('png');
 }

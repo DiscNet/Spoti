@@ -127,3 +127,6 @@ body{margin:0;background:var(--d-bg);min-height:100vh}a{text-decoration:none;col
  .docs-route-content{padding:10px}
  .docs-category{margin-top:14px}
 }
+
+#brat-gif-api-key{display:block;width:100%;min-height:44px;border:1px solid var(--d-line);background:var(--d-bg);color:inherit;padding:8px 10px;font:13px monospace;border-radius:2px}
+#brat-gif-form>label[for='brat-gif-api-key'] a{color:var(--d-accent);text-decoration:underline}
