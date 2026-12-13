@@ -1,4 +1,6 @@
-import {createCanvas,GlobalFonts} from '@napi-rs/canvas';
+import {createCanvas,GlobalFonts,loadImage} from '@napi-rs/canvas';
+import {readdirSync} from 'node:fs';
+import {dirname,join} from 'node:path';
 import {createRequire} from 'node:module';
 const require=createRequire(import.meta.url);
 const palettes=Object.freeze({white:['#ffffff',[0,0,0]],green:['#8ace00',[0,0,0]],black:['#101010',[255,255,255]]});
@@ -22,6 +24,36 @@ export function parseBratQuery(query={}){
  return {text,size,blur,background};
 }
 const compressed=.88;
+const segmenter=new Intl.Segmenter('und',{granularity:'grapheme'});
+export const graphemes=value=>Array.from(segmenter.segment(value),part=>part.segment);
+let emojiIndex;
+function getEmojiIndex(){
+ if(emojiIndex)return emojiIndex;
+ const root=join(dirname(require.resolve('emoji-datasource-twitter/package.json')),'img','twitter','64');
+ const files=new Map();
+ for(const file of readdirSync(root)){
+  if(!/^[0-9a-f]+(?:-[0-9a-f]+)*\.png$/.test(file))continue;
+  const key=file.slice(0,-4).split('-').filter(x=>x!=='fe0f').map(x=>Number.parseInt(x,16).toString(16)).join('-');
+  files.set(key,join(root,file));
+ }
+ if(!files.size)throw Error('Emoji assets unavailable');
+ return emojiIndex=files;
+}
+export function emojiAsset(value){
+ if(value.includes('\ufe0e')||!/[\p{Extended_Pictographic}\p{Emoji_Presentation}\u20e3]/u.test(value))return null;
+ const key=Array.from(value).filter(x=>x!=='\ufe0f').map(x=>x.codePointAt(0).toString(16)).join('-');
+ return getEmojiIndex().get(key)||null;
+}
+export function splitBratRuns(value){
+ const runs=[];
+ for(const cluster of graphemes(value)){
+  const asset=emojiAsset(cluster);
+  if(asset)runs.push({text:cluster,asset});
+  else if(runs.length&&!runs[runs.length-1].asset)runs[runs.length-1].text+=cluster;
+  else runs.push({text:cluster,asset:null});
+ }
+ return runs;
+}
 export function layoutBrat(text,size,measure){
  const margin=Math.round(size*.055),width=size-margin*2,height=size-margin*2,words=text.split(' ');
  const trySize=(font,split=false)=>{
@@ -33,7 +65,7 @@ export function layoutBrat(text,size,measure){
    if(measure(word,font)*compressed>width){
     if(!split)return null;
     pieces=[];let part='';
-    for(const c of Array.from(word)){if(part&&measure(part+c,font)*compressed>width){pieces.push(part);part=''}part+=c}
+    for(const c of graphemes(word)){if(part&&measure(part+c,font)*compressed>width){pieces.push(part);part=''}part+=c}
     if(part)pieces.push(part);
    }
    for(const piece of pieces){
@@ -64,10 +96,9 @@ export function positionBratLine(line,margin,width){
 }
 // Two separable box passes approximate a soft Gaussian blur without relying on
 // browser filters, platform fonts, or external network requests.
-function blurAlpha(pixels,size,radius){
+function blurPlane(src,size,radius){
  if(!radius)return;
- let src=new Uint8ClampedArray(size*size),tmp=new Uint8ClampedArray(src.length);
- for(let i=0;i<src.length;i++)src[i]=pixels[i*4+3];
+ const tmp=new Uint8ClampedArray(src.length);
  const window=2*radius+1;
  for(let pass=0;pass<2;pass++){
   for(let y=0;y<size;y++){
@@ -80,28 +111,65 @@ function blurAlpha(pixels,size,radius){
    for(let y=0;y<size;y++){src[y*size+x]=sum/window;const a=y-radius,b=y+radius+1;if(a>=0)sum-=tmp[a*size+x];if(b<size)sum+=tmp[b*size+x]}
   }
  }
+}
+// Text and emoji layers are blurred independently; use premultiplied color to avoid dark fringes.
+function blurAlpha(pixels,size,radius){
+ const src=new Uint8ClampedArray(size*size);
+ for(let i=0;i<src.length;i++)src[i]=pixels[i*4+3];
+ blurPlane(src,size,radius);
  for(let i=0;i<src.length;i++)pixels[i*4+3]=src[i];
+}
+function blurEmoji(pixels,size,radius){
+ if(!radius)return;
+ const count=size*size,alpha=new Uint8ClampedArray(count),plane=new Uint8ClampedArray(count);
+ for(let i=0;i<count;i++)alpha[i]=pixels[i*4+3];
+ blurPlane(alpha,size,radius);
+ for(let c=0;c<3;c++){
+  for(let i=0;i<count;i++)plane[i]=pixels[i*4+c]*pixels[i*4+3]/255;
+  blurPlane(plane,size,radius);
+  for(let i=0;i<count;i++)pixels[i*4+c]=alpha[i]?Math.min(255,plane[i]*255/alpha[i]):0;
+ }
+ for(let i=0;i<count;i++)pixels[i*4+3]=alpha[i];
 }
 export async function renderBrat(options){
  const {text,background}=options,size=BRAT_SIZE,blur=BRAT_BLUR;prepareFont();
  const layer=createCanvas(size,size),ctx=layer.getContext('2d');
  let measuredFont=0;
  const fontSpec=n=>n+'px "'+family+'"';
- const measure=(s,n)=>{if(measuredFont!==n){ctx.font=fontSpec(n);measuredFont=n}return ctx.measureText(s).width};
+ const runsCache=new Map(),images=new Map();
+ const runs=s=>{if(!runsCache.has(s))runsCache.set(s,splitBratRuns(s));return runsCache.get(s)};
+ for(const part of runs(text))if(part.asset&&!images.has(part.asset))images.set(part.asset,await loadImage(part.asset));
+ const emojiAdvance=n=>n*.98/compressed;
+ const measure=(s,n)=>{if(measuredFont!==n){ctx.font=fontSpec(n);measuredFont=n}return runs(s).reduce((sum,part)=>sum+(part.asset?emojiAdvance(n):ctx.measureText(part.text).width),0)};
+ const emojiLayer=images.size?createCanvas(size,size):null,emojiCtx=emojiLayer?.getContext('2d');
  const layout=layoutBrat(text,size,measure),{font,lineHeight,lines,margin,width,top}=layout;
  ctx.font=fontSpec(font);ctx.fillStyle='#000';ctx.textBaseline='alphabetic';ctx.textAlign='left';ctx.direction='ltr';
  const metrics=ctx.measureText('Ágj'),ascent=metrics.actualBoundingBoxAscent||font*.78,descent=metrics.actualBoundingBoxDescent||font*.2;
  for(let i=0;i<lines.length;i++){
   const line=lines[i],baseline=top+i*lineHeight+(lineHeight-ascent-descent)/2+ascent;
   for(const word of positionBratLine(line,margin,width)){
-   ctx.save();ctx.translate(word.x,baseline);ctx.scale(compressed,1);ctx.fillText(word.text,0,0);ctx.restore();
+   let x=word.x;
+   for(const part of runs(word.text)){
+    if(part.asset){
+     const edge=font*.94;
+     const image=images.get(part.asset);
+     // A complete grapheme is a single square inline object, not a split glyph.
+     emojiCtx.drawImage(image,x+(font*.98-edge)/2,top+i*lineHeight+(lineHeight-edge)/2,edge,edge);
+     x+=emojiAdvance(font)*compressed;
+    }else{
+     ctx.save();ctx.translate(x,baseline);ctx.scale(compressed,1);ctx.fillText(part.text,0,0);ctx.restore();
+     x+=ctx.measureText(part.text).width*compressed;
+    }
+   }
   }
  }
  const pixels=ctx.getImageData(0,0,size,size);
- blurAlpha(pixels.data,size,blur===0?0:Math.max(1,Math.round(blur*size/512)));
+ const radius=blur===0?0:Math.max(1,Math.round(blur*size/512));
+ blurAlpha(pixels.data,size,radius);
  const [bg,ink]=palettes[background];
  for(let i=0;i<pixels.data.length;i+=4){pixels.data[i]=ink[0];pixels.data[i+1]=ink[1];pixels.data[i+2]=ink[2]}
  ctx.putImageData(pixels,0,0);
  const canvas=createCanvas(size,size),out=canvas.getContext('2d');out.fillStyle=bg;out.fillRect(0,0,size,size);out.drawImage(layer,0,0);
+ if(emojiLayer){const colorPixels=emojiCtx.getImageData(0,0,size,size);blurEmoji(colorPixels.data,size,radius);emojiCtx.putImageData(colorPixels,0,0);out.drawImage(emojiLayer,0,0);}
  return canvas.encode('png');
 }

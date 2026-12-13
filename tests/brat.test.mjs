@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {parseBratQuery,layoutBrat,positionBratLine,renderBrat} from '../server/brat-render.js';
+import {createCanvas,loadImage} from '@napi-rs/canvas';
+import {parseBratQuery,layoutBrat,positionBratLine,renderBrat,graphemes,splitBratRuns,emojiAsset} from '../server/brat-render.js';
 test('BRAT defaults, options and bounded inputs',()=>{
  assert.deepEqual(parseBratQuery({text:'  VIMO  BR  '}),{text:'vimo br',size:512,blur:1.5,background:'white'});
  assert.deepEqual(parseBratQuery({text:'ação',size:'1024',blur:'0',background:'green'}),{text:'ação',size:512,blur:1.5,background:'green'});
@@ -46,4 +47,23 @@ test('size and blur cannot override the fixed render settings',async()=>{
  const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
  assert.ok(!read('docs.html').includes('id="brat-size"'));assert.ok(!read('docs.html').includes('id="brat-blur"'));
  assert.ok(!read('docs.js').includes("searchParams.set('size'"));assert.ok(!read('docs.js').includes("searchParams.set('blur'"));
+});
+
+test('emoji graphemes resolve to local assets including ZWJ, flags and skin tones',()=>{
+ for(const emoji of ['😂','🔥','❤️','❤','🇧🇷','👍🏽','👩‍💻','1️⃣']){
+  assert.equal(graphemes(emoji).length,1);
+  assert.ok(emojiAsset(emoji),emoji);
+  assert.equal(splitBratRuns('oi'+emoji+'abc').length,3);
+ }
+ assert.equal(emojiAsset('a'),null);assert.equal(emojiAsset('1'),null);assert.equal(emojiAsset('❤︎'),null);
+});
+test('emoji PNG preserves color on white and black backgrounds',async()=>{
+ for(const background of ['white','black']){
+  const png=await renderBrat(parseBratQuery({text:'😂',background}));
+  const canvas=createCanvas(512,512),ctx=canvas.getContext('2d');
+  ctx.drawImage(await loadImage(png),0,0);
+  const pixels=ctx.getImageData(0,0,512,512).data;
+  let colored=0;for(let i=0;i<pixels.length;i+=4)if(Math.max(pixels[i],pixels[i+1],pixels[i+2])-Math.min(pixels[i],pixels[i+1],pixels[i+2])>30)colored++;
+  assert.ok(colored>1000,'emoji must not be monochrome or missing');
+ }
 });
