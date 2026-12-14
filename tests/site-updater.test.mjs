@@ -5,14 +5,14 @@ import {readFileSync} from 'node:fs';
 const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
 const source=read('site-updater.js');
 function boot(old,stored=old){
- let current=old,time=100000,check,replace,fetchCount=0;
+ let current=old,time=100000,check,replace,fetchCount=0,builtAt;
  const values=new Map([['vimo.site-build.seen',stored]]),nodes=new Map();
  function node(){return {dataset:{},hidden:true,textContent:'',disabled:false,events:{},setAttribute(){},addEventListener(k,f){this.events[k]=f},querySelector(s){return get(s)}}}
  const get=s=>{if(!nodes.has(s))nodes.set(s,node());return nodes.get(s)};
  const notice=node(),doc={hidden:false,documentElement:{dataset:{}},querySelector(){return {content:old}},createElement(){return notice},body:{append(){}},addEventListener(){}};
- const ctx={document:doc,window:{addEventListener(){}},navigator:{onLine:true},localStorage:{getItem:k=>values.get(k),setItem:(k,v)=>values.set(k,v)},URL,location:{href:'https://example.org/diagnostico?tab=audio#current',replace:v=>replace=v},history:{replaceState(){}},Date:{now:()=>time},AbortSignal,matchMedia:()=>({matches:false}),setInterval:f=>check=f,setTimeout:f=>{f();return 1},clearTimeout(){},fetch:async()=>{fetchCount++;return {ok:true,json:async()=>({version:current})}}};
+ const ctx={document:doc,window:{addEventListener(){}},navigator:{onLine:true},localStorage:{getItem:k=>values.get(k),setItem:(k,v)=>values.set(k,v)},URL,location:{href:'https://example.org/diagnostico?tab=audio#current',replace:v=>replace=v},history:{replaceState(){}},Date:class extends Date{static now(){return time}},AbortSignal,matchMedia:()=>({matches:false}),setInterval:f=>check=f,setTimeout:f=>{f();return 1},clearTimeout(){},fetch:async()=>{fetchCount++;return {ok:true,json:async()=>({version:current,builtAt})}}};
  vm.runInNewContext(source,ctx);
- return {notice,get,values,doc,fetchCount:()=>fetchCount,replace:()=>replace,check:async v=>{current=v;time+=45000;await check()}};
+ return {notice,get,values,doc,fetchCount:()=>fetchCount,replace:()=>replace,check:async (v,date)=>{current=v;builtAt=date;time+=45000;await check()}};
 }
 const a='a'.repeat(64),b='b'.repeat(64),c='c'.repeat(64);
 test('first visit stays quiet, changed deployment appears without forced reload',async()=>{
@@ -53,7 +53,7 @@ test('release visual uses the fixed VimoBr identity and finite motion',()=>{
  assert.ok(!css.includes('infinite')&&!css.includes('backdrop-filter'));
  assert.ok(source.includes('notice.inert=true')&&source.includes('notice.inert=false'));
  for(const p of ['home.html','index.html','docs.html','api-dashboard.html','upload.html','perfil.html','login.html','admin.html','privacidade.html','termos.html']){
-  const html=read(p);assert.ok(html.includes('/site-updater.css?v=3')&&html.includes('/site-updater.js?v=3'),p);
+  const html=read(p);assert.ok(html.includes('/site-updater.css?v=4')&&html.includes('/site-updater.js?v=4'),p);
  }
 });
 test('available and installed states have distinct copy and real version labels',async()=>{
@@ -62,4 +62,14 @@ test('available and installed states have distinct copy and real version labels'
  assert.equal(t.get('#vr-version').textContent,'BBBBBBB');
  const installed=boot(b,a);assert.equal(installed.get('#vr-version-label').textContent,'VERSÃO ATUAL');
  assert.equal(installed.get('#vr-version').textContent,'BBBBBBB');
+});
+
+test('version details are derived from manifest and current build; missing dates stay hidden',async()=>{
+ const t=boot(a);await new Promise(setImmediate);await t.check(b,'2026-12-14T12:34:00.000Z');
+ assert.equal(t.get('#vr-previous').textContent,'Em uso: AAAAAAA');
+ assert.equal(t.get('#vr-built-at').dateTime,'2026-12-14T12:34:00.000Z');
+ assert.equal(t.get('#vr-built-at').hidden,false);
+ await t.check(c,'invalid');
+ assert.equal(t.get('#vr-built-at').hidden,true);
+ assert.ok(!source.includes('V / RELEASE'));
 });

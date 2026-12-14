@@ -28,7 +28,6 @@
 .vimo-release .vr-check,.vimo-release[data-kind=installed] .vr-sync{display:none}
 .vimo-release[data-kind=installed] .vr-check{display:inline}
 .vimo-release[data-kind=installed] .vr-object{color:var(--vr-black);background:var(--vr-lime);border-color:#e3ffab}
-.vimo-release .vr-index{position:absolute;bottom:13px;font:600 8px/1.2 ui-monospace,monospace;letter-spacing:.12em;color:#fff}
 .vimo-release .vr-content{min-width:0;padding:17px 16px;display:grid;align-content:center;gap:8px;background:var(--vr-white);color:var(--vr-black)}
 .vimo-release .vr-eyebrow{display:flex;align-items:center;gap:7px;font-size:11px;font-weight:700;color:#6530c8;line-height:1.35}
 .vimo-release .vr-eyebrow i{width:8px;height:8px;border-radius:50%;background:var(--vr-violet);flex:none}
@@ -66,13 +65,17 @@
  .vimo-release .vr-optics{min-height:125px}
  .vimo-release .vr-object{width:51px;height:51px;border-radius:14px}
  .vimo-release .vr-object svg{width:31px;height:31px}
- .vimo-release .vr-index{font-size:7px;bottom:12px;letter-spacing:0}
  .vimo-release .vr-content{padding:13px 11px;gap:6px}
  .vimo-release #vimo-release-title{font-size:clamp(22px,6vw,27px)}
  .vimo-release .vr-bottom{padding:8px 10px;gap:8px}
  .vimo-release #vr-action{min-width:0;padding:9px 11px;gap:9px}
 }
-@media(max-width:330px){.vimo-release .vr-kicker{font-size:8px}.vimo-release .vr-feature{grid-template-columns:70px minmax(0,1fr)}.vimo-release .vr-index{display:none}.vimo-release .vr-version-label{font-size:8px}.vimo-release #vr-action{font-size:12px}}
+@media(max-width:330px){.vimo-release .vr-kicker{font-size:8px}.vimo-release .vr-feature{grid-template-columns:70px minmax(0,1fr)}.vimo-release .vr-version-label{font-size:8px}.vimo-release #vr-action{font-size:12px}}
 @media(prefers-reduced-motion:reduce){.vimo-release,.vimo-release *{animation:none!important;transition:none!important}}
 html[data-motion=paused] .vimo-release,html[data-motion=paused] .vimo-release *,html[data-dev-motion=off] .vimo-release,html[data-dev-motion=off] .vimo-release *{animation:none!important;transition:none!important}
 @media(forced-colors:active),(prefers-contrast:more){.vimo-release .vr-optics::before,.vimo-release .vr-optics::after{display:none}.vimo-release{border:2px solid currentColor}.vimo-release button{border:1px solid currentColor}}
+
+.vimo-release #vr-previous,.vimo-release #vr-built-at{font:500 11px/1.35 system-ui,sans-serif;color:#515151;overflow-wrap:anywhere}
+.vimo-release #vr-previous[hidden],.vimo-release #vr-built-at[hidden]{display:none!important}
+.vimo-release .vr-version-line{flex:1}
+@media(max-width:380px){.vimo-release .vr-bottom{flex-wrap:wrap}.vimo-release #vr-action{flex:1;justify-content:space-between}}
