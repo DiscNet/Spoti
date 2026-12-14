@@ -13,9 +13,17 @@
  const write=(key,v)=>{try{localStorage.setItem(key,v)}catch{}};
  const previous=read(storageKey);write(storageKey,build);
  const notice=document.createElement('aside');notice.id='vimo-release-notice';notice.className='vimo-release';notice.hidden=true;notice.setAttribute('aria-labelledby','vimo-release-title');
- notice.innerHTML='<div class="vr-mast"><div class="vr-brand"><img src="/assets/vimo-ondas.png" width="24" height="24" alt=""><b>VimoBr<span>.</span></b></div><span class="vr-kicker">ATUALIZAÇÕES</span><button type="button" class="vr-close" aria-label="Fechar aviso de atualização"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div><div class="vr-feature"><div class="vr-optics" aria-hidden="true"><div class="vr-object"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><g class="vr-sync"><path d="M37 18a14 14 0 0 0-24-5l-3 4m0-9v9h9M11 30a14 14 0 0 0 24 5l3-4m0 9v-9h-9"/></g><g class="vr-check"><path d="m13 24 8 8 15-17"/></g><g class="vr-clock"><circle cx="24" cy="24" r="15"/><path d="M24 14v11l6 4"/></g><g class="vr-alert"><circle cx="24" cy="24" r="15"/><path d="M24 15v11m0 6h.01"/></g></svg></div></div><div class="vr-content"><div class="vr-eyebrow"><i aria-hidden="true"></i><span id="vr-state"></span></div><h2 id="vimo-release-title"></h2><p id="vr-description"></p></div></div><div class="vr-bottom"><div class="vr-version-line"><span class="vr-version-label" id="vr-version-label">NOVA VERSÃO</span><span id="vr-version"></span><span id="vr-previous" hidden></span><time id="vr-built-at" hidden></time></div><button type="button" id="vr-action"><span></span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></button></div><span class="vr-announcement" role="status" aria-live="polite"></span>';
- document.body.append(notice);
- const $=s=>notice.querySelector(s),button=$('#vr-action'),ann=$('.vr-announcement');
+ notice.innerHTML='<div class="vr-row"><div class="vr-optics" aria-hidden="true"><div class="vr-object"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><g class="vr-sync"><path d="M37 18a14 14 0 0 0-24-5l-3 4m0-9v9h9M11 30a14 14 0 0 0 24 5l3-4m0 9v-9h-9"/></g><g class="vr-check"><path d="m13 24 8 8 15-17"/></g><g class="vr-clock"><circle cx="24" cy="24" r="15"/><path d="M24 14v11l6 4"/></g><g class="vr-alert"><circle cx="24" cy="24" r="15"/><path d="M24 15v11m0 6h.01"/></g></svg></div></div><div class="vr-content"><h2 id="vimo-release-title"></h2><p id="vr-state"></p></div><button type="button" id="vr-action"><span></span></button><button type="button" class="vr-details-toggle" aria-label="Detalhes da atualização" aria-expanded="false" aria-controls="vr-details"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button><button type="button" class="vr-close" aria-label="Fechar aviso de atualização"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div><div id="vr-details" hidden><div class="vr-detail-brand"><img src="/assets/vimo-ondas.png" width="22" height="22" alt=""><strong>VimoBr.</strong></div><p id="vr-description"></p><div class="vr-version-line"><span class="vr-version-label" id="vr-version-label"></span><span id="vr-version"></span><span id="vr-previous" hidden></span><time id="vr-built-at" hidden></time></div></div><span class="vr-announcement" role="status" aria-live="polite"></span>';
+ // Put the notice in document flow, immediately after the page navigation.
+ // No overlay, no fixed viewport layer, and no automatic scrolling or focus.
+ const header=document.querySelector('#studio-header, body > header, .home-header, .docs-header, .upload-header, .social-header, .legal-header');
+ if(typeof header?.after==='function')header.after(notice);
+ else if(typeof document.body.prepend==='function')document.body.prepend(notice);
+ else document.body.append(notice);
+ const $=s=>notice.querySelector(s),button=$('#vr-action'),ann=$('.vr-announcement'),details=$('#vr-details'),toggle=$('.vr-details-toggle');
+ function setExpanded(open){details.hidden=!open;toggle.setAttribute('aria-expanded',String(open));notice.dataset.expanded=String(open)}
+ toggle.addEventListener('click',()=>setExpanded(details.hidden));
+ function compact(){setExpanded(false)}
  function showPublicationDate(value){
   const date=$('#vr-built-at');
   date.hidden=true;date.textContent='';
@@ -27,10 +35,10 @@
   date.hidden=false;
  }
  function render(kind,version,builtAt){
-  clearTimeout(exitTimer);active={kind,version};notice.inert=false;button.disabled=false;
+  clearTimeout(exitTimer);active={kind,version};notice.inert=false;button.disabled=false;compact();
   notice.dataset.phase='enter';notice.dataset.kind=kind;
-  $('#vr-state').textContent=kind==='available'?'Nova versão disponível':'Nova versão instalada';
-  $('#vimo-release-title').textContent=kind==='available'?'Uma nova versão.':'Tudo em dia.';
+  $('#vr-state').textContent=kind==='available'?'Pronta para instalar':'Versão mais recente';
+  $('#vimo-release-title').textContent=kind==='available'?'Nova versão disponível':'VimoBr atualizado';
   $('#vr-description').textContent=kind==='available'?'A nova versão está pronta. Conclua seu trabalho antes de recarregar a página.':'Você já está navegando na versão mais recente do VimoBr.';
   $('#vr-version-label').textContent=kind==='available'?'NOVA VERSÃO':'VERSÃO ATUAL';
   $('#vr-version').textContent=version.slice(0,7).toUpperCase();
@@ -38,12 +46,12 @@
   $('#vr-previous').hidden=!valid(from)||from===version;
   $('#vr-previous').textContent=valid(from)&&from!==version?(kind==='available'?'Em uso: ':'Versão anterior: ')+from.slice(0,7).toUpperCase():'';
   showPublicationDate(builtAt);
-  button.querySelector('span').textContent=kind==='available'?'Atualizar agora':'Continuar';
+  button.querySelector('span').textContent=kind==='available'?'Atualizar':'Continuar';
   notice.hidden=false;ann.textContent=kind==='available'?'Uma atualização do VimoBr está disponível.':'VimoBr atualizado.';
  }
  function renderPhase(state,commit){
-  clearTimeout(exitTimer);active={kind:state,version:commit};notice.inert=false;button.disabled=false;
-  const copy={queued:['Na fila de publicação','Atualização a caminho.','Uma nova versão entrou na fila. Continue usando o VimoBr normalmente.'],deploying:['Publicação em andamento','Preparando atualização.','A nova versão está sendo preparada. Suas edições e reproduções não serão interrompidas.'],failed:['Publicação interrompida','Atualização não concluída.','A publicação não terminou. Continue usando a versão que está aberta.']}[state];
+  clearTimeout(exitTimer);active={kind:state,version:commit};notice.inert=false;button.disabled=false;compact();
+  const copy={queued:['Aguardando publicação','Atualização na fila','Uma nova versão entrou na fila. Continue usando o VimoBr normalmente.'],deploying:['Preparando nova versão','Atualização em andamento','A nova versão está sendo preparada. Suas edições e reproduções não serão interrompidas.'],failed:['Versão atual preservada','Publicação interrompida','A publicação não terminou. Continue usando a versão que está aberta.']}[state];
   notice.dataset.phase='enter';notice.dataset.kind=state;$('#vr-state').textContent=copy[0];$('#vimo-release-title').textContent=copy[1];$('#vr-description').textContent=copy[2];
   $('#vr-version-label').textContent='PUBLICAÇÃO';$('#vr-version').textContent=commit.slice(0,7).toUpperCase();$('#vr-previous').hidden=true;$('#vr-built-at').hidden=true;
   button.querySelector('span').textContent='Continuar';notice.hidden=false;ann.textContent=copy[0];

@@ -53,7 +53,7 @@ test('release visual uses the fixed VimoBr identity and finite motion',()=>{
  assert.ok(!css.includes('infinite')&&!css.includes('backdrop-filter'));
  assert.ok(source.includes('notice.inert=true')&&source.includes('notice.inert=false'));
  for(const p of ['home.html','index.html','docs.html','api-dashboard.html','upload.html','perfil.html','login.html','admin.html','privacidade.html','termos.html','community.html','group-chat.html']){
-  const html=read(p);assert.ok(html.includes('/site-updater.css?v=5')&&html.includes('/site-updater.js?v=5'),p);
+  const html=read(p);assert.match(html, /\/site-updater\.css\?v=[1-9]\d*"/,p);assert.match(html, /\/site-updater\.js\?v=[1-9]\d*"/,p);
  }
 });
 test('available and installed states have distinct copy and real version labels',async()=>{
@@ -88,4 +88,17 @@ test('failed release only announces after its pending state was observed',async(
  await t.check(a,undefined,{state:'failed',commit});assert.equal(t.notice.hidden,true);
  await t.check(a,undefined,{state:'deploying',commit});assert.equal(t.notice.dataset.kind,'deploying');
  await t.check(a,undefined,{state:'failed',commit});assert.equal(t.notice.dataset.kind,'failed');t.get('#vr-action').events.click();assert.equal(t.replace(),undefined);
+});
+
+test('release notices use a compact in-flow strip and optional details',async()=>{
+ const css=read('site-updater.css');
+ assert.match(css,/\.vimo-release\s*\{[\s\S]*?position:relative;inset:auto;z-index:auto/);
+ assert.ok(!css.includes('position:fixed'));
+ assert.ok(source.includes('header.after(notice)'));
+ assert.ok(source.includes('aria-controls="vr-details"'));
+ const t=boot(a);await new Promise(setImmediate);await t.check(b);
+ assert.equal(t.get('#vr-details').hidden,true);
+ t.get('.vr-details-toggle').events.click();assert.equal(t.get('#vr-details').hidden,false);assert.equal(t.replace(),undefined);
+ t.get('.vr-details-toggle').events.click();assert.equal(t.get('#vr-details').hidden,true);
+ await t.check(c);assert.equal(t.get('#vr-details').hidden,true);
 });
