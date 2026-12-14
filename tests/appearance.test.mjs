@@ -32,9 +32,10 @@ test('direct toggle changes resolved theme and persists without opening a menu',
  t.api.toggle();assert.equal(t.root.dataset.vimoTheme,'dark');assert.equal(t.values.get('vimo.appearance.personal'),'dark');
 });
 
-test('accent cycles independently and persists across sessions',()=>{
- const t=boot(true);assert.equal(t.api.get().accent,'purple');t.api.cycleAccent();assert.equal(t.root.dataset.vimoAccent,'green');
- t.api.toggle();assert.equal(t.root.dataset.vimoAccent,'green');assert.equal(t.root.dataset.vimoTheme,'light');
- t.api.cycleAccent();assert.equal(t.values.get('vimo.appearance.accent'),'wine');assert.equal(boot(false,{'vimo.appearance.accent':'wine'}).api.get().accent,'wine');
- t.api.cycleAccent();assert.equal(t.api.get().accent,'purple');t.api.setAccent('invalid');assert.equal(t.api.get().accent,'purple');
+test('fixed identity ignores legacy preferences and attempts to switch',()=>{
+ const t=boot(true,{'vimo.appearance.accent':'wine'});
+ assert.equal(t.api.get().accent,'purple');
+ t.api.setAccent('green');t.api.cycleAccent();assert.equal(t.root.dataset.vimoAccent,'purple');
+ t.api.toggle();assert.equal(t.root.dataset.vimoTheme,'light');assert.equal(t.root.dataset.vimoAccent,'purple');
+ t.values.set('vimo.appearance.accent','green');t.events.storage({key:'vimo.appearance.accent'});assert.equal(t.root.dataset.vimoAccent,'purple');
 });

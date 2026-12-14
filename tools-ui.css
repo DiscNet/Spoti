@@ -9,36 +9,40 @@
 /* The tools workspace shares the landing page's type and palette. Keep dialogs
    and navigation readable without scaling the page or the editable media. */
 .vimo-workspace {
-  --desk-bg: #100e16;
-  --desk-panel: #1c1925;
-  --desk-ink: #f9f7ff;
-  --desk-muted: #c2bcd0;
-  --desk-line: #ccbaf62e;
-  --desk-accent: #c5a3ff;
-  --desk-action: #7240d8;
-  --desk-wash: #c49bff14;
-  --desk-light: #843fff25;
-  --desk-shadow: #03010838;
+  --desk-black: #000000;
+  --desk-white: #ffffff;
+  --desk-violet: #7d39eb;
+  --desk-lime: #c6ff33;
+  --desk-bg: var(--desk-black);
+  --desk-panel: #111111;
+  --desk-raised: #1c1c1c;
+  --desk-ink: var(--desk-white);
+  --desk-muted: #b6b6b6;
+  --desk-line: #ffffff26;
+  --desk-accent: #bba0ff;
+  --desk-action: var(--desk-lime);
+  --desk-action-ink: var(--desk-black);
+  --desk-wash: #ffffff0a;
+  --desk-light: #7d39eb30;
+  --desk-shadow: #00000060;
   --desk-font: "Vimo Setas", -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
   --desk-ease: cubic-bezier(.22,.8,.26,1);
   background: var(--desk-bg);
   -webkit-font-smoothing: antialiased;
 }
 html[data-vimo-theme="light"] .vimo-workspace {
-  --desk-bg: #fcfbfe;
-  --desk-panel: #fff;
-  --desk-ink: #201a2e;
-  --desk-muted: #615b70;
-  --desk-line: #42276724;
-  --desk-accent: #6931bf;
-  --desk-action: #7036d6;
-  --desk-wash: #7941d310;
-  --desk-light: #ba91ff2e;
-  --desk-shadow: #34146210;
+  --desk-bg: var(--desk-white);
+  --desk-panel: #f5f5f5;
+  --desk-raised: #e9e9e9;
+  --desk-ink: var(--desk-black);
+  --desk-muted: #515151;
+  --desk-line: #00000022;
+  --desk-accent: #6530c8;
+  --desk-wash: #00000008;
+  --desk-light: #7d39eb1c;
+  --desk-shadow: #0000001c;
   background: var(--desk-bg);
 }
-[data-vimo-accent="green"] .vimo-workspace { --object-hue: hue-rotate(-115deg) saturate(.83); }
-[data-vimo-accent="wine"] .vimo-workspace { --object-hue: hue-rotate(78deg) saturate(.8); }
 #site-content, #work-finder {
   --sans: var(--desk-font);
   --background: var(--desk-bg);
@@ -172,7 +176,7 @@ html[data-vimo-theme="light"] .vimo-workspace {
   box-shadow: 0 1px 5px var(--desk-shadow), inset 0 1px 1px #ffffff59, inset 0 -1px 2px var(--rule);
 }
 #studio-header .header-navigation .category-tabs .glass-traveller {
-  background: var(--desk-action) !important;
+  background: var(--desk-violet) !important;
   border-color: transparent;
   box-shadow: inset 0 1px 1px #ffffff59, 0 2px 6px #5420b32e;
 }
@@ -190,7 +194,7 @@ html[data-vimo-theme="light"] .vimo-workspace {
 #studio-header .header-navigation nav .category-tab[aria-pressed="true"] { color: white; }
 #studio-header .header-navigation nav .tool-tab[aria-selected="true"] { color: var(--desk-accent); }
 #studio-header .header-navigation nav:not([data-glass-traveller]) .category-tab[aria-pressed="true"] {
-  background: var(--desk-action) !important;
+  background: var(--desk-violet) !important;
 }
 #studio-header .header-navigation nav button:focus-visible { outline-offset: -3px; outline: 2px solid currentColor; }
 #studio-header .header-navigation nav button svg { width: 18px; height: 18px; }
@@ -327,8 +331,8 @@ html[data-vimo-theme="light"] .vimo-workspace {
   gap: 12px; padding: 10px 20px; white-space: nowrap;
 }
 #work-main #panel-spotify #submit:not(:disabled), #work-main :is(#insta-submit,#youtube-submit,.primary):not(:disabled) {
-  background: linear-gradient(175deg, #ffffff12, transparent 85%), var(--desk-action);
-  color: white; border: 0; box-shadow: inset 0 1px 1px #ffffff40, inset 0 -1px 3px #28104a40, 0 3px 8px #5c23a126;
+  background: var(--desk-action);
+  color: var(--desk-action-ink); border: 1px solid #00000024; box-shadow: 0 3px 0 #00000030;
 }
 #work-main .primary:not(:disabled):hover { filter: brightness(1.08); }
 #work-main .primary:disabled { color: var(--muted); background: var(--desk-wash); border: 1px solid var(--rule); }
@@ -390,7 +394,7 @@ html[data-vimo-accent="green"] #work-main #panel-spotify > .art { --deck-tint: h
 #work-main #panel-spotify .record-surface::before, #work-main #panel-spotify .record-surface::after { content: none; }
 #work-main #panel-spotify .vinyl canvas { opacity: .12; filter: var(--deck-tint); }
 #work-main #panel-spotify .sleeve {
-  inset: 33.68%; background: var(--desk-action);
+  inset: 33.68%; background: var(--desk-violet);
   box-shadow: 0 0 0 .18cqw #0f081c, 0 0 0 .35cqw #d0bbff44;
 }
 #work-main #panel-spotify .record-label {
@@ -617,7 +621,7 @@ html[data-vimo-accent="green"] #work-main #panel-spotify > .art { --deck-tint: h
 }
 #work-main :is(.video-cut,.video-lab):not(:has(.cut-workspace:not([hidden]),.vl-workspace:not([hidden]))) .upscale-file-drop > span:last-child {
   background: var(--desk-action); display: inline-flex; align-items: center; min-height: 44px;
-  font-size: 15px; padding: 8px 30px; border-radius: 25px; color: white; font-weight: 600;
+  font-size: 15px; padding: 8px 30px; border-radius: 25px; color: var(--desk-action-ink); font-weight: 600;
 }
 #work-main .upscale-file-drop:hover::before { transform: translateY(-3px) rotate(2deg); }
 #work-main :is(#video-cut-status,#vl-status) { color: var(--muted); font-size: 14px; }
@@ -1101,4 +1105,52 @@ html[data-motion="paused"] #work-main .upscale-file-drop::before { transition: n
     #studio-header.is-compact .work-switch button svg { display: none; }
     #work-main #panel-spotify #form .field svg { display: none; }
   }
+}
+
+/* Fixed brand palette. Do not recolor media, previews, or status indicators. */
+body.vimo-workspace {
+ --background: var(--desk-bg); --surface: var(--desk-panel); --raised: var(--desk-raised);
+ --ink: var(--desk-ink); --muted: var(--desk-muted); --subtle: var(--desk-muted);
+ --accent: var(--desk-accent); --on-accent: var(--desk-black); --rule: var(--desk-line);
+ --focus: var(--desk-violet); --outline: var(--desk-muted);
+ color: var(--desk-ink); background: var(--desk-bg);
+}
+.vimo-workspace #site-content { --raised: var(--desk-raised); --focus: var(--desk-violet); }
+.vimo-workspace #studio-header .brand-dot,
+.vimo-workspace #studio-header .brand-mark { color: var(--desk-violet); }
+.vimo-workspace #studio-header .brand-mark { background: transparent; }
+.vimo-workspace #studio-header .header-navigation nav .category-tab[aria-pressed="true"] { color: var(--desk-white); }
+.vimo-workspace #studio-header .header-navigation nav .tool-tab[aria-selected="true"] { color: var(--desk-accent); }
+.vimo-workspace #studio-header .header-navigation nav .glass-traveller { --glass-tint: transparent; }
+.vimo-workspace #studio-header .header-navigation .category-tabs .glass-traveller { background: var(--desk-violet) !important; }
+.vimo-workspace #studio-header .header-navigation .category-tabs .glass-traveller canvas { opacity: .08; }
+.vimo-workspace #work-main #panel-spotify #hero-title,
+.vimo-workspace #work-main #panel-spotify #form label,
+.vimo-workspace #work-main #panel-spotify #url { color: var(--desk-ink); text-shadow: none; }
+.vimo-workspace #work-main #panel-spotify .intro,
+.vimo-workspace #work-main #panel-spotify #url::placeholder { color: var(--desk-muted); }
+.vimo-workspace #work-main #panel-spotify .studio-halo { background: radial-gradient(ellipse, var(--desk-light), transparent 72%); }
+.vimo-workspace #work-main #panel-spotify .deck-lamp { background: var(--desk-lime); box-shadow: 0 0 1.2cqw var(--desk-lime); }
+.vimo-workspace #work-main #panel-spotify #submit:not(:disabled),
+.vimo-workspace #work-main :is(button.primary,button.lab-generate,button[type="submit"],button.download,a.download):not(:disabled):not([aria-disabled="true"]),
+.vimo-workspace #ai-send:not(:disabled) {
+ background: var(--desk-action); color: var(--desk-action-ink);
+ border-color: #00000024; text-shadow: none; box-shadow: 0 2px 0 #00000030;
+}
+.vimo-workspace #work-main #panel-spotify #submit:hover:not(:disabled),
+.vimo-workspace #work-main :is(button.primary,button.lab-generate,button[type="submit"],button.download,a.download):hover:not(:disabled):not([aria-disabled="true"]),
+.vimo-workspace #ai-send:hover:not(:disabled) { background: var(--desk-action); color: var(--desk-action-ink); filter: brightness(.94); }
+.vimo-workspace #work-main :is(button.primary,button.lab-generate,button[type="submit"]):disabled {
+ background: var(--desk-raised); color: var(--desk-muted); border-color: var(--desk-line); box-shadow: none;
+}
+.vimo-workspace :is(#work-finder,#work-picker,#vimo-side-menu) {
+ --background: var(--desk-bg); --surface: var(--desk-panel); --raised: var(--desk-raised);
+ --ink: var(--desk-ink); --muted: var(--desk-muted); --rule: var(--desk-line); --accent: var(--desk-accent);
+ color: var(--desk-ink); background: var(--desk-panel); border-color: var(--desk-line);
+}
+.vimo-workspace #work-options button[aria-current] { color: var(--desk-accent); border-color: var(--desk-violet); }
+.vimo-workspace #work-main :is(input[type="checkbox"],input[type="range"],input[type="radio"]) { accent-color: var(--desk-violet); }
+.vimo-workspace #work-main :is(button,a):focus-visible { outline-color: var(--desk-violet); }
+@media (forced-colors: active) {
+ .vimo-workspace #work-main :is(button.primary,button.lab-generate,button.download) { border: 1px solid ButtonText; }
 }

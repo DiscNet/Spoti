@@ -48,8 +48,6 @@ html[data-vimo-theme="light"] {
   --focus: var(--home-violet);
 }
 
-html[data-vimo-accent="green"] { --art-filter: hue-rotate(-115deg) saturate(.83); }
-html[data-vimo-accent="wine"] { --art-filter: hue-rotate(78deg) saturate(.86); }
 
 *, *::before, *::after { box-sizing: border-box; }
 [hidden] { display: none !important; }
@@ -111,7 +109,6 @@ a, button { -webkit-tap-highlight-color: transparent; touch-action: manipulation
 }
 .home-brand .home-icon { margin-right: 7px; width: 1.3em; height: 1.3em; stroke-width: 2.2; }
 .home-brand span, .home-brand .home-icon { color: var(--home-display); }
-.vimo-home .home-actions .vimo-accent-toggle span { --vimo-dot: var(--home-violet); --vimo-dot-rim: var(--home-accent); }
 #home-nav, #home-nav a, .home-actions { display: flex; align-items: center; }
 #home-nav {
   grid-area: 1 / 2;
