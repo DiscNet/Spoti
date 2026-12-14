@@ -14,14 +14,14 @@
   <link rel="stylesheet" href="/account-header.css?v=2">
   <link rel="stylesheet" href="/site-updater.css?v=4">
   <link rel="stylesheet" href="/accent-palette.css?v=2">
-  <link rel="stylesheet" href="/home.css?v=12">
+  <link rel="stylesheet" href="/home.css?v=13">
   <link rel="stylesheet" href="/profile-cover.css?v=1">
   <link rel="stylesheet" href="/team-card.css?v=4">
   <link rel="stylesheet" href="/game-card-themes.css?v=1">
   <script src="/account-presentation.js?v=1"></script>
   <script src="/account-header.js?v=4" defer></script>
   <script src="/site-updater.js?v=4" defer></script>
-  <script type="module" src="/home.js?v=8"></script>
+  <script type="module" src="/home.js?v=9"></script>
   <script src="/home-fluted.js?v=1" defer></script>
   <link rel="stylesheet" href="/home-showcase.css?v=3">
   <script type="module" src="/home-showcase.js?v=3"></script>
@@ -56,7 +56,7 @@
         <span data-account-avatar hidden aria-hidden="true"></span><span data-account-label>Conta</span>
       </a>
     </div>
-    <button type="button" class="home-menu" aria-controls="home-nav" aria-expanded="false" aria-label="Menu principal" hidden>
+    <button type="button" class="home-menu" aria-controls="home-nav" aria-expanded="false" aria-label="Menu principal">
       <svg class="home-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18"/><path d="M3 16h18"/></svg>
     </button>
     <nav id="home-nav" aria-label="Navegação principal">
@@ -69,6 +69,8 @@
       <a href="/ferramentas">Ferramentas <svg class="home-icon" aria-hidden="true"><use href="#diagonal"/></svg></a>
     </nav>
   </header>
+  <script src="/home-navigation.js?v=1"></script>
+  <noscript><style>@media(max-width:900px){.home-menu{display:none!important}#home-nav{display:flex!important}}</style></noscript>
 
   <main id="conteudo" tabindex="-1">
     <div class="home-hero-shell">

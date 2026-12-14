@@ -912,7 +912,7 @@ html[data-motion="paused"] #work-main .upscale-file-drop::before { transition: n
 
 /* Small screens have two choices at once: the current category and its tool.
    Keep the scrollable strips as a fallback if dialogs aren't supported. */
-.work-switch, .work-appearance { display: none; }
+.work-switch, .work-appearance, #work-find-mobile { display: none; }
 /* Player symbols should not depend on the device's music glyphs. */
 .vimo-workspace:not(.diagnostics-route) #music-dock #music-play {
   font-size: 0; min-width: 44px; min-height: 44px;
@@ -963,48 +963,49 @@ html[data-motion="paused"] #work-main .upscale-file-drop::before { transition: n
 
 @media (max-width: 760px), (max-width: 940px) and (max-height: 540px) {
   #site-content { --desk-space: clamp(16px,5.1vw,25px); }
-  #studio-header.is-compact :is(.work-categories,.header-glass-content) { display: none; }
-  #studio-header.is-compact .studio-topbar .mast {
+  #studio-header :is(.work-categories,.header-glass-content) { display: none; }
+  #studio-header .studio-topbar .mast {
     width: var(--desk-width); min-height: 62px; gap: 13px 5px; flex-wrap: wrap;
     padding-block: 9px 12px; justify-content: space-between;
   }
-  #studio-header.is-compact .vimo-nav-brand { gap: 4px; }
-  #studio-header.is-compact .brand { font-size: 22px; gap: 5px; }
-  #studio-header.is-compact .brand-mark { display: flex; width: 27px; height: 27px; }
-  #studio-header.is-compact #vimo-side-toggle { margin-left: -10px; }
-  #studio-header.is-compact .mast-actions { gap: clamp(4px,1.6vw,12px); }
-  #studio-header.is-compact .mast-actions .chat-launch { margin: 0; padding: 0; flex: 0 0 44px; }
-  #studio-header.is-compact .mast-actions #work-find {
-    flex: 0 0 44px; background: none; border: none; color: var(--ink);
+  #studio-header .vimo-nav-brand { gap: 4px; }
+  #studio-header .brand { font-size: 22px; gap: 5px; }
+  #studio-header .brand-mark { display: flex; width: 27px; height: 27px; }
+  #studio-header #vimo-side-toggle { margin-left: -10px; }
+  #studio-header .mast-actions { gap: clamp(4px,1.6vw,12px); }
+  #studio-header .mast-actions .chat-launch { margin: 0; padding: 0; flex: 0 0 44px; }
+  #studio-header .mast-actions #work-find-mobile {
+    display: grid; place-items: center; flex: 0 0 44px; width:44px; height:44px; padding:0; background: none; border: none; color: var(--ink);
   }
-  #studio-header.is-compact #work-find :is(span,kbd) { display: none; }
-  #studio-header.is-compact .mast-actions #work-find svg { width: 22px; height: 22px; }
-  #studio-header.is-compact .mast-actions [data-account-avatar] { width: 36px; height: 36px; }
-  #studio-header.is-compact .mast-actions [data-account-admin] { right: -2px; top: -4px; }
-  #studio-header.is-compact .work-switch {
+  #studio-header .mast-actions > [data-theme-toggle], #studio-header #work-find { display:none; }
+  #studio-header #work-find :is(span,kbd) { display: none; }
+  #studio-header .mast-actions #work-find-mobile svg { width: 22px; height: 22px; }
+  #studio-header .mast-actions [data-account-avatar] { width: 36px; height: 36px; }
+  #studio-header .mast-actions [data-account-admin] { right: -2px; top: -4px; }
+  #studio-header .work-switch {
     display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px;
     width: 100%; margin: 0 auto;
   }
-  #studio-header.is-compact .work-switch button {
+  #studio-header .work-switch button {
     display: flex; min-width: 0; min-height: 47px; align-items: center; gap: 9px;
     border-radius: 17px; padding: 6px 15px 6px 13px; border: 1px solid var(--rule);
     background: color-mix(in srgb,var(--surface) 72%, transparent);
     font: 550 14px/1.17 var(--desk-font); letter-spacing: -.018em; color: var(--ink);
     box-shadow: inset 0 1px 1px #ffffff1a; text-align: left; overflow-wrap: anywhere;
   }
-  #studio-header.is-compact .work-switch button svg { width: 20px; height: 20px; }
-  #studio-header.is-compact .work-switch button::after {
+  #studio-header .work-switch button svg { width: 20px; height: 20px; }
+  #studio-header .work-switch button::after {
     content: ""; width: 7px; height: 7px; flex: none; transform: rotate(45deg); margin: -3px 0 0 auto;
     border: solid currentColor; border-width: 0 1.65px 1.65px 0; opacity: .84;
   }
-  #studio-header.is-compact .work-switch #work-tool {
+  #studio-header .work-switch #work-tool {
     background: linear-gradient(122deg,var(--desk-light), var(--desk-wash)), var(--surface);
     border-color: color-mix(in srgb, var(--accent) 32%, transparent); color: var(--accent);
   }
-  #studio-header.is-compact .work-switch button:active { box-shadow: inset 0 0 0 2px var(--accent); }
+  #studio-header .work-switch button:active { box-shadow: inset 0 0 0 2px var(--accent); }
   /* The two lens surfaces are hidden in compact mode, so their source
      canvases can go out of view and suspend their animation loops. */
-  #site-content:has(#studio-header.is-compact) .ambient .studio-fluted,
+  #site-content .ambient .studio-fluted,
   #site-content:has(#panel-spotify:not([hidden])) .ambient .studio-relief { display: none; }
   #vimo-side-menu .work-appearance {
     display: flex; align-items: center; gap: 8px; padding-block: 8px;
@@ -1057,15 +1058,15 @@ html[data-motion="paused"] #work-main .upscale-file-drop::before { transition: n
   #work-main #music-dock .music-library-head h2 { font-size: 19px; }
 }
 @media (max-width: 365px) {
-  #studio-header.is-compact .brand { font-size: 20px; }
-  #studio-header.is-compact .work-switch button { gap: 6px; font-size: 13.5px; padding-inline: 10px 12px; }
+  #studio-header .brand { font-size: 20px; }
+  #studio-header .work-switch button { gap: 6px; font-size: 13.5px; padding-inline: 10px 12px; }
   #work-main #panel-spotify #submit { padding-inline: 14px; }
 }
 @media (max-width: 344px) {
-  #studio-header.is-compact .mast-actions { gap: 2px; }
-  #studio-header.is-compact .brand-mark { width: 24px; height: 24px; }
-  #studio-header.is-compact .work-switch { gap: 6px; }
-  #studio-header.is-compact .work-switch button svg { width: 17px; height: 17px; }
+  #studio-header .mast-actions { gap: 2px; }
+  #studio-header .brand-mark { width: 24px; height: 24px; }
+  #studio-header .work-switch { gap: 6px; }
+  #studio-header .work-switch button svg { width: 17px; height: 17px; }
   #work-main #panel-spotify .media-authorization { font-size: 12.5px; }
 }
 @media (max-width: 760px) and (max-height: 680px) {
@@ -1091,18 +1092,18 @@ html[data-motion="paused"] #work-main .upscale-file-drop::before { transition: n
     #work-main #panel-spotify .media-authorization { justify-content: flex-start; }
     #work-main #panel-spotify #submit { padding-inline: 14px; }
     #work-main #panel-spotify #submit > svg { display: none; }
-    #studio-header.is-compact .studio-topbar .mast { flex-wrap: nowrap; gap: 12px; padding-block: 8px; }
-    #studio-header.is-compact .mast-actions { order: 2; gap: 4px; }
-    #studio-header.is-compact .work-switch { flex: 1; max-width: 398px; min-width: 0; gap: 7px; }
-    #studio-header.is-compact .work-switch button { font-size: 13.5px; gap: 6px; padding-inline: 10px 12px; }
+    #studio-header .studio-topbar .mast { flex-wrap: nowrap; gap: 12px; padding-block: 8px; }
+    #studio-header .mast-actions { order: 2; gap: 4px; }
+    #studio-header .work-switch { flex: 1; max-width: 398px; min-width: 0; gap: 7px; }
+    #studio-header .work-switch button { font-size: 13.5px; gap: 6px; padding-inline: 10px 12px; }
   }
   @container (max-width: 680px) {
-    #studio-header.is-compact .studio-topbar .mast { gap: 6px; }
-    #studio-header.is-compact .brand-mark { width: 24px; height: 24px; }
-    #studio-header.is-compact .brand { font-size: 20px; }
+    #studio-header .studio-topbar .mast { gap: 6px; }
+    #studio-header .brand-mark { width: 24px; height: 24px; }
+    #studio-header .brand { font-size: 20px; }
   }
   @container (max-width: 622px) {
-    #studio-header.is-compact .work-switch button svg { display: none; }
+    #studio-header .work-switch button svg { display: none; }
     #work-main #panel-spotify #form .field svg { display: none; }
   }
 }
@@ -1227,10 +1228,10 @@ body.vimo-workspace {
 .vimo-workspace #work-main .lab-stage:has(#lab-empty:not([hidden])) .lab-empty { color:#515151; }
 .vimo-workspace #work-main .lab-stage:has(#lab-empty:not([hidden])) .lab-empty strong { color:#000000; }
 .vimo-workspace #studio-header .header-navigation .category-tabs .glass-traveller { background:var(--desk-violet) !important; }
-.vimo-workspace #studio-header.is-compact .work-switch #work-tool {
+.vimo-workspace #studio-header .work-switch #work-tool {
  background:var(--desk-violet); color:#ffffff; border-color:transparent;
 }
-.vimo-workspace #studio-header.is-compact .work-switch #work-tool svg { color:#ffffff; }
+.vimo-workspace #studio-header .work-switch #work-tool svg { color:#ffffff; }
 .vimo-workspace #work-main :is(.upscale-file-drop,.lab-drop) > span:last-child {
  color:#000000; background:var(--desk-lime);
  display:inline-flex; align-items:center; justify-content:center;
@@ -1243,3 +1244,7 @@ body.vimo-workspace {
 @media(forced-colors:active) {
  .vimo-workspace #work-main :is(.task,.insta-task,.local-workspace,.nick-workspace,.lab-controls,.vl-inspector,.lab-ai-compose,.studio-link) { border:1px solid CanvasText; }
 }
+
+/* Initial layout is selected by CSS, before the deferred workspace modules. */
+@media (max-width:760px), (max-width:940px) and (max-height:540px){#studio-header .work-switch{display:grid}#studio-header .mast-actions > [data-theme-toggle]{display:none!important}#studio-header #work-find-mobile{display:grid}#vimo-side-menu .work-appearance:not([hidden]){display:flex}}
+@media (min-width:941px), (min-width:761px) and (min-height:541px){#vimo-side-menu .work-appearance{display:none!important}#vimo-side-menu .side-footer{display:none}}

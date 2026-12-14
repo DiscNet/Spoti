@@ -62,6 +62,7 @@
 
     const dialog = document.getElementById('work-finder');
     const trigger = document.getElementById('work-find');
+    const mobileTrigger = document.getElementById('work-find-mobile');
     if (!dialog?.showModal || !trigger) return;
     const field = document.getElementById('work-query');
     const matches = document.getElementById('work-matches');
@@ -136,6 +137,7 @@
     if (/Mac|iPhone|iPad/.test(navigator.platform)) trigger.querySelector('kbd').textContent = '⌘ K';
     trigger.hidden = false;
     trigger.addEventListener('click', show);
+    mobileTrigger?.addEventListener('click', show);
 
     // The compact selectors are views of the existing navigation. The same
     // category handlers restore the last tool and keep deep links working.
@@ -145,16 +147,7 @@
     if (picker?.showModal && categoryButton && toolButton) {
       const mobile = matchMedia('(max-width: 760px), (max-width: 940px) and (max-height: 540px)');
       const header = document.getElementById('studio-header');
-      const mast = header.querySelector('.mast-actions');
-      const nav = trigger.parentElement;
-      const account = mast.querySelector('[data-vimo-account]');
-      const look = mast.querySelectorAll('[data-theme-toggle],[data-accent-toggle]');
-      const settings = document.createElement('div');
-      settings.className = 'work-appearance';
-      const title = document.createElement('strong');
-      title.textContent = 'Aparência';
-      settings.append(title);
-      document.getElementById('vimo-side-footer').append(settings);
+      const settings = document.getElementById('vimo-side-footer').querySelector('.work-appearance');
       const options = document.getElementById('work-options');
       const heading = document.getElementById('work-picker-title');
       const dock = document.getElementById('music-dock');
@@ -212,15 +205,8 @@
       }
       function syncLayout() {
         if (picker.open) picker.close();
-        if (mobile.matches) {
-          settings.hidden = false;
-          settings.append(...look);
-          mast.insertBefore(trigger, account);
-        } else {
-          for (const element of look) mast.insertBefore(element, account);
-          settings.hidden = true;
-          nav.append(trigger);
-        }
+        // Media queries determine layout before JavaScript runs; no node relocation.
+        settings.hidden = !mobile.matches;
         header.classList.toggle('is-compact', mobile.matches);
         syncSwitch();
         scheduleReveal();
@@ -242,7 +228,7 @@
     field.addEventListener('input', render);
     document.addEventListener('keydown', event => {
       if (!(event.ctrlKey || event.metaKey) || event.key.toLowerCase() !== 'k' ||
-          event.altKey || event.isComposing || event.repeat || !trigger.getClientRects().length ||
+          event.altKey || event.isComposing || event.repeat || !(trigger.getClientRects().length || mobileTrigger?.getClientRects().length) ||
           document.querySelector('dialog[open]') || event.target.closest('input,textarea,select,[contenteditable]')) return;
       event.preventDefault();
       show();

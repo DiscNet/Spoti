@@ -27,7 +27,7 @@ test('tools share fixed reference tokens, navigation violet and primary lime wit
  for(const token of ['--desk-black: #000000','--desk-white: #ffffff','--desk-violet: #7d39eb','--desk-lime: #c6ff33','--desk-action: var(--desk-lime)','--desk-action-ink: var(--desk-black)'])assert.ok(css.includes(token),token);
  assert.ok(css.includes('background: var(--desk-violet) !important'));
  assert.ok(css.includes('color: var(--desk-action-ink)'));
- assert.ok(html.includes('/tools-ui.css?v=4'));
+ assert.match(html,/\/tools-ui\.css\?v=[1-9]\d*/);
  for(const name of ['home','index','admin','login','perfil'])assert.ok(!read(name+'.html').includes('data-accent-toggle'),name);
 });
 

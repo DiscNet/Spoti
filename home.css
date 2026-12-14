@@ -553,7 +553,7 @@ html[data-vimo-theme="light"] .feature-audio .feature-art > svg > use:nth-of-typ
   .home-menu[aria-expanded="true"] path:last-child { transform: rotate(-45deg) translateY(-4px); }
   /* Leave all links in the flow until the disclosure button is ready. */
   #home-nav { grid-area: 2 / 1 / auto / -1; justify-content: space-between; padding: 6px 0; flex-wrap: wrap; gap: 0 12px; }
-  .home-menu:not([hidden])[aria-expanded="false"] + #home-nav { display: none; }
+  .home-menu[aria-expanded="false"] + #home-nav { display: none; }
   .home-menu[aria-expanded="true"] + #home-nav {
     position: absolute;
     grid-area: auto;
