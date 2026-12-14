@@ -1,36 +1,36 @@
 /* One portrait layer, one fallback layer. Frames never affect image geometry. */
-body[data-page=profile] :is(#profile-avatar,#edit-avatar){position:relative;display:grid;place-items:center;isolation:isolate;overflow:hidden;flex:none;aspect-ratio:1;box-sizing:border-box;--portrait-tone:var(--accent,#bba0ff);--portrait-zoom:1;--portrait-x:50%;--portrait-y:50%;padding:0;background:#151515;border:2px solid var(--portrait-tone);box-shadow:none;color:#fff}
-body[data-page=profile] :is(#profile-avatar,#edit-avatar) .portrait-initials{position:absolute;inset:0;display:grid;place-items:center;line-height:1;z-index:0;color:inherit}
-body[data-page=profile] :is(#profile-avatar,#edit-avatar) img{position:absolute;inset:0;width:100%;height:100%;max-width:none;max-height:none;display:block;object-fit:cover;object-position:var(--portrait-x) var(--portrait-y);transform:scale(var(--portrait-zoom));transform-origin:var(--portrait-x) var(--portrait-y);z-index:1;opacity:0}
-body[data-page=profile] :is(#profile-avatar,#edit-avatar)[data-image-ready=true] img{opacity:1}
-body[data-page=profile] :is(#profile-avatar,#edit-avatar)[data-image-ready=true] .portrait-initials{visibility:hidden}
-body[data-page=profile] :is(#profile-avatar,#edit-avatar)[data-portrait-fit=contain] img{object-fit:contain}
+body[data-page=profile] :is(#profile-avatar,#edit-avatar,.studio-mini-portrait){position:relative;display:grid;place-items:center;isolation:isolate;overflow:hidden;flex:none;aspect-ratio:1;box-sizing:border-box;--portrait-tone:var(--accent,#bba0ff);--portrait-zoom:1;--portrait-x:50%;--portrait-y:50%;padding:0;background:#151515;border:2px solid var(--portrait-tone);box-shadow:none;color:#fff}
+body[data-page=profile] :is(#profile-avatar,#edit-avatar,.studio-mini-portrait) .portrait-initials{position:absolute;inset:0;display:grid;place-items:center;line-height:1;z-index:0;color:inherit}
+body[data-page=profile] :is(#profile-avatar,#edit-avatar,.studio-mini-portrait) img{position:absolute;inset:0;width:100%;height:100%;max-width:none;max-height:none;display:block;object-fit:cover;object-position:var(--portrait-x) var(--portrait-y);transform:scale(var(--portrait-zoom));transform-origin:var(--portrait-x) var(--portrait-y);z-index:1;opacity:0}
+body[data-page=profile] :is(#profile-avatar,#edit-avatar,.studio-mini-portrait)[data-image-ready=true] img{opacity:1}
+body[data-page=profile] :is(#profile-avatar,#edit-avatar,.studio-mini-portrait)[data-image-ready=true] .portrait-initials{visibility:hidden}
+body[data-page=profile] :is(#profile-avatar,#edit-avatar,.studio-mini-portrait)[data-portrait-fit=contain] img{object-fit:contain}
 #profile-avatar{width:clamp(90px,11vw,132px);height:clamp(90px,11vw,132px)}
 #edit-avatar{width:90px;height:90px}
 #profile-avatar[data-portrait-size=compact]{width:82px;height:82px}
 #profile-avatar[data-portrait-size=large]{width:clamp(124px,16vw,180px);height:clamp(124px,16vw,180px)}
 #edit-avatar[data-portrait-size=compact]{width:68px;height:68px}
 #edit-avatar[data-portrait-size=large]{width:116px;height:116px}
-body[data-page=profile] :is(#profile-avatar,#edit-avatar)[data-portrait-tone=lime]{--portrait-tone:#c6ff33}
-body[data-page=profile] :is(#profile-avatar,#edit-avatar)[data-portrait-tone=violet]{--portrait-tone:#7d39eb}
-body[data-page=profile] :is(#profile-avatar,#edit-avatar)[data-portrait-tone=silver]{--portrait-tone:#c9cbd4}
-body[data-page=profile] :is(#profile-avatar,#edit-avatar)[data-portrait-tone=ink]{--portrait-tone:#292929}
-body[data-page=profile] :is(#profile-avatar,#edit-avatar)[data-portrait-backdrop=gradient]{background:radial-gradient(circle at 20% 20%,var(--portrait-tone),#17121d 76%)}
-body[data-page=profile] :is(#profile-avatar,#edit-avatar)[data-portrait-backdrop=grid]{background:linear-gradient(#ffffff20 1px,transparent 1px),linear-gradient(90deg,#ffffff20 1px,transparent 1px),#111;background-size:12px 12px}
-body[data-page=profile] :is(#profile-avatar,#edit-avatar)[data-portrait-backdrop=rings]{background:repeating-radial-gradient(circle at 50% 50%,#111 0 8px,#ffffff20 8px 9px,#111 9px 16px)}
-body[data-page=profile] :is(#profile-avatar,#edit-avatar)[data-portrait-frame=clean]{border-color:var(--line,#ffffff26)}
-body[data-page=profile] :is(#profile-avatar,#edit-avatar)[data-portrait-frame=halo]{border:3px solid var(--portrait-tone);box-shadow:0 0 0 4px #ffffff25,0 0 22px color-mix(in srgb,var(--portrait-tone) 38%,transparent)}
-body[data-page=profile] :is(#profile-avatar,#edit-avatar)[data-portrait-frame=chrome]{border:4px solid #d9dae0;box-shadow:0 0 0 1px #333,0 3px 0 2px #8a8b94,0 5px 18px #0004}
-body[data-page=profile] :is(#profile-avatar,#edit-avatar)[data-portrait-frame=ink]{border:4px double var(--portrait-tone);box-shadow:0 0 0 2px var(--portrait-tone)}
-body[data-page=profile] :is(#profile-avatar,#edit-avatar)[data-portrait-frame=orbit]{border:2px solid var(--portrait-tone);box-shadow:0 0 0 4px #111,0 0 0 6px var(--portrait-tone)}
-body[data-page=profile] :is(#profile-avatar,#edit-avatar)[data-portrait-frame=pixel]{border:4px dashed var(--portrait-tone);border-radius:8px;box-shadow:0 0 0 2px #111}
-body[data-page=profile] :is(#profile-avatar,#edit-avatar)[data-portrait-frame=prism]{border:3px solid transparent;background:linear-gradient(#171717,#171717) padding-box,conic-gradient(from 60deg,#fff,var(--portrait-tone),#111,var(--portrait-tone),#fff) border-box}
-body[data-page=profile] :is(#profile-avatar,#edit-avatar)[data-portrait-frame=eclipse]{border:3px solid #151515;box-shadow:-4px -3px 0 var(--portrait-tone),3px 3px 0 #ffffff40,0 0 20px color-mix(in srgb,var(--portrait-tone) 28%,transparent)}
-body[data-page=profile] :is(#profile-avatar,#edit-avatar)::after{content:"";position:absolute;inset:0;z-index:2;pointer-events:none;opacity:0}
-body[data-page=profile] :is(#profile-avatar,#edit-avatar)[data-portrait-effect=glint]::after{background:linear-gradient(115deg,transparent 30%,#fff4 49%,transparent 66%);opacity:.75;transform:translateX(-110%);animation:portrait-glint 4.5s ease-in-out infinite}
-body[data-page=profile] :is(#profile-avatar,#edit-avatar)[data-portrait-effect=scan]::after{background:repeating-linear-gradient(transparent 0 3px,#0005 3px 4px),linear-gradient(transparent 43%,#c6ff3338 50%,transparent 57%);background-size:auto,100% 200%;opacity:.65;animation:portrait-scan 3s linear infinite}
-body[data-page=profile] :is(#profile-avatar,#edit-avatar)[data-portrait-effect=pulse]::after{box-shadow:inset 0 0 20px var(--portrait-tone);opacity:.28;animation:portrait-pulse 2.8s ease-in-out infinite}
-body[data-page=profile] :is(#profile-avatar,#edit-avatar)[data-portrait-effect=grain]::after{background:radial-gradient(circle,#ffffff50 .6px,transparent 1px);background-size:4px 4px;opacity:.16}
+body[data-page=profile] :is(#profile-avatar,#edit-avatar,.studio-mini-portrait)[data-portrait-tone=lime]{--portrait-tone:#c6ff33}
+body[data-page=profile] :is(#profile-avatar,#edit-avatar,.studio-mini-portrait)[data-portrait-tone=violet]{--portrait-tone:#7d39eb}
+body[data-page=profile] :is(#profile-avatar,#edit-avatar,.studio-mini-portrait)[data-portrait-tone=silver]{--portrait-tone:#c9cbd4}
+body[data-page=profile] :is(#profile-avatar,#edit-avatar,.studio-mini-portrait)[data-portrait-tone=ink]{--portrait-tone:#292929}
+body[data-page=profile] :is(#profile-avatar,#edit-avatar,.studio-mini-portrait)[data-portrait-backdrop=gradient]{background:radial-gradient(circle at 20% 20%,var(--portrait-tone),#17121d 76%)}
+body[data-page=profile] :is(#profile-avatar,#edit-avatar,.studio-mini-portrait)[data-portrait-backdrop=grid]{background:linear-gradient(#ffffff20 1px,transparent 1px),linear-gradient(90deg,#ffffff20 1px,transparent 1px),#111;background-size:12px 12px}
+body[data-page=profile] :is(#profile-avatar,#edit-avatar,.studio-mini-portrait)[data-portrait-backdrop=rings]{background:repeating-radial-gradient(circle at 50% 50%,#111 0 8px,#ffffff20 8px 9px,#111 9px 16px)}
+body[data-page=profile] :is(#profile-avatar,#edit-avatar,.studio-mini-portrait)[data-portrait-frame=clean]{border-color:var(--line,#ffffff26)}
+body[data-page=profile] :is(#profile-avatar,#edit-avatar,.studio-mini-portrait)[data-portrait-frame=halo]{border:3px solid var(--portrait-tone);box-shadow:0 0 0 4px #ffffff25,0 0 22px color-mix(in srgb,var(--portrait-tone) 38%,transparent)}
+body[data-page=profile] :is(#profile-avatar,#edit-avatar,.studio-mini-portrait)[data-portrait-frame=chrome]{border:4px solid #d9dae0;box-shadow:0 0 0 1px #333,0 3px 0 2px #8a8b94,0 5px 18px #0004}
+body[data-page=profile] :is(#profile-avatar,#edit-avatar,.studio-mini-portrait)[data-portrait-frame=ink]{border:4px double var(--portrait-tone);box-shadow:0 0 0 2px var(--portrait-tone)}
+body[data-page=profile] :is(#profile-avatar,#edit-avatar,.studio-mini-portrait)[data-portrait-frame=orbit]{border:2px solid var(--portrait-tone);box-shadow:0 0 0 4px #111,0 0 0 6px var(--portrait-tone)}
+body[data-page=profile] :is(#profile-avatar,#edit-avatar,.studio-mini-portrait)[data-portrait-frame=pixel]{border:4px dashed var(--portrait-tone);border-radius:8px;box-shadow:0 0 0 2px #111}
+body[data-page=profile] :is(#profile-avatar,#edit-avatar,.studio-mini-portrait)[data-portrait-frame=prism]{border:3px solid transparent;background:linear-gradient(#171717,#171717) padding-box,conic-gradient(from 60deg,#fff,var(--portrait-tone),#111,var(--portrait-tone),#fff) border-box}
+body[data-page=profile] :is(#profile-avatar,#edit-avatar,.studio-mini-portrait)[data-portrait-frame=eclipse]{border:3px solid #151515;box-shadow:-4px -3px 0 var(--portrait-tone),3px 3px 0 #ffffff40,0 0 20px color-mix(in srgb,var(--portrait-tone) 28%,transparent)}
+body[data-page=profile] :is(#profile-avatar,#edit-avatar,.studio-mini-portrait)::after{content:"";position:absolute;inset:0;z-index:2;pointer-events:none;opacity:0}
+body[data-page=profile] :is(#profile-avatar,#edit-avatar,.studio-mini-portrait)[data-portrait-effect=glint]::after{background:linear-gradient(115deg,transparent 30%,#fff4 49%,transparent 66%);opacity:.75;transform:translateX(-110%);animation:portrait-glint 4.5s ease-in-out infinite}
+body[data-page=profile] :is(#profile-avatar,#edit-avatar,.studio-mini-portrait)[data-portrait-effect=scan]::after{background:repeating-linear-gradient(transparent 0 3px,#0005 3px 4px),linear-gradient(transparent 43%,#c6ff3338 50%,transparent 57%);background-size:auto,100% 200%;opacity:.65;animation:portrait-scan 3s linear infinite}
+body[data-page=profile] :is(#profile-avatar,#edit-avatar,.studio-mini-portrait)[data-portrait-effect=pulse]::after{box-shadow:inset 0 0 20px var(--portrait-tone);opacity:.28;animation:portrait-pulse 2.8s ease-in-out infinite}
+body[data-page=profile] :is(#profile-avatar,#edit-avatar,.studio-mini-portrait)[data-portrait-effect=grain]::after{background:radial-gradient(circle,#ffffff50 .6px,transparent 1px);background-size:4px 4px;opacity:.16}
 @keyframes portrait-glint{0%,45%{transform:translateX(-110%)}75%,100%{transform:translateX(110%)}}
 @keyframes portrait-scan{to{background-position:0 0,0 200%}}
 @keyframes portrait-pulse{50%{opacity:.65}}
@@ -50,6 +50,6 @@ body[data-page=profile][data-portrait-layout=inline] .hero-identity{padding-top:
 .portrait-recipes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:10px 0 16px}.portrait-recipes button{display:grid;justify-items:center;gap:8px;padding:12px 6px;background:var(--surface,#171717);border:1px solid var(--line);border-radius:10px;color:var(--ink);font-size:12px;min-width:0;transition:transform .25s,background .25s}.portrait-recipes button:active{transform:scale(.95)}
 .portrait-recipes i{width:36px;height:36px;display:block;border-radius:50%;background:#181818}.recipe-optical{border:3px solid #ddd;box-shadow:0 0 0 3px #7d39eb55}.recipe-terminal{border:3px dashed #c6ff33;border-radius:5px!important;background:repeating-linear-gradient(#222 0 4px,#444 4px 5px)!important}.recipe-eclipse{border:3px solid #151515;box-shadow:-3px -3px #7d39eb,3px 3px #ddd}.recipe-editorial{border:4px double #999}
 .avatar-studio details{border-top:1px solid var(--line);padding:12px 0 0;margin:10px 0 0}.avatar-studio summary{cursor:pointer;font-weight:650;font-size:14px;min-height:32px}.avatar-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:12px 0 5px}.avatar-controls label{min-width:0}.avatar-controls select{width:100%;min-width:0}.avatar-range{position:relative}.avatar-range output{font-size:11px;justify-self:end;color:var(--muted);font-variant-numeric:tabular-nums}.avatar-range input[type=range]{width:100%;padding:0;accent-color:#7d39eb;min-height:32px}
-body[data-page=profile] :is(#profile-avatar,#edit-avatar)[data-portrait-motion=off]::after{animation:none!important}body[data-page=profile] :is(#profile-avatar,#edit-avatar)[data-portrait-motion=subtle]::after{animation-duration:9s}
+body[data-page=profile] :is(#profile-avatar,#edit-avatar,.studio-mini-portrait)[data-portrait-motion=off]::after{animation:none!important}body[data-page=profile] :is(#profile-avatar,#edit-avatar,.studio-mini-portrait)[data-portrait-motion=subtle]::after{animation-duration:9s}
 @media(max-width:480px){#profile-avatar{width:84px;height:84px}#profile-avatar[data-portrait-size=compact]{width:66px;height:66px}#profile-avatar[data-portrait-size=large]{width:110px;height:110px}#edit-avatar[data-portrait-size=large]{width:100px;height:100px}#profile-dialog .avatar-studio{padding:12px}.portrait-recipes{grid-template-columns:repeat(2,minmax(0,1fr))}.avatar-controls{grid-template-columns:1fr}.portrait-studio-head{align-items:flex-start}.portrait-studio-head button{flex:none}}
-@media(prefers-reduced-motion:reduce){body[data-page=profile] :is(#profile-avatar,#edit-avatar)::after{animation:none!important}.portrait-recipes button{transition:none}}
+@media(prefers-reduced-motion:reduce){body[data-page=profile] :is(#profile-avatar,#edit-avatar,.studio-mini-portrait)::after{animation:none!important}.portrait-recipes button{transition:none}}

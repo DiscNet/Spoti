@@ -1,3 +1,4 @@
+import {mountVisualStudio,switchStudio,syncVisualStudio,updateStudioDecor,replayStudioEffect} from './profile-editor-visual.js?v=1';
 import {portraitStyle,PORTRAIT_DEFAULT,PORTRAIT_RECIPES,applyPortrait,fitAvatarDimensions} from './profile-portrait.js?v=1';
 import {isAvatarName,avatarType,preserveGif,AVATAR_BYTES} from './profile-avatar.js?v=1';
 import {teamAppearance,normalizeTags,GRIMOIRE_COLLECTION,GAME_COLLECTIONS,teamVisibility,teamVisibilityFlags} from './team-card-model.js?v=5';
@@ -74,8 +75,8 @@ function setBusy(next){
  for(const id of ['upload','logout','files','edit-profile','save-profile','save-team-public','close-profile','profile-photo','remove-avatar','profile-name','profile-bio','profile-tagline','profile-accent','profile-preset','profile-shape','profile-motion','profile-view','profile-sort','profile-cover','remove-cover','profile-team-visibility','profile-team-layout','team-replay-effect','team-grimoire-preset','team-ultrakill-preset','team-oneshot-preset','profile-team-description','profile-team-status','profile-team-admin','edit-team-card','rename-username','rename-submit']){
   const el=$(id);if(el)el.disabled=next
  }
- for(const tag of document.querySelectorAll('[data-team-tag],[data-team-decor],[data-avatar-control],[data-avatar-recipe],#avatar-reset'))tag.disabled=next;
- if($('profile-team-admin'))$('profile-team-admin').disabled=next||session?.isAdmin!==true;
+ for(const tag of document.querySelectorAll('[data-team-tag],[data-team-decor],[data-avatar-control],[data-avatar-recipe],#avatar-reset,[data-studio-choice],[data-studio-open]'))tag.disabled=next;
+ if($('profile-team-admin'))$('profile-team-admin').disabled=next||session?.isAdmin!==true;syncVisualStudio();
 }
 function err(text,status=0){const e=new Error(text);e.status=status;return e}
 async function request(path,{method='GET',body,token,headers={},raw=false}={}){
@@ -355,11 +356,11 @@ function previewProfile(){
  message('preview-name',name);message('preview-handle','@'+profileUsername);message('preview-status',p.tagline);
  showAvatar('edit-avatar',avatarDraft==='remove'?null:profileDraftUrl||profileAvatarUrl,initials(name));
  showCover('edit-cover-image',coverDraft==='remove'?null:coverDraftUrl||coverUrl);
- const member=session?.teamMember,look=p.team;
+ const member=session?.teamMember,look=p.team;syncVisualStudio();updateStudioDecor(look,p.motion);
  if(!p.teamPublic||!p.name){$('team-card-preview').replaceChildren(renderTeamCard({name:member?.role||'Integrante da equipe',role:member?.role||'Integrante da equipe',description:member?.description||''},{preview:true}));return}
  $('team-card-preview').replaceChildren(renderTeamCard({name:p.name,role:member?.role||'Integrante da equipe',description:look.description||member?.description||'',status:look.status,tags:look.tags,admin:look.showAdmin,accent:p.accent,preset:p.preset,shape:p.shape,motion:p.motion,layout:look.layout,frame:look.frame,ornament:look.ornament,effect:look.effect,plate:look.plate,prefix:look.prefix,finish:look.finish,nameFont:look.nameFont,intensity:look.intensity,avatar:p.teamAvatar&&avatarDraft!=='remove'?profileDraftUrl||profileAvatarUrl:null,cover:look.showCover&&coverDraft!=='remove'?coverDraftUrl||coverUrl:null},{preview:true}));
 }
-function openProfile(){
+function openProfile(tab='portrait'){
  if(!user||busy)return;const p=readProfile();clearDraft();setPortraitControls(p.portrait);
  for(const key of ['name','bio','tagline','accent','preset','shape','motion','view','sort'])$('profile-'+key).value=p[key];
  $('profile-team-visibility').value=p.teamVisibility;
@@ -367,7 +368,7 @@ function openProfile(){
  setDecorGallery($('team-decor-gallery'),look);
  for(const field of ['layout','description','status'])$('profile-team-'+field).value=look[field];
  for(const tag of document.querySelectorAll('[data-team-tag]'))tag.checked=look.tags.includes(tag.dataset.teamTag);
- previewProfile();message('profile-status','');$('profile-dialog').showModal()
+ replayStudioEffect();previewProfile();message('profile-status','');switchStudio(typeof tab==='string'?tab:'portrait');$('profile-dialog').showModal()
 }
 async function normalizeProfileImage(file,width,height,preserveAspect=false){
  if(!['image/jpeg','image/png','image/webp','image/avif'].includes(file.type)||file.size>10*1024*1024||!file.size)throw err('Escolha uma imagem JPG, PNG, WebP ou AVIF de até 10 MB.');
@@ -384,15 +385,17 @@ async function normalizeProfileImage(file,width,height,preserveAspect=false){
   return blob
  }finally{bitmap.close()}
 }
+mountVisualStudio(previewProfile);
 on('edit-profile','click',openProfile);
+for(const button of document.querySelectorAll('[data-studio-open]'))button.addEventListener('click',()=>openProfile(button.dataset.studioOpen));
 for(const el of document.querySelectorAll('[data-avatar-control]'))el.addEventListener('input',previewProfile);
 for(const el of document.querySelectorAll('[data-avatar-recipe]'))el.addEventListener('click',()=>{if(busy)return;setPortraitControls({...readPortraitControls(),...PORTRAIT_RECIPES[el.dataset.avatarRecipe]});previewProfile()});
 on('avatar-reset','click',()=>{if(!busy){setPortraitControls(PORTRAIT_DEFAULT);previewProfile()}});
-on('edit-team-card','click',()=>{openProfile();if($('profile-dialog').open)requestAnimationFrame(()=>$('team-card-editor').scrollIntoView({block:'start'}))});
+on('edit-team-card','click',()=>openProfile('team'));
 mountDecorGallery($('team-decor-gallery'),previewProfile);
 on('team-grimoire-preset','click',()=>{setDecorGallery($('team-decor-gallery'),GRIMOIRE_COLLECTION);previewProfile()});
  for(const [key,look] of Object.entries(GAME_COLLECTIONS))on('team-'+key+'-preset','click',()=>{setDecorGallery($('team-decor-gallery'),look);for(const k of ['preset','accent','shape'])$('profile-'+k).value=look[k];previewProfile()});
-on('team-replay-effect','click',()=>replayTeamEffect($('team-card-preview')?.firstElementChild));
+on('team-replay-effect','click',()=>{replayStudioEffect();const p=editorValues();updateStudioDecor(p.team,p.motion);replayTeamEffect($('team-card-preview')?.firstElementChild)});
 for(const id of ['visibility','admin','layout','description','status'])on('profile-team-'+id,'input',previewProfile);
 for(const tag of document.querySelectorAll('[data-team-tag]'))tag.addEventListener('change',()=>{if(document.querySelectorAll('[data-team-tag]:checked').length>5)tag.checked=false;previewProfile()});
 on('close-profile','click',()=>{if(!busy)$('profile-dialog').close()});
