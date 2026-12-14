@@ -1,1 +1,15 @@
-{"kind":"browser-capture","screenshots":[]}
+{
+  "kind": "browser-capture",
+  "screenshots": [
+    "image-lab",
+    "glass-lab",
+    "video-cut",
+    "docs"
+  ],
+  "viewport": {
+    "width": 1600,
+    "height": 900
+  },
+  "sourceCommit": "32a769c02b59e6063158fddb2b6c02327021d521",
+  "capturedAt": "2026-12-14T18:57:52.287Z"
+}
