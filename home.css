@@ -728,34 +728,64 @@ html[data-vimo-theme="light"] .vimo-home #recursos .feature-audio .feature-art >
  .vimo-home #recursos .feature { border:1px solid CanvasText; }
 }
 
-/* Fluted optical background, isolated from content and from other sections.
-   The supplied texture drives horizontal refraction inside a static SVG.
-   No backdrop filter, animation loop, canvas or image filter on the hero art. */
+
+/* Fluted glass V2 — the optical pattern is rasterized once, then only its
+   transform changes. Stationary vertical ribs; a breathing inverted-V glow.
+   Text and original stock art are never filtered or animated by this layer. */
 .home-hero-shell { position:relative; isolation:isolate; overflow:clip; }
-html:not([data-vimo-theme="light"]) .home-hero-shell {
- background-color:var(--home-black);
- background-image:
-  linear-gradient(90deg,#000c,#0008 36%,transparent 72%),
-  linear-gradient(0deg,#000 0%,transparent 40%),
-  url("/assets/home-fluted-v1.svg");
- background-size:100% 100%,100% 100%,max(900px,100%) 100%;
- background-repeat:no-repeat;
- background-position:right top;
+html:not([data-vimo-theme="light"]) .home-hero-shell { background-color:var(--home-black); }
+html:not([data-vimo-theme="light"]) .home-hero-shell::before {
+ content:""; position:absolute; inset:-8% 0 -12%; z-index:-2; pointer-events:none;
+ background:url("/assets/home-fluted-v2.svg") center / 100% 100% no-repeat;
+ transform:translateY(0) scaleY(1.04); opacity:.94;
 }
-html:not([data-vimo-theme="light"]) .home-hero-shell .home-intro em {
- color:var(--home-accent);
+html:not([data-vimo-theme="light"]) .home-hero-shell::after {
+ content:""; position:absolute; inset:0; z-index:-1; pointer-events:none;
+ background:linear-gradient(90deg,#0008 0%,#0005 38%,#0001 63%,transparent 85%),
+            linear-gradient(0deg,#000 0%,transparent 19%);
 }
-html:not([data-vimo-theme="light"]) .home-hero-shell .home-art::before { opacity:.12; }
+.home-hero-shell[data-motion="running"]::before {
+ animation:home-fluted-flow 11s cubic-bezier(.45,0,.55,1) infinite alternate;
+ will-change:transform;
+}
+.home-hero-shell[data-motion="paused"]::before {
+ animation:home-fluted-flow 11s cubic-bezier(.45,0,.55,1) infinite alternate;
+ animation-play-state:paused;
+}
+@keyframes home-fluted-flow {
+ 0% { transform:translateY(-4%) scaleY(1.02); }
+ 50% { transform:translateY(3%) scaleY(1.13); }
+ 100% { transform:translateY(7%) scaleY(.97); }
+}
+html:not([data-vimo-theme="light"]) .home-hero-shell .home-intro em { color:var(--home-accent); }
+html:not([data-vimo-theme="light"]) .home-hero-shell .home-art::before { opacity:.08; }
+html:not([data-vimo-theme="light"]) .home-hero-shell .home-intro {
+ text-shadow:0 2px 20px #0008;
+}
+.home-fluted-toggle {
+ position:absolute; z-index:3; right:var(--gutter); bottom:8px;
+ width:44px; height:44px; display:grid; place-items:center;
+ color:#fff; background:#0009; border:1px solid #ffffff38; border-radius:50%;
+}
+.home-fluted-toggle .fluted-play { display:none; }
+.home-fluted-toggle[data-paused="true"] .fluted-play { display:block; }
+.home-fluted-toggle[data-paused="true"] .fluted-pause { display:none; }
+html[data-vimo-theme="light"] .home-fluted-toggle { display:none; }
 @media(max-width:760px) {
- html:not([data-vimo-theme="light"]) .home-hero-shell {
-  background-image:
-   linear-gradient(180deg,#000b 0%,#000b 32%,#0003 56%,transparent 72%),
-   linear-gradient(0deg,#000 0%,transparent 40%),
-   url("/assets/home-fluted-v1.svg");
-  background-size:100% 100%,100% 100%,max(820px,100%) 100%;
-  background-position:center top;
+ html:not([data-vimo-theme="light"]) .home-hero-shell::before {
+  background-size:max(100%,690px) 100%; background-position:58% center;
  }
+ html:not([data-vimo-theme="light"]) .home-hero-shell::after {
+  background:linear-gradient(180deg,#0008 0%,#0009 27%,#0004 49%,transparent 68%),
+             linear-gradient(0deg,#000 0%,transparent 15%);
+ }
+ .home-fluted-toggle { right:var(--gutter); bottom:3px; }
+}
+@media(prefers-reduced-motion:reduce) {
+ .home-hero-shell::before { animation:none !important; will-change:auto; }
+ .home-fluted-toggle { display:none; }
 }
 @media(forced-colors:active), (prefers-contrast:more) {
- html:not([data-vimo-theme="light"]) .home-hero-shell { background-image:none; }
+ .home-hero-shell::before,.home-hero-shell::after { display:none !important; animation:none !important; }
+ .home-fluted-toggle { display:none; }
 }

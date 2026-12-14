@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1440" height="760" viewBox="0 0 1440 760" preserveAspectRatio="none">
+<!-- Original supplied grayscale texture, re-used as the refraction/transmission map.
+     A luminous inverted V is bent along fixed vertical flutes. -->
+<defs>
+ <linearGradient id="spectrum" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="1440" y2="0"><stop stop-color="#7d39eb"/><stop offset=".38" stop-color="#7d39eb"/><stop offset=".61" stop-color="#bba0ff"/><stop offset=".76" stop-color="#f5ffce"/><stop offset="1" stop-color="#c6ff33"/></linearGradient>
+ <linearGradient id="core" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="1440" y2="0"><stop stop-color="#bba0ff"/><stop offset=".49" stop-color="#e1d5ff"/><stop offset=".74" stop-color="#ffffff"/><stop offset="1" stop-color="#c6ff33"/></linearGradient>
+ <filter id="bloom" x="-50%" y="-150%" width="200%" height="400%"><feGaussianBlur stdDeviation="66"/></filter>
+ <filter id="inner" x="-50%" y="-150%" width="200%" height="400%"><feGaussianBlur stdDeviation="23"/></filter>
+ <filter id="refract" filterUnits="userSpaceOnUse" primitiveUnits="userSpaceOnUse" x="0" y="0" width="1440" height="760" color-interpolation-filters="sRGB">
+  <feImage x="0" y="0" width="1440" height="760" preserveAspectRatio="none" xlink:href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAwAAAAABCAAAAABMXpZqAAACS0lEQVR42jXSLY8lRRSH8a6X7nu7b9ftqnNOVf1PKRCTbMhmBQK12WCwBAyWFWsgfIFJEDOCZL4AAbNisZglWMxmE3AYLAlvCQEBZmBWzN6+iBs+wCOe5Ge6zgxzolagWjkF55++a45jYKkKVHCcb8fLC3/YRRKoQoXi1pkHz90xJEJpAJjD1v5654UZZuKq0AKJwfnHj9y6iSQAoIXTtA6XF8PtLmWqDYpM+8n+e/dn40KUrAoox+jdD6+/tENIgtKghWnu+s8/cOu0p1KhrTLLuPqHT9xxjlQUiioce//Xq9fW7yhLK9pyTnvvvru/dmOgXKAKEZqP/dW5P0wLZUBVheJkzVvf+MNMjAIoJMWN/fPs2vQhSVEAVWjn/ddvm25YOANaNfMSjv351XC7WySXhlYyx617ce9Ha+fERSsUkuat+/3sxgyBGEBthXi2/slDu44LS2kK5BxH4x499uscU1aoVqG4dTev/eLsnLgCaIUpbOxvd266IcWcG9BYeDTD1bk/bhbOANCE0mTsO1/5dUeUoWiVZNnaf87+sHafpKCqQlLw7tmbnRmWmFUBFF72/9+w1KZaJC9b3z14bs0uZVG0WoX3g7t+5W/rZyEAQGWerf/ifbuOC53EVIrh2H/0qV+nRUQVgNAyucMb31s7ExWcBsPmJCYwl5OYNLn+4rJ/Oe6FAUAzxXD0H37mD3PkXBsUzMtob+7+ZFwgrhVA47jv3bf3j2bYsxQotPASTP/Jx/4wLaeussTJ2Pe+dN0ucVZFhVDcmO4/D099AAqGoUcAAAAASUVORK5CYII=" result="ribs"/>
+  <feColorMatrix in="ribs" type="matrix" values=".25 0 0 0 .375  1 0 0 0 0  0 0 0 0 0  0 0 0 0 1" result="map"/>
+  <feDisplacementMap in="SourceGraphic" in2="map" scale="220" xChannelSelector="R" yChannelSelector="G" result="bent"/>
+  <feFlood flood-color="#000" result="black"/>
+  <feComposite in="bent" in2="black" operator="over" result="opaque"/>
+  <feColorMatrix in="ribs" type="matrix" values=".93 0 0 0 .07  .93 0 0 0 .07  .93 0 0 0 .07  0 0 0 0 1" result="transmission"/>
+  <feBlend in="opaque" in2="transmission" mode="multiply"/>
+ </filter>
+</defs>
+<g filter="url(#refract)">
+ <rect width="1440" height="760" fill="#000"/>
+ <path d="M-160 720 L675 256 Q720 231 765 256 L1600 720" fill="none" stroke="url(#spectrum)" stroke-width="200" stroke-linecap="round" filter="url(#bloom)" opacity=".83"/>
+ <path d="M-160 720 L675 256 Q720 231 765 256 L1600 720" fill="none" stroke="url(#spectrum)" stroke-width="106" stroke-linecap="round" filter="url(#inner)" opacity=".87"/>
+ <path d="M-160 720 L675 256 Q720 231 765 256 L1600 720" fill="none" stroke="url(#core)" stroke-width="28" stroke-linecap="round" filter="url(#inner)" opacity=".9"/>
+</g>
+</svg>
