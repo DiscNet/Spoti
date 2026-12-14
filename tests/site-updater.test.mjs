@@ -44,3 +44,22 @@ test('export specimen uses already rendered material only at rest, labels are pl
  assert.ok(!html.includes('UTILITÁRIOS / OPTICAL LAB'));assert.ok(!html.includes('AURORA / 01'));
  assert.ok(!updater.includes('BUILD / '));assert.ok(!updater.includes('VIMOBR<span> / </span>'));
 });
+
+test('release visual uses the fixed VimoBr identity and finite motion',()=>{
+ const css=read('site-updater.css');
+ for(const token of ['--vr-black:#000000','--vr-white:#ffffff','--vr-violet:#7d39eb','--vr-lime:#c6ff33'])assert.ok(css.includes(token));
+ assert.ok(source.includes('/assets/vimo-ondas.png')&&css.includes('/assets/home-fluted-v3.svg'));
+ assert.ok(css.includes('min-height:44px')&&css.includes('prefers-reduced-motion:reduce'));
+ assert.ok(!css.includes('infinite')&&!css.includes('backdrop-filter'));
+ assert.ok(source.includes('notice.inert=true')&&source.includes('notice.inert=false'));
+ for(const p of ['home.html','index.html','docs.html','api-dashboard.html','upload.html','perfil.html','login.html','admin.html','privacidade.html','termos.html']){
+  const html=read(p);assert.ok(html.includes('/site-updater.css?v=3')&&html.includes('/site-updater.js?v=3'),p);
+ }
+});
+test('available and installed states have distinct copy and real version labels',async()=>{
+ const t=boot(a);await new Promise(setImmediate);await t.check(b);
+ assert.equal(t.get('#vr-version-label').textContent,'NOVA VERSÃO');
+ assert.equal(t.get('#vr-version').textContent,'BBBBBBB');
+ const installed=boot(b,a);assert.equal(installed.get('#vr-version-label').textContent,'VERSÃO ATUAL');
+ assert.equal(installed.get('#vr-version').textContent,'BBBBBBB');
+});

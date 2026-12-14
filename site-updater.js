@@ -10,25 +10,26 @@
  const write=(key,v)=>{try{localStorage.setItem(key,v)}catch{}};
  const previous=read(storageKey);write(storageKey,build);
  const notice=document.createElement('aside');notice.id='vimo-release-notice';notice.className='vimo-release';notice.hidden=true;notice.setAttribute('aria-labelledby','vimo-release-title');
- notice.innerHTML='<div class="vr-visual" aria-hidden="true"><div class="vr-orbit vr-orbit-a"></div><div class="vr-orbit vr-orbit-b"></div><svg class="vr-mark" viewBox="0 0 144 104" fill="none"><defs><linearGradient id="vr-metal" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#f7eaff"/><stop offset=".55" stop-color="#b58ae9"/><stop offset="1" stop-color="#694292"/></linearGradient></defs><rect x="28" y="10" width="88" height="84" rx="22" fill="#382348" stroke="url(#vr-metal)" stroke-width="1.2"/><rect x="34" y="16" width="76" height="72" rx="18" fill="#9c71ce" fill-opacity=".17" stroke="#f0d5ff" stroke-opacity=".42"/><path class="vr-wave" d="M43 53h14l7-17 10 31 9-25 5 11h13" stroke="url(#vr-metal)" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/><path class="vr-spark" d="M99 21v8m-4-4h8" stroke="#fff" stroke-width="1.2" stroke-linecap="round"/></svg><span class="vr-visual-caption">VimoBr</span></div><div class="vr-content"><div class="vr-top"><span class="vr-eyebrow"><i></i><span id="vr-state"></span></span><button type="button" class="vr-close" aria-label="Fechar aviso de atualização"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div><div class="vr-title-mask"><h2 id="vimo-release-title"></h2></div><p id="vr-description"></p><div class="vr-footer"><span id="vr-version"></span><button type="button" id="vr-action"><span></span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></button></div></div><div class="vr-cut" aria-hidden="true"></div><span class="vr-announcement" role="status" aria-live="polite"></span>';
+ notice.innerHTML='<div class="vr-mast"><div class="vr-brand"><img src="/assets/vimo-ondas.png" width="24" height="24" alt=""><b>VimoBr<span>.</span></b></div><span class="vr-kicker">ATUALIZAÇÕES</span><button type="button" class="vr-close" aria-label="Fechar aviso de atualização"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div><div class="vr-feature"><div class="vr-optics" aria-hidden="true"><div class="vr-object"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><g class="vr-sync"><path d="M37 18a14 14 0 0 0-24-5l-3 4m0-9v9h9M11 30a14 14 0 0 0 24 5l3-4m0 9v-9h-9"/></g><g class="vr-check"><path d="m13 24 8 8 15-17"/></g></svg></div><span class="vr-index">V / RELEASE</span></div><div class="vr-content"><div class="vr-eyebrow"><i aria-hidden="true"></i><span id="vr-state"></span></div><h2 id="vimo-release-title"></h2><p id="vr-description"></p></div></div><div class="vr-bottom"><div class="vr-version-line"><span class="vr-version-label" id="vr-version-label">NOVA VERSÃO</span><span id="vr-version"></span></div><button type="button" id="vr-action"><span></span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></button></div><span class="vr-announcement" role="status" aria-live="polite"></span>';
  document.body.append(notice);
  const $=s=>notice.querySelector(s),button=$('#vr-action'),ann=$('.vr-announcement');
  function render(kind,version){
-  clearTimeout(exitTimer);active={kind,version};
+  clearTimeout(exitTimer);active={kind,version};notice.inert=false;button.disabled=false;
   notice.dataset.phase='enter';notice.dataset.kind=kind;
   $('#vr-state').textContent=kind==='available'?'Nova versão disponível':'Nova versão instalada';
-  $('#vimo-release-title').textContent=kind==='available'?'O VimoBr evoluiu.':'Tudo atualizado.';
-  $('#vr-description').textContent=kind==='available'?'Uma nova versão do site está pronta. Atualize quando terminar o que estiver fazendo.':'Você já está na versão mais recente deste acesso.';
-  $('#vr-version').textContent='Versão '+version.slice(0,7).toUpperCase();
+  $('#vimo-release-title').textContent=kind==='available'?'Uma nova versão.':'Tudo em dia.';
+  $('#vr-description').textContent=kind==='available'?'A nova versão está pronta. Conclua seu trabalho antes de recarregar a página.':'Você já está navegando na versão mais recente do VimoBr.';
+  $('#vr-version-label').textContent=kind==='available'?'NOVA VERSÃO':'VERSÃO ATUAL';
+  $('#vr-version').textContent=version.slice(0,7).toUpperCase();
   button.querySelector('span').textContent=kind==='available'?'Atualizar agora':'Continuar';
   notice.hidden=false;ann.textContent=kind==='available'?'Uma atualização do VimoBr está disponível.':'VimoBr atualizado.';
  }
  function close(){
   if(!active)return;
   if(active.kind==='available')write(dismissKey,active.version);
-  notice.dataset.phase='exit';active=null;
-  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches||document.documentElement.dataset.motion==='paused';
-  exitTimer=setTimeout(()=>{notice.hidden=true;ann.textContent=''},reduced?0:240);
+  notice.dataset.phase='exit';notice.inert=true;active=null;
+  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches||document.documentElement.dataset.motion==='paused'||document.documentElement.dataset.devMotion==='off';
+  exitTimer=setTimeout(()=>{notice.hidden=true;ann.textContent=''},reduced?0:220);
  }
  $('.vr-close').addEventListener('click',close);
  notice.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();close()}});
