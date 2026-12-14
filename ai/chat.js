@@ -18,8 +18,9 @@ export function makeEndpoint(key,body,field='text'){
  const messages=body?.messages,memory=body?.memory??[];
  const valid=(m)=>m&&['user','assistant'].includes(m.role)&&typeof m.content==='string'&&m.content.trim()&&m.content.length<=1800;
  if(!Array.isArray(messages)||!messages.length||messages.length>12||!messages.every(valid)||messages.at(-1).role!=='user'||!Array.isArray(memory)||memory.length>6||!memory.every(m=>valid(m)&&m.role==='user'&&m.content.length<=650))throw Error('INVALID');
- const model=getModel(body.model??DEFAULT_MODEL);if(!model)throw Error('MODEL');
- const promptField=model.id===DEFAULT_MODEL?field:model.field;
+ if(body.model!=null&&!getModel(body.model))throw Error('MODEL');
+ const model=getModel(DEFAULT_MODEL);
+ const promptField=field;
  if(!['text','query','q'].includes(promptField))throw Error('CONFIG');
  const context=body.siteContext||{},tools=['spotify','instagram','youtube','download-other','local-audio','shazam','image-lab','image-generator','image-upscale','image-other','video-cut','video-lab'];
  const state={tool:tools.includes(context.tool)?context.tool:null,videoReady:context.videoReady===true,audioReady:context.audioReady===true,trackReady:context.trackReady===true,localAudioReady:context.localAudioReady===true};
@@ -47,7 +48,7 @@ export default async function handler(req,res){
  let url;try{url=makeEndpoint(key,typeof req.body==='string'?JSON.parse(req.body):req.body,process.env.OKARUN_GPT5_PROMPT_FIELD?.trim()||'text')}catch(e){return res.status(e.message==='CONFIG'?503:400).json({error:e.message==='TOO_LONG'?'Mensagem muito longa para a API. Reduza o texto.':e.message==='CONFIG'?'Campo de prompt não configurado.':e.message==='MODEL'?'Modelo não disponível.':'Mensagem ou contexto inválido.',retryable:false})}
  try{
  const r=await fetch(url,{method:'GET',redirect:'error',cache:'no-store',signal:AbortSignal.timeout(50000),headers:{Accept:'application/json','User-Agent':'Mozilla/5.0'}});
- if(!r.ok){const status=r.status,after=r.headers.get('retry-after');if(after)res.setHeader('Retry-After',after);await r.body?.cancel();console.warn('Okarun GPT chat upstream',{status});return res.status(status===429?429:502).json({upstreamStatus:status,error:status===429?'Limite de requisições atingido.':'O modelo selecionado não conseguiu responder agora. Escolha outro modelo ou tente novamente.',retryable:false})}
+ if(!r.ok){const status=r.status,after=r.headers.get('retry-after');if(after)res.setHeader('Retry-After',after);await r.body?.cancel();console.warn('Okarun GPT chat upstream',{status});return res.status(status===429?429:502).json({upstreamStatus:status,error:status===429?'Limite de requisições atingido.':'A rota GPT-5 não conseguiu responder agora. Tente novamente.',retryable:false})}
  const raw=await readBounded(r);let data;try{data=JSON.parse(raw)}catch{return res.status(502).json({error:'Resposta da IA em formato inesperado.'})}
  const reply=extractReply(data).slice(0,MAX_REPLY).split(key).join('[redigido]');
  if(!reply)return res.status(502).json({error:'A API não retornou texto reconhecido.',retryable:false});
