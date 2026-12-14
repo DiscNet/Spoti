@@ -52,7 +52,7 @@ test('release visual uses the fixed VimoBr identity and finite motion',()=>{
  assert.ok(css.includes('min-height:44px')&&css.includes('prefers-reduced-motion:reduce'));
  assert.ok(!css.includes('infinite')&&!css.includes('backdrop-filter'));
  assert.ok(source.includes('notice.inert=true')&&source.includes('notice.inert=false'));
- for(const p of ['home.html','index.html','docs.html','api-dashboard.html','upload.html','perfil.html','login.html','admin.html','privacidade.html','termos.html']){
+ for(const p of ['home.html','index.html','docs.html','api-dashboard.html','upload.html','perfil.html','login.html','admin.html','privacidade.html','termos.html','community.html','group-chat.html']){
   const html=read(p);assert.ok(html.includes('/site-updater.css?v=5')&&html.includes('/site-updater.js?v=5'),p);
  }
 });
