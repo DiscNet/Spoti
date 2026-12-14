@@ -154,7 +154,7 @@
       const title = document.createElement('strong');
       title.textContent = 'Aparência';
       settings.append(title);
-      document.querySelector('#vimo-side-menu .vimo-side-head').after(settings);
+      document.getElementById('vimo-side-footer').append(settings);
       const options = document.getElementById('work-options');
       const heading = document.getElementById('work-picker-title');
       const dock = document.getElementById('music-dock');
@@ -213,10 +213,12 @@
       function syncLayout() {
         if (picker.open) picker.close();
         if (mobile.matches) {
+          settings.hidden = false;
           settings.append(...look);
           mast.insertBefore(trigger, account);
         } else {
           for (const element of look) mast.insertBefore(element, account);
+          settings.hidden = true;
           nav.append(trigger);
         }
         header.classList.toggle('is-compact', mobile.matches);

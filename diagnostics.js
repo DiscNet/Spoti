@@ -17,7 +17,8 @@ if(panel){
  }
  function openDiagnostics(e){if(!normalClick(e))return;e.preventDefault();menu.close();if(!isDiagnosticsRoute(location.pathname))window.history.pushState({vimoDiagnosticsFrom:true},'','/diagnostico');showRoute(true)}
  function closeDiagnostics(e){if(!normalClick(e))return;e.preventDefault();if(window.history.state?.vimoDiagnosticsFrom){window.history.back()}else{window.history.replaceState(null,'','/ferramentas');showRoute(true)}}
- toggle.addEventListener('click',()=>{if(!menu.open){menu.showModal();toggle.setAttribute('aria-expanded','true')}});
+ function syncSideSelection(){const active=window.SpotiNavigation?.current();for(const b of menu.querySelectorAll('[data-side-tool]')){const selected=b.dataset.sideTool===active;if(selected)b.setAttribute('aria-current','true');else b.removeAttribute('aria-current')}}
+ toggle.addEventListener('click',()=>{if(!menu.open){syncSideSelection();menu.showModal();toggle.setAttribute('aria-expanded','true')}});
  document.getElementById('vimo-side-close').addEventListener('click',()=>menu.close());
  menu.addEventListener('close',()=>toggle.setAttribute('aria-expanded','false'));
  document.getElementById('vimo-open-diagnostics').addEventListener('click',openDiagnostics);
