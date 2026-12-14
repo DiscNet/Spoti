@@ -810,7 +810,7 @@ html[data-vimo-theme="light"] .home-fluted-toggle { display:none; }
 @media(max-width:340px){.download-platform-link{grid-template-columns:48px minmax(0,1fr) 16px;gap:12px;padding:18px 14px}.download-platform-copy h3{font-size:20px}}
 @media(prefers-reduced-motion:reduce){.download-platform,.download-platform-mark,.download-platform-icon,.download-card-arrow{transition:none;transform:none!important}}
 
-/* Keep touch scrolling native. Suspend decorative paint while the page moves. */
+/* Touch inertia is frame-driven; pause decorative paint while scrolling. */
 html[data-home-scrolling] .home-hero-shell[data-motion="running"]::before{animation-play-state:paused}
-@media(pointer:coarse){.vimo-home#inicio{touch-action:auto}html[data-home-scrolling] .home-hero-shell::before{will-change:auto}}
+@media(pointer:coarse){.vimo-home#inicio{touch-action:auto}html[data-home-scrolling] .home-hero-shell::before{will-change:transform}}
 @media(prefers-reduced-motion:reduce){html:has(body.vimo-home#inicio){scroll-behavior:auto}}
