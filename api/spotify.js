@@ -1,3 +1,4 @@
+import {featureAllowed} from '../server/account/admin-console.js';
 import {guardRequest} from '../lib/request-guard.js';
 import { tokitoFetch } from '../lib/tokito.js';
 import { spotifyContent, albumEndpoint, normalizeAlbum, playlistEndpoint, normalizePlaylist, playlistLimit, spotifyCover, trackCover } from '../lib/spotify-album.js';
@@ -147,6 +148,7 @@ async function fetchTrackMetadata(url, key) {
 }
 
 export default async function handler(req, res) {
+ if(!await featureAllowed(req,res,'spotify'))return;
  let rawBody;try{rawBody=typeof req.body==='string'?JSON.parse(req.body):req.body}catch{}
  const artwork=req.method==='POST'&&rawBody?.action==='artwork';
  if(!guardRequest(req,res,artwork?'spotify-artwork':'spotify'))return;

@@ -8,7 +8,7 @@
   $('admin-environment').textContent=({production:'Produção',preview:'Prévia',development:'Desenvolvimento'})[data.environment]||'Ambiente não informado';
   const stamp=new Date(data.checkedAt);$('admin-last-check').textContent='Permissão verificada '+(Number.isFinite(stamp.getTime())?'às '+stamp.toLocaleTimeString('pt-BR'):'agora');
   for(const [id,key] of [['admin-team','team'],['admin-media','media'],['admin-account-service','accountService']]){const configured=data.configuration?.[key]===true;$(id).textContent=configured?'Configurado':'Não configurado';$(id).dataset.configured=String(configured)}
-  authorized=true;gate.hidden=true;content.hidden=false;
+  authorized=true;gate.hidden=true;content.hidden=false;document.dispatchEvent(new Event('vimo:admin-ready'));
   if(!teamLoaded&&!teamBusy)void refreshTeam();
  }
  async function verify(force=false){

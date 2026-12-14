@@ -1,3 +1,4 @@
+import {featureAllowed} from '../server/account/admin-console.js';
 import {guardRequest} from '../lib/request-guard.js';
 const ORIGIN='https://api.okarunsystem.com.br';
 export function tiktokUrl(raw){
@@ -55,6 +56,7 @@ export function normalizeTikTok(data,key='',requested='media'){
  return visual.length||audio?{title:title||'Publicação do TikTok',items:visual,audio}:null;
 }
 export default async function handler(req,res){
+ if(!await featureAllowed(req,res,'tiktok'))return;
  if(!guardRequest(req,res,'tiktok'))return;
  res.setHeader('Cache-Control','no-store');res.setHeader('X-Content-Type-Options','nosniff');
  if(req.method!=='POST'){res.setHeader('Allow','POST');return res.status(405).json({error:'Método inválido.'})}

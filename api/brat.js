@@ -1,3 +1,4 @@
+import {featureAllowed} from '../server/account/admin-console.js';
 import {guardRequest} from '../lib/request-guard.js';
 import {authorizeApiKey} from '../server/account/api-keys.js';
 import {authorizeDocsAccess} from '../server/account/docs-access.js';
@@ -5,6 +6,7 @@ import {parseBratQuery,renderBrat} from '../server/brat-render.js';
 import {renderBratGif} from '../server/brat-gif.js';
 import {parseWelcomeQuery,parseWelcomeCompactQuery,renderWelcome,renderWelcomeCompact} from '../server/welcome-render.js';
 export default async function handler(req,res){
+ if(!await featureAllowed(req,res,'brat'))return;
  res.setHeader('X-Content-Type-Options','nosniff');res.setHeader('Cache-Control','no-store');
  if(req.method==='GET'||req.method==='OPTIONS')res.setHeader('Access-Control-Allow-Origin','*');res.setHeader('Cross-Origin-Resource-Policy','cross-origin');
  res.setHeader('Referrer-Policy','no-referrer');res.setHeader('Access-Control-Allow-Methods','GET, OPTIONS');

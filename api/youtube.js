@@ -1,3 +1,4 @@
+import {featureAllowed} from '../server/account/admin-console.js';
 import {guardRequest} from '../lib/request-guard.js';
 import {streamVideo} from '../lib/video-stream.js';
 import {lookup} from 'node:dns/promises';
@@ -69,6 +70,7 @@ export async function normalizeYouTube(data,key,validate=mediaURL){
  return video||audio?{video,audio,title:title||'Mídia do YouTube',duration}:null;
 }
 export default async function handler(req,res){
+ if(!await featureAllowed(req,res,'youtube'))return;
  if(!guardRequest(req,res,'youtube'))return;
  res.setHeader('Cache-Control','no-store');res.setHeader('X-Content-Type-Options','nosniff');
  if(req.method!=='POST'){res.setHeader('Allow','POST');return res.status(405).json({error:'Método inválido.'})}

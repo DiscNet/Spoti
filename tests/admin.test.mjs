@@ -16,7 +16,7 @@ test('overview only returns nonsecret status',()=>{
 });
 test('server validates authorization and UI never caches admin role',()=>{
  const s=read('server/account/session.js'),h=read('account-header.js'),lib=read('library.js'),js=read('admin.js');
- assert.ok(s.indexOf("if(action==='admin'||action.startsWith('team-'))")>s.indexOf("res.setHeader('Set-Cookie',cookie(data.refresh_token))"));
+ assert.ok(s.indexOf("if(action==='admin'||action.startsWith('team-')||action.startsWith('admin-console-'))")>s.indexOf("res.setHeader('Set-Cookie',cookie(data.refresh_token))"));
  assert.ok(s.includes('adminOverview(identity)'));assert.ok(s.includes("if(!overview)return res.status(403)"));
  assert.ok(js.includes("JSON.stringify({action:'admin'})"));assert.ok(js.includes("r.status===403"));assert.ok(js.includes("data.role!=='administrator'"));
  assert.ok(h.includes('state.isAdmin===true'));assert.ok(!read('account-presentation.js').includes('isAdmin'));assert.ok(lib.includes("session?.isAdmin===true"));

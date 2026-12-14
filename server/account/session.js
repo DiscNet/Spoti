@@ -1,3 +1,4 @@
+import {consoleAction} from './admin-console.js';
 import {isAvatarName,avatarType,validGifHeader,AVATAR_BYTES} from '../../profile-avatar.js';
 import {isAdmin,adminOverview} from './roles.js';
 import {imageUploadAction} from './image-upload.js';
@@ -25,7 +26,7 @@ export default async function handler(req,res){
  const origin=req.headers.origin;
  if(origin){try{if(new URL(origin).host!==req.headers.host)return res.status(403).json({error:'Origem não permitida.'})}catch{return res.status(403).json({error:'Origem inválida.'})}}
  const action=req.body?.action;
- if(!['adopt','restore','logout','summary','docs-access','admin','team-list','team-search','team-add','team-remove','image-upload-list','image-upload-create','image-upload-delete','api-key-list','api-key-create','api-key-rotate','api-key-rename','api-key-revoke'].includes(action))return res.status(400).json({error:'Operação inválida.'});
+ if(!['adopt','restore','logout','summary','docs-access','admin','team-list','team-search','team-add','team-remove','image-upload-list','image-upload-create','image-upload-delete','api-key-list','api-key-create','api-key-rotate','api-key-rename','api-key-revoke','admin-console-summary','admin-console-users','admin-console-keys','admin-console-features','admin-console-audit','admin-console-key-set','admin-console-user-set','admin-console-feature-set'].includes(action))return res.status(400).json({error:'Operação inválida.'});
  const existing=readCookie(req), token=action==='adopt'?req.body?.refresh_token:existing;
  if(action==='logout')res.setHeader('Set-Cookie',cookie('',0));
  if(!validToken(token))return action==='logout'?res.status(200).json({signedOut:true}):res.status(401).json({error:'Sessão não encontrada.'});
@@ -67,7 +68,7 @@ export default async function handler(req,res){
    if(!validUser(identity))return res.status(401).json({error:'Sessão inválida.'});
    return action.startsWith('api-key-')?await apiKeyAction(req,res,identity):await imageUploadAction(req,res,identity);
   }
-  if(action==='admin'||action.startsWith('team-')){
+  if(action==='admin'||action.startsWith('team-')||action.startsWith('admin-console-')){
    let identity=data.user;
    if(!validUser(identity)){
     const result=await fetch(url+'/auth/v1/user',{headers:{apikey:key,Authorization:'Bearer '+data.access_token},signal:AbortSignal.timeout(6500),redirect:'error',cache:'no-store'});
@@ -76,6 +77,7 @@ export default async function handler(req,res){
    }
    const overview=validUser(identity)?adminOverview(identity):null;
    if(!overview)return res.status(403).json({error:'Acesso exclusivo de administradores.'});
+   if(action.startsWith('admin-console-'))return await consoleAction(req,res,identity);
    if(action!=='admin')return await adminTeamAction(req,res,identity,parseMembers(process.env.VIMO_TEAM_MEMBERS));
    return res.status(200).json(overview);
   }

@@ -1,3 +1,4 @@
+import {featureAllowed} from '../server/account/admin-console.js';
 import {guardRequest} from '../lib/request-guard.js';
 import {validSample,MAX_SAMPLE_BYTES} from '../shazam-sample.js';
 function clean(v,key){return typeof v==='string'&&v.trim()&&!v.includes(key)&&!/^https?:/i.test(v.trim())?v.trim().slice(0,240):''}
@@ -25,6 +26,7 @@ async function readJson(r){
  return JSON.parse(Buffer.concat(parts,len).toString('utf8'));
 }
 export default async function handler(req,res){
+ if(!await featureAllowed(req,res,'shazam'))return;
  if(!guardRequest(req,res,'shazam'))return;
  res.setHeader('Cache-Control','no-store');res.setHeader('X-Content-Type-Options','nosniff');
  if(req.method!=='POST'){res.setHeader('Allow','POST');return res.status(405).json({error:'Método inválido.'})}
