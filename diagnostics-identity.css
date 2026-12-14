@@ -1,0 +1,102 @@
+/* Final diagnostics theme: fixed VimoBR identity, independent of legacy console styles. */
+body.diagnostics-route{background:#000;color:#fff}
+html[data-vimo-theme=light] body.diagnostics-route{background:#fff;color:#000}
+body #panel-diagnostics{
+ --diag-bg:#000;--diag-ink:#fff;--diag-muted:#b6b6b6;--diag-surface:#111;--diag-line:#ffffff24;
+ --diag-violet:#7d39eb;--diag-lime:#c6ff33;--diag-accent:#bba0ff;--diag-soft:#ffffff0b;
+ --diag-memory:#bba0ff;--diag-storage:#c6ff33;--diag-fps:#bba0ff;--diag-network:#c6ff33;
+ --diag-chart-violet:#7d39eb;--diag-chart-lime:#c6ff33;--diag-chart-lavender:#bba0ff;--diag-chart-deep:#53219f;--diag-chart-neutral:#a1a1a1;--diag-chart-olive:#7b9e24;--diag-chart-track:#292929;
+ background:var(--diag-bg);color:var(--diag-ink);padding-bottom:64px;
+}
+html[data-vimo-theme=light] body #panel-diagnostics{
+ --diag-bg:#fff;--diag-ink:#111;--diag-muted:#515151;--diag-surface:#f5f5f5;--diag-line:#00000022;--diag-soft:#00000008;
+ --diag-accent:#6530c8;--diag-memory:#6530c8;--diag-storage:#486900;--diag-fps:#6530c8;--diag-network:#486900;
+ --diag-chart-violet:#7d39eb;--diag-chart-lime:#87b600;--diag-chart-lavender:#a987ee;--diag-chart-deep:#4c1b9d;--diag-chart-neutral:#777;--diag-chart-olive:#b5d95a;--diag-chart-track:#e4e4e4;
+}
+#panel-diagnostics:before{height:520px;background-image:none}
+#panel-diagnostics .diag-atmosphere{height:620px;opacity:.55}
+#panel-diagnostics .diag-aura-violet{--aura:#7d39eb30}
+#panel-diagnostics .diag-aura-mint{--aura:#c6ff3310}
+#panel-diagnostics .diag-aura-amber{--aura:#7d39eb18}
+#panel-diagnostics .diag-top{width:min(1220px,calc(100% - 40px));padding:12px 0;max-width:none;min-height:74px;border-color:var(--diag-line)}
+#panel-diagnostics .diag-top a,#panel-diagnostics .diag-top-label{color:var(--diag-muted)}
+#panel-diagnostics .diag-top a:hover{color:var(--diag-accent)}
+#panel-diagnostics .diag-content{width:min(1220px,calc(100% - 40px));max-width:none;padding:30px 0 0;margin:auto;color:var(--diag-ink)}
+#panel-diagnostics .diag-heading{grid-template-columns:minmax(0,1.35fr) minmax(180px,.65fr);gap:24px 32px;align-items:center;padding:clamp(26px,5vw,58px);margin:0 0 42px;min-height:290px;border-radius:22px;background:#7d39eb;color:#fff;isolation:isolate;overflow:hidden}
+#panel-diagnostics .diag-heading h1{font-size:clamp(38px,6vw,78px);line-height:1.01;letter-spacing:-.065em;color:#fff;margin:14px 0}
+#panel-diagnostics .diag-heading h1 em{color:#c6ff33}
+#panel-diagnostics .diag-heading :is(.diag-kicker,.diag-edition,.diag-intro p){color:#fff}
+#panel-diagnostics .diag-heading .diag-edition{border-color:#ffffff55}
+#panel-diagnostics .diag-kinetic{width:100%;max-width:350px;justify-self:center;margin:0}
+#panel-diagnostics .diag-kinetic:before{background:radial-gradient(ellipse,#ffffff24,transparent 70%)}
+#panel-diagnostics .diag-cube{--cube-color:#fff}
+#panel-diagnostics .diag-cube-small{--cube-color:#c6ff33}
+#panel-diagnostics .diag-face{background:linear-gradient(135deg,#ffffff3a,#29105238);border-color:#ffffffb0}
+#panel-diagnostics .diag-cube-small .diag-face{border-color:#c6ff33;background:linear-gradient(145deg,#c6ff3355,#30135e44)}
+#panel-diagnostics .diag-glass-sphere{background:radial-gradient(circle at 29% 24%,#fff 0,#c6ff33b0 17%,#c6ff3344 45%,#35196a66 74%,#c6ff33a0);border-color:#c6ff33aa}
+#panel-diagnostics .diag-sphere-small{background:radial-gradient(circle at 29% 24%,#fff,#d7c5ff90 40%,#462194)}
+#panel-diagnostics .diag-glass-prism{background:linear-gradient(140deg,#fff9,#c6ff3370);border-color:#fff8;box-shadow:7px 7px 0 #28134c44}
+#panel-diagnostics .diag-spatial-orbit{border-color:#ffffff55}
+#panel-diagnostics .diag-spatial-orbit.orbit-two{border-color:#c6ff3366}
+#panel-diagnostics .diag-actions{grid-column:1/-1;display:flex;justify-content:flex-start;gap:9px;margin:0;padding:16px 0 0;border-top:1px solid #ffffff40}
+#panel-diagnostics .diag-actions button{border:1px solid #ffffff55;background:#ffffff12;color:#fff;border-radius:10px;min-height:44px;padding:8px 14px;box-shadow:none}
+#panel-diagnostics .diag-actions button:before{display:none}
+#panel-diagnostics #diag-refresh{background:#c6ff33;color:#000;border-color:transparent;font-weight:700}
+#panel-diagnostics .diag-state{margin-right:auto;background:none;box-shadow:none;border:0;color:#fff;padding:5px 0}
+#panel-diagnostics .diag-state[data-live=true]:before{background:#c6ff33;box-shadow:0 0 8px #c6ff3355}
+#panel-diagnostics .diag-section-title{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin:0 0 20px}
+#panel-diagnostics .diag-section-title h2{font-size:clamp(26px,3.5vw,42px);letter-spacing:-.055em;line-height:1.1;margin:0;color:var(--diag-ink);font-weight:650}
+#panel-diagnostics .diag-section-title em{font:italic 1.12em/.9 Instrument Serif,Georgia,serif;color:var(--diag-accent)}
+#panel-diagnostics .diag-section-title span{font-size:12px;color:var(--diag-muted);text-align:right}
+#panel-diagnostics :is(.diag-summary,.diag-chart-grid,.diag-grid){border:0;background:none;gap:16px;margin:0 0 44px;perspective:none}
+#panel-diagnostics .diag-summary{grid-template-columns:repeat(4,minmax(0,1fr))}
+#panel-diagnostics :is(.diag-summary article,.diag-chart-card,.diag-grid article){background:var(--diag-surface);border:1px solid var(--diag-line);border-radius:18px;box-shadow:none;color:var(--diag-ink);backdrop-filter:none;-webkit-backdrop-filter:none;padding:clamp(18px,2.5vw,30px)}
+#panel-diagnostics :is(.diag-summary article,.diag-chart-card,.diag-grid article):after{background:none;box-shadow:none}
+#panel-diagnostics .diag-summary article{min-height:180px;gap:15px}
+#panel-diagnostics .diag-summary article>strong{color:var(--diag-ink);font-size:clamp(25px,3.1vw,39px);letter-spacing:-.055em}
+#panel-diagnostics .diag-metric-label span{color:var(--diag-ink);font-weight:600}
+#panel-diagnostics .diag-metric-label svg{color:var(--metric)}
+#panel-diagnostics .diag-summary small,#panel-diagnostics .diag-response-detail span,#panel-diagnostics .diag-response-detail strong{color:var(--diag-muted)}
+#panel-diagnostics .diag-summary .diag-metric-storage{background:#c6ff33;color:#000;border-color:#c6ff33;--metric:#253800}
+#panel-diagnostics .diag-metric-storage :is(.diag-metric-label span,.diag-metric-label svg,small)>*,#panel-diagnostics .diag-summary .diag-metric-storage :is(strong,small,.diag-metric-label span,.diag-metric-label svg){color:#142000}
+#panel-diagnostics .diag-metric-storage .diag-meter{background:#0002}
+#panel-diagnostics .diag-metric-storage .diag-meter i{background:#253800}
+#panel-diagnostics .diag-summary .diag-metric-fps{background:#fff;color:#000;border-color:#dedede;--metric:#6530c8}
+#panel-diagnostics .diag-summary .diag-metric-fps :is(strong,.diag-metric-label span){color:#111}
+#panel-diagnostics .diag-summary .diag-metric-fps small{color:#515151}
+#panel-diagnostics #diag-fps-chart{color:#6530c8}
+#panel-diagnostics .diag-summary .diag-metric-memory{--metric:var(--diag-memory)}
+#panel-diagnostics .diag-summary .diag-metric-network{--metric:var(--diag-network)}
+#panel-diagnostics .diag-meter{height:11px;border-radius:20px;background:var(--diag-chart-track);box-shadow:none}
+#panel-diagnostics .diag-meter i{border-radius:20px;background:var(--metric)}
+#panel-diagnostics .diag-chart-grid{grid-template-columns:repeat(12,minmax(0,1fr))}
+#panel-diagnostics .diag-distribution,#panel-diagnostics .diag-transfer-card{grid-column:span 7}
+#panel-diagnostics .diag-utilization,#panel-diagnostics .diag-load-card{grid-column:span 5}
+#panel-diagnostics .diag-wide{grid-column:1/-1}
+#panel-diagnostics .diag-chart-head h2,#panel-diagnostics .diag-grid h2{color:var(--diag-ink);font-weight:650}
+#panel-diagnostics :is(.diag-chart-head small,.diag-kicker,.diag-chart-note,.diag-legend span,.diag-dual-rings>div>small,.diag-ring small,.diag-grid dt,.diag-foot,.diag-scrub label){color:var(--diag-muted)}
+#panel-diagnostics :is(.diag-ring strong,.diag-legend strong,.diag-bar-row strong,.diag-scrub output,.diag-grid dd){color:var(--diag-ink)}
+#panel-diagnostics .diag-chart-head .diag-kicker{letter-spacing:.1em;font-size:10px}
+#panel-diagnostics .diag-legend>button{border-radius:10px;background:transparent;color:var(--diag-ink);box-shadow:none}
+#panel-diagnostics .diag-legend>button[aria-pressed=true],#panel-diagnostics .diag-legend>button:hover{background:var(--diag-soft);border-color:var(--diag-line)}
+#panel-diagnostics .diag-bar-track{background:var(--diag-chart-track);border-radius:8px;overflow:hidden}
+#panel-diagnostics .diag-bar-track i{border-radius:8px;box-shadow:none;background-image:none!important}
+#panel-diagnostics .diag-bar-track:after{opacity:.55}
+#panel-diagnostics .diag-bar-row>div:first-child{color:var(--diag-muted)}
+#panel-diagnostics .diag-bar-row[data-missing=true] strong{color:var(--diag-muted)}
+#panel-diagnostics .diag-history{color:var(--diag-accent)}
+#panel-diagnostics #diag-heap-line{stroke:var(--diag-chart-violet)}
+#panel-diagnostics #diag-heap-area{fill:var(--diag-chart-violet)}
+#panel-diagnostics #diag-heap-marker{stroke:var(--diag-ink)}
+#panel-diagnostics .diag-scrub button{border-radius:10px;color:var(--diag-ink);background:var(--diag-soft);border-color:var(--diag-line);box-shadow:none}
+#panel-diagnostics .diag-scrub button[aria-pressed=true]{color:#000;background:#c6ff33;border-color:#c6ff33}
+#panel-diagnostics .diag-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+#panel-diagnostics .diag-grid h2{border:0;padding:0;margin-bottom:18px;font-size:clamp(19px,2vw,25px)}
+#panel-diagnostics .diag-grid dt,#panel-diagnostics .diag-grid dd{padding:12px 0;border-top:1px solid var(--diag-line);overflow-wrap:anywhere}
+#panel-diagnostics .diag-foot{font-size:12px;max-width:90ch;padding:16px 0}
+#panel-diagnostics :is(.diag-chart-card,.diag-summary article)[data-tilting=true]{border-color:var(--diag-accent);box-shadow:0 12px 32px #0002}
+@media(hover:hover){#panel-diagnostics .diag-chart-card:hover{border-color:var(--diag-accent);background:var(--diag-surface)}#panel-diagnostics .diag-actions button:hover{transform:translateY(-2px)}#panel-diagnostics #diag-refresh:hover{background:#d9ff75}}
+@media(max-width:1000px){#panel-diagnostics .diag-summary{grid-template-columns:repeat(2,minmax(0,1fr))}#panel-diagnostics :is(.diag-distribution,.diag-utilization,.diag-load-card,.diag-transfer-card){grid-column:span 6}}
+@media(max-width:760px){#panel-diagnostics .diag-content,#panel-diagnostics .diag-top{width:calc(100% - 28px)}#panel-diagnostics .diag-content{padding-top:18px}#panel-diagnostics .diag-heading{grid-template-columns:minmax(0,1fr) minmax(80px,.35fr);padding:24px 20px;gap:14px 4px;min-height:0;margin-bottom:30px;border-radius:18px}#panel-diagnostics .diag-heading h1{font-size:clamp(33px,7.8vw,48px)}#panel-diagnostics .diag-intro p{font-size:12px}#panel-diagnostics .diag-kinetic{width:100%;max-width:135px}#panel-diagnostics .diag-spatial-scene{height:120px}#panel-diagnostics .diag-cube{--edge:45px}#panel-diagnostics .diag-cube-small{--edge:22px}#panel-diagnostics .diag-float-a,#panel-diagnostics .diag-float-d{display:none}#panel-diagnostics .diag-actions{gap:7px;flex-wrap:wrap}#panel-diagnostics .diag-state{flex-basis:100%}#panel-diagnostics .diag-actions button{font-size:11px;padding:7px 9px;min-height:42px}#panel-diagnostics .diag-section-title span{display:none}#panel-diagnostics :is(.diag-summary,.diag-chart-grid,.diag-grid){gap:10px;margin-bottom:32px}#panel-diagnostics .diag-summary article{padding:16px 13px;min-height:150px;border-radius:14px;gap:10px}#panel-diagnostics .diag-summary article>strong{font-size:clamp(20px,5.7vw,30px)}#panel-diagnostics .diag-metric-label span{font-size:12px}#panel-diagnostics .diag-chart-grid,#panel-diagnostics .diag-grid{grid-template-columns:1fr}#panel-diagnostics :is(.diag-distribution,.diag-utilization,.diag-load-card,.diag-transfer-card,.diag-wide){grid-column:1/-1}#panel-diagnostics :is(.diag-chart-card,.diag-grid article){padding:21px 17px;border-radius:15px}#panel-diagnostics .diag-chart-head{margin-bottom:20px}#panel-diagnostics .diag-history{height:200px}#panel-diagnostics .diag-columns{min-height:230px}#panel-diagnostics .diag-columns .diag-bar-track{min-height:160px}#panel-diagnostics .diag-atmosphere{display:none}}
+@media(max-width:350px){#panel-diagnostics .diag-heading{grid-template-columns:1fr}#panel-diagnostics .diag-kinetic{display:none}#panel-diagnostics .diag-summary article>strong{overflow-wrap:anywhere}}
+@media(prefers-reduced-motion:reduce){#panel-diagnostics *,#panel-diagnostics *:before,#panel-diagnostics *:after{animation:none!important;transition:none!important}}
