@@ -729,33 +729,32 @@ html[data-vimo-theme="light"] .vimo-home #recursos .feature-audio .feature-art >
 }
 
 
-/* Fluted glass V2 — the optical pattern is rasterized once, then only its
-   transform changes. Stationary vertical ribs; a breathing inverted-V glow.
+/* Fluted glass V3 — layered optical bloom, translated vertically without
+   scaling or changing the pitch of the original flutes.
    Text and original stock art are never filtered or animated by this layer. */
 .home-hero-shell { position:relative; isolation:isolate; overflow:clip; }
 html:not([data-vimo-theme="light"]) .home-hero-shell { background-color:var(--home-black); }
 html:not([data-vimo-theme="light"]) .home-hero-shell::before {
- content:""; position:absolute; inset:-8% 0 -12%; z-index:-2; pointer-events:none;
- background:url("/assets/home-fluted-v2.svg") center / 100% 100% no-repeat;
- transform:translateY(0) scaleY(1.04); opacity:.94;
+ content:""; position:absolute; inset:-20% 0 -20%; z-index:-2; pointer-events:none;
+ background:url("/assets/home-fluted-v3.svg") center / 100% 100% no-repeat;
+ transform:translate3d(0,0,0); opacity:.98;
 }
 html:not([data-vimo-theme="light"]) .home-hero-shell::after {
  content:""; position:absolute; inset:0; z-index:-1; pointer-events:none;
- background:linear-gradient(90deg,#0008 0%,#0005 38%,#0001 63%,transparent 85%),
+ background:linear-gradient(90deg,#000b 0%,#0008 38%,#0002 63%,transparent 85%),
             linear-gradient(0deg,#000 0%,transparent 19%);
 }
 .home-hero-shell[data-motion="running"]::before {
- animation:home-fluted-flow 11s cubic-bezier(.45,0,.55,1) infinite alternate;
+ animation:home-fluted-flow 5.8s cubic-bezier(.37,0,.63,1) infinite alternate;
  will-change:transform;
 }
 .home-hero-shell[data-motion="paused"]::before {
- animation:home-fluted-flow 11s cubic-bezier(.45,0,.55,1) infinite alternate;
+ animation:home-fluted-flow 5.8s cubic-bezier(.37,0,.63,1) infinite alternate;
  animation-play-state:paused;
 }
 @keyframes home-fluted-flow {
- 0% { transform:translateY(-4%) scaleY(1.02); }
- 50% { transform:translateY(3%) scaleY(1.13); }
- 100% { transform:translateY(7%) scaleY(.97); }
+ from { transform:translate3d(0,-12%,0); }
+ to { transform:translate3d(0,12%,0); }
 }
 html:not([data-vimo-theme="light"]) .home-hero-shell .home-intro em { color:var(--home-accent); }
 html:not([data-vimo-theme="light"]) .home-hero-shell .home-art::before { opacity:.08; }
@@ -776,7 +775,7 @@ html[data-vimo-theme="light"] .home-fluted-toggle { display:none; }
   background-size:max(100%,690px) 100%; background-position:58% center;
  }
  html:not([data-vimo-theme="light"]) .home-hero-shell::after {
-  background:linear-gradient(180deg,#0008 0%,#0009 27%,#0004 49%,transparent 68%),
+  background:linear-gradient(180deg,#000b 0%,#000a 27%,#0005 49%,transparent 68%),
              linear-gradient(0deg,#000 0%,transparent 15%);
  }
  .home-fluted-toggle { right:var(--gutter); bottom:3px; }

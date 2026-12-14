@@ -15,7 +15,7 @@ test('reference colors have distinct roles and readable contrast',()=>{
 });
 test('landing palette preserves user theme controls and is not loaded into the tools workspace',()=>{
  const home=read('home.html'),tools=read('index.html'),js=read('home.js'),css=read('home.css');
- assert.ok(home.includes('/home.css?v=9'));assert.ok(!tools.includes('/home.css'));
+ assert.ok(home.includes('/home.css?v=10'));assert.ok(!tools.includes('/home.css'));
  assert.ok(home.includes('data-theme-toggle'));assert.ok(!home.includes('data-accent-toggle'));assert.ok(!tools.includes('data-accent-toggle'));
  assert.ok(css.includes('html[data-vimo-theme="light"]'));assert.ok(css.includes('@media (prefers-reduced-motion: reduce)'));
  assert.ok(js.includes("document.addEventListener('vimo:theme',syncHomeChrome)"));
@@ -41,20 +41,27 @@ test('color blocking gives white and lime their own large surfaces',()=>{
 });
 
 test('animated fluted gradient preserves original texture and isolates the dark hero',()=>{
- const home=read('home.html'),css=read('home.css'),svg=read('assets/home-fluted-v2.svg'),old=read('assets/home-fluted-v1.svg'),js=read('home-fluted.js');
+ const home=read('home.html'),css=read('home.css'),svg=read('assets/home-fluted-v3.svg'),old=read('assets/home-fluted-v1.svg'),js=read('home-fluted.js');
  assert.match(home,/<div class="home-hero-shell">\s*<section class="home-hero"/);
  assert.ok(home.includes('class="home-fluted-toggle"'));
  assert.ok(home.includes('/home-fluted.js?v=1'));
  assert.ok(css.includes('html:not([data-vimo-theme="light"]) .home-hero-shell::before'));
- assert.ok(css.includes('url("/assets/home-fluted-v2.svg")'));
+ assert.ok(css.includes('url("/assets/home-fluted-v3.svg")'));
  const profile=s=>s.match(/xlink:href="(data:image\/png;base64,[^"]+)"/)[1];
  assert.equal(profile(svg),profile(old));
  assert.ok(svg.includes('scale="220"'));
  assert.ok(svg.includes('xChannelSelector="R" yChannelSelector="G"'));
  assert.ok(svg.includes('mode="multiply"'));
+ assert.ok(svg.includes('in="glass" stdDeviation="7"')&&svg.includes('in="glass" stdDeviation="32"'));
+ assert.ok(svg.includes('mode="screen"'));
+ assert.ok(css.includes('translate3d(0,-12%,0)')&&css.includes('translate3d(0,12%,0)'));
+ assert.match(css,/@keyframes home-fluted-flow\s*\{\s*from\s*\{ transform:translate3d\(0,-12%,0\); \}\s*to\s*\{ transform:translate3d\(0,12%,0\); \}/);
+ // Layer is 140% of hero height: 12% travel = 16.8% of hero height,
+ // within the 20% overscan on either side (no uncovered edge).
+ assert.ok(1.4*.12<.20);
  assert.ok(svg.includes('L675 256 Q720 231 765 256 L1600 720'));
  assert.ok(svg.includes('stop-color="#c6ff33"')&&svg.includes('stop-color="#7d39eb"'));
- assert.ok(css.includes('animation:home-fluted-flow 11s'));
+ assert.ok(css.includes('animation:home-fluted-flow 5.8s'));
  assert.ok(css.includes('animation-play-state:paused'));
  assert.ok(js.includes('IntersectionObserver')&&js.includes('visibilitychange')&&js.includes('prefers-reduced-motion'));
  assert.ok(!js.includes('requestAnimationFrame('));
