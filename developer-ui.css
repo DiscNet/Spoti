@@ -1,0 +1,210 @@
+/* VimoBr / developer surfaces. Fixed brand palette shared by Docs, API, Upload.
+   Scoped tokens deliberately leave generated images and account data untouched. */
+html:has(body.vimo-developer){
+ background:#000;color:#fff;color-scheme:dark;
+ --dev-black:#000000;--dev-white:#ffffff;--dev-violet:#7d39eb;--dev-lime:#c6ff33;
+ --dev-bg:#000000;--dev-ink:#ffffff;--dev-muted:#b6b6b6;--dev-accent:#bba0ff;
+ --dev-line:#ffffff26;--dev-panel:#161616;--dev-field:#242424;
+ --dev-error:#ffb4b4;--dev-ease:cubic-bezier(.18,.78,.22,1);
+}
+html[data-vimo-theme=light]:has(body.vimo-developer){
+ color-scheme:light;background:#f4f4f4;color:#000;
+ --dev-bg:#f4f4f4;--dev-ink:#000000;--dev-muted:#515151;--dev-accent:#6530c8;
+ --dev-line:#00000026;--dev-panel:#ffffff;--dev-field:#ececec;--dev-error:#a21f22;
+}
+body.vimo-developer{
+ --d-bg:var(--dev-bg);--d-panel:var(--dev-panel);--d-line:var(--dev-line);--d-muted:var(--dev-muted);
+ --d-accent:var(--dev-accent);--d-btn:var(--dev-lime);--d-btn-text:#000;--d-code:var(--dev-field);--d-green:var(--dev-accent);--d-error:var(--dev-error);--d-text:var(--dev-ink);
+ --u-bg:var(--dev-bg);--u-panel:var(--dev-panel);--u-line:var(--dev-line);--u-muted:var(--dev-muted);
+ --u-accent:var(--dev-accent);--u-button:var(--dev-lime);--u-onbutton:#000;
+ background:var(--dev-bg);color:var(--dev-ink);min-height:100dvh;
+ font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+}
+.vimo-developer :is(.docs-header,.upload-header){
+ max-width:none;min-height:64px;height:auto;padding:8px max(20px,calc((100% - 1140px)/2));
+ gap:20px;border-bottom:1px solid #ffffff24;background:#080808;color:#fff;
+}
+.vimo-developer :is(.docs-brand,.upload-brand){font-size:21px;letter-spacing:-.055em;gap:9px}
+.vimo-developer :is(.docs-brand,.upload-brand) span{color:var(--dev-lime)}
+.vimo-developer :is(.docs-header-label){color:#b6b6b6;border-color:#ffffff25}
+.vimo-developer :is(.docs-header,.upload-header)>a:not(.docs-brand,.upload-brand){
+ padding-inline:8px;white-space:nowrap;border-radius:7px;color:#f5f5f5;
+}
+.vimo-developer :is(.docs-catalog,.keys-main,.upload-shell){
+ max-width:1180px;padding:clamp(16px,3vw,32px) clamp(14px,3vw,28px) 48px;
+}
+.vimo-developer :is(.docs-catalog-heading,.keys-heading,.upload-heading){
+ position:relative;isolation:isolate;overflow:hidden;min-height:180px;
+ padding:clamp(22px,4vw,44px);margin:0 0 18px;
+ align-items:center;gap:18px;border:1px solid #ffffff26;border-radius:16px;
+ background:#080808;color:#fff;
+}
+.vimo-developer :is(.docs-catalog-heading,.keys-heading,.upload-heading)::before{
+ content:"";position:absolute;inset:0;z-index:-2;pointer-events:none;
+ background:url("/assets/home-fluted-v3.svg") center 42%/100% auto no-repeat;
+ opacity:.8;
+}
+.vimo-developer :is(.docs-catalog-heading,.keys-heading,.upload-heading)::after{
+ content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
+ background:linear-gradient(90deg,#000e 0%,#000b 42%,#0005 100%),linear-gradient(0deg,#0006,transparent);
+}
+.vimo-developer :is(.docs-catalog-heading,.keys-heading,.upload-heading) h1{
+ color:#fff;font-size:clamp(34px,5.6vw,66px);font-weight:680;letter-spacing:-.065em;line-height:1.06;margin:8px 0 10px;
+}
+.vimo-developer :is(.docs-catalog-heading,.keys-heading,.upload-heading) h1 span{color:var(--dev-lime)}
+.vimo-developer :is(.docs-eyebrow,.upload-kicker){color:#d7c5ff;font-size:10px;letter-spacing:.15em;margin:0}
+.vimo-developer :is(.docs-catalog-heading,.keys-heading,.upload-heading) p:last-child{font-size:14px;color:#e1e1e1;line-height:1.55;margin:0;max-width:49ch}
+.vimo-developer :is(.docs-manage-link,#keys-refresh,.upload-formats){
+ color:#000;background:var(--dev-lime);border:1px solid #c6ff33;min-height:44px;
+ padding:10px 16px;border-radius:9px;font-weight:650;font-size:12px;
+}
+.vimo-developer .upload-formats{display:flex;align-items:center;white-space:normal;line-height:1.5;max-width:180px}
+/* White work surfaces in both modes; localized tokens retain text contrast. */
+.vimo-developer :is(.docs-route,.docs-catalog-toolbar,.keys-section,.keys-secret,.upload-panel,.upload-history,.upload-notice,#keys-login){
+ color:#000;color-scheme:light;
+ --d-bg:#f1f1f1;--d-panel:#fff;--d-line:#00000024;--d-muted:#515151;--d-accent:#6530c8;--d-code:#efefef;--d-green:#000;--d-error:#a21f22;--d-text:#000;
+ --u-bg:#f1f1f1;--u-panel:#fff;--u-line:#00000024;--u-muted:#515151;--u-accent:#6530c8;
+ background:#fff;border:1px solid #00000024;border-radius:12px;
+}
+.vimo-developer :is(.docs-primary,.keys-primary,.upload-primary,.docs-download){
+ background:var(--dev-lime);color:#000;border:1px solid #0002;border-radius:8px;
+ min-height:44px;font-weight:680;
+}
+.vimo-developer :is(.docs-primary,.keys-primary,.upload-primary):disabled{
+ background:#e7e7e7;color:#555;border-color:#0002;opacity:1;
+}
+.vimo-developer :is(button,input,textarea,select){border-radius:7px}
+.vimo-developer :is(input:not([type=radio]):not([type=checkbox]):not([type=file]):not([type=color]),textarea,select){min-width:0}
+.vimo-developer :is(.docs-panel,.keys-section,.keys-secret,.upload-panel,.upload-history) :is(input,textarea,select):not([type=radio]):not([type=checkbox]):not([type=file]):not([type=color]){
+ background:#f1f1f1;color:#000;border-color:#0003;border-radius:7px;
+}
+.vimo-developer :is(button,a,input,textarea,select,summary):focus-visible{outline:2px solid #7d39eb;outline-offset:3px}
+.vimo-developer :is(.docs-header,.upload-header) a:focus-visible{outline-color:#c6ff33}
+.vimo-developer :is(.docs-copy-field button,.docs-example-head button,.keys-actions button,.upload-item-actions button,.upload-item-actions a){
+ background:#fff;color:#000;border:1px solid #0003;border-radius:7px;
+}
+.vimo-developer .docs-copy-field .keys-primary{background:var(--dev-lime);color:#000}
+.vimo-developer :is(.keys-actions button:last-child,.upload-item-actions [data-delete]){color:#a21f22}
+.vimo-developer :is(.docs-preview,#upload-result-image,.upload-item img,.upload-preview img){
+ background:#161616;border-color:#0002;border-radius:8px;
+}
+.vimo-developer .docs-preview{--d-muted:#b6b6b6}
+.vimo-developer :is(.docs-reference pre,.keys-section pre){
+ color:#e3d4ff;background:#111;border:1px solid #ffffff16;border-radius:8px;padding:14px;
+}
+.vimo-developer :is(.docs-reference pre,.keys-section pre) code{color:inherit}
+/* DOCS — compact white catalog with violet expanded route and lime method. */
+.vimo-docs .docs-catalog-toolbar{padding:8px 12px;margin-bottom:18px}
+.vimo-docs .docs-search{background:#f2f2f2;border-radius:7px;border-color:#0002}
+.vimo-docs .docs-search input{background:transparent;color:#000}
+.vimo-docs .docs-category-heading{padding:5px 2px 12px}
+.vimo-docs .docs-category-heading h2{font-size:15px;letter-spacing:.035em}
+.vimo-docs .docs-route{overflow:clip;margin-bottom:10px}
+.vimo-docs .docs-route-summary{background:#fff;color:#000;padding:13px 16px;min-height:65px;border-radius:11px}
+.vimo-docs .docs-route-identity strong{font-size:15px;font-weight:680}
+.vimo-docs .docs-method{background:var(--dev-lime);color:#000;border:0;border-radius:5px;padding:6px 8px}
+.vimo-docs .docs-route[open]>.docs-route-summary{
+ background:var(--dev-violet);color:#fff;border-radius:11px 11px 0 0;box-shadow:none;border-color:transparent;
+}
+.vimo-docs .docs-route[open]>.docs-route-summary :is(code,.docs-route-format,.docs-route-chevron){color:#fff}
+.vimo-docs .docs-route-content{padding:clamp(12px,2.5vw,22px)}
+.vimo-docs .docs-workspace{gap:16px}
+.vimo-docs .docs-panel{padding:12px;border:1px solid #0002;border-radius:9px;background:#fff}
+.vimo-docs .docs-panel-head{border-bottom:1px solid #0002;padding-bottom:6px;margin-bottom:12px}
+.vimo-docs .docs-panel-head>span{color:#6530c8;font-weight:650}
+.vimo-docs .docs-swatches label{border-radius:7px;background:#f4f4f4}
+.vimo-docs .docs-swatches label:has(input:checked){background:#c6ff334d;border-color:#677f22;box-shadow:none}
+.vimo-docs .docs-download{padding:8px 12px}
+.vimo-docs .docs-team-status{border-radius:6px;padding:10px 14px;border-left:3px solid #7d39eb;background:var(--dev-panel);color:var(--dev-ink)}
+.vimo-docs .docs-team-status[data-active=true]{background:#c6ff33;color:#000;border-left-color:#000}
+/* API — three deliberately different color blocks, then readable credential workspace. */
+.vimo-api .keys-stats{border:0;gap:10px;margin-bottom:18px}
+.vimo-api .keys-stats>div{padding:clamp(14px,2.8vw,26px);border:0;border-radius:12px;gap:8px;min-height:126px}
+.vimo-api .keys-stats>div:nth-child(1){background:var(--dev-lime);color:#000;--d-muted:#314000}
+.vimo-api .keys-stats>div:nth-child(2){background:var(--dev-violet);color:#fff;--d-muted:#fff}
+.vimo-api .keys-stats>div:nth-child(3){background:#fff;color:#000;--d-muted:#515151}
+.vimo-api .keys-stats span{font-size:12px;font-weight:650}
+.vimo-api .keys-stats strong{font-size:clamp(22px,3.2vw,40px);letter-spacing:-.045em}
+.vimo-api .keys-stats>div:last-child strong{font-size:clamp(13px,2vw,21px)}
+.vimo-api :is(.keys-section,.keys-secret,#keys-login){padding:clamp(14px,2.8vw,24px);margin-top:14px}
+.vimo-api .keys-section h2,.vimo-api .keys-secret h2{font-size:19px;letter-spacing:-.035em}
+.vimo-api .keys-secret{border:2px solid var(--dev-violet)}
+.vimo-api .keys-row{padding:14px 0}
+.vimo-api .keys-row:last-child{border-bottom:0}
+.vimo-api .keys-link{color:#6530c8;font-weight:650}
+.vimo-api .keys-status[data-error=true]{color:var(--dev-error)}
+/* UPLOAD — a generous lime file target, violet result identity, white library. */
+.vimo-upload :is(.upload-panel,.upload-history){padding:clamp(16px,2.7vw,25px)}
+.vimo-upload .upload-panel-head h2{font-size:20px}
+.vimo-upload .upload-drop{
+ background:linear-gradient(150deg,#d9ff79,var(--dev-lime));color:#000;
+ border:1px solid #0004;border-radius:12px;min-height:218px;
+}
+.vimo-upload .upload-drop small{color:#314000}
+.vimo-upload .upload-drop[data-drag=true]{background:#e4ffa1;border-color:#6530c8;outline:2px solid #6530c8;outline-offset:3px}
+.vimo-upload .upload-result-panel .upload-panel-head{
+ margin:-10px -10px 15px;padding:15px 13px;background:var(--dev-violet);color:#fff;border-radius:8px;
+}
+.vimo-upload .upload-result-panel .upload-panel-head>span{color:#fff}
+.vimo-upload .upload-empty{background:#f3f3f3;border:1px dashed #0003;border-radius:9px;min-height:210px;padding:18px}
+.vimo-upload .upload-empty span{color:#6530c8}
+.vimo-upload .upload-item{border-radius:9px;overflow:hidden;background:#f7f7f7}
+.vimo-upload .upload-item img{border-radius:0}
+.vimo-upload .upload-status[data-error=true]{color:var(--dev-error)}
+.vimo-upload .upload-actions a{min-height:44px;display:inline-flex;align-items:center}
+.vimo-upload progress{accent-color:#6530c8}
+/* Motion is compositor-oriented; no animated backdrop blur or duplicated content. */
+html[data-dev-motion=on] .vimo-developer :is(button,a[href],summary,.upload-drop,.docs-swatches label){
+ transition:scale 200ms var(--dev-ease),opacity 170ms var(--dev-ease),background-color 160ms ease,color 160ms ease,border-color 160ms ease;
+}
+html[data-dev-motion=on] .vimo-developer :is(button,a[href],summary,.upload-drop,.docs-swatches label):active:not(:disabled){scale:.98;transition-duration:80ms}
+html[data-dev-motion=on] .vimo-developer :is(input,textarea,select){transition:border-color 160ms ease,background-color 160ms ease}
+html[data-dev-motion=on] .vimo-docs .docs-route-chevron{transition:transform 260ms var(--dev-ease),color 160ms ease}
+html[data-dev-motion=on] .vimo-docs .docs-route[open] .docs-route-content{animation:dev-content-in 250ms var(--dev-ease)}
+@keyframes dev-content-in{from{opacity:.25;scale:.992}to{opacity:1;scale:1}}
+@supports (interpolate-size:allow-keywords) and (content-visibility:hidden) and (transition-behavior:allow-discrete){
+ html[data-dev-motion=on] .vimo-docs .docs-route{interpolate-size:allow-keywords}
+ html[data-dev-motion=on] .vimo-docs .docs-route::details-content{
+  block-size:0;opacity:0;overflow:clip;
+  transition:block-size 280ms var(--dev-ease),opacity 200ms ease,content-visibility 280ms allow-discrete;
+ }
+ html[data-dev-motion=on] .vimo-docs .docs-route[open]::details-content{block-size:auto;opacity:1}
+ html[data-dev-motion=on] .vimo-docs .docs-route[open] .docs-route-content{animation:none}
+}
+@media(hover:hover) and (pointer:fine){
+ .vimo-developer :is(.docs-primary,.keys-primary,.upload-primary,.docs-manage-link,#keys-refresh):not(:disabled):hover{background:#d8ff71}
+ .vimo-developer :is(.docs-header,.upload-header)>a:not(.docs-brand,.upload-brand):hover{background:#ffffff14}
+ .vimo-developer .docs-route:not([open])>.docs-route-summary:hover{background:#f2f2f2}
+}
+@media(max-width:690px){
+ .vimo-developer :is(.docs-header,.upload-header){padding:8px 12px;gap:8px}
+ .vimo-developer :is(.docs-header,.upload-header)>a:not(.docs-brand,.upload-brand){font-size:11px;padding-inline:4px}
+ .vimo-developer :is(.docs-brand,.upload-brand){font-size:18px;margin-right:auto}
+ .vimo-developer .docs-header-label{display:none}
+ .vimo-developer :is(.docs-catalog-heading,.keys-heading,.upload-heading){align-items:flex-start;flex-direction:column;padding:20px;min-height:172px;gap:12px;border-radius:12px}
+ .vimo-developer :is(.docs-catalog-heading,.keys-heading,.upload-heading)::before{background-size:max(660px,100%) auto;background-position:60% 42%}
+ .vimo-developer :is(.docs-catalog-heading,.keys-heading,.upload-heading)::after{background:linear-gradient(90deg,#000d,#0008),linear-gradient(0deg,#0005,transparent)}
+ .vimo-developer :is(.docs-catalog-heading,.keys-heading,.upload-heading) h1{font-size:clamp(32px,9vw,48px)}
+ .vimo-developer .upload-formats{max-width:none;min-height:36px}
+ .vimo-api .keys-stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ .vimo-api .keys-stats>div{min-height:105px}
+ .vimo-api .keys-stats>div:last-child{grid-column:1/-1;min-height:78px}
+ .vimo-docs .docs-route-summary{padding:10px 9px;gap:8px}
+ .vimo-docs .docs-route-content{padding:10px}
+ .vimo-docs .docs-panel{padding:10px}
+ .vimo-upload .upload-drop{min-height:170px}
+ .vimo-upload .upload-empty{min-height:145px}
+}
+@media(max-width:360px){
+ .vimo-developer :is(.docs-header,.upload-header){gap:4px}
+ .vimo-developer :is(.docs-header,.upload-header)>a:not(.docs-brand,.upload-brand){font-size:10px}
+ .vimo-developer .docs-copy-field{flex-wrap:wrap}
+ .vimo-developer .docs-copy-field input{flex-basis:100%}
+}
+@media(prefers-reduced-motion:reduce){
+ .vimo-developer *{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+}
+@media(forced-colors:active),(prefers-contrast:more){
+ .vimo-developer :is(.docs-catalog-heading,.keys-heading,.upload-heading)::before,.vimo-developer :is(.docs-catalog-heading,.keys-heading,.upload-heading)::after{display:none}
+ .vimo-developer :is(.docs-primary,.keys-primary,.upload-primary,.docs-route,.keys-stats>div,.upload-drop){border:1px solid currentColor}
+}
