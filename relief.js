@@ -98,7 +98,7 @@
    if(!site||!pane||!canvas)return;
    const ctx=canvas.getContext('2d');if(!ctx)return;
    const reduced=matchMedia('(prefers-reduced-motion: reduce)'),contrast=matchMedia('(prefers-contrast: more)'),forced=matchMedia('(forced-colors: active)');
-   const saveData=Boolean(navigator.connection?.saveData),compact=matchMedia('(max-width: 720px)');
+   const saveData=Boolean(navigator.connection?.saveData),compact=matchMedia('(max-width:720px),(pointer:coarse)');
    let frame=0,last=0,lastPaint=-Infinity,time=0,dirty=true,inView=true,geometry=null,desired=null,touchId=null,amount=0,px=0,py=0,paintCost=0;
    let tileMap=new Map(),visibleTiles=[],tileSize=0,previousHeight=0;
    const tileKey=(c,r)=>c+':'+r;
@@ -116,8 +116,8 @@
      tileMap=next;visibleTiles=Array.from(next.values());previousHeight=height;
    }
    function allowed(){return !document.hidden&&!contrast.matches&&!forced.matches}
-   function moving(){return inView&&allowed()&&!reduced.matches&&!saveData&&document.documentElement.dataset.motion==='playing'}
-   function schedule(){if(!frame)frame=requestAnimationFrame(render)}
+   function moving(){return !compact.matches&&inView&&allowed()&&!reduced.matches&&!saveData&&document.documentElement.dataset.motion==='playing'}
+   function schedule(){if(!compact.matches&&!frame)frame=requestAnimationFrame(render)}
    function measure(){
      const r=pane.getBoundingClientRect(),cell=(compact.matches?23:30)*1.12;
      const scale=pane.offsetWidth?r.width/pane.offsetWidth:1;
@@ -193,7 +193,7 @@
      ctx.globalAlpha=1;pane.dataset.rendered='true';
    }
    function render(now){
-     frame=0;if(!allowed()||!inView){last=0;return}
+     frame=0;if(compact.matches||!allowed()||!inView){last=0;return}
      const active=moving(),interval=Math.max(compact.matches?1000/14:1000/24,Math.min(125,paintCost*3));
      if((active||dirty)&&now-lastPaint<interval-1){schedule();return}
      if(dirty){if(!measure()){last=0;return}dirty=false}
@@ -246,7 +246,7 @@
    if('IntersectionObserver' in window){const visibility=new IntersectionObserver(([entry])=>{inView=entry.isIntersecting;sync()});visibility.observe(pane)}
    document.addEventListener('vimo:theme',()=>{const next=document.documentElement.dataset.vimoAccent||'purple';if(next!==accent){accent=next;atlas=null;building=null;clearTimeout(buildTimer);delete pane.dataset.rendered;invalidate()}});
    document.addEventListener('spoti:motion',sync);document.addEventListener('visibilitychange',sync);
-   for(const q of [reduced,contrast,forced])q.addEventListener?.('change',sync);
+   for(const q of [reduced,contrast,forced,compact])q.addEventListener?.('change',sync);
    window.addEventListener('pagehide',()=>{if(frame)cancelAnimationFrame(frame);frame=0;last=0});
    window.addEventListener('pageshow',invalidate);
    invalidate();

@@ -1,116 +1,100 @@
-/* VimoBr interaction motion — presentation only; never invokes actions or requests. */
+/* Motion V2: immediate state changes and compositor-only interaction feedback. */
 (()=>{
  'use strict';
  if(!document.body.classList.contains('vimo-workspace'))return;
- const root=document.documentElement,reduce=matchMedia('(prefers-reduced-motion: reduce)');
+ const root=document.documentElement,reduce=matchMedia('(prefers-reduced-motion: reduce)'),compact=matchMedia('(max-width:760px),(pointer:coarse)');
  const scope='#work-main,#studio-header,#work-picker,#work-finder,#vimo-side-menu,#ai-panel,#music-dock';
- const controlSelector='button,a[href],[role="button"],input[type="button"],input[type="submit"],summary,label[for]';
- const results='#result,#spotify-album-result,#insta-result,#insta-audio-result,#local-audio-result,#shazam-result,#nick-result,#youtube-result,#tiktok-result,#cut-result,#vl-result,#spotify-search-results,#youtube-search-results,#ai-history';
+ const buttons='button,a[href],[role="button"],input[type="button"],input[type="submit"],summary,label[for]';
  const lists='#work-options,#work-matches,#spotify-search-results,#youtube-search-results,#lab-search-results,#ai-messages,#ai-history-list';
- const animations=new Map(),pressed=new Map(),effects=new Set();
+ const ease='cubic-bezier(.18,.78,.22,1)',motions=new Map(),pressed=new Map();
  const enabled=()=>root.dataset.motion==='playing'&&!document.hidden&&!reduce.matches;
  const visible=el=>el?.isConnected&&!el.closest('[hidden]')&&el.getClientRects().length>0;
- const ease='cubic-bezier(.2,.75,.22,1)';
- function stop(el){const a=animations.get(el);if(a){animations.delete(el);a.cancel()}}
- function animate(el,frames,options={}){
-  if(!enabled()||!visible(el)||typeof el.animate!=='function')return null;
-  stop(el);
-  if(animations.size>=24){const first=animations.keys().next().value;stop(first)}
-  let a;
-  try{a=el.animate(frames,{duration:330,easing:ease,...options})}catch{return null}
-  animations.set(el,a);
-  const cleanup=()=>{if(animations.get(el)===a)animations.delete(el)};
-  a.finished.then(cleanup,cleanup);return a;
- }
- function release(id){
-  const el=pressed.get(id);pressed.delete(id);
-  if(el&&![...pressed.values()].includes(el))el.removeAttribute('data-ui-pressed');
+ const limit=()=>compact.matches?8:15;
+ function stop(el){const a=motions.get(el);if(a){motions.delete(el);a.cancel()}}
+ function animate(el,frames,opts={}){
+  if(!enabled()||!visible(el)||typeof el.animate!=='function')return;
+  stop(el);while(motions.size>=limit())stop(motions.keys().next().value);
+  let a;try{a=el.animate(frames,{duration:250,easing:ease,...opts})}catch{return}
+  motions.set(el,a);const done=()=>{if(motions.get(el)===a)motions.delete(el)};
+  a.finished.then(done,done);return a
  }
  function control(target){
-  const el=target?.closest?.(controlSelector);
-  if(!el||!el.closest(scope)||el.closest('[inert]')||el.matches(':disabled,[aria-disabled="true"],[aria-busy="true"]'))return null;
-  // Do not interfere with editor drags, range controls, or game/media surfaces.
-  if(el.closest('canvas,iframe,video,audio')||el.matches('label[for]')&&!el.querySelector('svg')&&!el.classList.contains('local-file-label')&&!el.matches('.lab-drop,.upscale-file-drop'))return null;
+  const el=target?.closest?.(buttons);
+  if(!el||!el.closest(scope)||el.closest('[inert],canvas,iframe,video,audio')||el.matches(':disabled,[aria-disabled="true"],[aria-busy="true"]'))return null;
   return el;
  }
- function clear(){
-  for(const id of [...pressed.keys()])release(id);
-  for(const el of [...animations.keys()])stop(el);
-  for(const fx of effects){fx.animation?.cancel();fx.node.remove()}
-  effects.clear();
+ function release(id,settle=true){
+  const el=pressed.get(id);pressed.delete(id);if(!el)return;
+  el.removeAttribute('data-ui-pressed');
+  if(settle&&enabled()&&visible(el)&&!el.matches('label,summary,input'))animate(el,[{scale:'.965'},{scale:'1.014',offset:.55},{scale:'1'}],{duration:235});
  }
+ function clear(){for(const id of [...pressed.keys()])release(id,false);for(const el of [...motions.keys()])stop(el)}
  function sync(){if(!enabled())clear()}
  document.addEventListener('pointerdown',e=>{
   if(!enabled()||e.button!==0||!e.isPrimary)return;
   const el=control(e.target);if(!el)return;
-  release(e.pointerId);pressed.set(e.pointerId,el);el.setAttribute('data-ui-pressed','');
+  stop(el);release(e.pointerId,false);pressed.set(e.pointerId,el);el.setAttribute('data-ui-pressed','');
  },{capture:true,passive:true});
- for(const type of ['pointerup','pointercancel','lostpointercapture'])document.addEventListener(type,e=>release(e.pointerId),{capture:true,passive:true});
- // A clipped optical highlight at the actual tap coordinates. A top-level
- // dialog must keep its effect inside the top layer; ordinary effects use a
- // fixed overlay in the body. No layout change to the button itself.
- function flare(el,e){
-  const r=el.getBoundingClientRect();
-  if(!r.width||!r.height||r.width>innerWidth*1.1||r.height>240)return;
-  while(effects.size>=5){const oldest=effects.values().next().value;oldest.animation?.cancel();oldest.node.remove();effects.delete(oldest)}
-  const layer=document.createElement('span'),light=document.createElement('span');
-  layer.className='vimo-tap-light';light.className='vimo-tap-core';layer.setAttribute('aria-hidden','true');
-  const radius=getComputedStyle(el).borderRadius;
-  const x=e.detail===0?r.width/2:Math.max(0,Math.min(r.width,e.clientX-r.left));
-  const y=e.detail===0?r.height/2:Math.max(0,Math.min(r.height,e.clientY-r.top));
-  const size=Math.min(360,Math.max(65,Math.hypot(r.width,r.height)*1.8));
-  Object.assign(layer.style,{left:r.left+'px',top:r.top+'px',width:r.width+'px',height:r.height+'px',borderRadius:radius});
-  Object.assign(light.style,{left:x+'px',top:y+'px',width:size+'px',height:size+'px'});
-  layer.append(light);
-  const top=el.closest('dialog[open],#ai-panel:popover-open');
-  (top||document.body).append(layer);
-  // Some dialog styles establish a fixed containing block. Avoid a misplaced
-  // decoration when the browser has not positioned the overlay at the target.
-  const placed=layer.getBoundingClientRect();
-  if(Math.abs(placed.left-r.left)>3||Math.abs(placed.top-r.top)>3){layer.remove();return}
-  if(typeof light.animate!=='function'){layer.remove();return}
-  let a;try{a=light.animate([{transform:'translate(-50%,-50%) scale(.14)',opacity:.8},{transform:'translate(-50%,-50%) scale(1)',opacity:.35,offset:.6},{transform:'translate(-50%,-50%) scale(1.15)',opacity:0}],{duration:430,easing:ease})}catch{layer.remove();return}
-  const fx={node:layer,animation:a};effects.add(fx);
-  const done=()=>{layer.remove();effects.delete(fx)};a.finished.then(done,done);
- }
+ document.addEventListener('pointerup',e=>release(e.pointerId),{capture:true,passive:true});
+ for(const type of ['pointercancel','lostpointercapture'])document.addEventListener(type,e=>release(e.pointerId,false),{capture:true,passive:true});
  document.addEventListener('click',e=>{
-  if(!enabled())return;const el=control(e.target);if(!el)return;
-  flare(el,e);
-  // Separate icon motion from the existing travelling glass indicator.
-  const icon=el.querySelector(':scope > svg:not(.glass-traveller svg),:scope > span > svg');
-  if(icon&&!el.matches('.category-tab,.tool-tab')&&!el.closest('.lab-stage,.vl-stage'))animate(icon,[{scale:'.91'},{scale:'1.09',offset:.56},{scale:'1'}],{duration:260});
+  if(!enabled()||e.detail!==0||!e.isTrusted)return;
+  const el=control(e.target);if(el)animate(el,[{scale:'.97'},{scale:'1'}],{duration:190});
  },{capture:true,passive:true});
- function reveal(el,delay=0){
-  return animate(el,[{opacity:.45,translate:'0 9px'},{opacity:1,translate:'0 0'}],{duration:340,delay,fill:'backwards'});
+ function capture(){
+  if(!enabled())return null;
+  const nodes=[...document.querySelectorAll('#work-category,#work-tool,#studio-header .category-tab:not([hidden]),#studio-header .tool-tab:not([hidden])')].filter(visible).slice(0,12);
+  return new Map(nodes.map(el=>[el,{rect:el.getBoundingClientRect(),text:el.textContent}]));
  }
- // Only real result reveals and newly inserted list items; never animate every
- // streaming text mutation, every editor pixel, or every status update.
- const observer=new MutationObserver(records=>{
+ function enterPanel(panel,previous){
   if(!enabled())return;
-  const nodes=new Set(),groups=new Map();
-  for(const record of records){
-   const el=record.target;if(!(el instanceof Element))continue;
-   if(record.type==='attributes'){
-    if(record.attributeName==='hidden'&&el.matches(results)&&!el.hidden)nodes.add(el);
-    if(record.attributeName==='aria-invalid'&&el.getAttribute('aria-invalid')==='true'&&el.matches('input,textarea,select'))animate(el,[{translate:'0 0'},{translate:'-4px 0',offset:.24},{translate:'3px 0',offset:.56},{translate:'0 0'}],{duration:230});
-   }else if(el.matches(lists)){
-    let group=groups.get(el);if(!group){group=new Set();groups.set(el,group)}
-    for(const child of record.addedNodes)if(child instanceof HTMLElement&&group.size<7)group.add(child);
+  queueMicrotask(()=>{
+   if(!enabled()||!visible(panel))return;
+   const changes=[];
+   for(const [el,old] of previous||[]){
+    if(!visible(el))continue;
+    const r=el.getBoundingClientRect(),dx=old.rect.left-r.left,dy=old.rect.top-r.top;
+    if(Math.abs(dx)+Math.abs(dy)>1&&Math.abs(dx)<240&&Math.abs(dy)<60)changes.push({el,dx,dy});
+    else if(old.text!==el.textContent){const label=el.querySelector('span');if(label)changes.push({el:label,dx:0,dy:0,label:true})}
    }
+   animate(panel,[{opacity:.52,scale:'.988'},{opacity:1,scale:'1'}],{duration:270});
+   for(const {el,dx,dy,label} of changes.slice(0,4))animate(el,label?[{opacity:.4,scale:'.93'},{opacity:1,scale:'1'}]:[{translate:dx+'px '+dy+'px'},{translate:'0 0'}],{duration:250});
+  });
+ }
+ function reveal(el,delay=0){return animate(el,[{opacity:.25,scale:'.982'},{opacity:1,scale:'1'}],{duration:265,delay,fill:'backwards'})}
+ const stateObserver=new MutationObserver(records=>{
+  if(!enabled())return;
+  const reveals=new Set(),states=new Set();
+  for(const rec of records){
+   const el=rec.target;if(!(el instanceof HTMLElement)||!visible(el))continue;
+   if(rec.attributeName==='hidden'&&!el.hidden&&!el.matches('[role="tabpanel"],.tool-tab,.glass-traveller')&&!el.closest('canvas,video,audio,iframe'))reveals.add(el);
+   else if(rec.attributeName==='aria-invalid'&&el.getAttribute('aria-invalid')==='true')states.add(el);
+   else if(['aria-pressed','aria-selected','aria-expanded','aria-busy'].includes(rec.attributeName)&&el.getAttribute(rec.attributeName)!==rec.oldValue&&!el.matches('.category-tab,.tool-tab'))states.add(el);
   }
-  for(const el of nodes)reveal(el);
-  for(const group of groups.values()){let i=0;for(const el of group)reveal(el,i++*27)}
+  let count=0;for(const el of reveals){if(count>=4)break;if([...reveals].some(other=>other!==el&&other.contains(el)))continue;reveal(el);count++}
+  for(const el of [...states].slice(0,3)){
+   if(el.hasAttribute('data-ui-pressed'))continue;
+   const icon=el.querySelector(':scope > svg,:scope > span > svg');
+   if(icon)animate(icon,[{scale:'.85',opacity:.65},{scale:'1',opacity:1}],{duration:220});
+   else animate(el,[{opacity:.72},{opacity:1}],{duration:170})
+  }
  });
- for(const el of document.querySelectorAll(scope))observer.observe(el,{subtree:true,childList:true,attributes:true,attributeFilter:['hidden','aria-invalid']});
- document.addEventListener('spoti:motion',sync);
- document.addEventListener('visibilitychange',sync);
- reduce.addEventListener?.('change',sync);
- window.addEventListener('blur',()=>{for(const id of [...pressed.keys()])release(id)});
+ for(const el of document.querySelectorAll(scope))stateObserver.observe(el,{subtree:true,attributes:true,attributeOldValue:true,attributeFilter:['hidden','aria-invalid','aria-pressed','aria-selected','aria-expanded','aria-busy']});
+ const listObserver=new MutationObserver(records=>{
+  if(!enabled())return;
+  const items=new Set();
+  for(const r of records)for(const node of r.addedNodes)if(node instanceof HTMLElement&&items.size<4&&visible(node))items.add(node);
+  let i=0;for(const el of items)reveal(el,i++*20);
+ });
+ for(const el of document.querySelectorAll(lists))listObserver.observe(el,{childList:true});
+ document.addEventListener('change',e=>{
+  if(!enabled())return;
+  const el=e.target;if(!el?.closest?.(scope))return;
+  if(el.matches('input[type=checkbox],input[type=radio],select'))animate(el,[{scale:'.94'},{scale:'1'}],{duration:180});
+ },{passive:true});
+ document.addEventListener('spoti:motion',sync);document.addEventListener('visibilitychange',sync);
+ reduce.addEventListener?.('change',sync);compact.addEventListener?.('change',clear);
+ window.addEventListener('blur',()=>{for(const id of [...pressed.keys()])release(id,false)});
  window.addEventListener('pagehide',clear);
- // Navigation owns state. Presentation can be cancelled without leaving any
- // inline transforms, hidden states or focus changes behind.
- window.VimoToolMotion=Object.freeze({enabled,stop,
-  enterPanel(el){return animate(el,[{opacity:.25,translate:'0 13px'},{opacity:1,translate:'0 0'}],{duration:340})},
-  exitPanel(el){return animate(el,[{opacity:1,translate:'0 0'},{opacity:.18,translate:'0 -5px'}],{duration:105,easing:'cubic-bezier(.4,0,1,1)',fill:'forwards'})}
- });
+ window.VimoToolMotion=Object.freeze({enabled,stop,capture,enterPanel});
 })();

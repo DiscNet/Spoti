@@ -127,11 +127,11 @@
    if(!pane||!canvas||!site||!header)return;
    const ctx=canvas.getContext('2d',{alpha:false});if(!ctx)return;
    const contrast=matchMedia('(prefers-contrast: more)'),transparency=matchMedia('(prefers-reduced-transparency: reduce)'),forced=matchMedia('(forced-colors: active)'),reduced=matchMedia('(prefers-reduced-motion: reduce)');
-   const saveData=navigator.connection?.saveData;
+   const saveData=navigator.connection?.saveData,compact=matchMedia('(max-width:720px),(pointer:coarse)');
    const spill=Array.from({length:9},()=>[21,18,27]);
    let profile=null,frame=0,lastKey='',draw=null,imageData=null,visible=true,dirty=true,elapsed=0,lastTick=0,lastPaint=-Infinity,lastSpill=-Infinity,paintCost=0,needsBounds=true,worker=null,pending=false,epoch=0,timeout=0,cssWidth=0;
    function allowed(){return !document.hidden&&!contrast.matches&&!transparency.matches&&!forced.matches}
-   function moving(){return allowed()&&visible&&!saveData&&!reduced.matches&&document.documentElement.dataset.motion==='playing'}
+   function moving(){return !compact.matches&&allowed()&&visible&&!saveData&&!reduced.matches&&document.documentElement.dataset.motion==='playing'}
    function syncBounds(){
      const bounds=site.getBoundingClientRect();
      const siteTop=bounds.top;
@@ -227,7 +227,7 @@
    if('ResizeObserver' in window){const observer=new ResizeObserver(invalidate);observer.observe(header);if(topbar)observer.observe(topbar);}
    else window.addEventListener('resize',invalidate,{passive:true});
    if('IntersectionObserver' in window){const observer=new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;sync()});observer.observe(pane);}
-   for(const query of [contrast,transparency,forced,reduced])query.addEventListener?.('change',()=>{dirty=true;sync()});
+   for(const query of [contrast,transparency,forced,reduced,compact])query.addEventListener?.('change',()=>{dirty=true;sync()});
    document.addEventListener('visibilitychange',sync);
    document.addEventListener('vimo:theme',()=>{dirty=true;lastSpill=-Infinity;delete pane.dataset.rendered;schedule()});
    document.addEventListener('spoti:motion',sync);

@@ -57,7 +57,7 @@ test('optimized GPU reuses texture and worker is an actual pixel fallback',()=>{
  assert.ok(worker.includes('postMessage({id,key,serial,cw,ch,out:out.buffer}'));
 });
 
-test('mobile uses direct composited canvases, limits render work and morphs the lower navigation frame',()=>{
+test('desktop retains direct composited canvases; mobile has a lighter material fallback',()=>{
  const gpu=readFileSync(new URL('../liquid-glass-optical-gpu.js',import.meta.url),'utf8');
  const css=readFileSync(new URL('../liquid-glass.css',import.meta.url),'utf8');
  assert.ok(!gpu.includes('ctx.drawImage(surface'));

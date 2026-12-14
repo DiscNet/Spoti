@@ -296,12 +296,12 @@
   }
   let lastPixelPaint=-Infinity,pixelTimer=0;
   function schedulePixels(){
-    if(pixelsFrame||pixelTimer||document.hidden)return;
+    if(compact.matches||pixelsFrame||pixelTimer||document.hidden)return;
     const interval=compact.matches?1000/24:1000/45;
     const wait=interval-(performance.now()-lastPixelPaint);
     if(wait>3){pixelTimer=setTimeout(()=>{pixelTimer=0;schedulePixels()},wait);return}
     pixelsFrame=requestAnimationFrame(()=>{
-      pixelsFrame=0;if(document.hidden)return;
+      pixelsFrame=0;if(compact.matches||document.hidden)return;
       lastPixelPaint=performance.now();
       const begin=performance.now();
       // Read the common source bounds and composite its tint only once per optical frame.
@@ -346,7 +346,7 @@
   function paint(state){
     const [l,r,t,b]=state.edges;
     const w=Math.max(1,r-l),h=Math.max(1,b-t);
-    if(state.opticalSelection){
+    if(state.opticalSelection||compact.matches){
       // Bake the target geometry once, then stretch that same optical surface during the spring.
       // This avoids generating five displacement maps for every animation frame.
       const tw=Math.max(1,state.target[1]-state.target[0]),th=Math.max(1,state.target[3]-state.target[2]);
@@ -420,7 +420,7 @@
     if(!toolBar||!toolBar.parentElement.clientWidth)return;
     const next=naturalToolWidth(toolBar);
     if(next===morphTarget)return;
-    const animate=morphTarget>0&&canMove()&&typeof toolBar.animate==='function';
+    const animate=!compact.matches&&morphTarget>0&&canMove()&&typeof toolBar.animate==='function';
     morphTarget=next;toolBar.dataset.glassWidth=String(next);
     if(!animate){
       toolBar.style.transition='none';toolBar.style.width=next+'px';
@@ -469,9 +469,9 @@
   }
   // v7 optical thumb: the native range remains the accessible and interactive input.
   const ranges=new Map(),rangeQueue=new Set();let rangeFrame=0;
-  function queueRange(input){if(!input)return;rangeQueue.add(input);if(!rangeFrame)rangeFrame=requestAnimationFrame(()=>{rangeFrame=0;for(const el of rangeQueue)paintRange(el);rangeQueue.clear()});}
+  function queueRange(input){if(!input||compact.matches)return;rangeQueue.add(input);if(!rangeFrame)rangeFrame=requestAnimationFrame(()=>{rangeFrame=0;for(const el of rangeQueue)paintRange(el);rangeQueue.clear()});}
   function paintRange(input){
-    const entry=ranges.get(input);if(!entry||input.closest('[hidden]'))return;
+    const entry=ranges.get(input);if(compact.matches)return;if(!entry||input.closest('[hidden]'))return;
     const {wrap,canvas,source}=entry,w=wrap.clientWidth,h=wrap.clientHeight;
     if(w<41||h<22)return;
     const min=Number(input.min||0),max=Number(input.max||100),v=Number(input.value),f=clamp((v-min)/Math.max(.0001,max-min));
@@ -501,6 +501,7 @@
   }
   const rangeObserver=typeof ResizeObserver==='function'?new ResizeObserver(entries=>{for(const e of entries)queueRange(e.target.querySelector('input'))}):null;
   function initRanges(){
+    if(compact.matches)return;
     if(!('CanvasRenderingContext2D' in window)||typeof CanvasRenderingContext2D.prototype.roundRect!=='function')return;
     for(const input of document.querySelectorAll('.lab-range input[type=range],.cut-range input[type=range],.vl-range input[type=range],.cut-trim-sliders input[type=range]')){
       if(ranges.has(input))continue;
@@ -512,7 +513,8 @@
   }
   initRanges();
   // Programmatic updates from the editor's number inputs, presets and reset buttons.
-  window.setInterval(()=>{if(document.hidden)return;for(const [input,entry] of ranges){if(!input.isConnected){rangeObserver?.unobserve(entry.wrap);ranges.delete(input)}else if(!input.closest('[hidden]')&&entry.wrap.offsetWidth){const value=[input.value,input.disabled].join(':');if(entry.lastValue!==value){entry.lastValue=value;queueRange(input)}}}},250);
+  window.setInterval(()=>{if(document.hidden||compact.matches)return;for(const [input,entry] of ranges){if(!input.isConnected){rangeObserver?.unobserve(entry.wrap);ranges.delete(input)}else if(!input.closest('[hidden]')&&entry.wrap.offsetWidth){const value=[input.value,input.disabled].join(':');if(entry.lastValue!==value){entry.lastValue=value;queueRange(input)}}}},250);
+  compact.addEventListener('change',()=>{if(!compact.matches){initRanges();for(const input of ranges.keys())queueRange(input)}else{pendingTiles.clear();for(const lens of pixelLenses.keys())pixelFallback(lens)}});
   document.addEventListener('spoti:tool',initRanges);
   schedule();
 })();

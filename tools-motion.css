@@ -2,29 +2,18 @@
    Individual scale/translate properties do not overwrite Liquid Glass transforms. */
 body.vimo-workspace { --ui-response:cubic-bezier(.2,.75,.22,1); --ui-release:cubic-bezier(.16,1,.3,1); }
 html[data-motion="playing"] .vimo-workspace :is(#work-main,#studio-header,#work-picker,#work-finder,#vimo-side-menu,#ai-panel,#music-dock) :where(button,a[href],[role="button"],summary,label.local-file-label,label.lab-drop,label.upscale-file-drop) {
- transition-property:scale,transform,background-color,color,border-color,box-shadow,opacity;
- transition-duration:210ms,210ms,180ms,150ms,180ms,220ms,170ms;
- transition-timing-function:var(--ui-release);
+ transition:scale 220ms var(--ui-release),opacity 160ms var(--ui-response),color 150ms ease,background-color 150ms ease,border-color 150ms ease;
 }
 html[data-motion="playing"] .vimo-workspace [data-ui-pressed]:not(:disabled):not([aria-disabled="true"]) {
  scale:.965; transition-duration:85ms; transition-timing-function:var(--ui-response);
 }
 html[data-motion="playing"] .vimo-workspace :is(.category-tab,.tool-tab)[data-ui-pressed] { scale:.975; }
 @media(hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference) {
- html[data-motion="playing"] .vimo-workspace :is(#work-options,#work-matches) button:not(:disabled):hover { translate:2px 0; }
+ html[data-motion="playing"] .vimo-workspace :is(#work-options,#work-matches) button:not(:disabled):hover { scale:1.012; }
  html[data-motion="playing"] .vimo-workspace #work-main :is(.studio-link,.arcade-tool a):hover { scale:1.012; }
 }
-.vimo-tap-light {
- position:fixed; z-index:2147483000; overflow:hidden; pointer-events:none!important;
- isolation:isolate; display:block; contain:layout paint;
-}
-.vimo-tap-core {
- position:absolute; display:block; border-radius:50%; pointer-events:none;
- background:radial-gradient(circle,#ffffffa3 0%,#ffffff55 17%,#c6ff333b 38%,#7d39eb30 55%,transparent 72%);
- opacity:0; mix-blend-mode:screen;
-}
 html[data-motion="playing"] .vimo-workspace :is(#work-main,#ai-panel,#work-finder) :where(input,textarea,select):not([type="range"]):not([type="color"]):not([type="file"]):not([type="checkbox"]):not([type="radio"]) {
- transition:border-color 180ms var(--ui-response),box-shadow 220ms var(--ui-response),background-color 180ms var(--ui-response);
+ transition:border-color 150ms ease,background-color 150ms ease;
 }
 html[data-motion="playing"] .vimo-workspace :is(#work-main,#ai-panel,#work-finder) :where(input,textarea,select):not([type="range"]):not([type="color"]):focus-visible {
  box-shadow:0 0 0 3px #7d39eb30;
@@ -33,41 +22,52 @@ html[data-motion="playing"] .vimo-workspace :is(#work-main,#ai-panel) :where(but
  animation:vimo-busy-breathe 1.5s ease-in-out infinite;
 }
 @keyframes vimo-busy-breathe { 0%,100% { opacity:1 } 50% { opacity:.72 } }
-/* Native dialog/popover: the browser owns focus, top-layer state and dismissal.
-   Discrete transitions retain the surface only for its visual exit; closed
-   elements are pointer-inert. Older engines retain the existing open animation. */
-@supports (transition-behavior:allow-discrete) and (overlay:auto) {
- html[data-motion="playing"] .vimo-workspace :is(#work-picker,#work-finder,#vimo-side-menu,#ai-panel) {
-  opacity:0; translate:0 12px; scale:.985;
-  transition:opacity 190ms var(--ui-response),translate 240ms var(--ui-response),scale 240ms var(--ui-response),display 240ms allow-discrete,overlay 240ms allow-discrete;
-  pointer-events:none;
- }
- html[data-motion="playing"] .vimo-workspace #vimo-side-menu { translate:-20px 0; scale:1; }
- html[data-motion="playing"] .vimo-workspace #ai-panel { translate:22px 0; scale:1; }
- html[data-motion="playing"] .vimo-workspace :is(#work-picker,#work-finder,#vimo-side-menu)[open],
- html[data-motion="playing"] .vimo-workspace #ai-panel:popover-open {
-  opacity:1; translate:0 0; scale:1; pointer-events:auto;
-  animation:none;
-  transition-duration:310ms,370ms,370ms,370ms,370ms;
- }
- @starting-style {
-  html[data-motion="playing"] .vimo-workspace :is(#work-picker,#work-finder)[open] { opacity:0; translate:0 12px; scale:.985; }
-  html[data-motion="playing"] .vimo-workspace #vimo-side-menu[open] { opacity:0; translate:-20px 0; }
-  html[data-motion="playing"] .vimo-workspace #ai-panel:popover-open { opacity:0; translate:22px 0; }
- }
- html[data-motion="playing"] .vimo-workspace :is(#work-picker,#work-finder,#vimo-side-menu)::backdrop {
-  opacity:0; transition:opacity 240ms var(--ui-response),display 240ms allow-discrete,overlay 240ms allow-discrete;
- }
- html[data-motion="playing"] .vimo-workspace :is(#work-picker,#work-finder,#vimo-side-menu)[open]::backdrop { opacity:1; }
- @starting-style {
-  html[data-motion="playing"] .vimo-workspace :is(#work-picker,#work-finder,#vimo-side-menu)[open]::backdrop { opacity:0; }
- }
-}
-html[data-motion="paused"] .vimo-workspace .vimo-tap-light,html.tab-hidden .vimo-workspace .vimo-tap-light { display:none!important; }
 html.tab-hidden .vimo-workspace :is(#work-main,#ai-panel) [aria-busy="true"] { animation-play-state:paused; }
 @media(prefers-reduced-motion:reduce) {
- .vimo-workspace .vimo-tap-light { display:none!important; }
  .vimo-workspace [data-ui-pressed] { scale:1!important; }
  .vimo-workspace :is(#work-main,#studio-header,#work-picker,#work-finder,#vimo-side-menu,#ai-panel,#music-dock) :where(button,a,input,textarea,select,summary) { transition:none!important; animation:none!important; }
  .vimo-workspace :is(#work-picker,#work-finder,#vimo-side-menu,#ai-panel) { transition:none!important; animation:none!important; }
+}
+
+/* Native surfaces dissolve and expand from their anchor, not a generic slide. */
+@supports (transition-behavior:allow-discrete) and (overlay:auto) {
+ html[data-motion="playing"] .vimo-workspace :is(#work-picker,#work-finder,#vimo-side-menu,#ai-panel) {
+  opacity:0;scale:.975;transform-origin:center center;
+  transition:opacity 170ms var(--ui-response),scale 220ms var(--ui-response),display 220ms allow-discrete,overlay 220ms allow-discrete;pointer-events:none;
+ }
+ html[data-motion="playing"] .vimo-workspace #work-picker {transform-origin:center bottom}
+ html[data-motion="playing"] .vimo-workspace #vimo-side-menu {transform-origin:left center}
+ html[data-motion="playing"] .vimo-workspace #ai-panel {transform-origin:right center}
+ html[data-motion="playing"] .vimo-workspace :is(#work-picker,#work-finder,#vimo-side-menu)[open],
+ html[data-motion="playing"] .vimo-workspace #ai-panel:popover-open {opacity:1;scale:1;pointer-events:auto;animation:none;transition-duration:240ms,300ms,300ms,300ms}
+ @starting-style {
+  html[data-motion="playing"] .vimo-workspace :is(#work-picker,#work-finder,#vimo-side-menu)[open],
+  html[data-motion="playing"] .vimo-workspace #ai-panel:popover-open {opacity:0;scale:.975}
+ }
+ html[data-motion="playing"] .vimo-workspace :is(#work-picker,#work-finder,#vimo-side-menu)::backdrop {opacity:0;transition:opacity 220ms ease,display 220ms allow-discrete,overlay 220ms allow-discrete}
+ html[data-motion="playing"] .vimo-workspace :is(#work-picker,#work-finder,#vimo-side-menu)[open]::backdrop {opacity:1}
+ @starting-style {html[data-motion="playing"] .vimo-workspace :is(#work-picker,#work-finder,#vimo-side-menu)[open]::backdrop {opacity:0}}
+}
+@media (max-width:720px),(pointer:coarse) {
+ .vimo-workspace :is(#studio-header,#work-main,#work-picker,#work-finder,#vimo-side-menu,#ai-panel,#music-dock),
+ .vimo-workspace :is(#studio-header,#work-main,#work-picker,#work-finder,#vimo-side-menu,#ai-panel,#music-dock) :is(.glass-frame,.glass-traveller,.form-row,.field,.chat-launch,.audio-action,.lab-preview-switch,.lab-effects,#ai-form,.music-dock-inner) {-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+ .vimo-workspace :is(#work-picker,#work-finder,#vimo-side-menu)::backdrop {-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+ .vimo-workspace .site .header-navigation .tool-tabs {transition:none!important}
+ .vimo-workspace .site :is(.category-tabs,.tool-tabs)>.glass-frame {background:linear-gradient(145deg,#ffffff16,#ffffff03 75%,#ffffff10)!important;border:1px solid #ffffff25;box-shadow:inset 0 1px 0 #ffffff26}
+ .vimo-workspace .site :is(.category-tabs,.tool-tabs)>.glass-traveller {background:linear-gradient(145deg,#b697fa,#7d39eb 48%,#5721b5)!important;border:1px solid #ffffff58!important;box-shadow:inset 0 1px 0 #ffffff80!important}
+ .vimo-workspace .site .header-navigation :is(.glass-frame,.glass-traveller) canvas {display:none!important}
+ .vimo-workspace .studio-fluted[data-rendered=true] .studio-fluted-canvas {transform:scale(1.07)}
+ html[data-motion="playing"]:not(.tab-hidden) .vimo-workspace .studio-fluted[data-rendered=true] .studio-fluted-canvas {animation:vimo-optical-drift 13s ease-in-out infinite alternate}
+ @keyframes vimo-optical-drift {from{transform:translate3d(-1%,0,0) scale(1.07)}to{transform:translate3d(1%,0,0) scale(1.07)}}
+ .vimo-workspace .studio-relief {background:radial-gradient(ellipse at 25% 0%,#7d39eb15,transparent 65%)}
+ .vimo-workspace .studio-relief-canvas {visibility:hidden!important}
+ .vimo-workspace :is(.lab-range,.cut-range,.vl-range,.cut-trim-sliders) input[type=range] {accent-color:#7d39eb}
+ .vimo-workspace .v7-range-shell canvas {display:none}
+ .vimo-workspace .v7-range-shell input[type=range] {opacity:1!important;appearance:auto!important;-webkit-appearance:auto!important;accent-color:#7d39eb}
+ .vimo-workspace .v7-range-shell input[type=range]::-webkit-slider-runnable-track {height:6px;background:#8884;border-radius:9px}
+ .vimo-workspace .v7-range-shell input[type=range]::-webkit-slider-thumb {appearance:none;-webkit-appearance:none;width:27px;height:27px;margin-top:-10px;border-radius:50%;background:linear-gradient(145deg,#fff,#cfb7ff);border:1px solid #7d39eb88;box-shadow:0 1px 3px #0003}
+ .vimo-workspace .v7-range-shell input[type=range]::-moz-range-thumb {width:25px;height:25px;border-radius:50%;background:#d6c3ff;border:1px solid #7d39eb88}
+}
+@media(prefers-reduced-motion:reduce){
+ .vimo-workspace .studio-fluted-canvas,.vimo-workspace :is(#work-picker,#work-finder,#vimo-side-menu,#ai-panel){transition:none!important;animation:none!important}
 }

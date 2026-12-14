@@ -1,26 +1,42 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {Script} from 'node:vm';
+import {Script,runInNewContext} from 'node:vm';
 const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
-test('motion assets are scoped to tools and syntactically valid',()=>{
- const html=read('index.html'),home=read('home.html'),js=read('tools-motion.js'),css=read('tools-motion.css');
- assert.ok(html.includes('/tools-motion.js?v=1')&&html.includes('/tools-motion.css?v=1'));
+test('motion is scoped, bounded and never delays the actual action',()=>{
+ const html=read('index.html'),home=read('home.html'),js=read('tools-motion.js'),css=read('tools-motion.css'),nav=read('tools.js');
+ assert.ok(html.includes('/tools-motion.js?v=2')&&html.includes('/tools-motion.css?v=2'));
  assert.ok(!home.includes('/tools-motion.'));
- assert.doesNotThrow(()=>new Script(js));assert.doesNotThrow(()=>new Script(read('tools.js')));
+ for(const p of ['tools-motion.js','tools.js','liquid-glass.js','fluted.js','relief.js'])assert.doesNotThrow(()=>new Script(read(p)));
  assert.ok(js.includes('pointercancel')&&js.includes('lostpointercapture'));
- assert.ok(js.includes("prefers-reduced-motion: reduce")&&js.includes('spoti:motion'));
- assert.ok(css.includes('overlay 240ms allow-discrete')&&css.includes('@starting-style'));
- assert.ok(css.includes('prefers-reduced-motion:reduce'));
- assert.ok(js.includes('effects.size>=5')&&js.includes('animations.size>=24'));
- assert.ok(!js.includes('preventDefault(')&&!js.includes('stopPropagation(')&&!js.includes('requestAnimationFrame('));
+ assert.ok(js.includes('prefers-reduced-motion: reduce')&&js.includes('spoti:motion'));
+ assert.ok(css.includes('@starting-style')&&css.includes('overlay 220ms allow-discrete'));
+ assert.ok(js.includes('compact.matches?8:15')&&js.includes('motions.size>=limit()'));
+ assert.ok(!js.includes('createElement(')&&!js.includes('preventDefault(')&&!js.includes('requestAnimationFrame('));
+ assert.ok(!nav.includes('pendingExit')&&!nav.includes('exitPanel'));
+ assert.match(nav,/function navigate\(tab\)\{if\(tab&&tab!==activeTab\)activate\(tab\)\}/);
+ assert.match(nav,/open:id=>\{[^}]+activate\(t\);return true/);
+ assert.ok(js.includes('attributeOldValue:true')&&js.includes('listObserver.observe(el,{childList:true})'));
 });
-test('navigation retains synchronous open API, cancels stale exits and reveals real results',()=>{
- const js=read('tools.js'),motion=read('tools-motion.js');
- assert.match(js,/open:id=>\{[^}]+activate\(t\);return true/);
- assert.ok(js.includes('pendingExit!==exit')&&js.includes('cancelExit()'));
- assert.ok(js.includes('animation.finished.then(complete,complete)'));
- assert.ok(js.includes('window.VimoToolMotion?.stop(panel)'));
- assert.ok(motion.includes("record.attributeName==='hidden'")&&motion.includes('el.matches(results)'));
- assert.ok(motion.includes('group.size<7'));
+test('navigation commits latest selection synchronously, including repeated taps',()=>{
+ const code=read('tools.js').split('const form=el(')[0]+'})();';
+ const events=[],panels=[{hidden:false,querySelectorAll:()=>[]},{hidden:true,querySelectorAll:()=>[]}];
+ const tab=(name,index)=>({dataset:{category:'audio',tool:name},attrs:{'aria-selected':String(!index),'aria-controls':'p'+index},getAttribute(k){return this.attrs[k]},setAttribute(k,v){this.attrs[k]=v},addEventListener(k,f){this[k]=f},focus(){}});
+ const tabs=[tab('a',0),tab('b',1)],category={dataset:{category:'audio'},setAttribute(){},addEventListener(){}};
+ const motion={capture:()=>new Map(),stop(){},enterPanel(p){events.push(p)}};
+ const document={getElementById:id=>panels[Number(id.slice(1))],querySelectorAll:s=>s.includes('data-tool')?tabs:[category],documentElement:{dataset:{motion:'playing'}},hidden:false,dispatchEvent(){},addEventListener(){}};
+ const window={VimoToolMotion:motion};
+ runInNewContext(code,{document,window,location:{pathname:'/ferramentas'},URLSearchParams,matchMedia:()=>({matches:false}),Event:class{}});
+ tabs[1].click();assert.equal(window.SpotiNavigation.current(),'b');assert.equal(panels[1].hidden,false);assert.equal(panels[0].hidden,true);
+ tabs[0].click();assert.equal(window.SpotiNavigation.current(),'a');assert.equal(panels[0].hidden,false);assert.equal(panels[1].hidden,true);
+ assert.equal(events.length,2);
+});
+test('mobile optical cost is removed at the source while desktop retains original renderer',()=>{
+ const glass=read('liquid-glass.js'),fluted=read('fluted.js'),relief=read('relief.js'),css=read('tools-motion.css');
+ assert.ok(glass.includes('if(compact.matches||pixelsFrame||pixelTimer||document.hidden)return'));
+ assert.ok(glass.includes('if(!input||compact.matches)return'));
+ assert.ok(fluted.includes('return !compact.matches&&allowed()&&visible'));
+ assert.ok(relief.includes('if(!compact.matches&&!frame)'));
+ assert.ok(css.includes('vimo-optical-drift')&&css.includes('backdrop-filter:none!important'));
+ assert.ok(css.includes('prefers-reduced-motion:reduce'));
 });
