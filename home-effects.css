@@ -1,0 +1,55 @@
+/* Different motion languages for each illustration; no continuous JS or blur. */
+@media(prefers-reduced-motion:no-preference){
+ .vimo-home{--fx-soft:cubic-bezier(.38,.02,.22,1);--fx-settle:cubic-bezier(.32,.04,.25,1)}
+ /* Audio: a waveform materializes from its center, not a sliding card. */
+ .vimo-home [data-home-fx=wave] .feature-art>svg{
+  transform-origin:50% 50%;animation:vimo-wave-bloom 1450ms 180ms var(--fx-soft) both;
+ }
+ @keyframes vimo-wave-bloom{
+  0%{transform:scaleX(.05) scaleY(.2);opacity:.22}
+  48%{transform:scaleX(1) scaleY(.72);opacity:1}
+  73%{transform:scaleX(1) scaleY(1.045);opacity:1}
+  100%{transform:none;opacity:1}
+ }
+ /* Image: two existing photo planes unfold from a shared stack.
+    Individual rotate/translate compose with the original card rotations. */
+ .vimo-home [data-home-fx=fan] .photo-back{transform-origin:50% 100%;animation:vimo-photo-back 1450ms 130ms var(--fx-soft) both}
+ .vimo-home [data-home-fx=fan] .photo-front{transform-origin:50% 100%;animation:vimo-photo-front 1550ms 160ms var(--fx-soft) both}
+ @keyframes vimo-photo-back{
+  from{translate:14% 4%;rotate:12deg;scale:.93;opacity:.5}
+  to{translate:0 0;rotate:0deg;scale:1;opacity:1}
+ }
+ @keyframes vimo-photo-front{
+  from{translate:-12% 5%;rotate:-8deg;scale:.92}
+  to{translate:0 0;rotate:0deg;scale:1}
+ }
+ /* Video: an editor playhead travels across the film strip; the selection locks in. */
+ .vimo-home [data-home-fx=film] .video-head{animation:vimo-film-scan 1750ms 180ms var(--fx-soft) both}
+ .vimo-home [data-home-fx=film] .video-selection{transform-origin:50% 50%;animation:vimo-film-lock 1350ms 360ms var(--fx-settle) both}
+ @keyframes vimo-film-scan{0%{left:15%;opacity:.35}65%{left:68%;opacity:1}100%{left:55%;opacity:1}}
+ @keyframes vimo-film-lock{0%{scale:1.24 1.1;opacity:.3}100%{scale:1;opacity:1}}
+ /* Glass: move the specular reflection only, leaving the optical mask aligned. */
+ .vimo-home [data-home-fx=lens] .glass-lens::after{animation:vimo-glass-refraction 1650ms 180ms var(--fx-soft) both}
+ @keyframes vimo-glass-refraction{0%{rotate:-75deg;opacity:.18}48%{opacity:1}100%{rotate:0deg;opacity:1}}
+ .vimo-home [data-home-fx=lens] .glass-lens::before{animation:vimo-glass-focus 1650ms 180ms var(--fx-soft) both}
+ @keyframes vimo-glass-focus{from{transform:translate(-50%,-50%) scale(1)}to{transform:translate(-50%,-50%) scale(1.2)}}
+ /* Downloads: a radial aperture reveals the actual platform logo, not the card. */
+ .vimo-home [data-home-fx=iris] .download-platform-icon{animation:vimo-logo-iris 1280ms 140ms var(--fx-soft) both}
+ @keyframes vimo-logo-iris{from{clip-path:circle(0% at 50% 50%);scale:.82;opacity:.4}to{clip-path:circle(75% at 50% 50%);scale:1;opacity:1}}
+ /* Real screenshots: an opening shutter and slight optical zoom. The interactive comparison stays intact. */
+ .vimo-home [data-home-fx=shutter] figure img{animation:vimo-image-shutter 1500ms 170ms var(--fx-soft) both}
+ @keyframes vimo-image-shutter{from{clip-path:inset(40% 0 40% 0 round 5px);scale:1.045;opacity:.6}to{clip-path:inset(0);scale:1;opacity:1}}
+ /* CTA: a broad, soft highlight passes underneath the text once. */
+ .vimo-home .home-end{position:relative;isolation:isolate;overflow:hidden}
+ .vimo-home .home-end::before{content:"";position:absolute;inset:-30% -80%;z-index:-1;pointer-events:none;background:linear-gradient(110deg,transparent 40%,#ffffff72 49%,transparent 60%);opacity:0}
+ .vimo-home [data-home-fx=light]::before{animation:vimo-light-pass 1900ms 120ms var(--fx-soft) both}
+ @keyframes vimo-light-pass{0%{translate:-48% 0;opacity:0}24%{opacity:.65}76%{opacity:.65}100%{translate:48% 0;opacity:0}}
+ /* Touch devices get the same choreography, without hover-dependent effects. */
+ @media(max-width:760px){
+  .vimo-home [data-home-fx=wave] .feature-art>svg{animation-duration:1300ms}
+  .vimo-home [data-home-fx=film] .video-head{animation-duration:1550ms}
+ }
+}
+@media(prefers-reduced-motion:reduce),(forced-colors:active){
+ .vimo-home [data-home-fx] *,.vimo-home [data-home-fx]::before,.vimo-home [data-home-fx] *::before,.vimo-home [data-home-fx] *::after{animation:none!important}
+}
