@@ -8,17 +8,24 @@
 
 :root {
   color-scheme: dark;
-  --home-bg: #100e16;
-  --home-panel: #1a1723;
-  --home-ink: #f8f6ff;
-  --home-muted: #beb9ce;
-  --home-line: #cbb6ff26;
-  --home-accent: #bd9aff;
-  --home-glow: #7933e542;
-  --home-soft: #b68bff18;
-  --home-primary: #7241db;
-  --home-shadow: #0005;
-  --focus: var(--home-accent);
+  /* Reference palette: neutral ground, violet identity, lime action. */
+  --home-black: #000000;
+  --home-violet: #7d39eb;
+  --home-lime: #c6ff33;
+  --home-white: #ffffff;
+  --home-bg: var(--home-black);
+  --home-panel: #111111;
+  --home-ink: var(--home-white);
+  --home-muted: #b6b6b6;
+  --home-line: #ffffff26;
+  --home-accent: #bba0ff; /* WCAG-readable violet for small text on black. */
+  --home-display: var(--home-violet);
+  --home-glow: #7d39eb30;
+  --home-soft: #ffffff0a;
+  --home-primary: var(--home-lime);
+  --home-primary-ink: var(--home-black);
+  --home-shadow: #0008;
+  --focus: var(--home-lime);
   --gutter: clamp(20px, 5.8vw, 90px);
   --measure: min(1220px, 100% - var(--gutter) * 2);
   --serif: "Instrument Serif", "Times New Roman", serif;
@@ -28,16 +35,17 @@
 
 html[data-vimo-theme="light"] {
   color-scheme: light;
-  --home-bg: #fcfbfe;
-  --home-panel: #fff;
-  --home-ink: #201a2e;
-  --home-muted: #605b70;
-  --home-line: #42276722;
-  --home-accent: #7038cc;
-  --home-glow: #ae86ff38;
-  --home-soft: #804fc910;
-  --home-primary: #7036d6;
-  --home-shadow: #3c167322;
+  --home-bg: var(--home-white);
+  --home-panel: #f5f5f5;
+  --home-ink: var(--home-black);
+  --home-muted: #515151;
+  --home-line: #00000022;
+  --home-accent: #6530c8;
+  --home-display: var(--home-violet);
+  --home-glow: #7d39eb1c;
+  --home-soft: #00000008;
+  --home-shadow: #0000001c;
+  --focus: var(--home-violet);
 }
 
 html[data-vimo-accent="green"] { --art-filter: hue-rotate(-115deg) saturate(.83); }
@@ -102,7 +110,8 @@ a, button { -webkit-tap-highlight-color: transparent; touch-action: manipulation
   line-height: 1;
 }
 .home-brand .home-icon { margin-right: 7px; width: 1.3em; height: 1.3em; stroke-width: 2.2; }
-.home-brand span, .home-brand .home-icon { color: var(--home-accent); }
+.home-brand span, .home-brand .home-icon { color: var(--home-display); }
+.vimo-home .home-actions .vimo-accent-toggle span { --vimo-dot: var(--home-violet); --vimo-dot-rim: var(--home-accent); }
 #home-nav, #home-nav a, .home-actions { display: flex; align-items: center; }
 #home-nav {
   grid-area: 1 / 2;
@@ -113,7 +122,8 @@ a, button { -webkit-tap-highlight-color: transparent; touch-action: manipulation
 }
 #home-nav a { gap: 5px; min-height: 44px; transition: color .18s; }
 #home-nav .home-icon { width: 15px; height: 15px; }
-#home-nav [aria-current] { color: var(--home-accent); font-weight: 650; }
+#home-nav [aria-current] { color: var(--home-ink); font-weight: 650; position: relative; }
+#home-nav [aria-current]::after { content: ""; position: absolute; bottom: 4px; left: 0; right: 0; height: 2px; background: var(--home-display); }
 .home-actions { grid-area: 1 / 3; justify-self: end; gap: 3px; }
 .home-menu, .vimo-theme-toggle {
   width: 44px;
@@ -173,7 +183,7 @@ a, button { -webkit-tap-highlight-color: transparent; touch-action: manipulation
   font-family: var(--serif);
   font-weight: 400;
   font-style: italic;
-  color: var(--home-accent);
+  color: var(--home-display);
   letter-spacing: -.031em;
 }
 .home-intro em { font-size: .94em; white-space: nowrap; }
@@ -201,10 +211,11 @@ a, button { -webkit-tap-highlight-color: transparent; touch-action: manipulation
   padding: 12px 23px 12px 25px;
   justify-content: center;
   gap: 19px;
-  background: linear-gradient(175deg, #ffffff10, transparent 85%), var(--home-primary);
+  background: var(--home-primary);
+  border: 1px solid #00000024;
   border-radius: 40px;
-  color: #fff;
-  box-shadow: inset 0 1px 1px #ffffff40, inset 0 -2px 3px #25076f33, 0 7px 20px #6029d12b;
+  color: var(--home-primary-ink);
+  box-shadow: 0 4px 0 #00000030, 0 0 22px #c6ff3312;
   transition: transform .25s var(--ease), box-shadow .25s;
 }
 .home-link { gap: 8px; transition: color .2s; }
@@ -276,7 +287,7 @@ a, button { -webkit-tap-highlight-color: transparent; touch-action: manipulation
   gap: clamp(14px, 1.4vw, 21px);
 }
 .feature {
-  --tint: #a083ff;
+  --tint: var(--home-violet);
   display: flex;
   flex-direction: column;
   position: relative;
@@ -286,12 +297,20 @@ a, button { -webkit-tap-highlight-color: transparent; touch-action: manipulation
   min-height: 226px;
   border-radius: 20px;
   border: 1px solid var(--home-line);
-  background: linear-gradient(150deg, color-mix(in srgb, var(--tint) 6%, transparent), color-mix(in srgb, var(--tint) 26%, transparent)), var(--home-panel);
+  background: var(--home-panel);
   transition: transform .32s var(--ease), border-color .24s;
 }
-.feature-image { --tint: #f99494; }
-.feature-video { --tint: #77afff; }
-.feature-glass { --tint: #d782ef; }
+.feature-audio { --tint: var(--home-lime); }
+.feature-image {
+  --tint: var(--home-violet);
+  background: linear-gradient(160deg, var(--home-violet), color-mix(in srgb, var(--home-violet) 76%, #000));
+  color: var(--home-white);
+  border-color: transparent;
+}
+.feature-image p { color: #ffffff; }
+.feature-video { --tint: var(--home-violet); }
+.feature-glass { --tint: var(--home-violet); }
+.feature:not(.feature-image) h3 .home-icon { color: var(--home-accent); }
 .feature h3 { margin: 0; font-size: clamp(22px, 1.8vw, 26px); font-weight: 600; letter-spacing: -.05em; }
 .feature h3 .home-icon { width: 19px; height: 19px; }
 .feature p {
@@ -309,7 +328,10 @@ a, button { -webkit-tap-highlight-color: transparent; touch-action: manipulation
   transition: transform .45s var(--ease);
   pointer-events: none;
 }
-.feature-audio .feature-art { color: var(--home-accent); }
+.feature-image p { color: var(--home-white); }
+.feature-audio .feature-art { color: var(--home-lime); }
+html[data-vimo-theme="light"] .feature-audio .feature-art { color: #000000; }
+html[data-vimo-theme="light"] .feature-audio .feature-art > svg > use:nth-of-type(2) { stroke: #4b6800; }
 .feature-audio svg:not(.home-icon) { position: absolute; inset: 8% -12%; width: 124%; height: 88%; }
 .photo-back, .photo-front {
   position: absolute;
@@ -322,13 +344,13 @@ a, button { -webkit-tap-highlight-color: transparent; touch-action: manipulation
 }
 .photo-back {
   height: 135px;
-  background: linear-gradient(140deg, #d2a0ff, #ffaa7b);
+  background: linear-gradient(140deg, #ffffff, #bba0ff 65%, var(--home-violet));
   top: 28%;
   left: 8%;
   transform: rotate(-12deg);
 }
 .photo-front {
-  background: #fc9b7b;
+  background: var(--home-violet);
   height: 125px;
   top: 19%;
   right: 8%;
@@ -338,9 +360,9 @@ a, button { -webkit-tap-highlight-color: transparent; touch-action: manipulation
 .video-track {
   position: absolute;
   inset: 20% -21% 13%;
-  background: repeating-linear-gradient(to right, #589aef 0 1px, transparent 1px 7px) 0 0 / 100% 5px no-repeat;
+  background: repeating-linear-gradient(to right, var(--home-accent) 0 1px, transparent 1px 7px) 0 0 / 100% 5px no-repeat;
   transform: rotate(-8deg);
-  color: #415be4;
+  color: var(--home-violet);
 }
 .video-frames {
   position: absolute;
@@ -350,10 +372,10 @@ a, button { -webkit-tap-highlight-color: transparent; touch-action: manipulation
   box-shadow: 0 5px 15px #284cba26;
   background:
     repeating-linear-gradient(90deg, #fff 0 2px, transparent 2px 61px),
-    radial-gradient(ellipse 50% 80% at 45% 112%, #19399f 52%, transparent 53%) 0 0 / 61px 100%,
-    radial-gradient(ellipse 90% 105% at 100% 111%, #5967e3 62%, transparent 63%) 0 0 / 61px 100%,
-    radial-gradient(circle at 25% 30%, #fffeea 5px, transparent 6px) 0 0 / 61px 100%,
-    linear-gradient(165deg, #8490ff, #9ee8ff);
+    radial-gradient(ellipse 50% 80% at 45% 112%, #252525 52%, transparent 53%) 0 0 / 61px 100%,
+    radial-gradient(ellipse 90% 105% at 100% 111%, var(--home-violet) 62%, transparent 63%) 0 0 / 61px 100%,
+    radial-gradient(circle at 25% 30%, #ffffff 5px, transparent 6px) 0 0 / 61px 100%,
+    linear-gradient(165deg, #d8d8d8, #777777);
 }
 .video-selection {
   position: absolute;
@@ -369,7 +391,8 @@ a, button { -webkit-tap-highlight-color: transparent; touch-action: manipulation
   width: 2px;
   left: 55%;
   background: #fff;
-  box-shadow: 0 1px 3px #16315e77;
+  box-shadow: 0 1px 3px #0008;
+  background: var(--home-lime);
 }
 .video-head::after {
   content: "";
@@ -378,7 +401,7 @@ a, button { -webkit-tap-highlight-color: transparent; touch-action: manipulation
   height: 14px;
   margin-left: -5px;
   border-radius: 3px;
-  background: #fff;
+  background: var(--home-lime);
   clip-path: polygon(0 0, 100% 0, 100% 60%, 50% 100%, 0 60%);
 }
 /* Clip the lettering under the lens so only the magnified sample is visible there. */
@@ -405,7 +428,7 @@ a, button { -webkit-tap-highlight-color: transparent; touch-action: manipulation
   width: calc(2 * var(--lens-radius));
   aspect-ratio: 1;
   border-radius: 50%;
-  background: linear-gradient(145deg, #fff8, #fff1 36%, #a557e42b 75%, #fff6);
+  background: linear-gradient(145deg, #fff8, #fff1 36%, #7d39eb2b 75%, #fff6);
   box-shadow: inset 0 0 0 1px #fffd, inset 4px 4px 7px #fffa, inset -3px -4px 8px #5e248b44, 0 5px 14px #7b3ba02e;
   overflow: hidden;
 }
@@ -481,7 +504,8 @@ a, button { -webkit-tap-highlight-color: transparent; touch-action: manipulation
 .team-empty .home-icon { width: 42px; height: 42px; stroke-width: 1.4; }
 .home-end {
   padding: clamp(28px, 4vw, 56px);
-  background: radial-gradient(ellipse at 75% 100%, var(--home-glow), transparent 70%), var(--home-soft);
+  background: linear-gradient(115deg, var(--home-panel) 45%, color-mix(in srgb, var(--home-violet) 18%, var(--home-panel)));
+  border: 1px solid var(--home-line);
   border-radius: 22px;
 }
 .home-end h2 { font-size: clamp(38px, 4.3vw, 62px); }
@@ -500,7 +524,7 @@ a, button { -webkit-tap-highlight-color: transparent; touch-action: manipulation
   #home-nav a:hover, .home-secondary a:hover, .home-footer a:hover, .home-link:hover,
   .section-heading .home-link:hover { color: var(--home-accent); }
   .home-actions button:hover, .home-menu:hover, .home-actions .vimo-account-link:hover { background: var(--home-soft); }
-  .home-primary:hover { transform: translateY(-2px); box-shadow: inset 0 1px 1px #ffffff40, 0 10px 24px #632ecc40; }
+  .home-primary:hover { transform: translateY(-2px); box-shadow: 0 5px 0 #00000030, 0 9px 24px #c6ff3326; }
   .home-primary:hover .home-icon, .home-link:hover .down { transform: translateX(3px); }
   .feature:hover { border-color: color-mix(in srgb, var(--tint) 65%, var(--home-line)); transform: translateY(-3px); }
   .feature:hover .feature-art { transform: translateY(-4px) scale(1.045); }
@@ -633,4 +657,22 @@ a, button { -webkit-tap-highlight-color: transparent; touch-action: manipulation
   }
   .home-primary:is(:hover,:active), .feature:is(:hover,:active), .feature:hover .feature-art,
   .vimo-home a:hover .home-icon { transform: none; }
+}
+
+/* Separate roles: lime stays the action color even when the optional identity accent changes.
+   Neutral borders and surfaces keep the saturated colors from competing. */
+.vimo-home .home-primary:focus-visible { outline-color: var(--home-ink); }
+.vimo-home .home-actions [data-account-avatar]:not(:has(img)) { background: var(--home-panel); color: var(--home-accent); border: 1px solid var(--home-line); }
+.vimo-home .team-empty { border: 1px dashed var(--home-line); }
+.vimo-home .home-end .home-primary { flex-shrink: 0; }
+.vimo-home .home-end em { color: var(--home-display); }
+.vimo-home .photo-front { box-shadow: 0 7px 18px #00000035; }
+.vimo-home .video-frames { box-shadow: 0 5px 15px #00000026; }
+.vimo-home .glass-lens { box-shadow: inset 0 0 0 1px #fffd, inset 4px 4px 7px #fffa, inset -3px -4px 8px #0004, 0 5px 14px #0003; }
+@media (max-width: 900px) {
+  #home-nav [aria-current]::after { inset: 12px auto 12px 0; width: 2px; height: auto; }
+}
+@media (forced-colors: active) {
+  .vimo-home .home-primary { border: 1px solid ButtonText; }
+  .vimo-home .feature-image { border: 1px solid CanvasText; }
 }

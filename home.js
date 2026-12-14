@@ -36,3 +36,14 @@ function dismissOutside(event) {
 document.addEventListener('focusin', dismissOutside);
 document.addEventListener('pointerdown', dismissOutside);
 mobile.addEventListener('change', closeMenu);
+
+/* Keep the mobile browser chrome consistent with the landing's neutral base.
+   Do not mutate stored theme/accent preferences or shared appearance code. */
+function syncHomeChrome(){
+ const theme=document.documentElement.dataset.vimoTheme;
+ const meta=document.querySelector('meta[name="theme-color"]');
+ if(meta)meta.content=theme==='light'?'#ffffff':'#000000';
+}
+document.addEventListener('vimo:theme',syncHomeChrome);
+document.addEventListener('DOMContentLoaded',syncHomeChrome,{once:true});
+syncHomeChrome();
