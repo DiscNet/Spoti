@@ -727,3 +727,35 @@ html[data-vimo-theme="light"] .vimo-home #recursos .feature-audio .feature-art >
 @media(forced-colors:active) {
  .vimo-home #recursos .feature { border:1px solid CanvasText; }
 }
+
+/* Fluted optical background, isolated from content and from other sections.
+   The supplied texture drives horizontal refraction inside a static SVG.
+   No backdrop filter, animation loop, canvas or image filter on the hero art. */
+.home-hero-shell { position:relative; isolation:isolate; overflow:clip; }
+html:not([data-vimo-theme="light"]) .home-hero-shell {
+ background-color:var(--home-black);
+ background-image:
+  linear-gradient(90deg,#000c,#0008 36%,transparent 72%),
+  linear-gradient(0deg,#000 0%,transparent 40%),
+  url("/assets/home-fluted-v1.svg");
+ background-size:100% 100%,100% 100%,max(900px,100%) 100%;
+ background-repeat:no-repeat;
+ background-position:right top;
+}
+html:not([data-vimo-theme="light"]) .home-hero-shell .home-intro em {
+ color:var(--home-accent);
+}
+html:not([data-vimo-theme="light"]) .home-hero-shell .home-art::before { opacity:.12; }
+@media(max-width:760px) {
+ html:not([data-vimo-theme="light"]) .home-hero-shell {
+  background-image:
+   linear-gradient(180deg,#000b 0%,#000b 32%,#0003 56%,transparent 72%),
+   linear-gradient(0deg,#000 0%,transparent 40%),
+   url("/assets/home-fluted-v1.svg");
+  background-size:100% 100%,100% 100%,max(820px,100%) 100%;
+  background-position:center top;
+ }
+}
+@media(forced-colors:active), (prefers-contrast:more) {
+ html:not([data-vimo-theme="light"]) .home-hero-shell { background-image:none; }
+}

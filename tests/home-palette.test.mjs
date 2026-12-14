@@ -15,7 +15,7 @@ test('reference colors have distinct roles and readable contrast',()=>{
 });
 test('landing palette preserves user theme controls and is not loaded into the tools workspace',()=>{
  const home=read('home.html'),tools=read('index.html'),js=read('home.js'),css=read('home.css');
- assert.ok(home.includes('/home.css?v=7'));assert.ok(!tools.includes('/home.css'));
+ assert.ok(home.includes('/home.css?v=8'));assert.ok(!tools.includes('/home.css'));
  assert.ok(home.includes('data-theme-toggle'));assert.ok(!home.includes('data-accent-toggle'));assert.ok(!tools.includes('data-accent-toggle'));
  assert.ok(css.includes('html[data-vimo-theme="light"]'));assert.ok(css.includes('@media (prefers-reduced-motion: reduce)'));
  assert.ok(js.includes("document.addEventListener('vimo:theme',syncHomeChrome)"));
@@ -38,4 +38,16 @@ test('color blocking gives white and lime their own large surfaces',()=>{
  assert.match(home,/\.vimo-home \.home-end\s*\{[^}]*background:var\(--home-lime\)/);
  assert.match(tools,/\.vimo-workspace #work-main :is\(#panel-spotify > \.task,[^}]*background:#ffffff; color:#000000/);
  assert.match(tools,/\.studio-link\[data-studio-open="local-audio"\]\s*\{[^}]*background:var\(--desk-lime\)/);
+});
+
+test('fluted gradient is isolated to the dark landing hero and uses a real displacement map',()=>{
+ const home=read('home.html'),css=read('home.css'),svg=read('assets/home-fluted-v1.svg');
+ assert.match(home,/<div class="home-hero-shell">\s*<section class="home-hero"/);
+ assert.match(home,/<\/section>\s*<\/div>\s*<section class="home-section" id="recursos"/);
+ assert.ok(css.includes('html:not([data-vimo-theme="light"]) .home-hero-shell'));
+ assert.ok(css.includes('url("/assets/home-fluted-v1.svg")'));
+ assert.ok(svg.includes('feDisplacementMap'));
+ assert.ok(svg.includes('xChannelSelector="R" yChannelSelector="G"'));
+ assert.ok(svg.includes('data:image/png;base64,'));
+ assert.ok(svg.includes('stop-color="#c6ff33"')&&svg.includes('stop-color="#7d39eb"'));
 });
