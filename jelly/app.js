@@ -22,12 +22,13 @@ import {MAGNET,magnetActive,magnetChanneling,magnetPulling,magnetTip,magnetBand,
 import {beginAbilityTick,abilityHeld,chargeAbilitySlot,slotAbilityBusy} from './ability-slots.js?v=7';
 import {rayCapsule,GROWTH,GROWTH_KEYS,growthMultiplier,reserveGrowth,growTick,growthFrame,advanceGrowthCast,growthAimMotion,GROWTH_FLARE_FRAMES,growthFlareFrame} from './growth-ray.js?v=7';
 import {createTouchControls} from './touch-controls.js?v=2';
+import {ACTIONS,BINDING_STORAGE,SECONDARY_BINDINGS,defaultBindings,normalizeBindings,changeBinding,bindingLabel,KeyboardMouseState,readKeyboardActions,usesBinding} from './keyboard-mouse.js?v=1';
 import {preparePlatform,advancePlatforms,platformVelocityAt,platformContactImpulse,nudgeIslandForEffect,transportPoint,platformSnapshot,applyPlatformSnapshot,mapEntering,PLATFORM_RULES,PLATFORM_CARRY,carryPlatform,setPlatformSize} from './platform-physics.js?v=9';
 import {HOLE,holePlacementBlocked,makeHole,growHole,advanceHole,holePull,mergeHoles,activePlatforms,castFrame,playerHoleDelta,platformHoleAcceleration,arenaPlatformPull,arenaPlayerDelta,arenaHoleField} from './black-hole.js?v=9';
 import {renderHoleLens} from './black-hole-visual.js?v=5';
 let onlineActive=false,onlinePending=false,onlineAttempt=0,remoteInput={},remoteInputAt=0,remoteJump=false,remoteSlots=[false,false,false],lastNetworkAt=0,lastLobbyAt=0,guestSnapshotAt=0,guestRound=0,guestLobbyKey='',onlineMap='level6',onlineStarting=false,onlinePhase=0,guestPhase=-1,networkInputKey='',lastInputSend=0,networkPing=null,predictionInput={};
 const onlineRoom=new OnlineRoom({connected:onlineConnected,message:onlineMessage,lost:onlineLost,status:onlineStatus,interrupted:onlineInterrupted,ping:onlinePing});
-const $=id=>document.getElementById(id),canvas=$('world'),ctx=canvas.getContext('2d'),keys=new Set(),choices=[0,1];let screen='home',prefs;try{prefs=settings(JSON.parse(localStorage.getItem('vimo:jelly:settings')))}catch{prefs={...DEFAULTS}}let width=innerWidth,height=innerHeight,bodies=[],last=performance.now(),audio=null,jumpPrev=[false,false];let spikes=[];let bowShots=[],bowBursts=[],rocketEffects=[],releasedRockets=[],blackHoles=[],growthJobs=[],growthBeams=[],atomMarkers=[],atomEffects=[];let mouseAim=null,mouseAbilityHeld=false,mouseAbilityTap=false;const SIM_DT=1/60;let simAccumulator=0;
+const $=id=>document.getElementById(id),canvas=$('world'),ctx=canvas.getContext('2d'),keyboardInput=new KeyboardMouseState(),choices=[0,1];let keyboardBindings=defaultBindings();try{keyboardBindings=normalizeBindings(JSON.parse(localStorage.getItem(BINDING_STORAGE)))}catch{}let screen='home',prefs;try{prefs=settings(JSON.parse(localStorage.getItem('vimo:jelly:settings')))}catch{prefs={...DEFAULTS}}let width=innerWidth,height=innerHeight,bodies=[],last=performance.now(),audio=null,jumpPrev=[false,false];let spikes=[];let bowShots=[],bowBursts=[],rocketEffects=[],releasedRockets=[],blackHoles=[],growthJobs=[],growthBeams=[],atomMarkers=[],atomEffects=[];let mouseAim=null;const SIM_DT=1/60;let simAccumulator=0;
 // Visual interpolation only. Physics and inputs retain the fixed 60 Hz step.
 // This is a web rendering technique, not a port of Unity SyncTransform.
 let previousVisuals=new WeakMap(),visualAlpha=1;
@@ -85,16 +86,23 @@ function bowReleaseFrame(clock,ground){
 function canvasPointer(clientX,clientY,rect,w,h){return rect.width&&rect.height?{x:(clientX-rect.left)*w/rect.width,y:(clientY-rect.top)*h/rect.height}:null}
 addEventListener('pointermove',e=>{if(screen==='arena'&&e.pointerType==='mouse')mouseAim=canvasPointer(e.clientX,e.clientY,canvas.getBoundingClientRect(),width,height)});
 function cancelMouseAbility(){
- mouseAbilityHeld=false;mouseAbilityTap=false;mouseAim=null;
+ keyboardInput.clear();mouseAim=null;
  for(const b of bodies){if(b.bowPhase==='draw'){b.bowPhase='idle';b.bowClock=0;b.bowPendingRelease=false;b.bowLockedCharge=0}if(rocketActive(b))finishRocket(b);finishCarry(b);finishSpike(b);if(platformActive(b))b.formReleased=true;b.holeClock=-1;b.growthPhase='idle'}
 }
-addEventListener('pointerdown',e=>{
- if(screen!=='arena'||e.pointerType!=='mouse'||e.button!==0||e.target.closest('button,a,input,select,textarea,[role="button"]'))return;
- const seat=deviceSeats.indexOf('keyboard');if(seat<0||!allowedAbility(bodies.find(b=>b.seat===seat)?.loadout?.[0]))return;
+// MouseEvent, rather than pointerdown/up: Pointer Events only signal the first
+// pressed and last released mouse button, so chords need individual mouse events.
+const arenaMouseTarget=e=>screen==='arena'&&!roundEnding?.shown&&(!onlineActive||onlineRoom.connected)&&deviceSeats.includes('keyboard')&&!e.target.closest?.('button,a,input,select,textarea,dialog,[role="button"]');
+addEventListener('mousedown',e=>{
+ const code='Mouse'+e.button;
+ if(!arenaMouseTarget(e)||!usesBinding(keyboardBindings,code))return;
  mouseAim=canvasPointer(e.clientX,e.clientY,canvas.getBoundingClientRect(),width,height);
- mouseAbilityHeld=true;mouseAbilityTap=true;e.preventDefault()
+ keyboardInput.press(code);e.preventDefault()
 });
-addEventListener('pointerup',e=>{if(e.pointerType==='mouse'&&e.button===0){mouseAbilityHeld=false;if(screen==='arena')mouseAim=canvasPointer(e.clientX,e.clientY,canvas.getBoundingClientRect(),width,height)}});
+addEventListener('mouseup',e=>{
+ const code='Mouse'+e.button,held=keyboardInput.held.has(code);keyboardInput.release(code);
+ if(held&&screen==='arena'){mouseAim=canvasPointer(e.clientX,e.clientY,canvas.getBoundingClientRect(),width,height);e.preventDefault()}
+});
+for(const event of ['contextmenu','auxclick'])addEventListener(event,e=>{if(arenaMouseTarget(e)&&usesBinding(keyboardBindings,'Mouse'+(event==='contextmenu'?2:e.button)))e.preventDefault()});
 addEventListener('pointercancel',e=>{if(e.pointerType==='mouse')cancelMouseAbility()});
 addEventListener('blur',cancelMouseAbility);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)cancelMouseAbility()});
@@ -456,7 +464,7 @@ function updateRoundPresentation(dt){
  roundFx=roundFx.filter(e=>roundFrame(e.age,e.water?ROUND_WATER_TICKS:ROUND_DEATH_TICKS)>=0);
  if(practiceActive&&!onlineActive){for(const b of [...bodies])if(practiceRespawnReady(b,dt)&&!respawnPracticeBody(b)){spawn(true);break}return}
  const remaining=bodies.filter(b=>!b.eliminated);
- if(!onlineActive&&bodies.length===1){if(!remaining.length&&!roundFx.length){spawn(true);jumpPrev=[false,false];touchControls.clear();keys.clear();mouseAbilityHeld=false;mouseAbilityTap=false}return}
+ if(!onlineActive&&bodies.length===1){if(!remaining.length&&!roundFx.length){spawn(true);jumpPrev=[false,false];touchControls.clear();keyboardInput.clear()}return}
  if(!roundEnding&&bodies.length>=2&&new Set(remaining.map(groupOf)).size<2)roundEnding={age:0,shown:false};
  if(roundEnding&&!roundEnding.shown){roundEnding.age+=dt;if(roundFx.length===0&&roundEnding.age>=.25&&!remaining.some(p=>p.bite)){roundEnding.shown=true;const winner=remaining[0]?.seat??null;if(winner!==null)for(const b of bodies)if(groupOf(b)===groupOf(remaining[0]))roundScores[b.seat]++;showRoundResult(winner)}}
 }
@@ -502,7 +510,7 @@ function getRoundPanel(){
  roundPanel=document.createElement('section');roundPanel.className='j-round';roundPanel.hidden=true;roundPanel.setAttribute('role','dialog');roundPanel.setAttribute('aria-label','Resultado da rodada');
  roundPanel.innerHTML='<div class="round-kicker"></div><div class="j-round-stage"></div><svg class="j-round-diagonal" aria-hidden="true" viewBox="0 0 1366 768" preserveAspectRatio="none"><defs><linearGradient id="j-winner-blue" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#1aa3e8"/><stop offset="1" stop-color="#2172c3"/></linearGradient><clipPath id="j-winner-clip"><path d="M175 768L1366 151V768Z"/></clipPath></defs><g clip-path="url(#j-winner-clip)"><path fill="url(#j-winner-blue)" d="M0 0H1366V768H0Z"/><circle cx="1280" cy="468" r="190" fill="#137bc7"/><circle cx="928" cy="680" r="248" fill="#33a9dc"/><circle cx="1420" cy="714" r="260" fill="#297fca"/><path d="M152 768L1366 147" stroke="#65d9ed" stroke-width="22" fill="none"/><path d="M190 768L1366 185M232 768L1366 208M279 768L1366 249" stroke="#63cce6" stroke-width="7" fill="none"/></g></svg><h2></h2><div class="j-round-score"></div><div class="j-round-actions"><button data-round="next">'+dots(3)+'Próximo nível</button><button data-round="select">'+dots(2)+'Selecionar habilidade</button><button data-round="home" aria-label="Menu principal">← Menu</button></div>';
  $('arena').append(roundPanel);
- roundPanel.addEventListener('click',e=>{const btn=e.target.closest('[data-round]');if(!btn||roundPanel.classList.contains('leaving'))return;roundPanel.classList.add('leaving');const action=btn.dataset.round;if(onlineActive&&onlineRoom.role==='guest'&&action!=='home'){roundPanel.classList.remove('leaving');return}const run=()=>{roundPanel.classList.remove('leaving');roundPanel.hidden=true;if(action==='next'){roundSerial++;setOnlineMap(nextArena(selectedMap).id);spawn();keys.clear();cancelMouseAbility();jumpPrev=[false,false]}else{roundScores=[0,0,0,0];roundSerial=1;show(action==='select'?'setup':'home')}};if(prefs.reduce||matchMedia('(prefers-reduced-motion: reduce)').matches)run();else setTimeout(run,220)});
+ roundPanel.addEventListener('click',e=>{const btn=e.target.closest('[data-round]');if(!btn||roundPanel.classList.contains('leaving'))return;roundPanel.classList.add('leaving');const action=btn.dataset.round;if(onlineActive&&onlineRoom.role==='guest'&&action!=='home'){roundPanel.classList.remove('leaving');return}const run=()=>{roundPanel.classList.remove('leaving');roundPanel.hidden=true;if(action==='next'){roundSerial++;setOnlineMap(nextArena(selectedMap).id);spawn();keyboardInput.clear();cancelMouseAbility();jumpPrev=[false,false]}else{roundScores=[0,0,0,0];roundSerial=1;show(action==='select'?'setup':'home')}};if(prefs.reduce||matchMedia('(prefers-reduced-motion: reduce)').matches)run();else setTimeout(run,220)});
  return roundPanel
 }
 function showRoundResult(winner){
@@ -519,7 +527,7 @@ function showRoundResult(winner){
   const won=wins(i),cause=roundCauses.get(i),entry=document.createElement('div');entry.className='j-score-entry'+(won?' winner':'');entry.dataset.seat=String(i);
   entry.setAttribute('aria-label','Jogador '+(i+1)+': '+roundScores[i]+' pontos'+(cause?', '+ROUND_CAUSE_LABELS[cause]:''));entry.innerHTML='<div class="j-score-marker"></div><div class="j-score-icon">'+roundFace(won?'happy':roundCauseFace(cause),i)+'</div><strong>'+roundScores[i]+'</strong>'+(!won&&cause?'<div class="j-score-cause">'+roundCauseBadge(cause)+'</div>':'');return entry
  }));
- paintFaces(panel);keys.clear();cancelMouseAbility();panel.querySelector('button').focus({preventScroll:true})
+ paintFaces(panel);keyboardInput.clear();cancelMouseAbility();panel.querySelector('button').focus({preventScroll:true})
 }
 function drawCelebration(b,v){
  if(!roundEnding||roundEnding.shown||b.bite||!b.grounded||b.hiddenTime||b.blink||b.action||b.rocket||b.dash)return false;
@@ -562,14 +570,14 @@ function arenaWorld(){
    }
  }
 }
-function show(id){if(!['home','online','setup','settings','controls','arena','credits','language'].includes(id))return;if(id==='home'&&(onlineActive||onlinePending))endOnline();if(onlineActive&&onlineRoom.role==='guest'&&id==='arena'&&!onlineStarting)return;if(id==='home'&&screen==='setup'){deviceSeats.fill(null);notifyRoster()}if(id!=='arena'){resetRoundPresentation();roundScores=[0,0,0,0];roundSerial=1}touchControls.clear();screen=id;if(id==='arena'||onlineActive||document.body.classList.contains('j-online-arena'))size(true);if(onlineActive&&onlineRoom.role==='host'&&id==='setup'){onlinePhase++;onlineRoom.send('setup',{phase:onlinePhase})}if(onlineActive&&onlineRoom.role==='host'&&id==='arena')onlinePhase++;simAccumulator=0;last=performance.now();keys.clear();cancelMouseAbility();jumpPrev=[false,false];for(const s of document.querySelectorAll('.screen')){s.hidden=s.id!==id;s.classList.toggle('active',s.id===id)}$('footer-hint').textContent=id==='arena'?'MOUSE ESQ. / Q · E · R · ESPAÇO PARA PULAR · ESC VOLTAR':'↑ ↓ SELECIONAR · ENTER CONFIRMAR';if(id==='arena'){spawn();if(onlineActive&&onlineRoom.role==='host')sendOnlineSnapshot(true)}else requestAnimationFrame(()=>document.querySelector('#'+id+' button:not([disabled])')?.focus({preventScroll:true}));tone(520)}
+function show(id){if(!['home','online','setup','settings','controls','arena','credits','language'].includes(id))return;if(id==='home'&&(onlineActive||onlinePending))endOnline();if(onlineActive&&onlineRoom.role==='guest'&&id==='arena'&&!onlineStarting)return;if(id==='home'&&screen==='setup'){deviceSeats.fill(null);notifyRoster()}if(id!=='arena'){resetRoundPresentation();roundScores=[0,0,0,0];roundSerial=1}touchControls.clear();screen=id;if(id==='arena'||onlineActive||document.body.classList.contains('j-online-arena'))size(true);if(onlineActive&&onlineRoom.role==='host'&&id==='setup'){onlinePhase++;onlineRoom.send('setup',{phase:onlinePhase})}if(onlineActive&&onlineRoom.role==='host'&&id==='arena')onlinePhase++;simAccumulator=0;last=performance.now();keyboardInput.clear();cancelMouseAbility();jumpPrev=[false,false];for(const s of document.querySelectorAll('.screen')){s.hidden=s.id!==id;s.classList.toggle('active',s.id===id)}$('footer-hint').textContent=id==='arena'?keyboardFooter():'↑ ↓ SELECIONAR · ENTER CONFIRMAR';if(id==='arena'){spawn();if(onlineActive&&onlineRoom.role==='host')sendOnlineSnapshot(true)}else requestAnimationFrame(()=>document.querySelector('#'+id+' button:not([disabled])')?.focus({preventScroll:true}));tone(520)}
 function createArenaBody(n,i,r,loadout){return {x:width*(i?.67:.33),y:floor()-r,vx:0,vy:0,selfVx:0,selfVy:0,externalVx:0,externalVy:0,r,sizeFactor:1,growthCount:0,growthPhase:'idle',growthClock:0,growthAim:0,growthPending:false,growthGlow:0,grounded:true,seat:i,color:window.jellyPlayerColor?.(i)||document.querySelector('.j-slot[data-seat="'+i+'"]')?.dataset.jSelectedColor||COLORS[n].color,spriteAtlas:window.jellyPlayerAtlas?.(i)||null,spriteSource:window.jellyLocalBoplAtlas||null,facing:1,animState:'idle',animClock:0,trail:[],trailX:null,trailGrounded:true,platformId:null,trailPlatform:null,loadout:loadout,slotCooldowns:[0,0,0],slotHeld:[false,false,false],activeAbilitySlot:null,abilityPressed:false,team:window.jellyPlayerTeam?.(i)||{id:i,color:COLORS[n].color},bowEquipped:loadout.includes(16),bowPhase:'idle',bowClock:0,bowPendingRelease:false,bowLockedCharge:0,bowAim:0,dash:null,rocketPhase:'idle',rocketClock:0,rocketClip:'idle',rocketClipClock:0,rocketEnterGrounded:false,rocket:null,carryPhase:'idle',carryClock:0,carryMoving:false,holeClock:-1,holeGrounded:false,spawnClock:spawnStartClock(mapGeometry)}}
 function spawn(skipEntry=false){cueLog.length=0;actionState=createActions();if(onlineRoom.role!=='guest')tone('start');resetRoundPresentation();simAccumulator=0;previousVisuals=new WeakMap();visualAlpha=1;spikes=[];bowShots=[];bowBursts=[];rocketEffects=[];releasedRockets=[];blackHoles=[];growthJobs=[];growthBeams=[];atomMarkers=[];atomEffects=[];mapGeometry=makeMap(width,height);if(skipEntry&&mapGeometry)advancePlatforms(mapGeometry,PLATFORM_RULES.entrySeconds+PLATFORM_RULES.maxDelay,[]);const r=mapGeometry?mapGeometry.scale*BOPL_PHYSICS.radius:Math.max(9,Math.min(26,height*.028,width*.035));const participants=onlineActive?choices:[...choices,2,3];const roundLoadouts=participants.map((_,i)=>onlineActive&&onlineRoom.role==='guest'?[null,null,null]:resolveRoundLoadout(window.jellyEnabledAbilities?.(i)||[],window.jellyPlayerLoadout?.(i)));const dummySeat=practiceSeat(deviceSeats,$('j-practice-toggle')?.checked,onlineActive);practiceActive=dummySeat>=0;bodies=participants.map((n,i)=>({...createArenaBody(n,i,r,i===dummySeat?[null,null,null]:roundLoadouts[i]),practiceDummy:i===dummySeat})).filter(b=>onlineActive||deviceSeats[b.seat]||b.practiceDummy);if(!onlineActive&&bodies.length===1&&!mapGeometry)bodies[0].x=width*.5;if(mapGeometry)for(const b of bodies)resetOnIsland(b,mapGeometry);for(const b of bodies){window.jellyPlayerAtlas?.(b.seat,'spawn');window.jellyPlayerAtlas?.(b.seat,'carry');window.jellyPlayerAtlas?.(b.seat,'holeClap');window.jellyPlayerAtlas?.(b.seat,'growth')}const label=$('arena-map-name');if(label)label.textContent=(practiceActive?'TREINO COM ALVO · ':!onlineActive&&bodies.length===1?'TREINO SOLO · ':'')+findArena(selectedMap).title.toUpperCase()}function floor(){return height*(onlineActive?.79:matchMedia('(pointer:coarse)').matches?.72:.79)}
 document.addEventListener('click',e=>{const el=e.target.closest('[data-go],[data-color]');if(!el)return;if(el.dataset.go)show(el.dataset.go);else{const i=Number(el.dataset.color);choices[i]=nextColor(choices[i],Number(el.dataset.dir),choices[1-i]);avatars();tone(620)}});
 $('start').addEventListener('click',()=>{if(screen!=='setup'||$('start').disabled||$('start').hidden||!window.jellyMapTextures?.long||!window.jellyMapTextures?.small)return;if(!onlineActive){const joined=deviceSeats.map((id,i)=>id?i:null).filter(i=>i!==null);if(!joined.length||!joined.every(i=>window.jellyReadLobby?.(i)?.ready))return}if(onlineActive){if(onlineRoom.role!=='host'||!onlineRoom.connected||![0,1].every(i=>window.jellyReadLobby?.(i)?.ready))return;sendOnlineLobby(true)}show('arena')});$('volume').addEventListener('input',e=>{prefs.volume=Number(e.target.value);apply()});$('volume').addEventListener('change',()=>tone());$('sound').addEventListener('change',e=>{prefs.sound=e.target.checked;apply();tone()});$('reduce').addEventListener('change',e=>{prefs.reduce=e.target.checked;apply()});$('defaults').addEventListener('click',()=>{prefs={...DEFAULTS};apply();tone()});$('full').addEventListener('click',async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch{$('footer-hint').textContent='TELA CHEIA INDISPONÍVEL'}});document.addEventListener('fullscreenchange',()=>{$('full').setAttribute('aria-label',document.fullscreenElement?'Sair da tela cheia':'Alternar tela cheia')});
 function nav(delta){const list=[...document.querySelectorAll('#'+screen+' button:not([disabled]),#'+screen+' a[href],#'+screen+' input')].filter(el=>!el.closest('[hidden]')&&el.getClientRects().length);if(!list.length)return;const i=list.indexOf(document.activeElement);list[(i+delta+list.length)%list.length]?.focus()}
 function back(){if(onlineActive&&screen==='arena'){if(onlineRoom.role==='guest'){onlineStatus('Use Sair da sala para desconectar.');return}show('setup');return}show(screen==='arena'?'setup':'home')}
-addEventListener('keydown',e=>{if(screen==='setup'&&!onlineActive&&deviceSeats.includes('keyboard')&&e.code==='KeyP'&&!e.repeat&&joinDevice('keyboard2')>=0){e.preventDefault();return}if(screen==='setup'&&!deviceSeats.includes('keyboard')&&e.code!=='Escape'&&!e.repeat&&!['Tab','ShiftLeft','ShiftRight','ControlLeft','ControlRight','AltLeft','AltRight','MetaLeft','MetaRight'].includes(e.code)&&!(e.target instanceof HTMLInputElement)&&joinDevice('keyboard')>=0){e.preventDefault();return}if(e.code==='Escape'&&screen!=='home'){e.preventDefault();back();return}if(screen==='arena'){if(roundEnding?.shown){if(e.code==='ArrowLeft'||e.code==='ArrowRight'){e.preventDefault();const buttons=[...roundPanel.querySelectorAll('button')];buttons[(buttons.indexOf(document.activeElement)+(e.code==='ArrowRight'?1:2)+3)%3].focus()}return}if(['KeyA','KeyD','KeyW','KeyS','ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Space','Enter','Numpad0','KeyQ','KeyE','KeyR','KeyP','KeyO','KeyL'].includes(e.code)){e.preventDefault();keys.add(e.code)}return}if(e.target instanceof HTMLInputElement)return;if(e.code==='ArrowDown'||e.code==='ArrowUp'||(screen==='home'&&(e.code==='KeyS'||e.code==='KeyW'))){e.preventDefault();nav(e.code==='ArrowDown'||e.code==='KeyS'?1:-1)}});addEventListener('keyup',e=>keys.delete(e.code));addEventListener('blur',()=>keys.clear());document.addEventListener('visibilitychange',()=>{if(document.hidden)keys.clear()});for(const btn of document.querySelectorAll('[data-key]')){btn.addEventListener('pointerdown',e=>{e.preventDefault();btn.setPointerCapture(e.pointerId);keys.add(btn.dataset.key)});for(const event of ['pointerup','pointercancel','lostpointercapture'])btn.addEventListener(event,()=>keys.delete(btn.dataset.key))}
+addEventListener('keydown',e=>{if(screen==='setup'&&!onlineActive&&deviceSeats.includes('keyboard')&&e.code==='KeyP'&&!e.repeat&&joinDevice('keyboard2')>=0){e.preventDefault();return}if(screen==='setup'&&!deviceSeats.includes('keyboard')&&e.code!=='Escape'&&!e.repeat&&!['Tab','ShiftLeft','ShiftRight','ControlLeft','ControlRight','AltLeft','AltRight','MetaLeft','MetaRight'].includes(e.code)&&!(e.target instanceof HTMLInputElement)&&joinDevice('keyboard')>=0){e.preventDefault();return}if(e.code==='Escape'&&screen!=='home'){e.preventDefault();back();return}if(screen==='arena'){if(roundEnding?.shown){if(e.code==='ArrowLeft'||e.code==='ArrowRight'){e.preventDefault();const buttons=[...roundPanel.querySelectorAll('button')];buttons[(buttons.indexOf(document.activeElement)+(e.code==='ArrowRight'?1:2)+3)%3].focus()}return}if((deviceSeats.includes('keyboard')&&usesBinding(keyboardBindings,e.code)||deviceSeats.includes('keyboard2')&&Object.values(SECONDARY_BINDINGS).includes(e.code))&&!e.ctrlKey&&!e.altKey&&!e.metaKey){e.preventDefault();if(!e.repeat)keyboardInput.press(e.code)}return}if(e.target instanceof HTMLInputElement)return;if(e.code==='ArrowDown'||e.code==='ArrowUp'||(screen==='home'&&(e.code==='KeyS'||e.code==='KeyW'))){e.preventDefault();nav(e.code==='ArrowDown'||e.code==='KeyS'?1:-1)}});addEventListener('keyup',e=>keyboardInput.release(e.code));addEventListener('blur',()=>keyboardInput.clear());document.addEventListener('visibilitychange',()=>{if(document.hidden)keyboardInput.clear()});for(const btn of document.querySelectorAll('[data-key]')){btn.addEventListener('pointerdown',e=>{e.preventDefault();btn.setPointerCapture(e.pointerId);keyboardInput.press(btn.dataset.key)});for(const event of ['pointerup','pointercancel','lostpointercapture'])btn.addEventListener(event,()=>keyboardInput.release(btn.dataset.key))}
 // Gamepad API standard layout: PlayStation Cross/Square/Triangle/Circle
 // correspond to A/X/Y/B. Assignment is stable even after another pad disconnects.
 const deviceSeats=[null,null,null,null],padMenuState=new Map(),padArenaState=new Map(),padJoinEdges=new Map();let connectedPads=[];
@@ -627,7 +635,7 @@ function padBack(){
  if(screen!=='home')back()
 }
 function menuPad(p){
- if(!p)return;
+ if(!p||$('j-bind-dialog').open)return;
  const seat=screen==='setup'?deviceSeats.indexOf('pad:'+p.index):null;if(seat===-1)return;
  const v=padInput(p),state=[!!v.up,!!v.down,!!v.left,!!v.right,!!v.jump,padButton(p,1),padButton(p,9),padButton(p,8)];
  const prev=padMenuState.get(p.index)||[];
@@ -1465,10 +1473,10 @@ function advanceAnimation(body,dt,wasGrounded){
 function readNetworkInput(i,gamepads){
  if(practiceActive&&!onlineActive&&bodies.find(b=>b.seat===i)?.practiceDummy)return practiceInput();
  const id=deviceSeats[i];if(id?.startsWith('touch:')){const touch=touchControls.read(id);if(touch)return {...touch,pointer:null}}
- const keyboard=id==='keyboard',secondary=id==='keyboard2',local=keyboard||secondary,pressed=code=>local&&keys.has(code),p=padInput(gamepads[i]);
- const first=keyboard&&(mouseAbilityHeld||mouseAbilityTap);
- const slots=[pressed(secondary?'KeyP':'KeyQ')||first,pressed(secondary?'KeyO':'KeyE'),pressed(secondary?'KeyL':'KeyR')].map((v,j)=>!!(v||p.slots?.[j]));
- return {left:!!(pressed(secondary?'ArrowLeft':'KeyA')||p.left),right:!!(pressed(secondary?'ArrowRight':'KeyD')||p.right),up:!!(pressed(secondary?'ArrowUp':'KeyW')||p.up),down:!!(pressed(secondary?'ArrowDown':'KeyS')||p.down),jump:!!(pressed(secondary?'Enter':'Space')||p.jump||(!mapGeometry&&pressed(secondary?'ArrowUp':'KeyW'))),slots,move:p.move||null,direction:p.direction||null,pointer:keyboard?mouseAim:null}
+ const keyboard=id==='keyboard',secondary=id==='keyboard2',local=keyboard||secondary,p=padInput(gamepads[i]);
+ const k=local?readKeyboardActions(keyboardInput,keyboardBindings,secondary):{};
+ const slots=[0,1,2].map(j=>!!(k.slots?.[j]||p.slots?.[j]));
+ return {left:!!(k.left||p.left),right:!!(k.right||p.right),up:!!(k.up||p.up),down:!!(k.down||p.down),jump:!!(k.jump||p.jump||(!mapGeometry&&k.up)),slots,move:p.move||null,direction:p.direction||null,pointer:keyboard?mouseAim:null}
 }
 // ControlPlatform: only the currently attached island is driven; input is
 // consumed by the ability, not by ordinary locomotion.
@@ -1861,7 +1869,7 @@ function simulateArena(tick,gamepads){
  if(locked){ensureMotion(b);b.selfVx=0;b.selfVy=0;b.surfaceInputKey='';b.surfaceDirection=0;syncMotion(b)}
  updateBow(b,locked?{}:input,!locked&&abilityHeld(b,16),dt,locked?null:pointer);
  const movement=locked?{}:input;
- const respawned=mapGeometry?stepIsland(b,movement,dt,mapGeometry,width):(stepTraining(b,movement,dt,width,f),false);if(!respawned){finishBowMovementOnLanding(b,wasGrounded);advanceAnimation(b,dt,wasGrounded);updateTrail(b,dt,wasGrounded,prefs.reduce||matchMedia('(prefers-reduced-motion: reduce)').matches)}else{b.bowPhase='idle';b.bowClock=0;b.bowPendingRelease=false;if(rocketActive(b))finishRocket(b)}jumpPrev[i]=!!jump});mouseAbilityTap=false;
+ const respawned=mapGeometry?stepIsland(b,movement,dt,mapGeometry,width):(stepTraining(b,movement,dt,width,f),false);if(!respawned){finishBowMovementOnLanding(b,wasGrounded);advanceAnimation(b,dt,wasGrounded);updateTrail(b,dt,wasGrounded,prefs.reduce||matchMedia('(prefers-reduced-motion: reduce)').matches)}else{b.bowPhase='idle';b.bowClock=0;b.bowPendingRelease=false;if(rocketActive(b))finishRocket(b)}jumpPrev[i]=!!jump});keyboardInput.consume();
  if(!entering){resolveBeams(world,tick);slimeContacts(world,frozen)}
  if(!entering&&!paused){stepSpikes(dt,mapGeometry);for(const b of bodies)if(!b.action&&!b.blink)checkArenaCrush(b,mapGeometry,crushBefore,crushRadii.get(b),dt);updateBowShots(dt);resolveRocketRoundEvents()}updateRoundPresentation(tick);}
 function onlineSeat(){return onlineRoom.role==='guest'?1:0}
@@ -1869,7 +1877,7 @@ function defaultOnlineDevice(){return matchMedia('(pointer:coarse)').matches?'to
 function onlineStatus(message){$('online-status').textContent=message;if(onlineActive){$('j-room-state').textContent=message;updateNetworkBadge()}}
 function onlinePing(ms){networkPing=ms;updateNetworkBadge()}
 function updateNetworkBadge(){const el=$('j-network-status');if(!el)return;el.hidden=!onlineActive||screen!=='arena';if(el.hidden)return;const state=$('j-network-label');const text=onlineRoom.recovering?'RECONECTANDO · PARTIDA PAUSADA':onlineRoom.connected?(networkPing===null?'ONLINE':'PING '+networkPing+' ms'):'AGUARDANDO CONEXÃO';if(state.textContent!==text)state.textContent=text;el.classList.toggle('recovering',onlineRoom.recovering)}
-function onlineInterrupted(){touchControls.clear();remoteInput={};remoteInputAt=0;remoteJump=false;remoteSlots=[false,false,false];predictionInput={};simAccumulator=0;keys.clear();mouseAbilityHeld=false;mouseAbilityTap=false;onlineStatus('Reconectando… a partida será preservada por 45 s');updateOnlineUI()}
+function onlineInterrupted(){touchControls.clear();remoteInput={};remoteInputAt=0;remoteJump=false;remoteSlots=[false,false,false];predictionInput={};simAccumulator=0;keyboardInput.clear();onlineStatus('Reconectando… a partida será preservada por 45 s');updateOnlineUI()}
 
 function updateOnlineUI(){
  refreshMap(selectedMap);
@@ -1950,6 +1958,75 @@ document.addEventListener('click',e=>{if(!onlineActive||screen!=='setup')return;
 window.addEventListener('pagehide',e=>{if(!e.persisted)onlineRoom.close()});
 $('j-network-leave')?.addEventListener('click',()=>show('home'));
 
+
+function keyboardFooter(){return ['slot1','slot2','slot3'].map(action=>keyboardBindings[action].filter(Boolean).map(bindingLabel).join(' / ')).join(' · ')+' · '+bindingLabel(keyboardBindings.jump[0])+' PULAR · ESC VOLTAR'}
+function initKeyboardBindings(){
+ const grid=$('j-bind-grid'),dialog=$('j-bind-dialog'),status=$('j-bind-status'),prompt=$('j-bind-prompt'),error=$('j-bind-error'),clear=$('j-bind-clear');
+ let editing=null,returnFocus=null,pendingMouse=null;
+ function save(){
+  keyboardInput.clear();
+  try{localStorage.setItem(BINDING_STORAGE,JSON.stringify(keyboardBindings));status.textContent='Controles salvos neste navegador.'}
+  catch{status.textContent='Controles aplicados nesta sessão. Não foi possível salvar.'}
+ }
+ function render(){
+  grid.replaceChildren();
+  for(const [action,label] of ACTIONS){
+   const row=document.createElement('div');row.className='j-bind-row';
+   const title=document.createElement('strong');title.textContent=label;row.append(title);
+   for(let index=0;index<2;index++){
+    const b=document.createElement('button');b.type='button';b.className='j-bind-key';b.textContent=bindingLabel(keyboardBindings[action][index]);
+    b.setAttribute('aria-label',label+' — '+(index?'alternativo':'principal')+': '+b.textContent);
+    b.dataset.bindAction=action;b.dataset.bindIndex=String(index);row.append(b);
+   }grid.append(row)
+  }
+ }
+ function finish(code){
+  if(!editing)return;
+  const result=changeBinding(keyboardBindings,editing.action,editing.index,code);
+  if(!result.ok){error.textContent=result.reason;return}
+  keyboardBindings=result.bindings;save();render();dialog.close();
+ }
+ grid.addEventListener('click',e=>{
+  const b=e.target.closest('[data-bind-action]');if(!b)return;
+  editing={action:b.dataset.bindAction,index:Number(b.dataset.bindIndex)};returnFocus={...editing};pendingMouse=null;
+  prompt.textContent=ACTIONS.find(([id])=>id===editing.action)[1]+' · '+(editing.index?'atalho alternativo':'atalho principal');
+  error.textContent='';clear.hidden=editing.index===0;keyboardInput.clear();dialog.showModal();$('j-bind-capture').focus()
+ });
+ // Capture before the global menu listener, including Escape.
+ addEventListener('keydown',e=>{
+  if(!dialog.open||!editing)return;
+  if(e.code==='Tab')return;
+  if(e.code==='Enter'&&e.target.closest?.('#j-bind-cancel,#j-bind-clear'))return;
+  e.preventDefault();e.stopImmediatePropagation();if(e.repeat)return;
+  if(e.code==='Escape'){dialog.close();return}
+  if(e.ctrlKey||e.altKey||e.metaKey){error.textContent='Escolha uma tecla sem Ctrl, Alt ou Meta.';return}
+  finish(e.code)
+ },true);
+ // The capture surface stays modal until mouseup. Cancel/clear are ordinary buttons.
+ dialog.addEventListener('mousedown',e=>{
+  if(!editing||e.target.closest('#j-bind-cancel,#j-bind-clear'))return;
+  e.preventDefault();e.stopPropagation();if(pendingMouse===null)pendingMouse=e.button;
+ });
+ addEventListener('mouseup',e=>{
+  if(!dialog.open||pendingMouse!==e.button)return;
+  e.preventDefault();e.stopImmediatePropagation();pendingMouse=null;
+  const code='Mouse'+e.button;
+  // Defer until the click/auxclick has been delivered to the still-open dialog.
+  setTimeout(()=>{if(dialog.open&&editing)finish(code)},0)
+ },true);
+ for(const event of ['contextmenu','auxclick'])dialog.addEventListener(event,e=>e.preventDefault());
+ $('j-bind-cancel').addEventListener('click',()=>dialog.close());
+ clear.addEventListener('click',()=>finish(null));
+ dialog.addEventListener('close',()=>{
+  editing=null;pendingMouse=null;keyboardInput.clear();
+  if(returnFocus)grid.querySelector('[data-bind-action="'+returnFocus.action+'"][data-bind-index="'+returnFocus.index+'"]')?.focus();
+  returnFocus=null
+ });
+ $('j-bind-defaults').addEventListener('click',()=>{keyboardBindings=defaultBindings();save();render();$('j-bind-defaults').focus()});
+ render();
+}
+initKeyboardBindings();
+
 function loop(now){
  const elapsed=(now-last)/1000;last=now;const gamepads=pads(),joinedNow=pollJoinInputs(),guest=onlineActive&&onlineRoom.role==='guest';
  touchControls.sync(deviceSeats,screen==='arena'&&!roundEnding?.shown&&(!onlineActive||onlineRoom.connected));
@@ -1958,7 +2035,7 @@ function loop(now){
    if(!guest&&(!onlineActive||onlineRoom.connected))simAccumulator=consumeSimulationTime(simAccumulator,elapsed,dt=>simulateArena(dt,gamepads));else simAccumulator=0;
    if(onlineActive&&onlineRoom.connected){
     if(guest){const input=readNetworkInput(1,gamepads),key=JSON.stringify(input);predictionInput=input;
-     if((key!==networkInputKey&&now-lastInputSend>=8)||now-lastInputSend>=50){if(onlineRoom.send('input',{input},true)){networkInputKey=key;lastInputSend=now;mouseAbilityTap=false;touchControls.consume(deviceSeats[1])}}
+     if((key!==networkInputKey&&now-lastInputSend>=8)||now-lastInputSend>=50){if(onlineRoom.send('input',{input},true)){networkInputKey=key;lastInputSend=now;keyboardInput.consume();touchControls.consume(deviceSeats[1])}}
     }else if(now-lastNetworkAt>=16){lastNetworkAt=now;sendOnlineSnapshot()}
    }
   }
