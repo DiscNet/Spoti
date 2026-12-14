@@ -1,0 +1,69 @@
+/* VimoBR profile shell: brand interface, independent of personal artwork. */
+@font-face{font-family:Instrument Serif;src:url('/assets/InstrumentSerif-Italic.ttf') format('truetype');font-style:italic;font-display:swap}
+body[data-page=profile]{--profile-bg:#000;--profile-panel:#111;--profile-text:#fff;--profile-muted:#b6b6b6;--profile-line:#ffffff24;--profile-wash:#ffffff0b;--profile-violet:#7d39eb;--profile-accent:#bba0ff;--profile-action:#c6ff33;--bg:var(--profile-bg);--panel:var(--profile-panel);--surface:var(--profile-panel);--ink:var(--profile-text);--muted:var(--profile-muted);--line:var(--profile-line);background:var(--profile-bg);color:var(--profile-text)}
+html[data-vimo-theme=light] body[data-page=profile]{--profile-bg:#fff;--profile-panel:#f5f5f5;--profile-text:#111;--profile-muted:#515151;--profile-line:#00000022;--profile-wash:#00000008;--profile-accent:#6530c8;background:var(--profile-bg);color:var(--profile-text)}
+body[data-page=profile]::before{background:none}
+body[data-page=profile]>header{position:relative;display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--profile-bg);border-color:var(--profile-line);color:var(--profile-text);min-height:72px;padding:12px clamp(16px,4vw,44px)}
+body[data-page=profile]>header .brand{display:flex;align-items:center;gap:7px;font-size:25px;letter-spacing:-.07em;white-space:nowrap}
+body[data-page=profile]>header .brand span{color:var(--profile-violet)}
+body[data-page=profile] .vimo-account-header-actions{display:flex;align-items:center;gap:8px;min-width:0}
+body[data-page=profile] .profile-home-link{display:flex;align-items:center;gap:6px;color:var(--profile-muted);white-space:nowrap;font-size:13px}
+body[data-page=profile] [data-account-guest][hidden],body[data-page=profile] [data-account-avatar][hidden]{display:none!important}
+body[data-page=profile] [data-vimo-account]{max-width:150px;min-height:42px;border-radius:12px;border-color:var(--profile-line);background:var(--profile-wash);padding:7px 10px}
+body[data-page=profile]>main{width:min(1080px,calc(100% - 40px));max-width:none;margin:0 auto;padding:24px 0 50px}
+body[data-page=profile] .studio-top{margin:0 0 20px;gap:10px}
+body[data-page=profile] .studio-breadcrumb{font:650 clamp(18px,3vw,25px)/1.15 system-ui,sans-serif;letter-spacing:-.04em;color:var(--profile-text)}
+body[data-page=profile] .private-indicator{font-size:11px;color:var(--profile-muted)}
+body[data-page=profile] #logout{border:1px solid var(--profile-line);border-radius:10px;min-height:42px;padding:8px 12px;color:var(--profile-muted);background:var(--profile-wash)}
+/* Cover and its decorations are confined to an independent stacking context.
+   The entire identity layer sits above it, not merely the avatar itself. */
+body[data-page=profile] #studio-hero{position:relative;isolation:isolate;overflow:hidden;border-radius:22px;border:1px solid var(--profile-line);background:var(--profile-panel);color:var(--profile-text);box-shadow:0 14px 45px #0002}
+body[data-page=profile] #studio-cover{position:relative;isolation:isolate;z-index:0;overflow:hidden;height:clamp(200px,30vw,340px);border-radius:0}
+body[data-page=profile] #studio-cover .team-profile-frame{z-index:5;pointer-events:none}
+body[data-page=profile] #studio-cover .cover-shade{background:linear-gradient(0deg,#0006,transparent 45%)}
+body[data-page=profile] #studio-cover .cover-index{color:white;background:#0008;border:1px solid #ffffff30;border-radius:8px;padding:6px 10px;font:700 11px/1 system-ui,sans-serif;letter-spacing:.12em;z-index:6;right:16px;top:16px}
+body[data-page=profile] #studio-cover .cover-index span{color:#c6ff33}
+body[data-page=profile] #studio-hero .hero-content{position:relative;z-index:10;isolation:isolate;display:grid;grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:"portrait identity action";align-items:start;gap:24px;padding:0 clamp(24px,4vw,42px) 32px;margin-top:-48px;overflow:visible}
+body[data-page=profile] #profile-decor-portrait{grid-area:portrait;position:relative;z-index:2;isolation:isolate;justify-self:start;align-self:start;margin:0;flex:none}
+body[data-page=profile] #profile-decor-portrait .team-ornament-art{z-index:3;pointer-events:none}
+body[data-page=profile] #profile-avatar{position:relative;z-index:2;outline:4px solid var(--profile-panel);outline-offset:0}
+body[data-page=profile] #studio-hero .hero-identity{grid-area:identity;min-width:0;padding-top:64px;align-self:start;color:var(--profile-text)}
+body[data-page=profile] #profile-display-name{font-size:clamp(30px,5vw,58px);line-height:1.08;color:var(--profile-text);margin:0 0 7px;letter-spacing:-.055em}
+body[data-page=profile] .hero-identity #identity{color:var(--profile-accent);font:550 13px/1.4 system-ui,sans-serif;margin:5px 0 12px}
+body[data-page=profile] .hero-identity #profile-description{color:var(--profile-text);font-size:15px;line-height:1.5;margin-top:14px}
+body[data-page=profile] .hero-identity #profile-status-line{display:inline-block;border:0;background:var(--profile-wash);padding:7px 11px;border-radius:7px;color:var(--profile-muted);font-size:13px;max-width:100%}
+body[data-page=profile] .hero-identity #profile-status-line[hidden]{display:none!important}
+body[data-page=profile] #studio-hero #edit-profile{grid-area:action;align-self:start;margin:64px 0 0;justify-self:end;min-height:44px;border:0;border-radius:11px;padding:12px 16px;background:var(--profile-action);color:#111;font-size:13px;font-weight:750;transition:transform .25s cubic-bezier(.2,.8,.2,1),background .25s}
+body[data-page=profile] #studio-hero #edit-profile:hover{background:#d9ff75;transform:translateY(-2px)}
+body[data-page=profile] #studio-hero #edit-profile:active{transform:scale(.96)}
+body[data-page=profile] #profile-admin-status{background:var(--profile-wash);border:1px solid var(--profile-line);color:var(--profile-accent);border-radius:7px;margin:3px 0;font-size:11px;padding:5px 8px}
+body[data-page=profile] #profile-admin-panel{display:flex;flex-direction:row;align-items:center;justify-content:space-between;gap:12px;padding:17px 20px;margin:16px 0;background:var(--profile-panel);border:1px solid var(--profile-line);border-radius:14px;color:var(--profile-text)}
+body[data-page=profile] #profile-admin-panel[hidden]{display:none!important}
+body[data-page=profile] #profile-admin-panel .profile-admin-identity>svg{color:var(--profile-accent);width:23px;height:23px}
+body[data-page=profile] #profile-admin-panel .profile-admin-identity strong{font-size:14px}
+body[data-page=profile] #profile-admin-panel a{border:0;background:var(--profile-violet);color:#fff;border-radius:10px;white-space:nowrap;padding:9px 12px}
+body[data-page=profile] :is(.username-settings,.studio-upload,.item){background:var(--profile-panel);border-color:var(--profile-line);border-radius:14px;color:var(--profile-text)}
+body[data-page=profile] .team-edit-shortcut{padding:20px 0;border-color:var(--profile-line)}
+body[data-page=profile] .team-edit-shortcut button{border-color:var(--profile-line);border-radius:10px;background:var(--profile-wash);color:var(--profile-text)}
+body[data-page=profile] .studio-metrics{gap:10px;border:0;margin:24px 0 32px}
+body[data-page=profile] .studio-metric{padding:16px!important;border:1px solid var(--profile-line)!important;border-radius:12px;background:var(--profile-panel)}
+body[data-page=profile] .studio-metric svg{color:var(--profile-accent)}
+body[data-page=profile] .studio-metric strong{color:var(--profile-text)}
+body[data-page=profile] :is(#profile-dialog,#viewer){background:var(--profile-panel);color:var(--profile-text);border:1px solid var(--profile-line);border-radius:18px}
+body[data-page=profile] #profile-dialog :is(input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea),body[data-page=profile] :is(.rename-row input,.studio-tools select,.studio-tools .search input){background:var(--profile-bg);color:var(--profile-text);border:1px solid var(--profile-line);border-radius:9px}
+body[data-page=profile] #profile-dialog .editor-group legend{color:var(--profile-accent)}
+body[data-page=profile] :is(#save-profile,#save-team-public,.studio-upload .primary){background:var(--profile-action);color:#111;border-radius:10px}
+body[data-page=profile] #profile-dialog .viewer-head{background:var(--profile-panel)}
+body[data-page=profile] #profile-dialog .editor-preview{isolation:isolate;border-radius:14px}
+body[data-page=profile] #profile-dialog .editor-preview-cover{z-index:0;isolation:isolate}
+body[data-page=profile] #profile-dialog .editor-preview-info{z-index:1}
+body[data-page=profile] :is(button,a,input,textarea,select):focus-visible{outline-color:var(--profile-accent)}
+/* Preserve explicit composition preferences. */
+body[data-page=profile][data-portrait-layout=center] #studio-hero .hero-content{grid-template-columns:1fr;grid-template-areas:"portrait" "identity" "action";justify-items:center;text-align:center;gap:16px}
+body[data-page=profile][data-portrait-layout=center] #profile-decor-portrait,body[data-page=profile][data-portrait-layout=center] #studio-hero #edit-profile{justify-self:center}
+body[data-page=profile][data-portrait-layout=center] #studio-hero .hero-identity,body[data-page=profile][data-portrait-layout=center] #studio-hero #edit-profile{padding-top:0;margin-top:0}
+body[data-page=profile][data-portrait-layout=inline] #studio-hero .hero-content{margin-top:0;padding-top:24px}
+body[data-page=profile][data-portrait-layout=inline] #studio-hero .hero-identity,body[data-page=profile][data-portrait-layout=inline] #studio-hero #edit-profile{padding-top:0;margin-top:0}
+@media(max-width:760px){body[data-page=profile]>header{min-height:64px;padding:9px 14px;gap:6px}body[data-page=profile]>header .brand{font-size:22px}body[data-page=profile] .vimo-account-header-actions{gap:5px}body[data-page=profile] .profile-home-link span{display:none}body[data-page=profile] .profile-home-link{display:grid;place-items:center;min-width:38px;min-height:42px}body[data-page=profile] [data-vimo-account]{padding:5px 8px;max-width:86px}body[data-page=profile]>main{width:calc(100% - 28px);padding-top:18px}body[data-page=profile] #studio-hero{border-radius:18px}body[data-page=profile] #studio-cover{height:clamp(180px,49vw,250px)}body[data-page=profile] #studio-hero .hero-content{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"portrait action" "identity identity";gap:12px 8px;margin-top:-43px;padding:0 20px 24px}body[data-page=profile] #studio-hero .hero-identity{padding-top:8px}body[data-page=profile] #studio-hero #edit-profile{margin-top:57px;min-height:41px;padding:9px 12px;font-size:12px}body[data-page=profile] #profile-display-name{font-size:clamp(32px,8.3vw,45px)}body[data-page=profile] #profile-avatar{width:96px;height:96px}body[data-page=profile] #profile-avatar[data-portrait-size=compact]{width:72px;height:72px}body[data-page=profile] #profile-avatar[data-portrait-size=large]{width:120px;height:120px}body[data-page=profile] #profile-admin-panel{padding:14px 12px}body[data-page=profile] #profile-admin-panel .profile-admin-identity{gap:7px}body[data-page=profile] #profile-admin-panel .profile-admin-identity strong{font-size:12px}body[data-page=profile] .studio-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}body[data-page=profile][data-portrait-layout=center] #studio-hero .hero-content{grid-template-columns:1fr;grid-template-areas:"portrait" "identity" "action"}body[data-page=profile][data-portrait-layout=inline] #studio-hero .hero-content{margin-top:0;padding-top:20px}}
+@media(max-width:350px){body[data-page=profile] .private-indicator{font-size:10px;gap:3px}body[data-page=profile] .studio-breadcrumb{font-size:16px}body[data-page=profile] #studio-hero .hero-content{padding-inline:15px}body[data-page=profile] #profile-admin-panel a{font-size:11px}}
+@media(prefers-reduced-motion:reduce){body[data-page=profile] #studio-hero #edit-profile{transition:none;transform:none}}
