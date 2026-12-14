@@ -5,7 +5,8 @@ import {Script,runInNewContext} from 'node:vm';
 const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
 test('motion is scoped, bounded and never delays the actual action',()=>{
  const html=read('index.html'),home=read('home.html'),js=read('tools-motion.js'),css=read('tools-motion.css'),nav=read('tools.js');
- assert.ok(html.includes('/tools-motion.js?v=2')&&html.includes('/tools-motion.css?v=2'));
+ assert.match(html, /<script\b[^>]*\bsrc="\/tools-motion\.js\?v=[1-9]\d*"[^>]*>/);
+ assert.match(html, /<link\b[^>]*\bhref="\/tools-motion\.css\?v=[1-9]\d*"[^>]*>/);
  assert.ok(!home.includes('/tools-motion.'));
  for(const p of ['tools-motion.js','tools.js','liquid-glass.js','fluted.js','relief.js'])assert.doesNotThrow(()=>new Script(read(p)));
  assert.ok(js.includes('pointercancel')&&js.includes('lostpointercapture'));
