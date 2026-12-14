@@ -23,3 +23,4 @@
 @media(max-width:360px){.privacy-banner{padding:12px}.privacy-actions button{flex-basis:100%}}
 @media(prefers-reduced-motion:reduce){.privacy-banner,.privacy-banner *{animation:none!important;transition:none!important}}
 @media(prefers-contrast:more){.privacy-banner{background:#15121b;border-color:#e0d7e6}}
+.legal-brand .vimo-logo { margin-right: 6px; vertical-align: middle; flex: none; }

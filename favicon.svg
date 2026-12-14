@@ -1,1 +1,22 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><defs><linearGradient id="a" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#d8b8ff"/><stop offset="1" stop-color="#8954ed"/></linearGradient></defs><rect width="64" height="64" rx="12" fill="#141020"/><path d="M11 34h6l5-13 8 25 7-33 8 26 5-12h4" fill="none" stroke="url(#a)" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="52" cy="49" r="3" fill="#b58aff"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 448">
+  <defs>
+    <linearGradient id="iris" x1="0" y1="0" x2="1" y2=".5">
+      <stop stop-color="#8943ff"/>
+      <stop offset=".46" stop-color="#5400fa"/>
+      <stop offset="1" stop-color="#9966ff"/>
+    </linearGradient>
+    <linearGradient id="pulse" x1="0" y1=".5" x2="1" y2=".35">
+      <stop stop-color="#7622ff"/>
+      <stop offset=".28" stop-color="#5900fa"/>
+      <stop offset=".41" stop-color="#6569ef"/>
+      <stop offset=".5" stop-color="#52f2ab"/>
+      <stop offset=".58" stop-color="#bbff00"/>
+      <stop offset=".65" stop-color="#98fc5b"/>
+      <stop offset=".78" stop-color="#7b56f6"/>
+      <stop offset="1" stop-color="#935cff"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#iris)" d="M28 226 54 184 100 152Q137 123 169 169C195 205 208 202 233 156S283 67 326 67C367 67 380 104 413 142L352 129C278 114 258 236 200 236C168 236 155 178 106 192Q79 201 28 226Z"/>
+  <path fill="url(#pulse)" d="M26 280 57 230C107 199 129 196 162 228S211 266 255 204Q295 142 347 150L422 163 391 211 351 204C278 190 246 298 198 298C163 298 151 238 88 258Z"/>
+  <path fill="url(#iris)" d="M32 326 58 286C115 260 131 265 168 302S225 306 261 265Q296 212 353 224L422 231 390 281C278 268 268 381 194 381C136 381 126 291 32 326Z"/>
+</svg>

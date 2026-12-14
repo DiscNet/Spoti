@@ -10,3 +10,16 @@
 @media(max-width:500px){.profile-strip{display:grid;grid-template-columns:56px minmax(0,1fr);gap:12px}.profile-avatar{width:56px;height:56px;font-size:21px}.profile-edit{grid-column:1/-1;justify-self:start}.profile-avatar-large{width:68px;height:68px}.profile-photo-row{gap:12px}.profile-info h2{font-size:20px}.profile-strip{margin-bottom:16px}}
 
 .profile-loading{min-height:48vh;display:flex;flex-direction:column;justify-content:center;align-items:flex-start}.profile-loading h1{font-size:clamp(34px,6vw,60px)}.profile-loading a{color:var(--purple);text-decoration:none;border-bottom:1px solid currentColor;padding:4px 0}
+.brand .vimo-logo { margin-right: 6px; vertical-align: middle; flex: none; }
+.brand { display: inline-flex; align-items: center; flex: none; min-height: 44px; }
+@media (max-width: 460px) {
+  body > header { gap: 8px; }
+  .brand { font-size: 21px; }
+  .brand .vimo-logo { width: 27px; height: 27px; margin-right: 4px; }
+  body > header .vimo-account-header-actions { display: flex; flex-wrap: nowrap; align-items: center; justify-content: flex-end; gap: 6px; }
+  body > header .back { min-width: 0; line-height: 1.25; text-wrap: balance; }
+}
+@media (max-width: 360px) {
+  body[data-page=profile] > header { padding-inline: 10px; }
+  body[data-page=profile] .back { overflow-wrap: anywhere; }
+}
