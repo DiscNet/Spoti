@@ -12,14 +12,28 @@ export const REVEALS=Object.freeze([
  ['.home-end','lift'],
  ['.home-footer','fade']
 ]);
-export function revealFrames(kind,index=0,compact=false){
- const distance=compact?64:116;
+export const REVEAL_CURVE='cubic-bezier(.36,.02,.22,1)';
+export function revealFrames(kind,index=0,compact=false,soft=false){
+ const distance=(compact?58:108)*(soft?.35:1);
  const side=index%2===0?-distance:distance;
- const offsets={fade:'0px 0px',rise:'0px 26px',card:side+'px 22px',left:-distance+'px 0px',right:distance+'px 0px',lift:'0px 40px'};
+ const y=n=>Math.round(n*(soft?.35:1));
+ const offsets={fade:'0px 0px',rise:'0px '+y(20)+'px',card:side+'px '+y(18)+'px',left:-distance+'px 0px',right:distance+'px 0px',lift:'0px '+y(30)+'px'};
  return [
-  {opacity:0,translate:offsets[kind]||offsets.rise,scale:kind==='lift'?'.97':'1'},
+  {opacity:soft?.72:0,translate:offsets[kind]||offsets.rise,scale:kind==='lift'?(soft?'.99':'.975'):'1'},
   {opacity:1,translate:'0px 0px',scale:'1'}
  ];
+}
+// If a fast scroll or restored scroll position has already exposed most of the
+// element, leave it visible rather than resetting it to a hidden starting pose.
+export function entryMode(rect,height){
+ if(!rect||!Number.isFinite(height)||height<=0)return 'full';
+ if(rect.bottom<=0||rect.top>=height)return 'full';
+ const visible=height-rect.top;
+ return rect.top<0||visible>Math.min(70,rect.height*.55)?'skip':'soft';
+}
+export function revealTiming(kind,compact,soft=false,delay=0){
+ const major=['right','left','lift'].includes(kind);
+ return {duration:soft?850:major?(compact?1250:1380):(compact?1050:1150),delay:soft?0:delay,easing:REVEAL_CURVE,fill:'backwards'};
 }
 export function mountHomeMotion(win,doc){
  if(!doc.body?.matches('body.vimo-home#inicio')||typeof win.IntersectionObserver!=='function')return;
@@ -30,13 +44,14 @@ export function mountHomeMotion(win,doc){
  let observer;
  function cancel(el){const anim=running.get(el);if(anim){running.delete(el);anim.cancel()}}
  function finishAll(){for(const el of running.keys())cancel(el)}
- function reveal(el,delay=0){
+ function reveal(el,delay=0,mode='full'){
   if(played.has(el))return;
   played.add(el);observer.unobserve(el);
-  if(reduced.matches||doc.hidden||el.contains(doc.activeElement)||typeof el.animate!=='function')return;
+  if(mode==='skip'||reduced.matches||doc.hidden||el.contains(doc.activeElement)||typeof el.animate!=='function')return;
   const {kind,index}=targets.get(el);
   try{
-   const anim=el.animate(revealFrames(kind,index,compact.matches),{duration:compact.matches?540:720,delay,easing:'cubic-bezier(.16,1,.3,1)',fill:'backwards'});
+   const soft=mode==='soft';
+   const anim=el.animate(revealFrames(kind,index,compact.matches,soft),revealTiming(kind,compact.matches,soft,delay));
    running.set(el,anim);
    const cleanup=()=>{if(running.get(el)===anim)running.delete(el)};
    anim.addEventListener('finish',cleanup,{once:true});anim.addEventListener('cancel',cleanup,{once:true});
@@ -44,15 +59,15 @@ export function mountHomeMotion(win,doc){
  }
  observer=new win.IntersectionObserver(entries=>{
   let order=0;
-  for(const e of entries)if(e.isIntersecting)reveal(e.target,Math.min(order++*55,110));
- },{threshold:0,rootMargin:'0px 0px -2% 0px'});
+  for(const e of entries)if(e.isIntersecting)reveal(e.target,Math.min(order++*70,140),entryMode(e.boundingClientRect,win.innerHeight));
+ },{threshold:0,rootMargin:'0px 0px 48px 0px'});
  for(const [selector,kind] of REVEALS){
   [...doc.querySelectorAll(selector)].forEach((el,index)=>{
    if(targets.has(el))return;
    targets.set(el,{kind,index});observer.observe(el);
   });
  }
- // A focused or touched control is never moving away from the visitor.
+ // Focused controls remain accessible; ordinary touch scrolling must not snap a reveal.
  function settle(event){
   for(const el of targets.keys())if(el.contains(event.target)){
    if(!played.has(el)){played.add(el);observer.unobserve(el)}
@@ -60,7 +75,7 @@ export function mountHomeMotion(win,doc){
   }
  }
  doc.addEventListener('focusin',settle);
- doc.addEventListener('pointerdown',settle,{passive:true});
+ doc.addEventListener('pointerdown',event=>{if(event.pointerType!=='touch')settle(event)},{passive:true});
  doc.addEventListener('visibilitychange',()=>{if(doc.hidden)finishAll()});
  reduced.addEventListener('change',()=>{if(reduced.matches){finishAll();observer.disconnect()}});
  win.addEventListener('pagehide',()=>{finishAll();observer.disconnect()});

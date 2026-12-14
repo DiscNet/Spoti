@@ -247,11 +247,6 @@ a, button { -webkit-tap-highlight-color: transparent; touch-action: manipulation
   width: 100%;
   height: auto;
   filter: var(--art-filter, none);
-  animation: studio-enter .72s var(--ease) both;
-}
-@keyframes studio-enter {
-  from { transform: translateY(14px) rotate(-2deg) scale(.975); opacity: .45; }
-  to { transform: none; opacity: 1; }
 }
 
 /* Direct tool shortcuts */
