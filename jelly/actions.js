@@ -672,7 +672,11 @@ export function readActionState(s){
  const point=o=>o&&[o.x,o.y,o.r,o.age].every(v=>Number.isFinite(v)&&Math.abs(v)<1e6)&&o.r>0;
  next.items=s.items.slice(0,64).filter(o=>point(o)&&['coil','engine','mine','grenade','smoke','boulder','clone','revive','cloud'].includes(o.type)&&[0,1].includes(o.seat));
  next.effects=s.effects.slice(0,64).filter(o=>point(o)&&Number.isFinite(o.life)&&o.life>0);
- if(s.stop&&[0,1].includes(s.stop.seat)&&s.stop.remaining>0&&s.stop.remaining<=10)next.stop=s.stop;
+ if(s.stop&&[0,1].includes(s.stop.seat)&&Number.isFinite(s.stop.remaining)&&s.stop.remaining>0&&s.stop.remaining<=10){
+  const stop=s.stop,center=stop.center;
+  next.stop={seat:stop.seat,team:Number.isInteger(stop.team)&&stop.team>=0&&stop.team<=3?stop.team:stop.seat,remaining:stop.remaining};
+  if(center&&Number.isFinite(center.x)&&Number.isFinite(center.y)&&Math.abs(center.x)<1e6&&Math.abs(center.y)<1e6)next.stop.center={x:center.x,y:center.y};
+ }
  next.elapsed=Number.isFinite(s.elapsed)?s.elapsed:0;
  next.next=Math.max(1,...next.items.map(o=>Number.isSafeInteger(o.id)?o.id+1:1));
  return next

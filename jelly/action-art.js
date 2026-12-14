@@ -1,3 +1,4 @@
+import {timeStopFrame,drawTimeStopNegative,temporalProtected} from './time-stop-visual.js?v=1';
 import {CLIPS as BASE,CELLS as ORIGINAL} from './clips.js';
 import {BURSTS,TIMELINES} from './bursts.js';
 import {curveValue} from './platform-transform.js?v=1';
@@ -98,29 +99,29 @@ export function drawJet(g,p,v){
  }
  g.restore()
 }
-const inversion=[[0,0,267.422,267.422],[.359,158.509,976.615,976.615]];
+export {temporalProtected};
 export function drawTemporal(g,w){
- const stop=w.state.stop;if(!stop)return;
- const {width,height,scale:u}=w.map,origin=w.players.find(b=>b.seat===stop.seat);
- if(!origin)return;
- const radius=w.reduce?Math.hypot(width,height):Math.max(0,curveValue(inversion,10-stop.remaining))*u;
- const center=stop.center||origin;
- const alpha=clamp01(stop.remaining*2.6);
- g.save();g.beginPath();g.arc(center.x,center.y,radius,0,TAU);g.clip();
- g.beginPath();g.rect(0,0,width,height);
- for(const p of w.players)if(!p.eliminated&&(p===origin||p.team?.id===stop.team)){
-  g.moveTo(p.x+2*p.r,p.y);g.arc(p.x,p.y,2*p.r,0,TAU);
- }
- g.clip('evenodd');
- g.globalAlpha=alpha*(w.reduce?.28:.85);g.globalCompositeOperation='difference';
- g.fillStyle='#ffffff';g.fillRect(0,0,width,height);
- g.globalCompositeOperation='source-over';g.fillStyle='#33367755';g.fillRect(0,0,width,height);
- ring(g,center,radius,'#a4f6ff',.62*u);g.restore();
- if(origin.eliminated||origin.hiddenTime||origin.blink)return;
- const clock={x:origin.x,y:origin.y-3.3*u},r=.66*u;
- g.save();g.lineWidth=.21*u;g.strokeStyle='#fffbec';g.fillStyle='#342344';
- g.beginPath();g.arc(clock.x,clock.y,r,0,TAU);g.fill();
- g.beginPath();g.arc(clock.x,clock.y,r,-TAU/4,TAU*(stop.remaining/10-.25));g.stroke();g.restore()
+ const stop=w.state.stop;if(!stop||!w.map)return false;
+ const {width,height}=w.map,origin=w.players.find(b=>b.seat===stop.seat);
+ return drawTimeStopNegative(g,timeStopFrame(stop,width,height,origin,w.reduce),width,height);
+}
+export function drawTemporalClock(g,w,position){
+ const stop=w.state.stop;if(!stop||!w.map)return;
+ const origin=w.players.find(b=>b.seat===stop.seat);
+ if(!temporalProtected(stop,origin))return;
+ const u=w.map.scale||origin.r/.76,v=position||origin,r=.66*u;
+ const x=v.x,y=v.y-3.3*u;
+ g.save();g.globalCompositeOperation='source-over';g.lineWidth=Math.max(1,.13*u);
+ g.fillStyle='#f9f6ef';g.strokeStyle='#36333a';
+ g.beginPath();g.arc(x,y,r,0,TAU);g.fill();g.stroke();
+ // Minimal clock marks, and a single hand driven by the remaining simulation time.
+ g.beginPath();
+ for(let i=0;i<12;i++){const a=i*TAU/12,d=i%3===0?.65:.79;g.moveTo(x+Math.cos(a)*r*d,y+Math.sin(a)*r*d);g.lineTo(x+Math.cos(a)*r*.88,y+Math.sin(a)*r*.88)}
+ g.lineWidth=Math.max(.7,.075*u);g.stroke();
+ const a=-Math.PI/2+TAU*(1-stop.remaining/10);
+ g.lineCap='round';g.lineWidth=Math.max(1,.12*u);g.beginPath();g.moveTo(x,y);g.lineTo(x+Math.cos(a)*r*.72,y+Math.sin(a)*r*.72);g.stroke();
+ g.beginPath();g.arc(x,y,Math.max(1,.09*u),0,TAU);g.fillStyle='#36333a';g.fill();
+ g.restore()
 }
 function nativeMotion(g,b,v,key,clock){
  const id=frameAt('hero.'+key,clock,key!=='land'),data=CELLS[id];
@@ -192,9 +193,6 @@ export function specialSprite(g,b,v,map,w){
   return clip(g,'meteor.'+key,t,v.x,v.y,4.2*u,c,0)
  }
  if(id===8){
-  light(g,v,u*(3+age*.7),'#9a7bff');
-  ring(g,v,u*(2+age*.8),'#ffffff99',Math.max(1,u*.12));
-  g.strokeStyle='#372057';g.lineWidth=.35*u;g.beginPath();g.arc(v.x,v.y,2.5*u,-Math.PI/2,age/9*TAU-Math.PI/2);g.stroke();
   return body(age<.333?'time.idleToFall':age<1?'time.fallToLoop':age>8.74?'time.castSpell':'time.loop',age>8.74?age-8.74:age<.333?age:age-.333,3.7)
  }
  if(id===13)return body('revive.shoot',t,3.8);
