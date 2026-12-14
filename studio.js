@@ -144,7 +144,7 @@
     const picker = document.getElementById('work-picker');
     const categoryButton = document.getElementById('work-category');
     const toolButton = document.getElementById('work-tool');
-    if (picker?.showModal && categoryButton && toolButton) {
+    if (picker?.show && categoryButton && toolButton) {
       const mobile = matchMedia('(max-width: 760px), (max-width: 940px) and (max-height: 540px)');
       const header = document.getElementById('studio-header');
       const settings = document.getElementById('vimo-side-footer').querySelector('.work-appearance');
@@ -183,8 +183,43 @@
         categoryButton.setAttribute('aria-label', 'Categoria: ' + categoryButton.textContent);
         toolButton.setAttribute('aria-label', 'Ferramenta: ' + toolButton.textContent);
       }
+      let anchor = null;
+      function placePicker() {
+        if (!anchor) return;
+        const r = anchor.getBoundingClientRect();
+        const viewport = window.visualViewport;
+        const vw = viewport?.width ?? document.documentElement.clientWidth;
+        const vh = viewport?.height ?? window.innerHeight;
+        const ox = viewport?.offsetLeft ?? 0, oy = viewport?.offsetTop ?? 0;
+        const inset = 10;
+        if (r.bottom <= oy || r.top >= oy + vh || !anchor.getClientRects().length) {
+          dismissPicker(false);
+          return;
+        }
+        const width = Math.min(Math.max(r.width, 208), vw - inset * 2);
+        const x = Math.max(ox + inset, Math.min(anchor === toolButton ? r.right - width : r.left, ox + vw - width - inset));
+        const y = r.bottom + 5;
+        picker.style.setProperty('--picker-left', x + 'px');
+        picker.style.setProperty('--picker-top', y + 'px');
+        picker.style.setProperty('--picker-width', width + 'px');
+        picker.style.setProperty('--picker-max', Math.max(0, oy + vh - y - inset) + 'px');
+        picker.dataset.anchor = anchor === toolButton ? 'tool' : 'category';
+      }
+      function dismissPicker(restoreFocus = false) {
+        const previous = anchor;
+        anchor = null;
+        categoryButton.setAttribute('aria-expanded', 'false');
+        toolButton.setAttribute('aria-expanded', 'false');
+        if (picker.open) picker.close();
+        if (restoreFocus) previous?.focus({ preventScroll: true });
+      }
       function showOptions(group) {
+        const button = group ? categoryButton : toolButton;
+        if (picker.open && anchor === button) { dismissPicker(true); return; }
         const selected = group ? activeGroup() : activeTab();
+        if (!selected) return;
+        if (picker.open) dismissPicker(false);
+        anchor = button;
         const items = group ? categories : tabs.filter(t => t.dataset.category === selected.dataset.category);
         heading.textContent = group ? 'Categorias' : activeGroup().textContent.trim();
         options.replaceChildren();
@@ -194,31 +229,61 @@
           copyLabel(item, source);
           if (source === selected) item.setAttribute('aria-current', 'true');
           item.addEventListener('click', () => {
-            picker.close();
+            dismissPicker(false);
             source.click();
-            (group ? categoryButton : toolButton).focus({ preventScroll: true });
+            button.focus({ preventScroll: true });
           });
           options.append(item);
         }
-        picker.showModal();
-        options.querySelector('[aria-current]')?.focus();
+        button.setAttribute('aria-expanded', 'true');
+        placePicker();
+        if (!anchor) return;
+        picker.show();
+        options.scrollTop = 0;
+        options.querySelector('[aria-current]')?.focus({ preventScroll: true });
       }
       function syncLayout() {
-        if (picker.open) picker.close();
+        dismissPicker(false);
         // Media queries determine layout before JavaScript runs; no node relocation.
-        settings.hidden = !mobile.matches;
+        if (settings) settings.hidden = !mobile.matches;
         header.classList.toggle('is-compact', mobile.matches);
         syncSwitch();
         scheduleReveal();
       }
       categoryButton.addEventListener('click', () => showOptions(true));
       toolButton.addEventListener('click', () => showOptions(false));
-      document.getElementById('work-picker-close').addEventListener('click', () => picker.close());
-      picker.addEventListener('click', event => {
-        if (event.target !== picker) return;
-        const bounds = picker.getBoundingClientRect();
-        if (event.clientY < bounds.top || event.clientX < bounds.left || event.clientX > bounds.right) picker.close();
+      document.getElementById('work-picker-close').addEventListener('click', () => dismissPicker(true));
+      document.addEventListener('pointerdown', event => {
+        if (!picker.open || picker.contains(event.target) || categoryButton.contains(event.target) || toolButton.contains(event.target)) return;
+        dismissPicker(false);
+      }, true);
+      document.addEventListener('keydown', event => {
+        if (!picker.open || event.isComposing) return;
+        if (event.key === 'Escape') { event.preventDefault(); dismissPicker(true); return; }
+        if (!picker.contains(event.target) || !['ArrowDown','ArrowUp','Home','End'].includes(event.key)) return;
+        const list = [...options.children];
+        const index = list.indexOf(document.activeElement);
+        if (!list.length) return;
+        event.preventDefault();
+        const next = event.key === 'Home' ? 0 : event.key === 'End' ? list.length - 1 : (index + (event.key === 'ArrowDown' ? 1 : -1) + list.length) % list.length;
+        list[next].focus({ preventScroll: true });
+        list[next].scrollIntoView({ block: 'nearest', inline: 'nearest' });
       });
+      document.addEventListener('focusin', event => {
+        if (picker.open && !picker.contains(event.target) && !categoryButton.contains(event.target) && !toolButton.contains(event.target)) dismissPicker(false);
+      });
+      // Keep the panel aligned with its trigger while the viewport or header moves.
+      let pickerFrame = 0;
+      function schedulePicker() {
+        if (!picker.open || pickerFrame) return;
+        pickerFrame = requestAnimationFrame(() => { pickerFrame = 0; if (picker.open) placePicker(); });
+      }
+      window.addEventListener('resize', schedulePicker, { passive: true });
+      window.addEventListener('scroll', schedulePicker, { passive: true });
+      window.visualViewport?.addEventListener('resize', schedulePicker, { passive: true });
+      window.visualViewport?.addEventListener('scroll', schedulePicker, { passive: true });
+      picker.addEventListener('cancel', event => { event.preventDefault(); dismissPicker(true); });
+      picker.addEventListener('close', () => { if (!picker.open) dismissPicker(false); });
       document.addEventListener('spoti:tool', syncSwitch);
       mobile.addEventListener('change', syncLayout);
       syncLayout();

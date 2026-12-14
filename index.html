@@ -39,7 +39,7 @@
   <link rel="stylesheet" href="/arcade.css?v=n64-1">
 <link rel="stylesheet" href="/ps2/landing.css">
   <script src="/privacy.js" defer></script>
-  <script src="/studio.js?v=6" defer></script>
+  <script src="/studio.js?v=7" defer></script>
   <script src="/fluted.js?v=motion3" defer></script>
   <script src="/relief.js?v=motion3" defer></script>
   <script src="/context.js" defer></script>
@@ -68,8 +68,8 @@
   <script src="/assets/vendor/gsap-3.13.0.min.js" defer></script>
   <script type="module" src="/assets/turntable.js?v=2"></script>
 <link rel="stylesheet" href="/account-header.css?v=2"><link rel="stylesheet" href="/music-dock.css?v=1"><script type="module" src="/music-dock.js?v=2"></script><script src="/account-header.js?v=4" defer></script><style>#panel-jelly .bopl-cover{display:flex;align-items:center;justify-content:center;overflow:hidden;min-width:0;padding:0;background:none}#panel-jelly .bopl-cover img{display:block;width:100%;height:auto;max-width:100%;aspect-ratio:16/9;object-fit:contain;border-radius:8px}</style><link rel="stylesheet" href="/diagnostics.css?v=6"><script type="module" src="/diagnostics.js?v=identity1"></script><link rel="stylesheet" href="/appearance.css?v=3"><link rel="stylesheet" href="/liquid-glass-lab.css?v=4"><script src="/liquid-glass-lab.js?v=5" defer></script><link rel="stylesheet" href="/spotify-album.css?v=3"><meta name="vimo-build" content="__VIMO_BUILD__"><link rel="stylesheet" href="/site-updater.css?v=4"><script src="/site-updater.js?v=4" defer></script><link rel="stylesheet" href="/accent-palette.css?v=2"><script src="/account-presentation.js?v=1"></script>
-  <link rel="stylesheet" href="/tools-ui.css?v=5">
-  <link rel="stylesheet" href="/tools-motion.css?v=2">
+  <link rel="stylesheet" href="/tools-ui.css?v=6">
+  <link rel="stylesheet" href="/tools-motion.css?v=3">
   <link rel="stylesheet" href="/side-navigation.css?v=1">
   <link rel="stylesheet" href="/diagnostics-identity.css?v=1">
   <script src="/tools-motion.js?v=2" defer></script>
@@ -97,8 +97,8 @@
     <button type="button" class="chat-launch" id="ai-toggle" popovertarget="ai-panel" popovertargetaction="toggle" aria-controls="ai-panel" aria-expanded="false" aria-label="Abrir Vimo AI"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.3 8.3 0 0 1-8.5 8.3H8l-4.8 2 1.4-5A8.3 8.3 0 0 1 3 11.5a9 9 0 0 1 18 0Z"/><path d="M8.6 10h6.8M8.6 13.5H13"/></svg> Vimo AI</button>
     </div>
     <nav class="work-switch" aria-label="Navegação de ferramentas">
-      <button type="button" id="work-category" aria-haspopup="dialog" aria-controls="work-picker" aria-label="Categoria: Downloads"><svg aria-hidden="true" class="work-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg><span>Downloads</span></button>
-      <button type="button" id="work-tool" aria-haspopup="dialog" aria-controls="work-picker" aria-label="Ferramenta: Spotify"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M7 9.5c4-1.1 7-.5 10 1M8 13c3-.7 5.5-.2 8 1M9 16c2-.4 4-.1 6 .8"/></svg><span>Spotify</span></button>
+      <button type="button" id="work-category" aria-haspopup="dialog" aria-controls="work-picker" aria-expanded="false" aria-label="Categoria: Downloads"><svg aria-hidden="true" class="work-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg><span>Downloads</span></button>
+      <button type="button" id="work-tool" aria-haspopup="dialog" aria-controls="work-picker" aria-expanded="false" aria-label="Ferramenta: Spotify"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M7 9.5c4-1.1 7-.5 10 1M8 13c3-.7 5.5-.2 8 1M9 16c2-.4 4-.1 6 .8"/></svg><span>Spotify</span></button>
     </nav>
   </header>
   </div>
@@ -546,7 +546,7 @@
   <nav class="legal-links" aria-label="Informações legais"><a href="/privacidade.html">Privacidade</a><a href="/termos.html">Termos</a><button type="button" data-privacy-open>Preferências de privacidade</button></nav>
   </footer>
 </div>
-<dialog id="work-picker" aria-labelledby="work-picker-title">
+<dialog id="work-picker" aria-labelledby="work-picker-title" data-anchor-picker>
   <div class="picker-heading">
     <h2 id="work-picker-title">Categorias</h2>
     <button type="button" id="work-picker-close" aria-label="Fechar opções">
