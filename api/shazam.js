@@ -26,7 +26,6 @@ async function readJson(r){
  return JSON.parse(Buffer.concat(parts,len).toString('utf8'));
 }
 export default async function handler(req,res){
- if(!await featureAllowed(req,res,'shazam'))return;
  if(!guardRequest(req,res,'shazam'))return;
  res.setHeader('Cache-Control','no-store');res.setHeader('X-Content-Type-Options','nosniff');
  if(req.method!=='POST'){res.setHeader('Allow','POST');return res.status(405).json({error:'Método inválido.'})}
@@ -37,6 +36,7 @@ export default async function handler(req,res){
  const bytes=Buffer.from(encoded,'base64');if(!validSample(bytes))return res.status(400).json({error:'Formato do trecho inválido.'});
  const field=process.env.OKARUN_SHAZAM_FILE_FIELD?.trim()||'file';
  if(!/^[A-Za-z][A-Za-z0-9_-]{0,40}$/.test(field))return res.status(503).json({error:'Campo de envio não configurado.'});
+ if(!await featureAllowed(req,res,'shazam'))return;
  try{
   const url=new URL('https://api.okarunsystem.com.br/api/shazam');url.searchParams.set('apikey',key);
   const form=new FormData();form.append(field,new Blob([bytes],{type:'audio/wav'}),'sample.wav');

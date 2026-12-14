@@ -43,11 +43,11 @@ function matchesType(b,type){
  return type==='image/jpeg'?b.length>3&&b[0]===255&&b[1]===216&&b[2]===255:type==='image/png'?b.length>=8&&b.subarray(0,8).equals(Buffer.from([137,80,78,71,13,10,26,10])):type==='image/webp'?b.length>=12&&b.toString('ascii',0,4)==='RIFF'&&b.toString('ascii',8,12)==='WEBP':false;
 }
 export default async function handler(req,res){
- if(!await featureAllowed(req,res,'pinterest'))return;
  if(!guardRequest(req,res,'pinterest'))return;
  res.setHeader('Cache-Control','no-store');res.setHeader('X-Content-Type-Options','nosniff');
  if(req.method==='GET'){
   const url=pinImage(req.query?.image);if(!url)return res.status(400).json({error:'Endereço de imagem inválido.'});
+  if(!await featureAllowed(req,res,'pinterest'))return;
   try{
    const r=await fetch(url,{redirect:'error',signal:AbortSignal.timeout(12000),headers:{Accept:'image/jpeg,image/png,image/webp'}});
    const type=(r.headers.get('content-type')||'').split(';')[0].toLowerCase();
@@ -60,6 +60,7 @@ export default async function handler(req,res){
  const key=process.env.OKARUN_API_KEY?.trim();if(!key)return res.status(503).json({error:'Pesquisa de imagens não configurada.'});
  let q;try{const body=typeof req.body==='string'?JSON.parse(req.body):req.body;q=typeof body?.q==='string'?body.q.trim():''}catch{return res.status(400).json({error:'Pesquisa inválida.'})}
  if(q.length<2||q.length>100)return res.status(400).json({error:'Informe um termo de 2 a 100 caracteres.'});
+ if(!await featureAllowed(req,res,'pinterest'))return;
  try{
   const endpoint=new URL('https://api.okarunsystem.com.br/api/pinterest');endpoint.searchParams.set('text',q);endpoint.searchParams.set('apikey',key);
   const response=await fetch(endpoint,{method:'GET',redirect:'error',signal:AbortSignal.timeout(25000),headers:{'User-Agent':'Mozilla/5.0',Accept:'image/jpeg,image/png,image/webp,application/json,application/octet-stream;q=0.8'}});
