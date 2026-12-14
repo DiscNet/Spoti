@@ -462,6 +462,13 @@ export function worldStep(w,dt){
  for(const rocket of w.rockets)if(tangible(rocket))ignite(w,rocket,rocket.r||w.map.scale);
  s.items=s.items.filter(p=>!p.gone);
 }
+// Channeling is anchored, not an ordinary movement lock.
+export function holdTimeCaster(b,a){
+ if(!a.anchor||!Number.isFinite(a.anchor.x+a.anchor.y))a.anchor={x:b.x,y:b.y};
+ b.x=a.anchor.x;b.y=a.anchor.y;
+ b.selfVx=b.selfVy=b.externalVx=b.externalVy=b.vx=b.vy=0;
+ b.surfaceSpeed=0;b.surfaceDirection=0;b.surfaceInputKey='';
+}
 function begin(w,b,id,raw){
  if(!ACTIONS.includes(id)||([1,7,6].includes(id)&&!b.grounded)||id===8&&w.state.stop)return;
  const angle=aim(b,raw),u=unit(b),slot=b.activeAbilitySlot;
@@ -488,6 +495,10 @@ function begin(w,b,id,raw){
   if(closest){a.carried=closest.id;closest.held=b.seat}
  }
  if(id===2){a.original=b.r;b.r=2.1*u;launch(b,b.vx,b.vy+4*u);fx(w,'dust',b,5*u,.38,{seat:b.seat})}
+ if(id===8){
+  releaseLine(b);a.anchor={x:b.x,y:b.y};holdTimeCaster(b,a);
+  b.grounded=false;b.platformId=null;b.detachId=null;b.detachTime=0;b.nx=0;b.ny=-1;
+ }
  if(id===34)w.sound('chargeUp');
  if(id===30){a.angle=Math.atan2(b.vy||1,b.vx||0);a.speed=clamp(Math.hypot(b.vx,b.vy)/u,12,75);launch(b,b.vx,b.vy)}
  if(id===23){launch(b,0,-12*u)}
@@ -639,9 +650,13 @@ export function playerAction(w,b,raw,input,dt){
  if(id===23)return meteor(w,b,a,held,dt);
  if(id===5)return stepRoll(w,b,a,held,input,dt);
  if(id===8){
-  if(!held||w.state.stop){finish(b,.4);return 'lock'}
-  if(a.age>=9){w.state.stop={seat:b.seat,team:b.team?.id??b.seat,remaining:10,center:{x:b.x,y:b.y}};finish(b);w.sound('time')}
-  return 'lock'
+  holdTimeCaster(b,a);
+  if(!held||w.state.stop){finish(b,.4);return 'own'}
+  if(a.age>=9-1e-8){
+   w.state.stop={seat:b.seat,team:b.team?.id??b.seat,remaining:10,center:{x:a.anchor.x,y:a.anchor.y}};
+   finish(b);w.sound('time')
+  }
+  return 'own'
  }
  if(id===34){
   if(!held||a.age>5){phase(a,'exit');return 'lock'}

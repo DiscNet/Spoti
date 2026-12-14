@@ -269,3 +269,21 @@ test('magnetic capture interrupts a cast, animates while held and releases after
  for(let i=0;i<18;i++)assert.equal(playerAction(w,b,{},{},dt),'lock');
  assert.equal(b.ragdoll,null);assert.equal(playerAction(w,b,{},{},dt),'pass')
 });
+
+test('Time Stop channels at its entry position with zero gravity displacement or velocity',()=>{
+ const {w,b,step}=match([8]);const x=b.x,y=b.y;
+ Object.assign(b,{vx:250,vy:-350,selfVx:100,selfVy:-100,externalVx:150,externalVy:-250});
+ step(0,1);
+ assert.equal(b.action.id,8);assert.equal(b.grounded,false);assert.equal(b.platformId,null);
+ assert.equal(b.x,x);assert.equal(b.y,y);
+ b.x+=75;b.y+=50;b.vx=200;b.vy=400;
+ step(0,120,{x:1,y:1});
+ assert.equal(b.x,x);assert.equal(b.y,y);assert.equal(b.vx,0);assert.equal(b.vy,0);
+ step(0,419);assert.ok(w.state.stop);assert.equal(b.action,null);
+ assert.deepEqual(w.state.stop.center,{x,y});
+});
+test('releasing Time Stop before the cast finishes restores ordinary motion',()=>{
+ const {w,b,step}=match([8]);step(0,60);step(null,1);
+ assert.equal(b.action,null);assert.equal(w.state.stop,null);assert.equal(b.slotCooldowns[0],.4);
+ assert.equal(playerAction(w,b,{slots:[false,false,false]},{},dt),'pass');
+});

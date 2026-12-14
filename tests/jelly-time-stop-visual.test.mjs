@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {timeStopFrame,temporalProtected,drawTimeStopNegative} from '../jelly/time-stop-visual.js';
+import {timeStopFrame,temporalProtected,drawTimeStopNegative,chargeAuraFrame,drawTimeChargeAura} from '../jelly/time-stop-visual.js';
 import {readActionState} from '../jelly/actions.js';
 const stop={seat:0,team:2,remaining:10,center:{x:240,y:320}};
 test('radial inversion expands from cast location to cover the full viewport',()=>{
@@ -33,6 +33,15 @@ test('network stop data is bounded before rendering',()=>{
 test('postprocessing occurs before protected sprite pass and HUD',()=>{
  const app=readFileSync(new URL('../jelly/app.js',import.meta.url),'utf8');
  const art=readFileSync(new URL('../jelly/action-art.js',import.meta.url),'utf8');
- assert.ok(app.includes('if(drawTemporal(ctx,temporalWorld)){for(const b of bodies)if(temporalProtected(actionState.stop,b))drawArenaPlayer(b)'));
+ assert.ok(app.includes('if(drawTemporal(ctx,temporalWorld)){ctx.save();ctx.translate(shake.x,shake.y);for(const b of bodies)if(temporalProtected(actionState.stop,b))drawArenaPlayer(b)'));
  assert.ok(art.includes('drawTimeStopNegative'));assert.ok(!art.includes("g.clip('evenodd')"));
+});
+
+test('charging aura exists immediately, intensifies during charge and does not need sprites',()=>{
+ const first=chargeAuraFrame(0,12),later=chargeAuraFrame(8,12);
+ assert.ok(first.radius>24);assert.ok(later.radius>first.radius&&later.opacity>first.opacity);
+ const calls=[],g={save(){},restore(){},createRadialGradient(){return{addColorStop(){}}},fillRect(){calls.push('glow')},beginPath(){},arc(){},stroke(){calls.push('arc')},ellipse(){},fill(){calls.push('particle')}};
+ assert.equal(drawTimeChargeAura(g,{x:50,y:90},12,.1),true);
+ assert.ok(calls.includes('glow')&&calls.includes('arc')&&calls.includes('particle'));
+ assert.equal(drawTimeChargeAura(g,{x:NaN,y:90},12,1),false);
 });

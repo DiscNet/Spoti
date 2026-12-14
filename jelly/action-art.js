@@ -1,4 +1,4 @@
-import {timeStopFrame,drawTimeStopNegative,temporalProtected} from './time-stop-visual.js?v=1';
+import {timeStopFrame,drawTimeStopNegative,temporalProtected,drawTimeChargeAura} from './time-stop-visual.js?v=2';
 import {CLIPS as BASE,CELLS as ORIGINAL} from './clips.js';
 import {BURSTS,TIMELINES} from './bursts.js';
 import {curveValue} from './platform-transform.js?v=1';
@@ -101,9 +101,13 @@ export function drawJet(g,p,v){
 }
 export {temporalProtected};
 export function drawTemporal(g,w){
- const stop=w.state.stop;if(!stop||!w.map)return false;
- const {width,height}=w.map,origin=w.players.find(b=>b.seat===stop.seat);
+ const stop=w.state.stop;if(!stop)return false;
+ const width=w.map?.width??g.canvas?.width,height=w.map?.height??g.canvas?.height,origin=w.players.find(b=>b.seat===stop.seat);
  return drawTimeStopNegative(g,timeStopFrame(stop,width,height,origin,w.reduce),width,height);
+}
+export function drawTemporalAura(g,b,position,reduce=false){
+ if(b.action?.id!==8||b.eliminated||b.hiddenTime||b.blink)return false;
+ return drawTimeChargeAura(g,position,b.r,b.action.age,reduce);
 }
 export function drawTemporalClock(g,w,position){
  const stop=w.state.stop;if(!stop||!w.map)return;
