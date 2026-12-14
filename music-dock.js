@@ -27,7 +27,7 @@ if(audio&&bridge){
  async function playItem(item){
   if(!item||busy)return;busy=true;sync();try{
    if(item.kind==='local'){if(!await bridge.playLocal(item))say('Toque em reproduzir para iniciar a faixa.');else say('')}
-   else{if(!$('spotify-authorized')?.checked){window.SpotiNavigation?.open('spotify');say('Confirme que possui autorização na seção Spotify e selecione a faixa novamente.');return}
+   else{
     if(!await bridge.prepareSaved(item.url))say('Não foi possível preparar a faixa salva.');else say('')}
   }catch{say('Não foi possível reproduzir a música.')}finally{busy=false;sync()}
  }

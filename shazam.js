@@ -1,12 +1,12 @@
 import {makeWav,MAX_SAMPLE_BYTES} from './shazam-sample.js';
 const el=id=>document.getElementById(id);
-const form=el('shazam-form'),file=el('shazam-file'),consent=el('shazam-consent'),start=el('shazam-start'),submit=el('shazam-submit'),cancel=el('shazam-cancel'),result=el('shazam-result'),status=el('shazam-status');
+const form=el('shazam-form'),file=el('shazam-file'),start=el('shazam-start'),submit=el('shazam-submit'),cancel=el('shazam-cancel'),result=el('shazam-result'),status=el('shazam-status');
 let serial=0,controller=null,busy=false;
 function report(s){status.textContent=s}
-function sync(){submit.disabled=busy||!consent.checked||!file.files?.[0];cancel.hidden=!busy;file.disabled=busy;start.disabled=busy;consent.disabled=busy;form.setAttribute('aria-busy',String(busy));submit.textContent=busy?'Reconhecendo…':'Reconhecer música ↗'}
+function sync(){submit.disabled=busy||!file.files?.[0];cancel.hidden=!busy;file.disabled=busy;start.disabled=busy;form.setAttribute('aria-busy',String(busy));submit.textContent=busy?'Reconhecendo…':'Enviar trecho e reconhecer ↗'}
 function abort(){if(!busy)return;serial++;controller?.abort();busy=false;sync();report('Reconhecimento cancelado. O fornecedor pode já ter recebido o trecho.')}
-file.addEventListener('change',()=>{result.hidden=true;const f=file.files?.[0];el('shazam-file-name').textContent=f?f.name:'Selecionar áudio ou vídeo';report(f?'Selecione o início do trecho e autorize o envio.':'Escolha um arquivo para começar.');sync()});
-consent.addEventListener('change',sync);cancel.addEventListener('click',abort);
+file.addEventListener('change',()=>{result.hidden=true;const f=file.files?.[0];el('shazam-file-name').textContent=f?f.name:'Selecionar áudio ou vídeo';report(f?'Selecione o início do trecho.':'Escolha um arquivo para começar.');sync()});
+cancel.addEventListener('click',abort);
 document.addEventListener('spoti:tool',()=>{if(window.SpotiNavigation?.current()!=='shazam')abort()});
 window.addEventListener('pagehide',abort);
 function base64(bytes){let out='';for(let i=0;i<bytes.length;i+=16384)out+=String.fromCharCode(...bytes.subarray(i,i+16384));return btoa(out)}
@@ -22,7 +22,7 @@ async function sample(f,offset){
 }
 function detail(label,value){if(!value)return;const dt=document.createElement('dt'),dd=document.createElement('dd');dt.textContent=label;dd.textContent=value;el('shazam-details').append(dt,dd)}
 form.addEventListener('submit',async e=>{
- e.preventDefault();if(busy||!file.files?.[0]||!consent.checked)return;
+ e.preventDefault();if(!e.isTrusted||e.submitter!==submit||busy||!file.files?.[0])return;
  const f=file.files[0],offset=Number(start.value);if(!Number.isFinite(offset)||offset<0||offset>600)return;
  const id=++serial;controller=new AbortController();const signal=controller.signal;busy=true;result.hidden=true;sync();report('Preparando trecho no dispositivo…');
  let timer;

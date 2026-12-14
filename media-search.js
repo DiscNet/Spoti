@@ -2,27 +2,25 @@ import {prepareSource,classifyInput} from './media-prepare-source.js?v=playlist1
 const el=id=>document.getElementById(id);
 for(const platform of ['spotify','youtube']){
  const spotify=platform==='spotify',form=el(spotify?'form':'youtube-form'),input=el(spotify?'url':'youtube-url'),button=el(spotify?'submit':'youtube-submit'),label=el(spotify?'submit-label':'youtube-submit-label'),prepareStatus=el(spotify?'status':'youtube-status');
- const status=el(platform+'-search-status'),results=el(platform+'-search-results'),cancel=el(platform+'-search-cancel'),authorized=el(platform+'-authorized');
+ const status=el(platform+'-search-status'),results=el(platform+'-search-results'),cancel=el(platform+'-search-cancel');
  let controller=null,serial=0;
  function syncLabel(){if(button.disabled||input.readOnly)return;const type=classifyInput(platform,input.value).kind;label.textContent=type==='term'?'Buscar':type==='link'?(spotify?(classifyInput(platform,input.value).value.includes('/playlist/')?'Abrir playlist':classifyInput(platform,input.value).value.includes('/album/')?'Preparar álbum':'Preparar MP3'):'Preparar'):'Buscar';}
  function clearSelection(){for(const item of results.querySelectorAll('button'))item.setAttribute('aria-pressed','false')}
  function busy(value){button.disabled=value;input.readOnly=value;cancel.hidden=!value;form.setAttribute('aria-busy',String(value));if(value)label.textContent='Buscando…';else syncLabel()}
  function stop(){if(!controller)return;serial++;controller.abort();controller=null;busy(false);status.textContent='Pesquisa cancelada.'}
- function requireAuthorization(){if(authorized.checked)return true;status.textContent='Marque a autorização nesta área para preparar o conteúdo. A pesquisa continua livre.';authorized.focus();return false}
  input.addEventListener('input',syncLabel);
  const observer=new MutationObserver(()=>{if(!button.disabled&&!input.readOnly)syncLabel()});observer.observe(button,{attributes:true,attributeFilter:['disabled']});
- // The native form remains the sole preparation path for authorized links.
+ // The native form remains the sole preparation path for canonical links.
  form.addEventListener('submit',e=>{
   e.preventDefault();e.stopImmediatePropagation();
   const entry=classifyInput(platform,input.value);prepareStatus.textContent='';input.removeAttribute('aria-invalid');
-  if(entry.kind==='link'){if(requireAuthorization()){input.value=entry.value;form.dispatchEvent(new CustomEvent('vimo:prepare',{detail:{url:entry.value}}))}return}
+  if(entry.kind==='link'){if(button.disabled||input.readOnly)return;input.value=entry.value;form.dispatchEvent(new CustomEvent('vimo:prepare',{detail:{url:entry.value}}));return}
   if(entry.kind==='term'){if(entry.value.length<2||entry.value.length>100){status.textContent='Informe de 2 a 100 caracteres para pesquisar.';return}search(entry.value)}
   else if(entry.kind==='invalid')status.textContent='Cole um link válido desta plataforma ou pesquise por nome.';
  },true);
  cancel.addEventListener('click',stop);document.addEventListener('spoti:tool',()=>{if(window.SpotiNavigation?.current()!==platform)stop()});
  function select(item,source,control){
   if(button.disabled||input.readOnly){status.textContent='Aguarde a preparação atual ou cancele-a antes de selecionar outro resultado.';return}
-  if(!requireAuthorization())return;
   clearSelection();control.setAttribute('aria-pressed','true');
   input.value=source;input.dispatchEvent(new Event('input',{bubbles:true}));
   if(spotify){status.textContent='Preparando faixa selecionada para reproduzir…';form.dispatchEvent(new CustomEvent('vimo:prepare',{detail:{url:source,autoplay:true,metadata:{title:item.title,artist:item.subtitle,cover:item.thumbnail}}}));}

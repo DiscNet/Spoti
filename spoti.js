@@ -11,7 +11,6 @@ function setTrackState(state) {
   document.dispatchEvent(new Event('spoti:track'));
 }
 
-function authorizedSpotify(){return !!el('spotify-authorized')?.checked}
 let displayedPlaylist=null;
 function playlistLink(url){return /^https:\/\/open\.spotify\.com\/playlist\/[A-Za-z0-9]{22}$/.test(url)}
 function albumLink(url){return /^https:\/\/open\.spotify\.com\/album\/[A-Za-z0-9]{22}$/.test(url)}
@@ -57,22 +56,20 @@ function showAlbum(data){
   const copy=document.createElement('div');copy.className='spotify-album-copy';
   const name=document.createElement('strong');name.textContent=t.title;
   const meta=document.createElement('small');meta.textContent=[t.artist,t.durationLabel].filter(Boolean).join(' · ');copy.append(name,meta);row.append(n,tile,copy);
-  if(t.url){const play=document.createElement('button');play.type='button';play.textContent='Reproduzir';play.className='spotify-album-action';play.addEventListener('click',()=>{if(!authorizedSpotify()||el('submit').disabled)return;el('url').value=t.url;prepareTrack(t.url,true,true,20,t)});row.append(play)}
-  if(t.audio){const link=document.createElement('a');link.className='spotify-album-action';link.href=t.audio;link.target='_blank';link.rel='noopener noreferrer';link.download='';link.textContent='Baixar';link.addEventListener('click',e=>{if(!authorizedSpotify())e.preventDefault()});row.append(link)}
+  if(t.url){const play=document.createElement('button');play.type='button';play.textContent='Reproduzir';play.className='spotify-album-action';play.addEventListener('click',()=>{if(el('submit').disabled)return;el('url').value=t.url;prepareTrack(t.url,true,true,20,t)});row.append(play)}
+  if(t.audio){const link=document.createElement('a');link.className='spotify-album-action';link.href=t.audio;link.target='_blank';link.rel='noopener noreferrer';link.download='';link.textContent='Baixar';row.append(link)}
   list.append(row);
  }
  panel.hidden=false;
 }
 el('spotify-album-cover').addEventListener('error',()=>{el('spotify-album-cover').hidden=true});
-el('spotify-album-archive').addEventListener('click',e=>{if(!authorizedSpotify())e.preventDefault()});
-el('spotify-authorized').addEventListener('change',()=>{if(!authorizedSpotify())el('spotify-album-result').hidden=true});
 el('spotify-playlist-more').addEventListener('click',()=>{
- const p=displayedPlaylist;if(!p||!authorizedSpotify()||el('submit').disabled)return;
+ const p=displayedPlaylist;if(!p||el('submit').disabled)return;
  const limit=Math.min(1000,Math.max(p.limit+20,p.limit*2));
  el('spotify-playlist-more').disabled=true;prepareTrack(p.spotifyUrl,false,true,limit);
 });
 async function prepareTrack(url, autoplay = false, fromAlbum = false, playlistLimit = 20, metadataHint = null) {
-  if (el('submit').disabled || !authorizedSpotify()) return;
+  if (el('submit').disabled) return;
   const isAlbum=albumLink(url),isPlaylist=playlistLink(url),collection=isAlbum||isPlaylist;
   if(!fromAlbum){el('spotify-album-result').hidden=true;displayedPlaylist=null;}
   failedUrl = null;
@@ -101,8 +98,7 @@ async function prepareTrack(url, autoplay = false, fromAlbum = false, playlistLi
       if (!data?.audio) throw Object.assign(new Error('Áudio indisponível.'), {retryable:true});
       return {audio:data.audio,title:data.title||'Faixa preparada',artist:data.artist,durationLabel:data.durationLabel,album:data.album,cover:data.cover,releaseDate:data.releaseDate,trackNumber:data.trackNumber,explicit:data.explicit,spotifyUrl:data.spotifyUrl};
     }});
-  if(collection){setTrackState(currentMusic?.kind==='spotify'?'ready':'idle');if(!authorizedSpotify())return false;showAlbum(prepared);el('status').textContent=isPlaylist?'Playlist carregada.':'Álbum preparado.';return true}
-  if(!authorizedSpotify()){setTrackState(currentMusic?.kind==='spotify'?'ready':'idle');return false}
+  if(collection){setTrackState(currentMusic?.kind==='spotify'?'ready':'idle');showAlbum(prepared);el('status').textContent=isPlaylist?'Playlist carregada.':'Álbum preparado.';return true}
   const knownCover=artwork()?.remember(url,prepared.cover)||artwork()?.remember(url,metadataHint?.cover)||artwork()?.get(url)||(currentMusic?.url===url?currentMusic.cover:'');
   prepared.cover=knownCover||undefined;
   if(metadataHint?.title&&(!prepared.title||prepared.title==='Faixa preparada'))prepared.title=metadataHint.title;
@@ -170,11 +166,11 @@ el('form').addEventListener('submit', event => {
 });
 el('form').addEventListener('vimo:prepare',event=>{
  const url=event.detail?.url;
- if(!el('spotify-authorized')?.checked||typeof url!=='string'||!/^https:\/\/open\.spotify\.com\/(?:track|album|playlist)\/[A-Za-z0-9]{22}$/.test(url))return;
+ if(typeof url!=='string'||!/^https:\/\/open\.spotify\.com\/(?:track|album|playlist)\/[A-Za-z0-9]{22}$/.test(url))return;
  prepareTrack(url,event.detail?.autoplay===true,false,20,event.detail?.metadata);
 });
 el('retry').addEventListener('click', () => {
-  if (failedUrl && el('spotify-authorized')?.checked) prepareTrack(failedUrl,failedAutoplay,failedFromAlbum,failedLimit,failedMetadata);
+  if (failedUrl) prepareTrack(failedUrl,failedAutoplay,failedFromAlbum,failedLimit,failedMetadata);
 });
 el('url').addEventListener('input', () => {
   el('url').removeAttribute('aria-invalid');
@@ -187,9 +183,9 @@ el('player').addEventListener('error',()=>{if(!el('result').hidden)el('status').
 // Shared playback uses the existing media element, with one active source.
 window.VimoMusic=Object.freeze({
  current:()=>currentMusic?{...currentMusic}:null,
- prepared:()=>currentPrepared&&currentMusic?.id===currentPrepared.id&&el('spotify-authorized')?.checked?{...currentPrepared}:null,
+ prepared:()=>currentPrepared&&currentMusic?.id===currentPrepared.id?{...currentPrepared}:null,
  prepareSaved:async url=>{
-  if(!el('spotify-authorized')?.checked||!/^https:\/\/open\.spotify\.com\/track\/[A-Za-z0-9]{22}$/.test(url)||el('submit').disabled)return false;
+  if(!/^https:\/\/open\.spotify\.com\/track\/[A-Za-z0-9]{22}$/.test(url)||el('submit').disabled)return false;
   el('url').value=url;return !!(await prepareTrack(url,true));
  },
  playLocal:async item=>{

@@ -22,7 +22,7 @@ function show(a){asset=a;result.hidden=false;el('youtube-title').textContent=a.t
 cancel.addEventListener('click',stop);
 form.addEventListener('submit',e=>{e.preventDefault();report('Se a pesquisa não carregou, atualize a página.')});
 form.addEventListener('vimo:prepare',async e=>{
- if(current||!el('youtube-authorized')?.checked||typeof e.detail?.url!=='string'||!/^https:\/\/www\.youtube\.com\/watch\?v=[A-Za-z0-9_-]{11}$/.test(e.detail.url))return;reset();const job=start('prepare');report('Preparando conteúdo do YouTube…');
+ if(current||typeof e.detail?.url!=='string'||!/^https:\/\/www\.youtube\.com\/watch\?v=[A-Za-z0-9_-]{11}$/.test(e.detail.url))return;reset();const job=start('prepare');report('Preparando conteúdo do YouTube…');
  try{
   const r=await fetch('/api/youtube',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({url:e.detail.url}),signal:job.c.signal,cache:'no-store'});
   if(!r.ok){let data;try{data=await r.json()}catch{}throw Error(data?.error||'Não foi possível preparar o vídeo.')}
