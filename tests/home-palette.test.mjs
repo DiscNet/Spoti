@@ -15,7 +15,7 @@ test('reference colors have distinct roles and readable contrast',()=>{
 });
 test('landing palette preserves user theme controls and is not loaded into the tools workspace',()=>{
  const home=read('home.html'),tools=read('index.html'),js=read('home.js'),css=read('home.css');
- assert.ok(home.includes('/home.css?v=10'));assert.ok(!tools.includes('/home.css'));
+ assert.match(home,/<link\b[^>]*\bhref="\/home\.css\?v=[1-9]\d*"[^>]*>/);assert.ok(!tools.includes('/home.css'));
  assert.ok(home.includes('data-theme-toggle'));assert.ok(!home.includes('data-accent-toggle'));assert.ok(!tools.includes('data-accent-toggle'));
  assert.ok(css.includes('html[data-vimo-theme="light"]'));assert.ok(css.includes('@media (prefers-reduced-motion: reduce)'));
  assert.ok(js.includes("document.addEventListener('vimo:theme',syncHomeChrome)"));
