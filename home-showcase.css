@@ -25,8 +25,7 @@
 .showcase-comparison>figcaption{padding:clamp(14px,2vw,24px);display:flex;align-items:center;gap:16px;justify-content:space-between}
 .showcase-comparison>figcaption>div{display:grid;gap:3px;min-width:0}
 .showcase-comparison>figcaption strong{font-size:19px;letter-spacing:-.03em}
-.showcase-comparison>figcaption :is(span,small){font-size:12px;color:#515151}
-#showcase-percent{font:600 11px ui-monospace,monospace;white-space:nowrap;color:#6530c8}
+.showcase-comparison>figcaption span{font-size:12px;color:#515151}
 .showcase-comparison .home-primary{--home-primary:#c6ff33;--home-primary-ink:#000;flex:none;box-shadow:none}
 .showcase-gallery-heading{margin-top:clamp(38px,6vw,80px)}
 .showcase-gallery-heading h2{font-size:clamp(30px,4vw,52px)}
