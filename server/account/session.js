@@ -13,7 +13,7 @@ function readCookie(req){try{const part=String(req.headers.cookie||'').split(';'
 function validUser(u){return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(u?.id||'')}
 function profileUser(u){
  if(!validUser(u))return undefined;
- const fields=['vimo_display_name','vimo_team_public','vimo_team_avatar','vimo_team_cover','vimo_team_description','vimo_team_status','vimo_team_tags','vimo_team_admin','vimo_team_layout','vimo_team_frame','vimo_team_ornament','vimo_team_effect','vimo_team_plate','vimo_team_prefix','vimo_team_finish','vimo_team_name_font','vimo_team_intensity','vimo_bio','vimo_tagline','vimo_avatar','vimo_cover','vimo_accent','vimo_preset','vimo_shape','vimo_motion','vimo_view','vimo_sort'],meta={};
+ const fields=['vimo_display_name','vimo_team_public','vimo_team_avatar','vimo_team_cover','vimo_team_description','vimo_team_status','vimo_team_tags','vimo_team_admin','vimo_team_layout','vimo_team_frame','vimo_team_ornament','vimo_team_effect','vimo_team_plate','vimo_team_prefix','vimo_team_finish','vimo_team_name_font','vimo_team_intensity','vimo_bio','vimo_tagline','vimo_avatar','vimo_avatar_style','vimo_cover','vimo_accent','vimo_preset','vimo_shape','vimo_motion','vimo_view','vimo_sort'],meta={};
  for(const field of fields){const value=u.user_metadata?.[field];if(typeof value==='string'&&value.length<=256)meta[field]=value}
  return {id:u.id,user_metadata:meta};
 }
