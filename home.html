@@ -23,8 +23,8 @@
   <script src="/site-updater.js?v=4" defer></script>
   <script type="module" src="/home.js?v=8"></script>
   <script src="/home-fluted.js?v=1" defer></script>
-  <link rel="stylesheet" href="/home-showcase.css?v=1">
-  <script type="module" src="/home-showcase.js?v=1"></script>
+  <link rel="stylesheet" href="/home-showcase.css?v=2">
+  <script type="module" src="/home-showcase.js?v=2"></script>
 </head>
 <body class="vimo-home" id="inicio">
   <a class="home-skip" href="#conteudo">Pular para o conteúdo</a>
@@ -175,18 +175,12 @@
           <a class="home-primary" href="/ferramentas?tool=image-lab">Abrir ImageLab <svg class="home-icon" aria-hidden="true"><use href="#arrow"/></svg></a>
         </figcaption>
       </figure>
-      <div class="showcase-overview">
-        <div><strong>7 efeitos de imagem</strong><span>Halftone, Dither, LED Matrix, Glyph Matrix, Data Mosaic, Pixel Gradient e ASCII.</span></div>
-        <div><strong>Controle dos detalhes</strong><span>Ajuste de intensidade, cores, contraste e parâmetros do efeito diretamente no editor.</span></div>
-        <div><strong>Exportação</strong><span>PNG e, conforme o efeito, SVG, TXT ou HTML.</span></div>
-      </div>
-      <details class="showcase-custom"><summary>Comparar dois arquivos do dispositivo</summary><p>As imagens são abertas localmente, sem envio ao servidor.</p><div><label>Original <input id="showcase-file-before" type="file" accept="image/png,image/jpeg,image/webp"></label><label>Resultado <input id="showcase-file-after" type="file" accept="image/png,image/jpeg,image/webp"></label><button id="showcase-reset" type="button">Restaurar demonstração</button></div><p id="showcase-file-status" role="status"></p></details>
-      <div class="showcase-gallery-heading"><div><p class="showcase-kicker"><span></span> Conheça o ambiente de trabalho</p><h2>Ferramentas por dentro.</h2></div><a class="home-link" href="/ferramentas">Ver ferramentas <svg class="home-icon" aria-hidden="true"><use href="#diagonal"/></svg></a></div>
-      <div class="showcase-gallery">
-        <article class="showcase-tool"><a href="/ferramentas?tool=image-lab"><figure hidden data-shot="image-lab"><img alt="Captura da interface do ImageLab" width="1600" height="900" loading="lazy" decoding="async"><figcaption>Captura da interface</figcaption></figure><div class="showcase-tool-info"><h3>ImageLab <svg class="home-icon" aria-hidden="true"><use href="#diagonal"/></svg></h3><p>Prévia, presets e controles de efeitos para imagens.</p></div></a></article>
-        <article class="showcase-tool"><a href="/ferramentas?tool=liquid-glass-lab"><figure hidden data-shot="glass-lab"><img alt="Captura do laboratório Liquid Glass" width="1600" height="900" loading="lazy" decoding="async"><figcaption>Captura da interface</figcaption></figure><div class="showcase-tool-info"><h3>Liquid Glass <svg class="home-icon" aria-hidden="true"><use href="#diagonal"/></svg></h3><p>Explore o material óptico e ajuste as propriedades da lente.</p></div></a></article>
-        <article class="showcase-tool"><a href="/ferramentas?tool=video-cut"><figure hidden data-shot="video-cut"><img alt="Captura do editor de corte de vídeo" width="1600" height="900" loading="lazy" decoding="async"><figcaption>Captura da interface</figcaption></figure><div class="showcase-tool-info"><h3>Corte de vídeo <svg class="home-icon" aria-hidden="true"><use href="#diagonal"/></svg></h3><p>Defina início, fim, proporção e resolução da exportação.</p></div></a></article>
-        <article class="showcase-tool"><a href="/docs"><figure hidden data-shot="docs"><img alt="Captura da documentação interativa das APIs" width="1600" height="900" loading="lazy" decoding="async"><figcaption>Captura da interface</figcaption></figure><div class="showcase-tool-info"><h3>Documentação <svg class="home-icon" aria-hidden="true"><use href="#diagonal"/></svg></h3><p>Consulte parâmetros e experimente as rotas da API.</p></div></a></article>
+      <div class="showcase-gallery-heading" hidden><div><p class="showcase-kicker"><span></span> Conheça o ambiente de trabalho</p><h2>Ferramentas por dentro.</h2></div><a class="home-link" href="/ferramentas">Ver ferramentas <svg class="home-icon" aria-hidden="true"><use href="#diagonal"/></svg></a></div>
+      <div class="showcase-gallery" hidden>
+        <article class="showcase-tool" hidden><a href="/ferramentas?tool=image-lab"><figure hidden data-shot="image-lab"><img alt="Captura da interface do ImageLab" width="1600" height="900" loading="lazy" decoding="async"><figcaption>Captura da interface</figcaption></figure><div class="showcase-tool-info"><h3>ImageLab <svg class="home-icon" aria-hidden="true"><use href="#diagonal"/></svg></h3></div></a></article>
+        <article class="showcase-tool" hidden><a href="/ferramentas?tool=liquid-glass-lab"><figure hidden data-shot="glass-lab"><img alt="Captura do laboratório Liquid Glass" width="1600" height="900" loading="lazy" decoding="async"><figcaption>Captura da interface</figcaption></figure><div class="showcase-tool-info"><h3>Liquid Glass <svg class="home-icon" aria-hidden="true"><use href="#diagonal"/></svg></h3></div></a></article>
+        <article class="showcase-tool" hidden><a href="/ferramentas?tool=video-cut"><figure hidden data-shot="video-cut"><img alt="Captura do editor de corte de vídeo" width="1600" height="900" loading="lazy" decoding="async"><figcaption>Captura da interface</figcaption></figure><div class="showcase-tool-info"><h3>Corte de vídeo <svg class="home-icon" aria-hidden="true"><use href="#diagonal"/></svg></h3></div></a></article>
+        <article class="showcase-tool" hidden><a href="/docs"><figure hidden data-shot="docs"><img alt="Captura da documentação interativa das APIs" width="1600" height="900" loading="lazy" decoding="async"><figcaption>Captura da interface</figcaption></figure><div class="showcase-tool-info"><h3>Documentação <svg class="home-icon" aria-hidden="true"><use href="#diagonal"/></svg></h3></div></a></article>
       </div>
     </section>
 
