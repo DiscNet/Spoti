@@ -1154,3 +1154,92 @@ body.vimo-workspace {
 @media (forced-colors: active) {
  .vimo-workspace #work-main :is(button.primary,button.lab-generate,button.download) { border: 1px solid ButtonText; }
 }
+
+/* The work surface is intentionally white even in dark mode. Surrounding
+   navigation and media stages retain their own theme; this is not a global
+   inversion or a filter applied to user content. */
+.vimo-workspace #site-content > .ambient {
+ background:radial-gradient(ellipse 54% 380px at 85% 260px,#7d39eb16,transparent 76%),var(--desk-bg) !important;
+}
+.vimo-workspace #site-content > .ambient .light { opacity:.09; }
+.vimo-workspace #work-main :is(#panel-spotify > .task,.insta-task,.local-workspace,.nick-workspace,.lab-controls,.vl-inspector,.lab-ai-compose) {
+ color-scheme:light;
+ --desk-bg:#ffffff; --desk-panel:#f4f4f4; --desk-raised:#e8e8e8;
+ --desk-ink:#000000; --desk-muted:#515151; --desk-line:#00000024;
+ --desk-accent:#6530c8; --desk-wash:#00000008; --desk-shadow:#00000018;
+ --background:var(--desk-bg); --surface:var(--desk-panel); --raised:var(--desk-raised);
+ --ink:var(--desk-ink); --muted:var(--desk-muted); --subtle:var(--desk-muted);
+ --accent:var(--desk-accent); --rule:var(--desk-line); --focus:var(--desk-violet);
+ --error:#a21f22; --on-accent:#000000; --lab-paper:#ffffff; --lab-line:var(--rule); --lab-muted:var(--muted);
+ background:#ffffff; color:#000000;
+ border:1px solid #00000020; border-radius:18px;
+ box-shadow:0 8px 26px #00000012;
+}
+.vimo-workspace #work-main :is(#panel-spotify > .task,.insta-task) {
+ padding:clamp(18px,2.5cqw,34px);
+ max-width:100%; min-width:0;
+}
+.vimo-workspace #work-main #panel-spotify > .task #hero-title {
+ font-size:clamp(34px,4.8cqw,68px); color:#000000;
+}
+.vimo-workspace #work-main #panel-spotify > .task #hero-title em { color:var(--desk-violet); }
+.vimo-workspace #work-main :is(.task,.insta-task,.local-workspace,.nick-workspace,.lab-controls,.vl-inspector,.lab-ai-compose) :is(label,legend,.lab-range-head) { color:var(--ink); }
+.vimo-workspace #work-main :is(.task,.insta-task) .form-row {
+ background:#f4f4f4; border:1px solid #00000025;
+ --glass-tint:transparent; --glass-rim:#00000024;
+}
+.vimo-workspace #work-main :is(.task,.insta-task) .form-row .field { color:#515151; }
+.vimo-workspace #work-main :is(.task,.insta-task) .form-row input { color:#000000; }
+.vimo-workspace #work-main :is(.task,.insta-task) .form-row input::placeholder { color:#626262; }
+.vimo-workspace #work-main :is(.task,.insta-task) .feedback { color:var(--ink); }
+.vimo-workspace #work-main #panel-spotify .studio-halo { opacity:.35; }
+.vimo-workspace #work-main #panel-spotify .studio-explore {
+ background:#ffffff; color:#000000; padding:clamp(14px,1.9cqw,24px);
+ border-radius:16px; --ink:#000000; --muted:#515151;
+ --surface:#f2f2f2; --rule:#00000020;
+}
+.vimo-workspace #work-main #panel-spotify .studio-link {
+ --tile:var(--desk-violet); background:#f1f1f1; color:#000000;
+ border-color:#00000018;
+}
+.vimo-workspace #work-main #panel-spotify .studio-link[data-studio-open="local-audio"] {
+ background:var(--desk-lime); --tile:#000000; border-color:transparent;
+ --ink:#000000; --muted:#233000;
+}
+.vimo-workspace #work-main #panel-spotify .studio-link[data-studio-open="image-lab"] {
+ background:var(--desk-violet); --ink:#ffffff; --muted:#ffffff; border-color:transparent;
+}
+.vimo-workspace #work-main #panel-spotify .studio-link[data-studio-open="image-lab"] .studio-link-copy :is(strong,small),
+.vimo-workspace #work-main #panel-spotify .studio-link[data-studio-open="image-lab"] > svg { color:#ffffff; }
+.vimo-workspace #work-main :is(.local-workspace,.nick-workspace,.lab-controls,.vl-inspector,.lab-ai-compose) :is(input:not([type="range"]):not([type="color"]):not([type="checkbox"]):not([type="radio"]):not([type="file"]),select,textarea) {
+ background:#f4f4f4; color:#000000; border-color:#00000030;
+}
+.vimo-workspace #work-main :is(.local-workspace,.nick-workspace,.lab-controls,.vl-inspector,.lab-ai-compose) :is(input,textarea)::placeholder { color:#626262; }
+.vimo-workspace #work-main :is(.local-workspace,.nick-workspace,.lab-controls,.vl-inspector,.lab-ai-compose) :is(button.primary,button.lab-generate,button[type="submit"]):disabled { background:#e8e8e8; color:#515151; }
+.vimo-workspace #work-main .local-workspace .local-file-label {
+ background:var(--desk-lime); color:#000000; border-color:#00000038;
+}
+.vimo-workspace #work-main .local-workspace .local-file-label :is(strong,small,svg) { color:#000000; }
+.vimo-workspace #work-main .lab-stage:has(#lab-empty:not([hidden])) {
+ background:radial-gradient(#00000015 .9px,transparent 1.1px) center/16px 16px,#f2f2f2;
+ --ink:#000000; --muted:#515151; --surface:#ffffff; --accent:#6530c8;
+}
+.vimo-workspace #work-main .lab-stage:has(#lab-empty:not([hidden])) .lab-empty { color:#515151; }
+.vimo-workspace #work-main .lab-stage:has(#lab-empty:not([hidden])) .lab-empty strong { color:#000000; }
+.vimo-workspace #studio-header .header-navigation .category-tabs .glass-traveller { background:var(--desk-violet) !important; }
+.vimo-workspace #studio-header.is-compact .work-switch #work-tool {
+ background:var(--desk-violet); color:#ffffff; border-color:transparent;
+}
+.vimo-workspace #studio-header.is-compact .work-switch #work-tool svg { color:#ffffff; }
+.vimo-workspace #work-main :is(.upscale-file-drop,.lab-drop) > span:last-child {
+ color:#000000; background:var(--desk-lime);
+ display:inline-flex; align-items:center; justify-content:center;
+ min-height:44px; padding:8px 19px; border-radius:8px;
+}
+@media(max-width:760px) {
+ .vimo-workspace #work-main :is(#panel-spotify > .task,.insta-task) { padding:18px 14px; }
+ .vimo-workspace #work-main #panel-spotify > .task #hero-title { font-size:clamp(34px,10vw,58px); }
+}
+@media(forced-colors:active) {
+ .vimo-workspace #work-main :is(.task,.insta-task,.local-workspace,.nick-workspace,.lab-controls,.vl-inspector,.lab-ai-compose,.studio-link) { border:1px solid CanvasText; }
+}

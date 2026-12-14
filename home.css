@@ -673,3 +673,57 @@ html[data-vimo-theme="light"] .feature-audio .feature-art > svg > use:nth-of-typ
   .vimo-home .home-primary { border: 1px solid ButtonText; }
   .vimo-home .feature-image { border: 1px solid CanvasText; }
 }
+
+/* Editorial color blocking. The palette is a composition of surfaces,
+   not a monochrome dark theme with colorful controls. */
+.vimo-home #recursos {
+ width:100%; margin-inline:0;
+ padding-inline:max(var(--gutter), calc((100% - 1220px)/2));
+ --home-bg:var(--home-white); --home-panel:#f3f3f3;
+ --home-ink:var(--home-black); --home-muted:#515151;
+ --home-line:#00000024; --home-accent:#6530c8;
+ --home-soft:#00000008; --focus:var(--home-violet);
+ background:var(--home-white); color:var(--home-black);
+}
+.vimo-home #recursos .feature { border-radius:14px; }
+.vimo-home #recursos .feature-audio {
+ background:var(--home-lime); color:var(--home-black); border-color:transparent;
+ --tint:#000000; --focus:#000000;
+}
+.vimo-home #recursos .feature-audio :is(p,.feature-art,h3 .home-icon) { color:var(--home-black); }
+html[data-vimo-theme="light"] .vimo-home #recursos .feature-audio .feature-art > svg > use:nth-of-type(2) { stroke:var(--home-black); }
+.vimo-home #recursos .feature-image { background:var(--home-violet); color:var(--home-white); }
+.vimo-home #recursos .feature-image p { color:var(--home-white); }
+.vimo-home #recursos .feature-video {
+ background:var(--home-black); color:var(--home-white); border-color:transparent;
+ --home-muted:#c5c5c5; --home-accent:#bba0ff;
+}
+.vimo-home #recursos .feature-glass { background:#f1f1f1; color:var(--home-black); }
+.vimo-home #recursos .feature-glass .feature-art { color:var(--home-violet); }
+.vimo-home #recursos .home-secondary { justify-content:space-between; }
+.vimo-home #recursos .home-secondary a { color:#262626; }
+.vimo-home #recursos .home-secondary a:hover { color:#6530c8; }
+.vimo-home #recursos .home-secondary a:first-child {
+ border:1px solid var(--home-line); padding-inline:15px; border-radius:8px;
+}
+.vimo-home .home-hero { padding-block-end:clamp(32px,3.5vw,52px); }
+.vimo-home .home-art::before { opacity:.42; }
+.vimo-home .home-eyebrow { color:var(--home-ink); }
+.vimo-home .home-eyebrow .home-icon { color:var(--home-display); }
+.vimo-home .home-end {
+ background:var(--home-lime); color:var(--home-black);
+ border:0; border-radius:14px;
+}
+.vimo-home .home-end em { color:var(--home-black); }
+.vimo-home .home-end .home-primary {
+ background:var(--home-black); color:var(--home-white);
+ box-shadow:none; border-color:var(--home-black);
+}
+.vimo-home .home-end .home-primary:focus-visible { outline-color:var(--home-black); }
+@media(max-width:540px) {
+ .vimo-home #recursos .home-secondary { display:grid; }
+ .vimo-home #recursos .home-secondary a:first-child { border:0; padding-inline:4px; }
+}
+@media(forced-colors:active) {
+ .vimo-home #recursos .feature { border:1px solid CanvasText; }
+}

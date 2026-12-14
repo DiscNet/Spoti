@@ -15,7 +15,7 @@ test('reference colors have distinct roles and readable contrast',()=>{
 });
 test('landing palette preserves user theme controls and is not loaded into the tools workspace',()=>{
  const home=read('home.html'),tools=read('index.html'),js=read('home.js'),css=read('home.css');
- assert.ok(home.includes('/home.css?v=6'));assert.ok(!tools.includes('/home.css'));
+ assert.ok(home.includes('/home.css?v=7'));assert.ok(!tools.includes('/home.css'));
  assert.ok(home.includes('data-theme-toggle'));assert.ok(!home.includes('data-accent-toggle'));assert.ok(!tools.includes('data-accent-toggle'));
  assert.ok(css.includes('html[data-vimo-theme="light"]'));assert.ok(css.includes('@media (prefers-reduced-motion: reduce)'));
  assert.ok(js.includes("document.addEventListener('vimo:theme',syncHomeChrome)"));
@@ -27,6 +27,15 @@ test('tools share fixed reference tokens, navigation violet and primary lime wit
  for(const token of ['--desk-black: #000000','--desk-white: #ffffff','--desk-violet: #7d39eb','--desk-lime: #c6ff33','--desk-action: var(--desk-lime)','--desk-action-ink: var(--desk-black)'])assert.ok(css.includes(token),token);
  assert.ok(css.includes('background: var(--desk-violet) !important'));
  assert.ok(css.includes('color: var(--desk-action-ink)'));
- assert.ok(html.includes('/tools-ui.css?v=3'));
+ assert.ok(html.includes('/tools-ui.css?v=4'));
  for(const name of ['home','index','admin','login','perfil'])assert.ok(!read(name+'.html').includes('data-accent-toggle'),name);
+});
+
+test('color blocking gives white and lime their own large surfaces',()=>{
+ const home=read('home.css'),tools=read('tools-ui.css');
+ assert.match(home,/\.vimo-home #recursos\s*\{[^}]*background:var\(--home-white\)/);
+ assert.match(home,/\.vimo-home #recursos \.feature-audio\s*\{[^}]*background:var\(--home-lime\)/);
+ assert.match(home,/\.vimo-home \.home-end\s*\{[^}]*background:var\(--home-lime\)/);
+ assert.match(tools,/\.vimo-workspace #work-main :is\(#panel-spotify > \.task,[^}]*background:#ffffff; color:#000000/);
+ assert.match(tools,/\.studio-link\[data-studio-open="local-audio"\]\s*\{[^}]*background:var\(--desk-lime\)/);
 });
