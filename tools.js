@@ -2,25 +2,44 @@
 'use strict';
 const el=id=>document.getElementById(id);
 const tabs=[...document.querySelectorAll('[role="tab"][data-tool]')],categories=[...document.querySelectorAll('.category-tab')];
-const remembered=new Map();let activeTab=tabs.find(t=>t.getAttribute('aria-selected')==='true');
+const remembered=new Map();let activeTab=tabs.find(t=>t.getAttribute('aria-selected')==='true'),pendingExit=null;
+function cancelExit(){if(!pendingExit)return;const exit=pendingExit;pendingExit=null;exit.animation.cancel()}
+function navigate(tab){
+ if(!tab)return;
+ cancelExit();
+ if(tab===activeTab)return;
+ const motion=window.VimoToolMotion,previous=activeTab,panel=previous&&el(previous.getAttribute('aria-controls'));
+ if(!motion?.enabled()||!panel||!panel.getClientRects().length){activate(tab);return}
+ const animation=motion.exitPanel(panel);
+ if(!animation){activate(tab);return}
+ const exit={animation,tab};pendingExit=exit;
+ const complete=()=>{if(pendingExit!==exit)return;pendingExit=null;animation.cancel();activate(tab)};
+ animation.finished.then(complete,complete);
+}
 function activate(tab,focus=false){
  if(!tab)return;
+ cancelExit();
  const previous=activeTab;activeTab=tab;remembered.set(tab.dataset.category,tab.dataset.tool);
  for(const c of categories)c.setAttribute('aria-pressed',String(c.dataset.category===tab.dataset.category));
  for(const t of tabs){
   const active=t===tab,panel=el(t.getAttribute('aria-controls'));t.hidden=t.dataset.category!==tab.dataset.category;
   t.setAttribute('aria-selected',String(active));t.tabIndex=active?0:-1;panel.hidden=!active;
-  if(!active){for(const media of panel.querySelectorAll('audio,video'))if(media.id!=='player')media.pause();if(window.gsap){window.gsap.killTweensOf(panel);window.gsap.set(panel,{clearProps:'opacity,transform'});}}
+  if(!active){window.VimoToolMotion?.stop(panel);for(const media of panel.querySelectorAll('audio,video'))if(media.id!=='player')media.pause();if(window.gsap){window.gsap.killTweensOf(panel);window.gsap.set(panel,{clearProps:'opacity,transform'});}}
  }
- if(previous!==tab&&window.gsap&&document.documentElement.dataset.motion==='playing'&&!document.hidden&&!matchMedia('(prefers-reduced-motion: reduce)').matches)
-  window.gsap.fromTo(el(tab.getAttribute('aria-controls')),{y:5,opacity:.64},{y:0,opacity:1,duration:.48,ease:'power3.out',overwrite:'auto',clearProps:'opacity,transform'});
+ if(previous!==tab&&document.documentElement.dataset.motion==='playing'&&!document.hidden&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+  const panel=el(tab.getAttribute('aria-controls'));
+  if(window.VimoToolMotion)window.VimoToolMotion.enterPanel(panel);
+  else if(window.gsap)window.gsap.fromTo(panel,{y:5,opacity:.64},{y:0,opacity:1,duration:.48,ease:'power3.out',overwrite:'auto',clearProps:'opacity,transform'});
+ }
  if(focus)tab.focus();document.dispatchEvent(new Event('spoti:tool'));
 }
 window.SpotiNavigation=Object.freeze({open:id=>{const t=tabs.find(t=>t.dataset.tool===id);if(!t)return false;activate(t);return true;},current:()=>activeTab?.dataset.tool});
 if(location.pathname==='/ferramentas'||location.pathname==='/ferramentas.html'){const selected=new URLSearchParams(location.search).get('tool');if(selected)window.SpotiNavigation.open(selected)}
-categories.forEach(c=>c.addEventListener('click',()=>{const group=tabs.filter(t=>t.dataset.category===c.dataset.category);activate(group.find(t=>t.dataset.tool===remembered.get(c.dataset.category))||group[0]);}));
-tabs.forEach(tab=>{tab.addEventListener('click',()=>activate(tab));tab.addEventListener('keydown',event=>{const group=tabs.filter(t=>!t.hidden),i=group.indexOf(tab);let next;if(event.key==='ArrowRight')next=(i+1)%group.length;else if(event.key==='ArrowLeft')next=(i+group.length-1)%group.length;else if(event.key==='Home')next=0;else if(event.key==='End')next=group.length-1;else return;event.preventDefault();activate(group[next],true);});});
-document.addEventListener('spoti:motion',()=>{if(document.documentElement.dataset.motion!=='playing'&&window.gsap){for(const t of tabs){const p=el(t.getAttribute('aria-controls'));window.gsap.killTweensOf(p);window.gsap.set(p,{clearProps:'opacity,transform'});}}});
+categories.forEach(c=>c.addEventListener('click',()=>{const group=tabs.filter(t=>t.dataset.category===c.dataset.category);navigate(group.find(t=>t.dataset.tool===remembered.get(c.dataset.category))||group[0]);}));
+tabs.forEach(tab=>{tab.addEventListener('click',()=>navigate(tab));tab.addEventListener('keydown',event=>{const group=tabs.filter(t=>!t.hidden),i=group.indexOf(tab);let next;if(event.key==='ArrowRight')next=(i+1)%group.length;else if(event.key==='ArrowLeft')next=(i+group.length-1)%group.length;else if(event.key==='Home')next=0;else if(event.key==='End')next=group.length-1;else return;event.preventDefault();activate(group[next],true);});});
+function flushPendingExit(){if(pendingExit&&(!window.VimoToolMotion?.enabled()||document.hidden)){const tab=pendingExit.tab;cancelExit();activate(tab)}}
+document.addEventListener('visibilitychange',flushPendingExit);
+document.addEventListener('spoti:motion',()=>{flushPendingExit();if(document.documentElement.dataset.motion!=='playing'&&window.gsap){for(const t of tabs){const p=el(t.getAttribute('aria-controls'));window.gsap.killTweensOf(p);window.gsap.set(p,{clearProps:'opacity,transform'});}}});
 const form=el('insta-form'),input=el('insta-url'),submit=el('insta-submit'),status=el('insta-status'),retry=el('insta-retry'),result=el('insta-result'),player=el('insta-player'),download=el('insta-download');
 let objectUrl=null,failedUrl=null,downloading=false,videoBlob=null,audioUrl=null,generation=0;
 const photo=el('insta-image'),nav=el('insta-media-nav');let items=[],index=0,active=null,previewFallback=false;
