@@ -264,6 +264,58 @@
           "value": "noindex, nofollow"
         }
       ]
+    },
+    {
+      "source": "/comunidade",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-store"
+        },
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        }
+      ]
+    },
+    {
+      "source": "/chat/grupo",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-store"
+        },
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        }
+      ]
+    },
+    {
+      "source": "/community.html",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-store"
+        },
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        }
+      ]
+    },
+    {
+      "source": "/group-chat.html",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-store"
+        },
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        }
+      ]
     }
   ],
   "buildCommand": "node scripts/build-site.mjs",
@@ -364,6 +416,14 @@
     {
       "source": "/api",
       "destination": "/api-dashboard.html"
+    },
+    {
+      "source": "/comunidade",
+      "destination": "/community.html"
+    },
+    {
+      "source": "/chat/grupo",
+      "destination": "/group-chat.html"
     }
   ]
 }
