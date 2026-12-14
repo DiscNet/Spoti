@@ -14,7 +14,7 @@
   <link rel="stylesheet" href="/account-header.css?v=2">
   <link rel="stylesheet" href="/site-updater.css?v=4">
   <link rel="stylesheet" href="/accent-palette.css?v=2">
-  <link rel="stylesheet" href="/home.css?v=10">
+  <link rel="stylesheet" href="/home.css?v=11">
   <link rel="stylesheet" href="/profile-cover.css?v=1">
   <link rel="stylesheet" href="/team-card.css?v=4">
   <link rel="stylesheet" href="/game-card-themes.css?v=1">
@@ -62,6 +62,7 @@
     <nav id="home-nav" aria-label="Navegação principal">
       <a href="#inicio" aria-current="page">Início</a>
       <a href="#recursos">Recursos</a>
+      <a href="#downloads">Downloads</a>
       <a href="#demonstracoes">Exemplos</a>
       <a href="#equipe">Equipe</a>
       <a href="/ferramentas">Ferramentas <svg class="home-icon" aria-hidden="true"><use href="#diagonal"/></svg></a>
@@ -153,6 +154,38 @@
         <a href="/ferramentas?tool=jelly"><svg class="home-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M8 6h8c3 0 4 3 5 8l.4 2.5c.4 3.6-2.7 4.2-4.7 1.6L15 16H9l-1.7 2.1c-2 2.6-5.1 2-4.7-1.6L3 14c1-5 2-8 5-8ZM8 9.5v4m-2-2h4m5 .8h.1m2-2h.1"/></svg>Arcade</a>
         <a href="/perfil"><svg class="home-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 4h4v16H3zM10.5 4v16M14 5l4-1 3 15-4 1z"/></svg>Biblioteca pessoal</a>
       </nav>
+    </section>
+
+    <section class="home-section home-downloads" id="downloads" aria-labelledby="downloads-title">
+      <div class="section-heading"><h2 id="downloads-title">Downloads <em>de mídia.</em></h2></div>
+      <p class="download-intro">Conheça as plataformas compatíveis, os formatos e os recursos de cada ferramenta.</p>
+      <div class="download-platform-grid">
+        <article class="download-platform" data-platform="spotify">
+          <a href="/ferramentas?tool=spotify" class="download-platform-link" aria-label="Abrir ferramenta Spotify">
+            <div class="download-platform-head"><svg class="download-platform-icon" viewBox="0 0 48 48" aria-hidden="true" focusable="false"><circle cx="24" cy="24" r="22" fill="#1ed760"/><path d="M12 20c9-3 17-2 25 2M14 26c7-2 14-1 20 2M16 32c5-1.5 10-.8 15 1.5" fill="none" stroke="#07170e" stroke-width="3.2" stroke-linecap="round"/></svg><div><h3>Spotify</h3><p>Música e coleções</p></div><svg class="home-icon download-card-arrow" aria-hidden="true"><use href="#diagonal"/></svg></div>
+            <ul class="download-platform-items"><li>Pesquisa por música ou artista</li><li>Faixas em MP3</li><li>Álbuns e playlists</li><li>Player integrado e biblioteca</li></ul>
+          </a>
+        </article>
+        <article class="download-platform" data-platform="youtube">
+          <a href="/ferramentas?tool=youtube" class="download-platform-link" aria-label="Abrir ferramenta YouTube">
+            <div class="download-platform-head"><svg class="download-platform-icon" viewBox="0 0 48 48" aria-hidden="true" focusable="false"><rect x="2" y="8" width="44" height="32" rx="10" fill="#ff0033"/><path d="m20 16 13 8-13 8z" fill="#fff"/></svg><div><h3>YouTube</h3><p>Vídeo e áudio</p></div><svg class="home-icon download-card-arrow" aria-hidden="true"><use href="#diagonal"/></svg></div>
+            <ul class="download-platform-items"><li>Pesquisa por vídeo ou canal</li><li>Vídeos em MP4</li><li>Áudio em MP3</li><li>Prévia de vídeo</li></ul>
+          </a>
+        </article>
+        <article class="download-platform" data-platform="instagram">
+          <a href="/ferramentas?tool=instagram" class="download-platform-link" aria-label="Abrir ferramenta Instagram">
+            <div class="download-platform-head"><svg class="download-platform-icon" viewBox="0 0 48 48" aria-hidden="true" focusable="false"><defs><linearGradient id="home-ig-logo" x1="0" y1="1" x2="1" y2="0" gradientUnits="objectBoundingBox"><stop stop-color="#ffcb52"/><stop offset=".45" stop-color="#e83d7b"/><stop offset="1" stop-color="#773ff5"/></linearGradient></defs><rect x="3" y="3" width="42" height="42" rx="12" fill="url(#home-ig-logo)"/><rect x="12" y="12" width="24" height="24" rx="7" fill="none" stroke="#fff" stroke-width="2.8"/><circle cx="24" cy="24" r="6" fill="none" stroke="#fff" stroke-width="2.8"/><circle cx="31.5" cy="16.5" r="1.8" fill="#fff"/></svg><div><h3>Instagram</h3><p>Publicações e mídia</p></div><svg class="home-icon download-card-arrow" aria-hidden="true"><use href="#diagonal"/></svg></div>
+            <ul class="download-platform-items"><li>Reels e vídeos</li><li>Fotos e carrosséis</li><li>Extração de áudio em MP3</li><li>Prévia das mídias</li></ul>
+          </a>
+        </article>
+        <article class="download-platform" data-platform="tiktok">
+          <a href="/ferramentas?tool=download-other" class="download-platform-link" aria-label="Abrir ferramenta TikTok">
+            <div class="download-platform-head"><svg class="download-platform-icon" viewBox="0 0 48 48" aria-hidden="true" focusable="false"><rect x="2" y="2" width="44" height="44" rx="12" fill="#101015" stroke="#ffffff40"/><g fill="none" stroke-width="4.8" stroke-linecap="round" stroke-linejoin="round"><path d="M26 12v19a7.5 7.5 0 1 1-7.5-7.5M26 12c0 6 4 9 10 9" stroke="#25f4ee" transform="translate(-1.6 1.5)"/><path d="M26 12v19a7.5 7.5 0 1 1-7.5-7.5M26 12c0 6 4 9 10 9" stroke="#fe2c55" transform="translate(1.6 0)"/><path d="M26 12v19a7.5 7.5 0 1 1-7.5-7.5M26 12c0 6 4 9 10 9" stroke="#fff"/></g></svg><div><h3>TikTok</h3><p>Vídeos, áudio e fotos</p></div><svg class="home-icon download-card-arrow" aria-hidden="true"><use href="#diagonal"/></svg></div>
+            <ul class="download-platform-items"><li>Vídeos de publicações</li><li>Áudio em MP3</li><li>Fotos e carrosséis</li><li>Prévia das mídias</li></ul>
+          </a>
+        </article>
+      </div>
+      <p class="download-footnote">Serviço independente. Prepare apenas conteúdo próprio ou autorizado.</p>
     </section>
 
     <section class="home-section home-showcase" id="demonstracoes" aria-labelledby="showcase-title">
