@@ -55,7 +55,7 @@ for(const page of ['index.html','ferramentas.html','perfil.html','login.html','t
  if(!html.includes('__VIMO_BUILD__'))throw Error('Missing site version marker: '+page);
  await writeFile(path,html.replace('__VIMO_BUILD__',siteVersion));
 }
-await writeFile(join(out,'site-version.json'),JSON.stringify({schema:1,version:siteVersion,builtAt:new Date().toISOString()})+'\n');
+await writeFile(join(out,'site-version.json'),JSON.stringify({schema:1,version:siteVersion,commit:/^[a-f0-9]{40}$/i.test(commit)?commit.toLowerCase():null,builtAt:new Date().toISOString()})+'\n');
 console.log('VimoBr build:',siteVersion);
 
 // Public build manifest: static output only, no environment secrets or user data.

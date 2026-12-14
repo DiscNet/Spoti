@@ -5,14 +5,14 @@ import {readFileSync} from 'node:fs';
 const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
 const source=read('site-updater.js');
 function boot(old,stored=old){
- let current=old,time=100000,check,replace,fetchCount=0,builtAt;
+ let current=old,time=100000,check,replace,fetchCount=0,builtAt,release=null,liveCommit='a'.repeat(40);
  const values=new Map([['vimo.site-build.seen',stored]]),nodes=new Map();
  function node(){return {dataset:{},hidden:true,textContent:'',disabled:false,events:{},setAttribute(){},addEventListener(k,f){this.events[k]=f},querySelector(s){return get(s)}}}
  const get=s=>{if(!nodes.has(s))nodes.set(s,node());return nodes.get(s)};
  const notice=node(),doc={hidden:false,documentElement:{dataset:{}},querySelector(){return {content:old}},createElement(){return notice},body:{append(){}},addEventListener(){}};
- const ctx={document:doc,window:{addEventListener(){}},navigator:{onLine:true},localStorage:{getItem:k=>values.get(k),setItem:(k,v)=>values.set(k,v)},URL,location:{href:'https://example.org/diagnostico?tab=audio#current',replace:v=>replace=v},history:{replaceState(){}},Date:class extends Date{static now(){return time}},AbortSignal,matchMedia:()=>({matches:false}),setInterval:f=>check=f,setTimeout:f=>{f();return 1},clearTimeout(){},fetch:async()=>{fetchCount++;return {ok:true,json:async()=>({version:current,builtAt})}}};
+ const ctx={document:doc,window:{addEventListener(){}},navigator:{onLine:true},localStorage:{getItem:k=>values.get(k),setItem:(k,v)=>values.set(k,v)},URL,location:{href:'https://example.org/diagnostico?tab=audio#current',replace:v=>replace=v},history:{replaceState(){}},Date:class extends Date{static now(){return time}},AbortSignal,matchMedia:()=>({matches:false}),setInterval:f=>check=f,setTimeout:f=>{f();return 1},clearTimeout(){},fetch:async(url)=>{fetchCount++;return {ok:true,json:async()=>url==='/api/release-status'?release:({version:current,builtAt,commit:liveCommit})}}};
  vm.runInNewContext(source,ctx);
- return {notice,get,values,doc,fetchCount:()=>fetchCount,replace:()=>replace,check:async (v,date)=>{current=v;builtAt=date;time+=45000;await check()}};
+ return {notice,get,values,doc,fetchCount:()=>fetchCount,replace:()=>replace,check:async (v,date,phase,commit)=>{current=v;builtAt=date;time+=45000;if(phase!==undefined)release=phase?{...phase,updatedAt:new Date(time).toISOString()}:null;if(commit)liveCommit=commit;await check()}};
 }
 const a='a'.repeat(64),b='b'.repeat(64),c='c'.repeat(64);
 test('first visit stays quiet, changed deployment appears without forced reload',async()=>{
@@ -53,7 +53,7 @@ test('release visual uses the fixed VimoBr identity and finite motion',()=>{
  assert.ok(!css.includes('infinite')&&!css.includes('backdrop-filter'));
  assert.ok(source.includes('notice.inert=true')&&source.includes('notice.inert=false'));
  for(const p of ['home.html','index.html','docs.html','api-dashboard.html','upload.html','perfil.html','login.html','admin.html','privacidade.html','termos.html']){
-  const html=read(p);assert.ok(html.includes('/site-updater.css?v=4')&&html.includes('/site-updater.js?v=4'),p);
+  const html=read(p);assert.ok(html.includes('/site-updater.css?v=5')&&html.includes('/site-updater.js?v=5'),p);
  }
 });
 test('available and installed states have distinct copy and real version labels',async()=>{
@@ -72,4 +72,20 @@ test('version details are derived from manifest and current build; missing dates
  await t.check(c,'invalid');
  assert.equal(t.get('#vr-built-at').hidden,true);
  assert.ok(!source.includes('V / RELEASE'));
+});
+
+test('queued and deploying alerts precede manifest publication, without reloading',async()=>{
+ const t=boot(a),commit='b'.repeat(40);await new Promise(setImmediate);
+ await t.check(a,undefined,{state:'queued',commit});assert.equal(t.notice.dataset.kind,'queued');assert.equal(t.notice.hidden,false);
+ t.get('#vr-action').events.click();assert.equal(t.replace(),undefined);assert.equal(t.notice.hidden,true);
+ await t.check(a,undefined,{state:'queued',commit});assert.equal(t.notice.hidden,true);
+ await t.check(a,undefined,{state:'deploying',commit});assert.equal(t.notice.dataset.kind,'deploying');
+ await t.check(a,undefined,{state:'ready',commit});assert.equal(t.replace(),undefined);assert.equal(t.notice.dataset.kind,'deploying');
+ await t.check(b,undefined,{state:'ready',commit},commit);assert.equal(t.notice.dataset.kind,'available');assert.equal(t.replace(),undefined);
+});
+test('failed release only announces after its pending state was observed',async()=>{
+ const t=boot(a),commit='b'.repeat(40);await new Promise(setImmediate);
+ await t.check(a,undefined,{state:'failed',commit});assert.equal(t.notice.hidden,true);
+ await t.check(a,undefined,{state:'deploying',commit});assert.equal(t.notice.dataset.kind,'deploying');
+ await t.check(a,undefined,{state:'failed',commit});assert.equal(t.notice.dataset.kind,'failed');t.get('#vr-action').events.click();assert.equal(t.replace(),undefined);
 });

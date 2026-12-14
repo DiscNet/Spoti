@@ -79,3 +79,17 @@ html[data-motion=paused] .vimo-release,html[data-motion=paused] .vimo-release *,
 .vimo-release #vr-previous[hidden],.vimo-release #vr-built-at[hidden]{display:none!important}
 .vimo-release .vr-version-line{flex:1}
 @media(max-width:380px){.vimo-release .vr-bottom{flex-wrap:wrap}.vimo-release #vr-action{flex:1;justify-content:space-between}}
+
+/* Advance notice states use the same optical card, with finite transitions. */
+.vimo-release .vr-clock,.vimo-release .vr-alert{display:none}
+.vimo-release[data-kind=queued] .vr-sync,.vimo-release[data-kind=failed] .vr-sync{display:none}
+.vimo-release[data-kind=queued] .vr-clock,.vimo-release[data-kind=failed] .vr-alert{display:inline}
+.vimo-release[data-kind=queued] .vr-object{background:linear-gradient(145deg,#ffffff65,#7d39eb40);color:#fff}
+.vimo-release[data-kind=deploying][data-phase=enter] .vr-sync{animation:vr-deploy-turn 1s .15s var(--vr-ease) 2}
+@keyframes vr-deploy-turn{from{transform:rotate(0deg);transform-origin:24px 24px}to{transform:rotate(360deg);transform-origin:24px 24px}}
+.vimo-release[data-kind=failed] .vr-optics{background:#292929}
+.vimo-release[data-kind=failed] .vr-object{background:linear-gradient(145deg,#ffffff30,#121212);border-color:#ffffff55}
+.vimo-release[data-kind=failed] .vr-eyebrow{color:#515151}
+.vimo-release[data-kind=failed] .vr-eyebrow i{background:#777}
+.vimo-release:is([data-kind=queued],[data-kind=deploying],[data-kind=failed]) #vr-action{background:#111;color:#fff}
+.vimo-release:is([data-kind=queued],[data-kind=deploying],[data-kind=failed]) #vr-action:hover{background:#292929}
