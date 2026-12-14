@@ -13,7 +13,7 @@ export function timeStopFrame(stop,width,height,origin,reduce=false){
  const age=TIME_STOP_VISUAL.duration-stop.remaining;
  const progress=smooth(age/TIME_STOP_VISUAL.expandSeconds);
  const release=smooth(stop.remaining/TIME_STOP_VISUAL.releaseSeconds);
- return {x,y,radius:reduce?coverage:coverage*(.07+.93*progress),coverage,opacity:reduce?.22:.999*release,progress,release,remaining:stop.remaining};
+ return {x,y,radius:reduce?coverage:coverage*(.07+.93*progress),coverage,opacity:reduce?.22:release,progress,release,remaining:stop.remaining};
 }
 export function temporalProtected(stop,b){
  return !!stop&&!!b&&!b.eliminated&&!b.hiddenTime&&!b.blink&&(b.seat===stop.seat||stop.team!=null&&b.team?.id===stop.team);

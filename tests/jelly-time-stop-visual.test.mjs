@@ -28,7 +28,7 @@ test('negative pass clips only the expanding sphere and restores canvas state',(
 test('network stop data is bounded before rendering',()=>{
  const state={items:[],effects:[],stop:{...stop,remaining:8,center:{x:NaN,y:0}}};
  const cleaned=readActionState(state).stop;assert.equal(cleaned.remaining,8);assert.ok(!cleaned.center);
- assert.equal(readActionState({...state,stop:{...stop,remaining:Infinity}}).stop,undefined);
+ assert.equal(readActionState({...state,stop:{...stop,remaining:Infinity}}).stop,null);
 });
 test('postprocessing occurs before protected sprite pass and HUD',()=>{
  const app=readFileSync(new URL('../jelly/app.js',import.meta.url),'utf8');
