@@ -789,27 +789,23 @@ html[data-vimo-theme="light"] .home-fluted-toggle { display:none; }
  .home-fluted-toggle { display:none; }
 }
 
-/* Download directory: informational cards, no duplicated workspace or controls. */
-.home-downloads .section-heading{margin-bottom:8px}
-.download-intro{color:var(--home-muted);font-size:clamp(14px,1.5vw,16px);margin:0 0 22px;max-width:64ch}
-.download-platform-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
-.download-platform{min-width:0;--platform-mark:var(--home-accent);background:var(--home-panel);border:1px solid var(--home-line);border-radius:14px;overflow:hidden;transition:transform .3s var(--ease),border-color .3s var(--ease),background-color .3s var(--ease)}
-.download-platform[data-platform=spotify]{--platform-mark:#1ed760}
-.download-platform[data-platform=youtube]{--platform-mark:#ff0033}
-.download-platform[data-platform=instagram]{--platform-mark:#e83d7b}
-.download-platform[data-platform=tiktok]{--platform-mark:#25aeb5}
-.download-platform-link{display:block;padding:clamp(16px,2.5vw,26px);height:100%;outline-offset:-4px!important}
-.download-platform-head{display:grid;grid-template-columns:48px minmax(0,1fr) 20px;align-items:center;gap:14px}
-.download-platform-icon{width:48px;height:48px;display:block;transition:transform .35s var(--ease)}
-.download-platform-head h3{font-size:clamp(19px,2.1vw,25px);line-height:1.1;letter-spacing:-.045em;margin:0;color:var(--home-ink)}
-.download-platform-head p{font-size:12px;color:var(--home-muted);margin:4px 0 0}
+/* Download directory — branded glyphs, quiet editorial layout. */
+.home-downloads .section-heading{margin-bottom:clamp(20px,3vw,34px)}
+.download-platform-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(14px,2vw,24px)}
+.download-platform{min-width:0;background:var(--home-panel);border:1px solid var(--home-line);border-radius:15px;transition:transform .32s var(--ease),border-color .32s var(--ease),background-color .32s var(--ease)}
+.download-platform-link{display:grid;grid-template-columns:clamp(56px,6vw,76px) minmax(0,1fr) 20px;align-items:center;gap:clamp(15px,2vw,24px);padding:clamp(22px,3vw,34px);min-height:132px;height:100%;border-radius:inherit;outline-offset:4px}
+.download-platform-mark{display:grid;place-items:center;aspect-ratio:1;border-radius:16px;background:#c6ff33;color:#080808;transition:transform .35s var(--ease),border-radius .35s var(--ease)}
+.download-platform[data-platform=youtube] .download-platform-mark{background:#7d39eb;color:#fff}
+.download-platform[data-platform=instagram] .download-platform-mark{background:#7d39eb;color:#fff}
+.download-platform[data-platform=tiktok] .download-platform-mark{background:#f4f4f4;color:#080808}
+.download-platform-icon{display:block;width:54%;height:54%;fill:currentColor;transition:transform .35s var(--ease)}
+.download-platform-copy{min-width:0}
+.download-platform-copy h3{font-size:clamp(21px,2.4vw,28px);line-height:1.12;letter-spacing:-.045em;margin:0;color:var(--home-ink)}
+.download-platform-copy p{font-size:clamp(13px,1.3vw,15px);line-height:1.5;color:var(--home-muted);margin:7px 0 0;overflow-wrap:break-word}
 .download-card-arrow{color:var(--home-accent);justify-self:end;transition:transform .3s var(--ease)}
-.download-platform-items{list-style:none;margin:15px 0 0;padding:14px 0 0;border-top:1px solid var(--home-line);display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 14px}
-.download-platform-items li{position:relative;padding-left:12px;min-width:0;font-size:13px;line-height:1.45;color:var(--home-ink)}
-.download-platform-items li::before{content:"";position:absolute;left:0;top:.55em;width:5px;height:5px;border-radius:50%;background:var(--platform-mark)}
-.download-footnote{margin:14px 0 0;color:var(--home-muted);font-size:12px;line-height:1.5}
-@media(hover:hover) and (pointer:fine){.download-platform:hover{transform:translateY(-3px);border-color:var(--platform-mark)}.download-platform:hover .download-platform-icon{transform:scale(1.07)}.download-platform:hover .download-card-arrow{transform:translate(2px,-2px)}}
-.download-platform-link:active .download-platform-icon{transform:scale(.92)}
-@media(max-width:760px){.download-platform-grid{grid-template-columns:1fr;gap:9px}.download-platform-link{padding:15px}.download-platform-head{grid-template-columns:40px minmax(0,1fr) 20px;gap:11px}.download-platform-icon{width:40px;height:40px}.download-platform-items{margin-top:12px;padding-top:11px;gap:7px 10px}.download-platform-items li{font-size:12px}.download-intro{margin-bottom:15px}}
-@media(max-width:340px){.download-platform-items{grid-template-columns:1fr}}
-@media(prefers-reduced-motion:reduce){.download-platform,.download-platform-icon,.download-card-arrow{transition:none;transform:none!important}}
+.download-footnote{margin:18px 0 0;color:var(--home-muted);font-size:12px}
+@media(hover:hover) and (pointer:fine){.download-platform:hover{transform:translateY(-3px);border-color:var(--home-accent)}.download-platform:hover .download-platform-mark{transform:rotate(-4deg);border-radius:20px}.download-platform:hover .download-platform-icon{transform:scale(1.07)}.download-platform:hover .download-card-arrow{transform:translate(3px,-3px)}}
+.download-platform-link:active .download-platform-mark{transform:scale(.94)}
+@media(max-width:760px){.download-platform-grid{grid-template-columns:1fr;gap:14px}.download-platform-link{grid-template-columns:58px minmax(0,1fr) 18px;padding:22px 19px;min-height:110px;gap:16px}.download-platform-copy p{font-size:13px;margin-top:5px}.download-platform-mark{border-radius:14px}}
+@media(max-width:340px){.download-platform-link{grid-template-columns:48px minmax(0,1fr) 16px;gap:12px;padding:18px 14px}.download-platform-copy h3{font-size:20px}}
+@media(prefers-reduced-motion:reduce){.download-platform,.download-platform-mark,.download-platform-icon,.download-card-arrow{transition:none;transform:none!important}}
