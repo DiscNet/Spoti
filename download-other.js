@@ -32,11 +32,13 @@ async function request(url,type,j){
  const sound=safe(d.audio);if(!items.length&&!sound)throw Error('Nenhum arquivo reconhecido.');
  return {title:typeof d.title==='string'?d.title:'Publicação do TikTok',items,audio:sound,audioDownload:d.audioDownload||null,url};
 }
-form.addEventListener('submit',async e=>{
- e.preventDefault();if(job)return;reset();const j=start('prepare');report('Preparando publicação…');
- try{const out=await request(input.value.trim(),'media',j);if(!live(j))return;asset=out;show(0);report('Mídia pronta. Escolha o arquivo para baixar.')}
+async function preparePublication(url){
+ if(job||typeof url!=='string')return;reset();const j=start('prepare');report('Preparando publicação…');
+ try{const out=await request(url,'media',j);if(!live(j))return;asset=out;show(0);report('Mídia pronta. Escolha o arquivo para baixar.')}
  catch(e){if(live(j))report(e.message||'Não foi possível preparar o TikTok.')}finally{finish(j)}
-});
+}
+form.addEventListener('submit',e=>{e.preventDefault();preparePublication(input.value.trim())});
+form.addEventListener('vimo:prepare',e=>preparePublication(e.detail?.url));
 cancel.addEventListener('click',stop);prev.addEventListener('click',()=>{if(!job&&index>0)show(index-1)});next.addEventListener('click',()=>{if(!job&&index+1<asset.items.length)show(index+1)});
 async function read(url,kind,j,downloadURL){
  if(downloadURL&&downloadURL.startsWith('/api/tiktok?ticket='))try{return await read(downloadURL,kind,j)}catch(e){if(j.controller.signal.aborted)throw e;}

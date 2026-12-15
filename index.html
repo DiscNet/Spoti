@@ -52,13 +52,13 @@
   <script src="/spotify-artwork.js?v=1" defer></script><script src="/spoti.js?v=download4" defer></script>
   <script src="/tools.js?v=download4" defer></script>
   <script type="module" src="/youtube.js?v=download4"></script>
-  <script type="module" src="/media-search.js?v=20261215"></script>
+  <script type="module" src="/media-search.js?v=tiktok1"></script>
   <script type="module" src="/shazam.js?v=2"></script>
   <script type="module" src="/nick.js"></script>
   <script type="module" src="/arcade.js?v=20261215"></script>
   <script type="module" src="/video-cut.js?v=20261215"></script>
   <script type="module" src="/video-lab.js?v=20261215"></script>
-  <script type="module" src="/download-other.js?v=download4"></script>
+  <script type="module" src="/download-other.js?v=tiktok1"></script>
   <script type="module" src="/image-tools.js?v=20261217-png1"></script>
   <script type="module" src="/image-search.js"></script>
   <script type="module" src="/image-generate.js"></script>
@@ -458,8 +458,9 @@
 <header class="lab-heading"><div><h1><span>Baixar do</span> <em>TikTok.</em></h1></div><p>Use o link de uma publicação para preparar o vídeo, o áudio ou as imagens.</p></header>
 <div class="other-tools" role="group" aria-label="Plataformas de download"><button type="button" data-download-tool="tiktok" aria-pressed="true" aria-controls="download-tiktok"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3v13a4.5 4.5 0 1 1-4.5-4.5M14 3c0 4 3 6 6 6"/></svg><span><strong>TikTok</strong><small>Vídeos, áudio e fotos</small></span><span class="other-tool-arrow" aria-hidden="true">↗</span></button></div>
 <section id="download-tiktok" data-download-panel="tiktok" aria-labelledby="tiktok-heading">
-<div class="tt-heading"><h2 id="tiktok-heading">TikTok</h2><span>Link da mídia</span></div>
-<form id="tiktok-form"><label for="tiktok-url">Link da publicação</label><div class="form-row"><div class="field"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3v13a4.5 4.5 0 1 1-4.5-4.5M14 3c0 4 3 6 6 6"/></svg><input id="tiktok-url" type="url" inputmode="url" autocomplete="url" autocapitalize="none" spellcheck="false" required maxlength="2048" placeholder="https://vt.tiktok.com/…" aria-describedby="tiktok-status"></div><button id="tiktok-submit" class="primary" type="submit"><span>Preparar</span> ↗</button></div></form>
+<div class="tt-heading"><h2 id="tiktok-heading">TikTok</h2></div>
+<form id="tiktok-form"><label for="tiktok-url">Pesquisar vídeo ou colar link</label><div class="form-row"><div class="field"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3v13a4.5 4.5 0 1 1-4.5-4.5M14 3c0 4 3 6 6 6"/></svg><input id="tiktok-url" type="text" inputmode="text" autocomplete="off" autocapitalize="none" spellcheck="false" required maxlength="2048" placeholder="Vídeo, tema ou link…" aria-describedby="tiktok-status"></div><button id="tiktok-submit" class="primary" type="submit"><span id="tiktok-submit-label">Buscar</span> ↗</button></div></form>
+<div class="media-search" id="tiktok-search"><div class="media-search-feedback"><p id="tiktok-search-status" role="status" aria-live="polite"></p><button type="button" id="tiktok-search-cancel" hidden>Cancelar</button></div><div id="tiktok-search-results" class="media-search-results" aria-label="Resultados da pesquisa TikTok" hidden></div></div>
 
 <div class="tt-feedback"><p id="tiktok-status" role="status" aria-live="polite"></p><button type="button" id="tiktok-cancel" class="retry-action" hidden>Cancelar</button></div>
 <section id="tiktok-result" aria-labelledby="tiktok-title" hidden>
