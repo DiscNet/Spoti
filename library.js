@@ -127,14 +127,10 @@ async function enterLibrary(){
  const media=renderProfile();
  $('empty').hidden=true;
  const listing=listItems();
- // Finish only the remaining entrance, never wait for the continuous swim.
- // Fast loads can otherwise remove the loader before the last ribbon appears.
+ // Wait only for the remaining assembly, with a hard fallback for stalled frames.
  const loader=$('profile-loading');
- if(!document.hidden&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
-  const entries=[...loader.querySelectorAll('.profile-wave-arrival')].flatMap(node=>node.getAnimations?.()||[]).filter(a=>a.playState==='running'||a.pending);
-  if(entries.length){
-   let timer;try{await Promise.race([Promise.allSettled(entries.map(a=>a.finished)),new Promise(resolve=>{timer=setTimeout(resolve,1300)})]);}finally{clearTimeout(timer)}
-  }
+ if(!document.hidden&&!matchMedia('(prefers-reduced-motion: reduce)').matches&&window.VimoProfileLoader){
+  let timer;try{await Promise.race([window.VimoProfileLoader.whenAssembled(),new Promise(resolve=>{timer=setTimeout(resolve,2000)})]);}finally{clearTimeout(timer)}
  }
  if(generation!==epoch||navigating||!user)return;
  loader.setAttribute('aria-busy','false');loader.hidden=true;$('library').hidden=false;
