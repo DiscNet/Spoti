@@ -38,3 +38,20 @@ test('reduced motion and loader removal restore the mark without a running loop'
  const f=fixture();f.advance(350);f.media.matches=true;f.media.change();assert.equal(f.frames.size,0);assert.deepEqual(f.paths.map(p=>p.getAttribute('d')),originalPaths);await f.window.VimoProfileLoader.whenAssembled();f.media.matches=false;f.media.change();f.step();assert.deepEqual(f.positions(),[[0,0],[0,0],[0,0]]);
  f.loader.hidden=true;f.observers[0]();assert.equal(f.frames.size,0);const initial=fixture({reduced:true});assert.equal(initial.frames.size,0);assert.deepEqual(initial.opacities(),[1,1,1]);
 });
+
+test('organic flex expands smooth SVG handles and preserves the original mark',()=>{
+ const f=fixture();f.advance(650);
+ for(const p of f.paths){const d=p.getAttribute('d');assert.ok(d.includes('C '));assert.ok(!/[QS]|NaN|Infinity/.test(d));assert.ok(d.endsWith('Z'));}
+ f.advance(2300);for(const p of f.paths){const d=p.getAttribute('d');assert.ok(d.includes('C '));assert.ok(!/NaN|Infinity/.test(d));}
+ f.loader.hidden=true;f.observers[0]();assert.deepEqual(f.paths.map(p=>p.getAttribute('d')),originalPaths);
+});
+test('ribbons have a shared low-amplitude deformation after assembly',()=>{
+ const source=read('profile-loader.js');
+ // Extract the pure field itself for a direct geometry regression.
+ const fn=source.slice(source.indexOf('  function waveField('),source.indexOf('  function shape('));
+ const field=vm.runInNewContext('('+fn.trim()+')');
+ for(const x of [28,100,224,350,422])for(const t of [0,.6,1.8,3.6]){
+   const a=field(x,0,t,0,1,0),b=field(x,1,t,0,1,1),c=field(x,2,t,0,1,2);
+   assert.deepEqual(a,b);assert.deepEqual(b,c);assert.ok(Math.abs(a[1])<14);assert.ok(Math.abs(a[0])<2);
+ }
+});

@@ -11,7 +11,7 @@
   ];
   const waves=[...loader.querySelectorAll('[data-profile-wave]')].map((node,i)=>{
     const original=node.getAttribute('d');
-    return {node,group:node.parentElement,original,tokens:original.match(/[A-Za-z]|-?(?:\d+\.?\d*|\.\d+)/g),center:centers[i],route:routes[i],index:i};
+    return {node,group:node.parentElement,original,segments:parsePath(original),center:centers[i],route:routes[i],index:i};
   });
   if(!svg||waves.length!==3)return;
   const motion=matchMedia('(prefers-reduced-motion: reduce)');
@@ -35,24 +35,59 @@
       return {x,y,c1x:x*.70,c1y:y*.90+w.route.curve*65,c2x:w.route.side*100,c2y:w.route.curve*44};
     });
   }
-  // Keep every pose on a single clock. Fixed pivots avoid bounding-box jumps
-  // while the actual ribbon geometry changes.
-  function shape(w,t,entry,idle){
+  // Expand shorthand curves once, so their reflected handles never change
+  // implicitly when the ribbon bends. Preserve endpoint tangent directions.
+  function parsePath(d){
+    const tokens=d.match(/[A-Za-z]|-?(?:\d+\.?\d*|\.\d+)/g);
+    const out=[];let i=0,cmd='',prev='',point=[0,0],first=point,handle=null;
+    const pair=()=>[Number(tokens[i++]),Number(tokens[i++])];
+    const lerp=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t];
+    while(i<tokens.length){
+      if(/[A-Za-z]/.test(tokens[i]))cmd=tokens[i++];
+      if(cmd==='Z'){out.push({type:'Z'});point=first;prev='Z';cmd='';continue;}
+      if(cmd==='M'){point=pair();first=point;out.push({type:'M',end:point});cmd='L';prev='M';continue;}
+      const a=point;let b,c,z;
+      if(cmd==='C'){b=pair();c=pair();z=pair();}
+      else if(cmd==='S'){b=(prev==='C'||prev==='S')&&handle?[2*a[0]-handle[0],2*a[1]-handle[1]]:a;c=pair();z=pair();}
+      else if(cmd==='Q'){const q=pair();z=pair();b=lerp(a,q,2/3);c=lerp(z,q,2/3);}
+      else if(cmd==='L'){z=pair();b=lerp(a,z,1/3);c=lerp(a,z,2/3);}
+      else throw new Error('Unexpected Vimo wave path: '+cmd);
+      out.push({type:'C',start:a,c1:b,c2:c,end:z});
+      point=z;handle=c;prev=cmd;
+    }
+    return out;
+  }
+  // A broad travelling flex, weighted towards the tips, with a restrained
+  // second harmonic. All three ribbons share the same field once assembled.
+  function waveField(x,local,global,entry,idle,index){
+    const s=(x-224)/200;
+    const weight=.24+.76*s*s;
+    const phase=local*2*Math.PI/1.65-s*2.25+index*.20;
+    const rest=global*2*Math.PI/3.6-s*1.85;
+    const dy=weight*(entry*(29*Math.sin(phase)+3.2*Math.sin(2*phase-.7))+
+      idle*(12*Math.sin(rest)+1.4*Math.sin(2*rest-.65)));
+    const dx=weight*(entry*2.8*Math.cos(phase)+idle*1.2*Math.cos(rest));
+    return [dx,dy];
+  }
+  function shape(w,local,global,entry,idle){
     if(entry===0&&idle===0)return w.original;
-    const phase=t*2*Math.PI/1.55;
-    let axis=0,x=0;
-    return w.tokens.map(token=>{
-      if(/[A-Za-z]/.test(token)){axis=0;return token;}
-      const n=Number(token);
-      if(axis++%2===0){
-        x=n;
-        return (n+entry*3.5*Math.sin(phase-x*.014+w.index*.45)+idle*1.1*Math.sin(t*1.8-x*.012)).toFixed(2);
-      }
-      const wing=.30+.70*Math.pow(Math.min(1,Math.abs(x-224)/205),1.5);
-      const flex=entry*wing*22*Math.sin(phase-x*.016+w.index*.40);
-      // A common, low-amplitude wave after assembly preserves ribbon spacing.
-      const breathing=idle*wing*7*Math.sin(t*1.8-x*.013);
-      return (n+flex+breathing).toFixed(2);
+    const cache=new Map(),field=x=>waveField(x,local,global,entry,idle,w.index);
+    function sample(x){
+      if(cache.has(x))return cache.get(x);
+      const [dx,dy]=field(x),a=field(x-.2),b=field(x+.2);
+      const v={dx,dy,ddx:(b[0]-a[0])/.4,ddy:(b[1]-a[1])/.4};
+      cache.set(x,v);return v;
+    }
+    function point(p){const v=sample(p[0]);return [p[0]+v.dx,p[1]+v.dy];}
+    function tangent(p,h){
+      const v=sample(p[0]),x=h[0]-p[0],y=h[1]-p[1];
+      return [p[0]+v.dx+x*(1+v.ddx),p[1]+v.dy+y+x*v.ddy];
+    }
+    const fmt=p=>p.map(n=>n.toFixed(2)).join(' ');
+    return w.segments.map(s=>{
+      if(s.type==='Z')return 'Z';
+      if(s.type==='M')return 'M '+fmt(point(s.end));
+      return 'C '+fmt(tangent(s.start,s.c1))+' '+fmt(tangent(s.end,s.c2))+' '+fmt(point(s.end));
     }).join(' ');
   }
   function draw(t){
@@ -62,11 +97,11 @@
       const x=bezier(g.x,g.c1x,g.c2x,0,u);
       const y=bezier(g.y,g.c1y,g.c2y,0,u);
       const turn=r.angle*(1-u)+Math.sin(p*Math.PI)*Math.sin(local*3.1)*8*settle;
-      const scale=mix(.48,1,u),flexScale=1+.045*Math.sin(local*4)*settle;
+      const scale=mix(.48,1,u),flexScale=1+.022*Math.sin(local*2*Math.PI/1.65)*settle*smooth(p/.18);
       const [cx,cy]=w.center;
-      const entry=p>0&&p<1?Math.sin(Math.PI*p)*.85+settle*smooth(p/.16)*.4:0;
+      const entry=p>0&&p<1?smooth(p/.17)*(1-smooth((p-.48)/.52)):0;
       const idle=canSwim()?smooth((t-TOTAL)/.65):0;
-      const d=shape(w,Math.max(0,local),entry,idle);
+      const d=shape(w,Math.max(0,local),Math.max(0,t-TOTAL),entry,idle);
       if(w.node.getAttribute('d')!==d)w.node.setAttribute('d',d);
       w.group.setAttribute('opacity',String(local<=0?0:fade));
       if(p===1)w.group.removeAttribute('transform');
