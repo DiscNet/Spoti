@@ -2,21 +2,21 @@ import {featureAllowed} from '../server/account/admin-console.js';
 import {tiktokUrl} from './tiktok.js';
 import nickHandler from '../lib/nick.js';
 import {guardRequest} from '../lib/request-guard.js';
-const providers=Object.freeze({spotify:{path:'/api/spotify/search',field:'query'},youtube:{path:'/youtube/pesquisar',field:'q'},tiktok:{path:'/api/search/tiktok',field:'query'}});
+const providers=Object.freeze({spotify:{path:'/api/spotify/search',field:'query'},youtube:{path:'/youtube/pesquisar',field:'q'},tiktok:{path:'/api/tiktok/search',field:'q'}});
 const text=v=>typeof v==='string'?v.trim().slice(0,240):'';
 export function searchEndpoint(platform,q,key){
  if(!Object.hasOwn(providers,platform)||typeof q!=='string'||q.trim().length<2||q.trim().length>100)throw Error('invalid');
- const p=providers[platform],configured=platform==='tiktok'?process.env.OKARUN_TIKTOK_SEARCH_PATH?.trim():null;
- const path=configured||p.path;if(!/^\/[A-Za-z0-9_/-]+$/.test(path)||path.startsWith('//'))throw Error('invalid path');
- const field=platform==='tiktok'?(process.env.OKARUN_TIKTOK_SEARCH_FIELD?.trim()||p.field):p.field;if(!['query','q','keyword','keywords','search','texto'].includes(field))throw Error('invalid field');
- const url=new URL(path,'https://api.okarunsystem.com.br');url.searchParams.set(field,q.trim());url.searchParams.set('apikey',key);
- if(platform==='spotify'){url.searchParams.set('types','track');url.searchParams.set('limit','10')}return url;
+ const p=providers[platform],url=new URL(p.path,'https://api.okarunsystem.com.br');
+ url.searchParams.set(p.field,q.trim());url.searchParams.set('apikey',key);
+ if(platform==='spotify'){url.searchParams.set('types','track');url.searchParams.set('limit','10')}
+ if(platform==='tiktok')url.searchParams.set('count','10');
+ return url;
 }
 function official(platform,x){
  if(platform==='tiktok'){
-  for(const raw of [x.share_url,x.shareUrl,x.webVideoUrl,x.video_url,x.videoUrl,x.tiktok_url,x.url,x.link,x.share_info?.share_url]){try{return tiktokUrl(raw)}catch{}}
+  for(const raw of [x.share_url,x.shareUrl,x.webVideoUrl,x.video_url,x.videoUrl,x.tiktok_url,x.tiktokUrl,x.post_url,x.postUrl,x.url,x.link,x.share_info?.share_url,x.shareInfo?.shareUrl]){try{return tiktokUrl(raw)}catch{}}
   const id=x.aweme_id||x.awemeId||x.video_id||x.videoId||x.id;
-  const username=x.author?.unique_id||x.author?.uniqueId||x.author?.username||x.author?.unique_id||x.authorMeta?.name||x.username||x.unique_id;
+  const username=x.author?.unique_id||x.author?.uniqueId||x.author?.username||x.authorMeta?.name||x.username||x.unique_id;
   if(typeof id==='string'&&/^\d{5,25}$/.test(id)&&typeof username==='string'&&/^@?[A-Za-z0-9._-]+$/.test(username))return 'https://www.tiktok.com/@'+username.replace(/^@/,'')+'/video/'+id;
   return null;
  }
@@ -54,7 +54,7 @@ export function normalizeResults(platform,payload,key=''){
    const subtitle=Array.isArray(raw)?raw.slice(0,5).map(v=>text(typeof v==='string'?v:v?.name)).filter(Boolean).join(', '):text(typeof raw==='object'?raw?.nickname||raw?.name||raw?.title||raw?.unique_id||raw?.uniqueId:raw);
    seen.add(url);results.push({title,url,subtitle:key&&subtitle.includes(key)?'':subtitle,thumbnail:thumbnail(x,platform,key)});
   }
-  for(const k of ['data','result','results','resultado','tracks','items','videos','video','response','musics','songs','search','contents','aweme_list','aweme_info','item_list','itemList','video_list','list','posts'])if(x[k])walk(x[k],depth+1);
+  for(const k of ['data','result','results','resultado','tracks','items','videos','video','response','musics','songs','search','contents','aweme_list','aweme_info','item_list','itemList','video_list','list','posts','resultados','publicacoes'])if(x[k])walk(x[k],depth+1);
  }
  walk(payload);return results;
 }
@@ -68,9 +68,7 @@ export default async function handler(req,res){
  const key=process.env.OKARUN_API_KEY?.trim();if(!key)return res.status(503).json({error:'Pesquisa não configurada.'});
  let body,url;try{body=typeof req.body==='string'?JSON.parse(req.body):req.body;url=searchEndpoint(body?.platform,body?.q,key)}catch{return res.status(400).json({error:'Informe um termo de 2 a 100 caracteres.'})}
  if(body.platform==='tiktok'&&!await featureAllowed(req,res,'tiktok'))return;
- try{const options={method:'GET',redirect:'error',signal:AbortSignal.timeout(22000),headers:{Accept:'application/json','User-Agent':'VimoBr/1.0'}};let r=await fetch(url,options);
- // The public docs catalog is client-rendered; allow alternate route spellings only on a missing endpoint, never on auth/rate errors.
- if(body.platform==='tiktok'&&!process.env.OKARUN_TIKTOK_SEARCH_PATH&&r.status===404){for(const path of ['/api/search/tiktoksearch','/api/pesquisa/tiktok','/api/tiktok/search']){await r.body?.cancel();url.pathname=path;r=await fetch(url,options);if(r.status!==404)break;}}
+ try{const options={method:'GET',redirect:'error',signal:AbortSignal.timeout(22000),headers:{Accept:'application/json','User-Agent':'VimoBr/1.0'}};const r=await fetch(url,options);
  if(!r.ok){const status=r.status;await r.body?.cancel();return res.status(status===429?429:502).json({error:status===429?'Limite de pesquisas atingido.':'A pesquisa está indisponível no momento.'})}
  const data=await read(r);if(data?.success===false||data?.status===false||data?.error)return res.status(502).json({error:'O serviço não conseguiu pesquisar.'});
  return res.status(200).json({items:normalizeResults(body.platform,data,key)});
