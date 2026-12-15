@@ -13,7 +13,7 @@ function signal(){send({type:'vimo-glass-lab-visibility',active:visible()})}
 function position(a,b,notify=true){x=limit(a);y=limit(b);xInput.value=String(x);yInput.value=String(y);$('lg-x-value').textContent=x+'%';$('lg-y-value').textContent=y+'%';if(notify)send({type:'vimo-glass-set-position',x,y})}
 function selectShape(value,notify=true){if(!shapes.includes(value))return;shape=value;for(const name of shapes)$('lg-shape-'+name).setAttribute('aria-pressed',String(name===shape));if(notify)send({type:'vimo-glass-set-shape',shape})}
 function exportHTML(){return raw.replace('<body data-x="50" data-y="50" data-shape="pill">','<body data-x="'+x+'" data-y="'+y+'" data-shape="'+shape+'">')}
-function copyState(state,label,detail){copy.dataset.copyState=state;$('lg-copy-label').textContent=label;$('lg-copy-detail').textContent=detail;$('lg-copy-action').textContent=state==='success'?'Copiado':state==='manual'?'Selecionar':'Copiar'}
+function copyState(state,label,detail){copy.dataset.copyState=state;$('lg-copy-label').textContent=label;$('lg-copy-detail').textContent=detail}
 async function mount(){
  if(frame||!visible())return;if(loading)return loading;
  retry.hidden=true;feedback.textContent='';

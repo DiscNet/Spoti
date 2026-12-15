@@ -14,8 +14,8 @@
 .lg-copy-format{font-size:10px;font-weight:700;letter-spacing:.08em;color:var(--accent)}
 .lg-copy-main strong{font-size:16px;line-height:1.15;font-weight:700;letter-spacing:-.025em;color:var(--ink)}
 .lg-copy-main>span:last-child{font-size:11px;line-height:1.35;color:var(--muted)}
-.lg-copy-action{flex:none;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:9px 12px;background:var(--lg-lime);border-radius:6px;color:#000;font-size:12px;font-weight:750;transition:transform .22s var(--lg-ease),background .22s}
-.lg-copy-action svg{width:19px;height:19px;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}
+.lg-copy-action{flex:none;display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;min-height:44px;padding:0;background:var(--lg-lime);border-radius:6px;color:#000;font-size:12px;font-weight:750;transition:transform .22s var(--lg-ease),background .22s}
+.lg-copy-action svg{width:22px;height:22px;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}
 .lg-copy-glyph,.lg-copy-check{transform-origin:center;transition:opacity .18s,transform .22s var(--lg-ease)}
 .lg-copy-check{opacity:0;transform:scale(.7)}
 .lg-copy[data-copy-state=success] .lg-copy-glyph{opacity:0;transform:scale(.75)}
@@ -52,7 +52,7 @@
 #panel-liquid-glass-lab [hidden]{display:none!important}
 #panel-liquid-glass-lab :is(button,input,textarea):focus-visible{outline:2px solid var(--accent);outline-offset:3px}
 @media(max-width:820px){.lg-workspace{grid-template-columns:minmax(0,1fr);gap:12px}.lg-stage{height:clamp(180px,45svh,340px);aspect-ratio:auto}.lg-controls{gap:12px;padding:12px}#panel-liquid-glass-lab .lg-copy{width:100%;max-width:380px}}
-@media(max-width:355px){#panel-liquid-glass-lab .lg-copy{gap:8px;padding:10px}.lg-copy-main strong{font-size:14px}.lg-copy-action{padding:8px;gap:5px}.lg-copy-main>span:last-child{font-size:10px}}
+@media(max-width:355px){#panel-liquid-glass-lab .lg-copy{gap:8px;padding:10px}.lg-copy-main strong{font-size:14px}.lg-copy-main>span:last-child{font-size:10px}}
 @media(max-height:500px) and (min-width:621px){.lg-stage{height:clamp(150px,55svh,280px);aspect-ratio:auto}}
 @media(prefers-reduced-motion:reduce){#panel-liquid-glass-lab *{transition:none!important;animation:none!important}}
 html[data-motion=paused] #panel-liquid-glass-lab *{transition:none!important}
