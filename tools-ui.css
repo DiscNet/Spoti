@@ -1249,3 +1249,121 @@ body.vimo-workspace {
 #work-main .console-index{justify-content:flex-end}
 #work-main .lab-heading>div{min-width:0}
 #work-main .lab-heading h1{margin-block-start:0}
+
+
+/* Workspace footer — quiet product navigation, independent of tool panels. */
+#site-content > .workspace-footer {
+  --footer-text: color-mix(in srgb, var(--desk-muted) 87%, var(--desk-bg));
+  display: grid;
+  grid-template-columns: minmax(0,1fr) auto;
+  align-items: center;
+  gap: 0 24px;
+  border-top: 1px solid color-mix(in srgb, var(--desk-ink) 12%, transparent);
+  padding: 6px 0 max(8px, env(safe-area-inset-bottom));
+  color: var(--footer-text);
+  font-size: 12px;
+  line-height: 1.45;
+}
+#site-content .workspace-footer-top,
+#site-content .workspace-footer-menu {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  gap: 0 20px;
+}
+#site-content .workspace-footer .workspace-footer-brand {
+  color: var(--footer-text);
+  font-size: 14px;
+  font-weight: 650;
+  letter-spacing: -.045em;
+  flex: none;
+}
+#site-content .workspace-footer .legal-links {
+  width: auto;
+  margin: 0;
+  gap: 0 18px;
+  justify-content: flex-end;
+}
+#site-content .workspace-footer :is(a,summary,[data-privacy-open]) {
+  min-height: 44px;
+  padding-block: 0;
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+  color: var(--footer-text);
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.35;
+  transition: color .18s ease;
+}
+#site-content .workspace-footer .workspace-footer-brand { font-size: 14px; font-weight: 650; }
+#site-content .workspace-footer :is(a,summary,[data-privacy-open]):is(:hover,:focus-visible),
+#site-content .workspace-footer details[open] > summary {
+  color: var(--desk-ink);
+}
+#site-content .workspace-footer :is(a,[data-privacy-open]):focus-visible {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+#site-content .workspace-footer details { position: static; min-width: 0; }
+#site-content .workspace-footer details > summary {
+  list-style: none;
+  width: max-content;
+  gap: 6px;
+}
+#site-content .workspace-footer details > summary::-webkit-details-marker { display: none; }
+#site-content .workspace-footer details > summary::after {
+  content: "";
+  width: 5px;
+  height: 5px;
+  margin: -3px 2px 0 0;
+  border: solid currentColor;
+  border-width: 0 1px 1px 0;
+  transform: rotate(45deg);
+  transition: transform .2s ease, margin .2s ease;
+}
+#site-content .workspace-footer details[open] > summary::after {
+  margin: 3px 2px 0 0;
+  transform: rotate(225deg);
+}
+#site-content .workspace-footer :is(.studio-utility-panel,.site-info p) {
+  position: absolute;
+  inset: auto auto calc(100% + 5px) 0;
+  width: min(360px,100%);
+  margin: 0;
+  padding: 14px;
+  background: var(--desk-panel);
+  color: var(--desk-muted);
+  border: 1px solid var(--desk-line);
+  border-radius: 12px;
+  box-shadow: 0 8px 28px var(--desk-shadow);
+  z-index: 20;
+  font-size: 13px;
+  line-height: 1.55;
+}
+#site-content .workspace-footer .context-attribution {
+  min-height: 44px;
+  font-size: 11px;
+  margin-top: 8px;
+  border-top: 1px solid var(--desk-line);
+  width: 100%;
+}
+@container (max-width: 760px) {
+  #site-content > .workspace-footer { grid-template-columns: minmax(0,1fr); gap: 0; padding-top: 2px; }
+  #site-content .workspace-footer-top { justify-content: space-between; }
+  #site-content .workspace-footer-menu { gap: 0 18px; }
+  #site-content .workspace-footer .legal-links {
+    justify-content: flex-start;
+    gap: 0 14px;
+    margin: 0;
+    width: 100%;
+  }
+}
+@container (max-width: 340px) {
+  #site-content .workspace-footer-top, #site-content .workspace-footer-menu { gap: 0 10px; }
+  #site-content .workspace-footer .legal-links { gap: 0 9px; }
+  #site-content .workspace-footer .legal-links :is(a,button) { font-size: 11px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #site-content .workspace-footer :is(a,summary,[data-privacy-open],summary::after) { transition: none; }
+}
