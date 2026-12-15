@@ -1,6 +1,6 @@
 <!doctype html>
-<!-- VimoBR Optical Lab 09: single locked Regular lens. Original v09 shader and Canvas 2D rasterizer. Recreate the real refraction, not a CSS blur imitation. Only X and Y are editable. -->
-<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>VimoBR — Liquid Glass 09</title><style>
+<!-- VimoBR Optical Lab 09: single locked Clear lens. Original v09 shader and Canvas 2D rasterizer. Recreate the real refraction, not a CSS blur imitation. Only X and Y are editable. -->
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>VimoBR — Liquid Glass 09 · Clear</title><style>
 *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;min-width:0;overflow:hidden;background:#101433}
 #stage{position:relative;isolation:isolate;width:100%;height:100%;overflow:hidden;touch-action:pan-y}
 #stage canvas{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;display:block;transform-origin:0 0}
@@ -20,14 +20,14 @@ const motionPref=matchMedia('(prefers-reduced-motion: reduce)');
 const mediaCompact=matchMedia('(max-width: 880px)');
 const clamp=(x,lo=0,hi=1)=>Math.max(lo,Math.min(hi,x));
 const smooth=x=>{x=clamp(x);return x*x*(3-2*x)};
-const defaults={density:40,ior:1.52,depth:70,bevel:33,zoom:7,dispersion:.28,shine:1};
+const defaults={density:0,ior:1.52,depth:70,bevel:33,zoom:7,dispersion:.28,shine:1};
 const prior={density:0,ior:1.53,depth:61,bevel:40,zoom:15,dispersion:.90,shine:1.04};
 const classic={density:0,ior:1.90,depth:65,bevel:45,zoom:15,dispersion:1.70,shine:1};
-const ui={bg:0,material:2,shape:1,old:false,v7:false,motion:false,light:true,adaptive:true,refract:true,clean:true,full:false};
+const ui={bg:0,material:0,shape:1,old:false,v7:false,motion:false,light:true,adaptive:true,refract:true,clean:true,full:false};
 const settings={...defaults},limits=[0,0,0,0];
 const view={w:0,h:0,sw:0,sh:0,padX:0,padY:0,ox:0,oy:0,ratio:1,rev:0,phase:0,quality:1};
 const pointer={x:.2,y:.16,tx:.2,ty:.16};
-const model={x:.5,y:.5,w:0,h:0,r:0,press:0,squash:0,vw:0,vh:0,vr:0,vp:0,vs:0,lastX:0,lastY:0,selection:0,vsel:0,bend:1,tint:0,frost:.4,heat:0,tabHeat:0};
+const model={x:.5,y:.5,w:0,h:0,r:0,press:0,squash:0,vw:0,vh:0,vr:0,vp:0,vs:0,lastX:0,lastY:0,selection:0,vsel:0,bend:1,tint:0,frost:0,heat:0,tabHeat:0};
 let touching=false, scrubbing=null, drag=null, customImage=null, imageID=0, reduced=motionPref.matches;
 let gpu=null, cpu=null, luminance=null, pendingResize=true, repaint=true, force=true, stageVisible=true;
 let frame=0, previous=0, cost=16, lowStreak=0, highStreak=0;

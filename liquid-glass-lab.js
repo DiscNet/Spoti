@@ -3,7 +3,7 @@
 'use strict';
 const $=id=>document.getElementById(id),panel=$('panel-liquid-glass-lab'),host=$('lg09-frame-host'),copy=$('lg-copy'),feedback=$('lg-feedback'),field=$('lg-export'),retry=$('lg09-retry'),xInput=$('lg-x'),yInput=$('lg-y');
 if(!panel||!host)return;
-const SOURCE='/assets/liquid-glass-effect-09.html?v=1';
+const SOURCE='/assets/liquid-glass-effect-09.html?v=2';
 let raw=null,frame=null,loading=null,loaded=false,x=50,y=50;
 const visible=()=>!panel.hidden&&!document.hidden;
 const limit=v=>Math.max(0,Math.min(100,Math.round(Number(v)||0)));
@@ -16,7 +16,7 @@ async function mount(){
  if(frame||!visible())return;if(loading)return loading;
  retry.hidden=true;feedback.textContent='';
  loading=(async()=>{try{
-  if(!raw){const res=await fetch(SOURCE,{cache:'force-cache',credentials:'omit'});if(!res.ok)throw Error('HTTP '+res.status);const value=await res.text();if(!value.includes('VimoBR Optical Lab 09: single locked Regular lens')||!value.includes('function makeGPU()'))throw Error('Invalid glass');raw=value}
+  if(!raw){const res=await fetch(SOURCE,{cache:'force-cache',credentials:'omit'});if(!res.ok)throw Error('HTTP '+res.status);const value=await res.text();if(!value.includes('VimoBR Optical Lab 09: single locked Clear lens')||!value.includes('function makeGPU()'))throw Error('Invalid glass');raw=value}
   copy.disabled=false;if(!visible())return;
   const el=document.createElement('iframe');el.title='Lente Liquid Glass 09';el.setAttribute('sandbox','allow-scripts');el.setAttribute('referrerpolicy','no-referrer');
   el.addEventListener('load',()=>{loaded=true;signal();position(x,y)},{once:true});

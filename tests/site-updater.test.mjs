@@ -52,7 +52,7 @@ test('copy button reports success only after clipboard resolves and preserves ma
  assert.equal(denied.get('lg-export').value,denied.raw);assert.equal(denied.get('lg-export').hidden,false);assert.equal(denied.get('lg-export').selected,true);assert.equal(denied.get('lg-export').focused,true);
 });
 test('lab mounts only on demand, keeps the original renderer isolated and pauses when hidden',async()=>{
- const t=bootLab();assert.equal(t.requests.length,0);await t.open();assert.deepEqual(t.requests,['/assets/liquid-glass-effect-09.html?v=1']);
+ const t=bootLab();assert.equal(t.requests.length,0);await t.open();assert.deepEqual(t.requests,['/assets/liquid-glass-effect-09.html?v=2']);
  const frame=t.get('lg09-frame-host').child;assert.equal(frame.attrs.sandbox,'allow-scripts');assert.equal(frame.attrs.referrerpolicy,'no-referrer');
  assert.ok(frame.srcdoc.includes('overflow:hidden'));assert.ok(frame.srcdoc.includes('function makeGPU()'));assert.ok(frame.srcdoc.includes('function canvas2d()'));assert.doesNotThrow(()=>new vm.Script(frame.srcdoc.split('<script>')[1].split('</script>')[0]));
  frame.events.load();assert.equal(t.messages.filter(m=>m.value.type==='vimo-glass-lab-visibility').at(-1).value.active,true);t.panel.hidden=true;t.events['spoti:tool']();assert.equal(t.messages.filter(m=>m.value.type==='vimo-glass-lab-visibility').at(-1).value.active,false);
