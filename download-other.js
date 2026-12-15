@@ -16,7 +16,7 @@ function clearMedia(){player.pause();audio.pause();player.removeAttribute('src')
 function reset(){asset=null;mp3=null;index=0;result.hidden=true;clearMedia();sync()}
 function show(i=0){
  clearMedia();index=i;const item=active();result.hidden=false;el('tiktok-title').textContent=asset.title;
- el('tiktok-meta').textContent=asset.items.length>1?'Carrossel · '+asset.items.length+' arquivos':item?.type==='image'?'Imagem':item?.type==='video'?'Vídeo':'Áudio';
+ el('tiktok-meta').textContent=asset.items.length>1?'Carrossel · '+asset.items.length+' arquivos':item?.type==='image'?'Imagem':item?.type==='video'?'Vídeo'+(asset.duration?' · '+Math.floor(asset.duration/60)+':'+String(Math.floor(asset.duration%60)).padStart(2,'0'):''):'Áudio';
  el('tiktok-nav').hidden=asset.items.length<2;el('tiktok-index').textContent=(i+1)+' / '+asset.items.length;
  download.hidden=!item;download.textContent=item?.type==='image'?'Baixar imagem ↓':'Baixar vídeo ↓';
  if(item?.type==='video'){player.hidden=false;player.src=item.url}
@@ -30,7 +30,7 @@ async function request(url,type,j){
  if(!r.ok)throw Error(d?.error||'Falha ao preparar a mídia.');
  const items=Array.isArray(d.items)?d.items.filter(x=>['video','image'].includes(x?.type)&&safe(x.url)).map(x=>({type:x.type,url:safe(x.url),download:x.download||null})):[];
  const sound=safe(d.audio);if(!items.length&&!sound)throw Error('Nenhum arquivo reconhecido.');
- return {title:typeof d.title==='string'?d.title:'Publicação do TikTok',items,audio:sound,audioDownload:d.audioDownload||null,url};
+ return {title:typeof d.title==='string'?d.title:'Publicação do TikTok',items,audio:sound,audioDownload:d.audioDownload||null,duration:Number.isFinite(d.duration)&&d.duration>0?d.duration:null,url};
 }
 async function preparePublication(url){
  if(job||typeof url!=='string')return;reset();const j=start('prepare');report('Preparando publicação…');
@@ -64,7 +64,7 @@ downloadAudio.addEventListener('click',async()=>{
   if(!mp3){
    let sound=a.audio;
    if(!sound){const out=await request(a.url,'audio',j);if(!live(j))return;sound=out.audio;if(sound){a.audio=sound;a.audioDownload=out.audioDownload;}}
-   let blob;if(sound)blob=await read(sound,'audio',j,a.audioDownload);else{const video=a.items.find(x=>x.type==='video');if(!video)throw Error('A API não retornou áudio para esta publicação.');if(Number.isFinite(player.duration)&&player.duration>300)throw Error('A conversão local aceita vídeos de até 5 minutos.');blob=await read(video.url,'video',j,video.download);}
+   let blob;if(sound)blob=await read(sound,'audio',j,a.audioDownload);else{const video=a.items.find(x=>x.type==='video');if(!video)throw Error('A API não retornou áudio para esta publicação.');if((Number.isFinite(player.duration)&&player.duration>300)||(Number.isFinite(a.duration)&&a.duration>300))throw Error('A conversão local aceita vídeos de até 5 minutos.');blob=await read(video.url,'video',j,video.download);}
    if(!live(j))return;
    if(blob.type!=='audio/mpeg'){const {extractAudio}=await import('/audio-extract.js');report('Convertendo para MP3 no dispositivo…');blob=await extractAudio(blob);}
    if(!live(j))return;mp3=blob;
