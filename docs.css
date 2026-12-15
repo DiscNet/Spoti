@@ -153,3 +153,9 @@ body{margin:0;background:var(--d-bg);min-height:100vh}a{text-decoration:none;col
 }
 
 .docs-team-status{margin:0 0 12px;padding:8px 10px;border-left:2px solid var(--d-line);font-size:12px;color:var(--d-muted);line-height:1.5}.docs-team-status[data-active="true"]{border-left-color:var(--d-accent);color:var(--d-text,inherit)}.docs-key-group>label{display:block}.docs-key-group label a{color:var(--d-accent);text-decoration:underline}
+
+/* Documentation status — in-flow, theme-aware and intentionally non-blocking. */
+.vimo-docs .docs-development-note{display:flex;align-items:flex-start;gap:12px;min-width:0;padding:14px 16px;margin:0 0 16px;border:1px solid var(--rule,#80808040);border-inline-start:3px solid #7d39eb;border-radius:8px;background:color-mix(in srgb,#7d39eb 8%,transparent);color:inherit;box-sizing:border-box}
+.docs-development-note>svg{flex:none;margin-top:2px;color:var(--accent,#7d39eb)}
+.docs-development-note>div{min-width:0}.docs-development-note strong{display:block;font-size:13px;font-weight:700;line-height:1.4}.docs-development-note p{margin:4px 0 0;font-size:12px;line-height:1.5;color:var(--muted,inherit);overflow-wrap:anywhere}
+@media(max-width:600px){.vimo-docs .docs-development-note{padding:12px;gap:10px}}
