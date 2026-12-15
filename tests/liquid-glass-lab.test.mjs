@@ -1,57 +1,6 @@
-import test from 'node:test';
-import assert from 'node:assert/strict';
-import {readFileSync} from 'node:fs';
-import vm from 'node:vm';
+import test from 'node:test';import assert from 'node:assert/strict';import {readFileSync} from 'node:fs';import {Script} from 'node:vm';
 const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
-const app=read('liquid-glass-lab.js'),site=read('liquid-glass.js'),gpu=read('liquid-glass-optical-gpu.js'),html=read('index.html');
-test('lab uses exact navigation math and shader with optional radius',()=>{
- const part=s=>s.slice(s.indexOf('  const V7='),s.indexOf('  // Five weighted spectral samples'));
- assert.equal(part(app),part(site));new vm.Script(app);new vm.Script(gpu);
- assert.ok(gpu.includes('radius??Math.min(w,h)/2'));
- assert.ok(app.includes('window.VimoGlassOptimized?.draw'));
- assert.ok(app.includes('cpuDraw(W,H,left,top,w,h,r)'));
-});
-test('utility tab, self-contained export and demand-driven painting',()=>{
- assert.match(html,/id="tab-liquid-glass-lab"[^>]+data-category="utilities"/);
- assert.match(html,/id="panel-liquid-glass-lab"[^>]+hidden/);
- assert.ok(app.includes('clone.outerHTML'));
- assert.ok(app.includes('navigator.clipboard.writeText(value)'));
- assert.ok(app.includes('if(!frame&&visible())'));
- assert.ok(!app.includes('setInterval('));
-});
-
-test('Aurora consists of filled organic gradients without geometric linework',()=>{
- const bg=app.slice(app.indexOf('function backgroundScene'),app.indexOf('function geometryFor'));
- assert.ok(bg.includes('context.bezierCurveTo'));
- assert.ok(bg.includes('context.fill()'));
- assert.ok(!bg.includes('context.stroke'));
- assert.ok(!bg.includes('context.fillText'));
- assert.ok(!bg.includes('context.ellipse'));
-});
-test('critically damped physical morph settles on exact target',()=>{
- const src=app.slice(app.indexOf('function advanceAxis'),app.indexOf('function currentGeometry'));
- const advance=vm.runInNewContext(src+';advanceGeometry');
- const state={w:220,h:94,r:47,vw:0,vh:0,vr:0},target={w:156,h:156,r:78};
- assert.ok(advance(state,target,.016));
- assert.ok(state.w<220&&state.w>156&&state.h>94&&state.h<156&&state.r>47&&state.r<78);
- let i=0;while(advance(state,target,.016)&&++i<200){}
- assert.ok(i<200);
- assert.equal(state.w,156);assert.equal(state.h,156);assert.equal(state.r,78);
- assert.equal(state.vw,0);assert.equal(state.vh,0);assert.equal(state.vr,0);
- assert.equal(advance(state,{w:220,h:94,r:18},.016,true),false);
- assert.equal(state.r,18);
- assert.ok(app.includes('radius:r'));
- assert.ok(app.includes('if(morphing||mx||my)schedule()'));
-});
-
-test('spring motion is frame-rate independent and has no overshoot from rest',()=>{
- const src=app.slice(app.indexOf('function advanceAxis'),app.indexOf('function currentGeometry'));
- const advance=vm.runInNewContext(src+';advanceAxis');
- const a={x:0,vx:0},b={x:0,vx:0};
- for(let i=0;i<30;i++){advance(a,'x','vx',100,1/60,12);assert.ok(a.x>=0&&a.x<=100)}
- for(let i=0;i<60;i++)advance(b,'x','vx',100,1/120,12);
- assert.ok(Math.abs(a.x-b.x)<1e-8);
- assert.ok(Math.abs(a.vx-b.vx)<1e-8);
- const velocity=a.vx;advance(a,'x','vx',0,.001,12);
- assert.ok(Math.abs(a.vx-velocity)<20);
-});
+const source=read('assets/liquid-glass-lab-09.html'),app=read('liquid-glass-lab.js'),css=read('liquid-glass-lab.css'),html=read('index.html');
+test('exact uploaded optical lab 09 is preserved, including shaders and CPU renderer',()=>{let hash=2166136261;for(let i=0;i<source.length;i++)hash=Math.imul(hash^source.charCodeAt(i),16777619)>>>0;assert.equal(hash,3400059903);new Script(source.split('<script>')[1].split('</script>')[0]);for(const id of ['stage','optics','density','ior','previousVersion','focusBtn','file'])assert.ok(source.includes('id="'+id+'"'));assert.ok(source.includes('function makeGPU()')&&source.includes('function canvas2d()'));});
+test('utilities panel is isolated, lazily mounted, and original source can be exported',()=>{new Script(app);assert.match(html,/id="tab-liquid-glass-lab"[^>]+data-category="utilities"/);assert.match(html,/id="panel-liquid-glass-lab"[^>]+hidden/);assert.ok(html.includes('/liquid-glass-lab.css?v=5')&&html.includes('/liquid-glass-lab.js?v=6'));assert.ok(html.includes('href="/assets/liquid-glass-lab-09.html" download'));assert.ok(app.includes("el.setAttribute('sandbox','allow-scripts allow-popups')"));assert.ok(!app.includes('allow-same-origin'));assert.ok(app.includes('!visible()')&&app.includes('e.source!==parent')&&app.includes('embedActive'));assert.ok(app.includes('navigator.clipboard.writeText(raw)'));assert.ok(!app.includes('setInterval('));});
+test('responsive viewport is bounded and leaves navigation glass unchanged',()=>{assert.ok(css.includes('max-width:100%;min-width:0'));assert.ok(css.includes('75svh'));assert.ok(css.includes('grid-template-columns:minmax(0,1fr)'));assert.ok(app.includes('overflow-x:clip')&&app.includes('height:clamp(215px,54svh,440px)')&&app.includes('max-height:430px'));assert.ok(read('vercel.json').includes('"frame-ancestors')||read('vercel.json').includes('frame-ancestors'));assert.ok(!html.includes('id="lg-gpu"'));});
