@@ -75,7 +75,7 @@ export default async function handler(req,res){
     if(json?.status===false||json?.success===false||json?.error)return {status:502,json:{error:'Não foi possível concluir o upscale.'}};
     for(const raw of candidates(json)){
       if(raw===url||raw.includes(key)||raw.includes(encodeURIComponent(key)))continue;
-      const output=await publicURL(raw);if(output&&output!==url)return {status:200,json:{url:output,download:downloadTicket('upscale',output,'image','vimobr-upscale')}};
+      const output=await publicURL(raw);if(output&&output!==url)return {status:200,json:{url:output}};
     }
     console.warn('Okarun upscale response without recognized image',{fields:Object.keys(json||{}).slice(0,15).filter(k=>/^[a-zA-Z_][a-zA-Z0-9_]{0,40}$/.test(k))});
     return {status:502,json:{error:'A resposta não contém uma imagem ampliada reconhecida.'}};
@@ -83,6 +83,7 @@ export default async function handler(req,res){
     // Finish cleanup before committing either a binary or JSON response.
     const result=local?await withTemporaryR2Image(local.bytes,local.type,processImage,{purpose:'upscale'}):await processImage(url);
     if(result.bytes){res.setHeader('Content-Type',result.type);res.setHeader('Content-Length',result.bytes.length);return res.status(result.status).send(result.bytes)}
-    return res.status(result.status).json(result.json);
+    const json=result.status===200&&result.json?.url?{...result.json,download:downloadTicket('upscale',result.json.url,'image','vimobr-upscale')}:result.json;
+    return res.status(result.status).json(json);
   }catch(e){console.warn('Okarun upscale failure',{name:e?.name});return res.status(e.name==='R2ConfigurationError'?503:502).json({error:e.name==='R2ConfigurationError'?'Armazenamento R2 não configurado.':e.message==='TOO_LARGE'?'A imagem ultrapassou 4 MB, limite do servidor.':e.name==='TimeoutError'?'O serviço demorou demais para responder.':'Não foi possível conectar ao serviço de upscale.'})}
 }

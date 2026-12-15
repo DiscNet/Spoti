@@ -35,4 +35,6 @@ test('upscale handler uses R2 while preserving Okarun scale and response variant
  assert.ok(source.includes("scale!==2&&scale!==4"));assert.ok(source.includes("endpoint.searchParams.set('scale',String(scale))"));
  assert.ok(source.includes("return {status:200,type,bytes}"));assert.ok(source.includes("return {status:200,json:{url:output}}"));
  assert.ok(source.indexOf('await withTemporaryR2Image')<source.indexOf('return res.status(result.status).send(result.bytes)'));
+ assert.ok(source.indexOf('await withTemporaryR2Image')<source.indexOf("downloadTicket('upscale',result.json.url"));
+ assert.ok(source.includes('return res.status(result.status).json(json)'));
 });
