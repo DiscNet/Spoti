@@ -15,7 +15,7 @@ function showProfileStatus(text,offerLogin=false,stage='session'){
  if(!isProfile)return;
  const loader=$('profile-loading');
  $('library').hidden=true;loader.hidden=false;loader.dataset.stage=offerLogin?'error':stage;loader.setAttribute('aria-busy',String(!offerLogin));
- message('profile-loading-message',text);$('profile-login-link').hidden=!offerLogin;$('profile-retry').hidden=!offerLogin;
+ message('profile-loading-title',offerLogin?'Não foi possível abrir seu perfil':'Carregando perfil');message('profile-loading-message',text);$('profile-login-link').hidden=!offerLogin;$('profile-retry').hidden=!offerLogin;
 }
 function announceAccount(reason){presentation()?.clear();try{localStorage.setItem('vimo.account.changed',reason+':'+Date.now())}catch{}}
 function updateHeader(){
@@ -115,7 +115,7 @@ async function loadUser(){
  const u=/^[0-9a-f-]{36}$/i.test(hint?.id||'')?hint:await authed('/auth/v1/user');if(!/^[0-9a-f-]{36}$/i.test(u?.id||''))throw err('Conta inválida.',401);user=u;return u
 }
 async function enterLibrary(){
- if(isProfile)showProfileStatus('Sincronizando identidade e preferências…',false,'identity');
+ if(isProfile)showProfileStatus('Carregando identidade e preferências…',false,'identity');
  await loadUser();
  const profile=await authed('/rest/v1/vimo_usernames?select=username&user_id=eq.'+encodeURIComponent(user.id));
  const username=Array.isArray(profile)?profile[0]?.username:null;
