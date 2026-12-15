@@ -46,16 +46,16 @@ function bootLab({write=async()=>{},responses}={}){
 test('copy button reports success only after clipboard resolves and preserves manual fallback',async()=>{
  let release;const pending=new Promise(resolve=>{release=resolve});
  const t=bootLab({write:()=>pending});await t.open();assert.equal(t.get('lg-copy').disabled,false);
- t.get('lg-x').value='25';t.get('lg-x').events.input();const copying=t.get('lg-copy').events.click();assert.equal(t.writes[0],t.raw.replace('data-x="50"','data-x="25"'));assert.equal(t.get('lg-feedback').textContent,'');
+ t.get('lg-x').value='25';t.get('lg-x').events.input();t.get('lg-shape-circle').events.click();const copying=t.get('lg-copy').events.click();assert.equal(t.writes[0],t.raw.replace('data-x="50"','data-x="25"').replace('data-shape="pill"','data-shape="circle"'));assert.equal(t.get('lg-shape-circle').attrs['aria-pressed'],'true');assert.equal(t.get('lg-feedback').textContent,'');
  release();await copying;assert.equal(t.get('lg-feedback').textContent,'HTML completo do efeito copiado.');assert.equal(t.get('lg-export').hidden,true);
  const denied=bootLab({write:async()=>{throw Error('Permission denied')}});await denied.open();await denied.get('lg-copy').events.click();
  assert.equal(denied.get('lg-export').value,denied.raw);assert.equal(denied.get('lg-export').hidden,false);assert.equal(denied.get('lg-export').selected,true);assert.equal(denied.get('lg-export').focused,true);
 });
 test('lab mounts only on demand, keeps the original renderer isolated and pauses when hidden',async()=>{
- const t=bootLab();assert.equal(t.requests.length,0);await t.open();assert.deepEqual(t.requests,['/assets/liquid-glass-effect-09.html?v=2']);
+ const t=bootLab();assert.equal(t.requests.length,0);await t.open();assert.deepEqual(t.requests,['/assets/liquid-glass-effect-09.html?v=3']);
  const frame=t.get('lg09-frame-host').child;assert.equal(frame.attrs.sandbox,'allow-scripts');assert.equal(frame.attrs.referrerpolicy,'no-referrer');
  assert.ok(frame.srcdoc.includes('overflow:hidden'));assert.ok(frame.srcdoc.includes('function makeGPU()'));assert.ok(frame.srcdoc.includes('function canvas2d()'));assert.doesNotThrow(()=>new vm.Script(frame.srcdoc.split('<script>')[1].split('</script>')[0]));
- frame.events.load();assert.equal(t.messages.filter(m=>m.value.type==='vimo-glass-lab-visibility').at(-1).value.active,true);t.panel.hidden=true;t.events['spoti:tool']();assert.equal(t.messages.filter(m=>m.value.type==='vimo-glass-lab-visibility').at(-1).value.active,false);
+ frame.events.load();t.get('lg-shape-square').events.click();assert.equal(t.messages.at(-1).value.shape,'square');assert.equal(t.messages.filter(m=>m.value.type==='vimo-glass-lab-visibility').at(-1).value.active,true);t.panel.hidden=true;t.events['spoti:tool']();assert.equal(t.messages.filter(m=>m.value.type==='vimo-glass-lab-visibility').at(-1).value.active,false);
  await t.open();assert.equal(t.get('lg09-frame-host').child,frame);assert.equal(t.requests.length,1);assert.equal(t.messages.filter(m=>m.value.type==='vimo-glass-lab-visibility').at(-1).value.active,true);
  const html=read('index.html');assert.ok(html.includes('id="lg-copy"')&&html.includes('id="lg-x"'));assert.ok(!html.includes('UTILITÁRIOS / OPTICAL LAB'));assert.ok(!html.includes('AURORA / 01'));assert.ok(!source.includes('BUILD / '));assert.ok(!source.includes('VIMOBR<span> / </span>'));
 });

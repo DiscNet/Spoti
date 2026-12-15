@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- VimoBR Optical Lab 09: single locked Clear lens. Original v09 shader and Canvas 2D rasterizer. Recreate the real refraction, not a CSS blur imitation. Only X and Y are editable. -->
+<!-- VimoBR Optical Lab 09: single locked Clear lens. Original v09 shader and Canvas 2D rasterizer. Recreate the real refraction, not a CSS blur imitation. Shape and X/Y position are editable; the Clear optical material stays fixed. -->
 <html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>VimoBR — Liquid Glass 09 · Clear</title><style>
 *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;min-width:0;overflow:hidden;background:#101433}
 #stage{position:relative;isolation:isolate;width:100%;height:100%;overflow:hidden;touch-action:pan-y}
@@ -7,7 +7,7 @@
 #scene{z-index:0}#optics,.soft-optics{z-index:1}canvas[hidden]{display:none!important}
 #lens{position:absolute;z-index:2;left:0;top:0;touch-action:none;cursor:grab;outline-offset:3px}
 #lens:active{cursor:grabbing}#lens:focus-visible{outline:2px solid white}
-</style></head><body data-x="50" data-y="50"><div id="stage"><canvas id="scene" aria-hidden="true"></canvas><canvas id="optics" aria-hidden="true"></canvas><div id="lens" tabindex="0" role="group" aria-label="Lente móvel: arraste ou use as setas"></div></div><script>
+</style></head><body data-x="50" data-y="50" data-shape="pill"><div id="stage"><canvas id="scene" aria-hidden="true"></canvas><canvas id="optics" aria-hidden="true"></canvas><div id="lens" tabindex="0" role="group" aria-label="Lente móvel: arraste ou use as setas"></div></div><script>
 'use strict';
 // Optical Lab 09 · self-contained. All dimensions below are CSS pixels.
 // The backdrop is a cached, overscanned texture. Only the three glass bounds are shaded.
@@ -27,7 +27,7 @@ const ui={bg:0,material:0,shape:1,old:false,v7:false,motion:false,light:true,ada
 const settings={...defaults},limits=[0,0,0,0];
 const view={w:0,h:0,sw:0,sh:0,padX:0,padY:0,ox:0,oy:0,ratio:1,rev:0,phase:0,quality:1};
 const pointer={x:.2,y:.16,tx:.2,ty:.16};
-const model={x:.5,y:.5,w:0,h:0,r:0,press:0,squash:0,vw:0,vh:0,vr:0,vp:0,vs:0,lastX:0,lastY:0,selection:0,vsel:0,bend:1,tint:0,frost:0,heat:0,tabHeat:0};
+const model={x:.5,y:.5,vx:0,vy:0,w:0,h:0,r:0,press:0,squash:0,vw:0,vh:0,vr:0,vp:0,vs:0,lastX:0,lastY:0,selection:0,vsel:0,bend:1,tint:0,frost:0,heat:0,tabHeat:0};
 let touching=false, scrubbing=null, drag=null, customImage=null, imageID=0, reduced=motionPref.matches;
 let gpu=null, cpu=null, luminance=null, pendingResize=true, repaint=true, force=true, stageVisible=true;
 let frame=0, previous=0, cost=16, lowStreak=0, highStreak=0;
@@ -1089,39 +1089,48 @@ function invalidate(layout=false,art=false){
   pendingResize||=layout;repaint||=art;force=true;wake();
 }
 
+const SHAPES=Object.freeze(['pill','rounded','circle','square']);
 function shapeSize(){
-  const w=Math.max(1,Math.min(260,view.w*.66,view.w-16));
-  const h=Math.max(1,Math.min(110,w*.43,view.h-16));
-  return [w,h,h*.5];
+ const maxW=Math.max(1,view.w-16),maxH=Math.max(1,view.h-16);
+ const wide=Math.max(1,Math.min(260,view.w*.72,maxW));
+ const compact=Math.max(1,Math.min(164,view.w*.56,view.h*.74,maxW,maxH));
+ if(selectedShape==='circle')return [compact,compact,compact*.5];
+ if(selectedShape==='square')return [compact,compact,compact*.075];
+ const h=Math.max(1,Math.min(selectedShape==='rounded'?144:110,wide*(selectedShape==='rounded'?.62:.43),maxH));
+ return [wide,h,selectedShape==='rounded'?Math.min(23,h*.19):h*.5];
 }
-function spring(key,v,target,dt,rate,damping,tolerance){
-  if(reduced||(Math.abs(model[key]-target)<tolerance&&Math.abs(model[v])<tolerance*8)){
-    model[key]=target;model[v]=0;return false;
-  }
-  // Small fixed substeps keep the same response when frames are delivered late.
-  const steps=Math.ceil(dt/.008),delta=dt/steps;
-  for(let i=0;i<steps;i++){
-    model[v]+=((target-model[key])*rate*rate-2*damping*rate*model[v])*delta;
-    model[key]+=model[v]*delta;
-  }
-  return true;
+// Exact critically damped integration, independent of refresh rate.
+function spring(key,v,target,dt,omega,tolerance,snap=false){
+ const error=model[key]-target,velocity=model[v]||0;
+ if(snap||reduced||(Math.abs(error)<tolerance&&Math.abs(velocity)<tolerance*omega)){
+  model[key]=target;model[v]=0;return false;
+ }
+ const c=velocity+omega*error,k=Math.exp(-omega*dt);
+ model[key]=target+(error+c*dt)*k;
+ model[v]=(velocity-omega*c*dt)*k;
+ return true;
 }
 function follow(o,key,target,dt,hz,tol=.0007){
   const diff=target-o[key];
   if(reduced||Math.abs(diff)<tol){o[key]=target;return false}
   o[key]+=diff*(1-Math.exp(-dt*hz));return true;
 }
-// Position is normalized over the available travel, not the whole canvas.
+// One continuous geometry drives the hit target and both optical renderers.
 function geometry(dt,instant){
- const [w,h,r]=shapeSize();model.w=w;model.h=h;model.r=r;
- const a=w/2,b=h/2;
- const minX=limits[0]+a,maxX=Math.max(minX,limits[1]-a);
- const minY=limits[2]+b,maxY=Math.max(minY,limits[3]-b);
+ const [w,h,r]=shapeSize();let moving=false;
+ for(const [key,v,target] of [['w','vw',w],['h','vh',h],['r','vr',r]])moving=spring(key,v,target,dt,17,.035,instant)||moving;
+ for(const [key,v,target] of [['x','vx',targetPosition.x],['y','vy',targetPosition.y]]){
+  moving=spring(key,v,target,dt,drag?34:22,.00012,instant)||moving;
+  const bounded=clamp(model[key]);if(bounded!==model[key]){model[key]=bounded;model[v]=0}
+ }
+ const aw=Math.max(.5,Math.min(model.w/2,(view.w-16)/2)),bh=Math.max(.5,Math.min(model.h/2,(view.h-16)/2));
+ const radius=clamp(model.r,0,Math.min(aw,bh));
+ const minX=limits[0]+aw,maxX=Math.max(minX,limits[1]-aw),minY=limits[2]+bh,maxY=Math.max(minY,limits[3]-bh);
  const X=minX+(maxX-minX)*model.x,Y=minY+(maxY-minY)*model.y;
- lastSet=[{x:X,y:Y,a,b,r,dark:lastSet[0]?.dark}];
- lens.style.width=w+'px';lens.style.height=h+'px';lens.style.borderRadius=r+'px';
- lens.style.transform='translate3d('+(X-a)+'px,'+(Y-b)+'px,0)';
- return false;
+ lastSet=[{x:X,y:Y,a:aw,b:bh,r:radius,dark:lastSet[0]?.dark}];
+ lens.style.width=(aw*2)+'px';lens.style.height=(bh*2)+'px';lens.style.borderRadius=radius+'px';
+ lens.style.transform='translate3d('+(X-aw)+'px,'+(Y-bh)+'px,0)';
+ return moving;
 }
 function wake(){
   if(!frame&&!document.hidden&&stageVisible&&embedActive)frame=requestAnimationFrame(tick);
@@ -1163,12 +1172,15 @@ function pause(){
 }
 
 
-// VimoBR integration: one locked optical lens, position only.
-let embedActive=true;
+// VimoBR integration: fixed Clear material, smooth geometry and position.
+let embedActive=true,siteMotionPaused=false;
 const normalized=v=>Number.isFinite(Number(v))?clamp(Number(v)/100):.5;
-model.x=normalized(document.body.dataset.x);model.y=normalized(document.body.dataset.y);
-function reportPosition(){if(window.parent!==window)parent.postMessage({type:'vimo-glass-position',x:Math.round(model.x*100),y:Math.round(model.y*100)},'*')}
-function setPosition(x,y,report=false){model.x=clamp(x);model.y=clamp(y);invalidate();if(report)reportPosition()}
+let selectedShape=SHAPES.includes(document.body.dataset.shape)?document.body.dataset.shape:'pill';
+const targetPosition={x:normalized(document.body.dataset.x),y:normalized(document.body.dataset.y)};
+model.x=targetPosition.x;model.y=targetPosition.y;
+function reportPosition(){if(window.parent!==window)parent.postMessage({type:'vimo-glass-position',x:Math.round(targetPosition.x*100),y:Math.round(targetPosition.y*100)},'*')}
+function setPosition(x,y,report=false){targetPosition.x=clamp(x);targetPosition.y=clamp(y);invalidate();if(report)reportPosition()}
+function setShape(value){if(SHAPES.includes(value)&&value!==selectedShape){selectedShape=value;invalidate()}}
 function point(e){const rect=stage.getBoundingClientRect();return {x:e.clientX-rect.left,y:e.clientY-rect.top}}
 function move(e){
  if(!drag||drag.id!==e.pointerId||!lastSet[0])return;
@@ -1179,17 +1191,21 @@ function move(e){
 }
 lens.addEventListener('pointerdown',e=>{
  if(e.button!==0||!e.isPrimary||!lastSet[0])return;
- const p=point(e),g=lastSet[0];drag={id:e.pointerId,dx:g.x-p.x,dy:g.y-p.y};
+ const p=point(e),g=lastSet[0];
+ targetPosition.x=model.x;targetPosition.y=model.y;model.vx=model.vy=0;reportPosition();
+ drag={id:e.pointerId,dx:g.x-p.x,dy:g.y-p.y};
  lens.setPointerCapture(e.pointerId);invalidate();
 });
 lens.addEventListener('pointermove',move);
 function release(e){if(!drag||drag.id!==e.pointerId)return;drag=null;pointer.tx=.2;pointer.ty=.16;invalidate()}
 for(const k of ['pointerup','pointercancel','lostpointercapture'])lens.addEventListener(k,release);
-lens.addEventListener('keydown',e=>{let x=model.x,y=model.y;switch(e.key){case 'ArrowLeft':x-=.02;break;case 'ArrowRight':x+=.02;break;case 'ArrowUp':y-=.02;break;case 'ArrowDown':y+=.02;break;case 'Home':x=y=.5;break;default:return}e.preventDefault();setPosition(x,y,true)});
+lens.addEventListener('keydown',e=>{let x=targetPosition.x,y=targetPosition.y;switch(e.key){case 'ArrowLeft':x-=.02;break;case 'ArrowRight':x+=.02;break;case 'ArrowUp':y-=.02;break;case 'ArrowDown':y+=.02;break;case 'Home':x=y=.5;break;default:return}e.preventDefault();setPosition(x,y,true)});
 window.addEventListener('message',e=>{
  if(e.source!==parent||parent===window)return;
  const d=e.data;if(d?.type==='vimo-glass-lab-visibility'&&typeof d.active==='boolean'){embedActive=d.active;if(embedActive)invalidate(true);else{drag=null;pause()}}
  if(d?.type==='vimo-glass-set-position'&&Number.isFinite(d.x)&&Number.isFinite(d.y))setPosition(normalized(d.x),normalized(d.y));
+ if(d?.type==='vimo-glass-set-shape')setShape(d.shape);
+ if(d?.type==='vimo-glass-motion'&&typeof d.paused==='boolean'){siteMotionPaused=d.paused;reduced=motionPref.matches||siteMotionPaused;invalidate()}
 });
 optics.addEventListener('webglcontextlost',e=>{e.preventDefault();initRenderer(true)});
 optics.addEventListener('webglcontextrestored',()=>initRenderer());
@@ -1197,6 +1213,6 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)pause();els
 window.addEventListener('resize',()=>invalidate(true),{passive:true});
 if('ResizeObserver' in window)new ResizeObserver(()=>invalidate(true)).observe(stage);
 if('IntersectionObserver' in window)new IntersectionObserver(entries=>{stageVisible=entries[0].isIntersecting;if(stageVisible)invalidate(true);else pause()}).observe(stage);
-motionPref.addEventListener?.('change',e=>{reduced=e.matches;invalidate()});
+motionPref.addEventListener?.('change',e=>{reduced=e.matches||siteMotionPaused;invalidate()});
 initRenderer();
 </script></body></html>
