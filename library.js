@@ -127,7 +127,17 @@ async function enterLibrary(){
  const media=renderProfile();
  $('empty').hidden=true;
  const listing=listItems();
- $('profile-loading').setAttribute('aria-busy','false');$('profile-loading').hidden=true;$('library').hidden=false;
+ // Finish only the remaining entrance, never wait for the continuous swim.
+ // Fast loads can otherwise remove the loader before the last ribbon appears.
+ const loader=$('profile-loading');
+ if(!document.hidden&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+  const entries=[...loader.querySelectorAll('.profile-wave-arrival')].flatMap(node=>node.getAnimations?.()||[]).filter(a=>a.playState==='running'||a.pending);
+  if(entries.length){
+   let timer;try{await Promise.race([Promise.allSettled(entries.map(a=>a.finished)),new Promise(resolve=>{timer=setTimeout(resolve,1300)})]);}finally{clearTimeout(timer)}
+  }
+ }
+ if(generation!==epoch||navigating||!user)return;
+ loader.setAttribute('aria-busy','false');loader.hidden=true;$('library').hidden=false;
  await Promise.all([media,listing]);
  if(generation!==epoch||navigating||!user)return;
  updateHeader();
