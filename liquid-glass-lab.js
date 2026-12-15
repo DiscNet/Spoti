@@ -18,11 +18,12 @@ function embedded(source){
   .replace('if(queued&&stageVisible&&!document.hidden)flush();','if(queued&&stageVisible&&!document.hidden&&embedActive)flush();');
 }
 async function mount(){
- if(frame||loading||!visible())return;
+ if(frame||!visible())return;
+ if(loading)return loading;
  retry.hidden=true;feedback.textContent='';
  loading=(async()=>{
   try{
-   if(!raw){const res=await fetch(SOURCE,{cache:'force-cache',credentials:'omit'});if(!res.ok)throw Error('HTTP '+res.status);raw=await res.text();if(!raw.includes('Optical Lab 09')||!raw.includes('</style>'))throw Error('Invalid lab source')}
+   if(!raw){const res=await fetch(SOURCE,{cache:'force-cache',credentials:'omit'});if(!res.ok)throw Error('HTTP '+res.status);const value=await res.text();if(!value.includes('Optical Lab 09')||!value.includes('</style>'))throw Error('Invalid lab source');raw=value}
    copy.disabled=false;
    if(!visible())return;
    const el=document.createElement('iframe');
@@ -32,6 +33,7 @@ async function mount(){
   }catch{feedback.textContent='Não foi possível abrir o laboratório. Tente novamente.';retry.hidden=false;}
   finally{loading=null}
  })();
+ return loading;
 }
 async function copyHTML(){
  if(!raw)return;

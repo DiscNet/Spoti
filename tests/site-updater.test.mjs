@@ -32,17 +32,36 @@ test('build embeds a real release id and serves an uncached manifest',()=>{
  assert.ok(config.headers.some(h=>h.source==='/site-version.json'&&h.headers.some(x=>x.value.includes('no-store'))));
  for(const p of ['index.html','perfil.html','login.html','termos.html','privacidade.html'])assert.ok(read(p).includes('name="vimo-build" content="__VIMO_BUILD__"'));
 });
-test('copy button reports success only after clipboard resolves and preserves manual fallback',()=>{
- const app=read('liquid-glass-lab.js');assert.ok(app.includes("await navigator.clipboard.writeText(value)"));assert.ok(app.includes("copyState('success'"));assert.ok(app.indexOf("copyState('success'")>app.indexOf("await navigator.clipboard.writeText(value)"));assert.ok(app.includes("exportField.select()"));assert.ok(read('index.html').includes('id="lg-copy-label"'));
+// The v09 lab replaces the old specimen with an isolated, on-demand document.
+function bootLab({write=async()=>{},responses}={}){
+ const app=read('liquid-glass-lab.js'),raw=read('assets/liquid-glass-lab-09.html');
+ const nodes=new Map(),events={},messages=[],requests=[],writes=[];
+ function node(){return {hidden:false,disabled:false,textContent:'',value:'',events:{},attrs:{},setAttribute(k,v){this.attrs[k]=v},addEventListener(k,f){this.events[k]=f},focus(){this.focused=true},select(){this.selected=true},replaceChildren(el){this.child=el}}}
+ const get=id=>{if(!nodes.has(id))nodes.set(id,node());return nodes.get(id)};
+ const panel=get('panel-liquid-glass-lab');panel.hidden=true;get('lg-copy').disabled=true;get('lg-export').hidden=true;
+ const document={hidden:false,getElementById:get,addEventListener(k,f){events[k]=f},createElement(tag){assert.equal(tag,'iframe');const el=node();el.contentWindow={postMessage(value,origin){messages.push({value,origin})}};return el}};
+ vm.runInNewContext(app,{document,window:{addEventListener(){}},navigator:{clipboard:{writeText(value){writes.push(value);return write(value)}}},fetch:async(url)=>{requests.push(url);return {ok:true,text:async()=>responses?.length?responses.shift():raw}}});
+ return {raw,get,events,panel,messages,requests,writes,async open(){panel.hidden=false;events['spoti:tool']();await new Promise(setImmediate)}};
+}
+test('copy button reports success only after clipboard resolves and preserves manual fallback',async()=>{
+ let release;const pending=new Promise(resolve=>{release=resolve});
+ const t=bootLab({write:()=>pending});await t.open();assert.equal(t.get('lg-copy').disabled,false);
+ const copying=t.get('lg-copy').events.click();assert.equal(t.writes[0],t.raw);assert.equal(t.get('lg-feedback').textContent,'');
+ release();await copying;assert.equal(t.get('lg-feedback').textContent,'HTML original completo copiado.');assert.equal(t.get('lg-export').hidden,true);
+ const denied=bootLab({write:async()=>{throw Error('Permission denied')}});await denied.open();await denied.get('lg-copy').events.click();
+ assert.equal(denied.get('lg-export').value,denied.raw);assert.equal(denied.get('lg-export').hidden,false);assert.equal(denied.get('lg-export').selected,true);assert.equal(denied.get('lg-export').focused,true);
 });
-
-test('export specimen uses already rendered material only at rest, labels are plain',()=>{
- const app=read('liquid-glass-lab.js'),html=read('index.html'),updater=read('site-updater.js');
- assert.ok(html.includes('id="lg-copy-sample"'));assert.ok(html.includes('id="lg-copy-action"'));
- assert.ok(app.includes('sampleCtx.drawImage(source,left,top,w,h)'));
- assert.ok(app.includes('if(!morphing&&!mx&&!my&&!drag)paintExportSample'));
- assert.ok(!html.includes('UTILITÁRIOS / OPTICAL LAB'));assert.ok(!html.includes('AURORA / 01'));
- assert.ok(!updater.includes('BUILD / '));assert.ok(!updater.includes('VIMOBR<span> / </span>'));
+test('lab mounts only on demand, keeps the original renderer isolated and pauses when hidden',async()=>{
+ const t=bootLab();assert.equal(t.requests.length,0);await t.open();assert.deepEqual(t.requests,['/assets/liquid-glass-lab-09.html']);
+ const frame=t.get('lg09-frame-host').child;assert.equal(frame.attrs.sandbox,'allow-scripts allow-popups');assert.equal(frame.attrs.referrerpolicy,'no-referrer');
+ assert.ok(frame.srcdoc.includes('overflow-x:clip'));assert.ok(frame.srcdoc.includes('function makeGPU()'));assert.ok(frame.srcdoc.includes('function canvas2d()'));assert.doesNotThrow(()=>new vm.Script(frame.srcdoc.split('<script>')[1].split('</script>')[0]));
+ frame.events.load();assert.equal(t.messages.at(-1).value.active,true);t.panel.hidden=true;t.events['spoti:tool']();assert.equal(t.messages.at(-1).value.active,false);
+ await t.open();assert.equal(t.get('lg09-frame-host').child,frame);assert.equal(t.requests.length,1);assert.equal(t.messages.at(-1).value.active,true);
+ const html=read('index.html');assert.ok(html.includes('id="lg-copy"')&&html.includes('download="liquid-glass-lab.html"'));assert.ok(!html.includes('UTILITÁRIOS / OPTICAL LAB'));assert.ok(!html.includes('AURORA / 01'));assert.ok(!source.includes('BUILD / '));assert.ok(!source.includes('VIMOBR<span> / </span>'));
+});
+test('invalid lab response is not cached and retry loads the actual source',async()=>{
+ const t=bootLab({responses:['<html>Bad gateway</html>']});await t.open();assert.equal(t.get('lg09-retry').hidden,false);assert.equal(t.get('lg-copy').disabled,true);assert.equal(t.get('lg09-frame-host').child,undefined);
+ await t.get('lg09-retry').events.click();assert.equal(t.requests.length,2);assert.equal(t.get('lg09-retry').hidden,true);assert.ok(t.get('lg09-frame-host').child);
 });
 
 test('release visual uses the fixed VimoBr identity and finite motion',()=>{
