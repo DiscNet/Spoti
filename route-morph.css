@@ -1,32 +1,56 @@
-/* Coordinated departure and arrival, independent of cross-document browser APIs. */
-html{--route-curve:cubic-bezier(.36,.03,.2,1);--route-blur:6px;--route-span:900ms;--route-out:340ms}
-@media(max-width:760px){html{--route-blur:4px;--route-span:820ms}}
-/* Only a few visible regions are animated. The document background stays put. */
-html[data-route-leaving] [data-route-depart=header]{animation:vimo-depart-header var(--route-out) ease-in-out both}
-html[data-route-leaving] [data-route-depart=task]{animation:vimo-depart-task var(--route-out) ease-in-out both}
-html[data-route-leaving] [data-route-depart=art]{animation:vimo-depart-art var(--route-out) ease-in-out both}
-html[data-route-leaving] .home-hero-shell::before{animation-play-state:paused}
-@keyframes vimo-depart-header{from{opacity:1;translate:0 0;filter:blur(0px)}to{opacity:.38;translate:0 -10px;filter:blur(var(--route-blur))}}
-@keyframes vimo-depart-task{from{opacity:1;translate:0 0;filter:blur(0px)}to{opacity:.18;translate:-24px 16px;filter:blur(var(--route-blur))}}
-@keyframes vimo-depart-art{from{opacity:1;translate:0 0;scale:1;filter:blur(0px)}to{opacity:.23;translate:32px -12px;scale:.97;filter:blur(var(--route-blur))}}
-@keyframes vimo-route-header-in{from{opacity:0;translate:0 -9px;filter:blur(var(--route-blur))}to{opacity:1;translate:0 0;filter:none}}
-@keyframes vimo-route-task-in{0%,9%{opacity:0;translate:0 30px;scale:.98;filter:blur(var(--route-blur))}100%{opacity:1;translate:0 0;scale:1;filter:none}}
-@keyframes vimo-route-art-in{0%,5%{opacity:0;translate:40px -16px;scale:.96;filter:blur(var(--route-blur))}100%{opacity:1;translate:0 0;scale:1;filter:none}}
-/* New document: header, art, workspace and shortcuts rebuild in sequence. */
-html[data-route-fallback=tools] #studio-header .studio-topbar{animation:vimo-route-header-in 650ms var(--route-curve) backwards}
-html[data-route-fallback=tools] #studio-header :is(.work-switch,.tool-tabs){animation:vimo-route-header-in 690ms 45ms var(--route-curve) backwards}
-html[data-route-fallback=tools] #work-main #panel-spotify:not([hidden])>.art{animation:vimo-route-art-in var(--route-span) 55ms var(--route-curve) backwards}
-html[data-route-fallback=tools] #work-main #panel-spotify:not([hidden])>.task{animation:vimo-route-task-in var(--route-span) 110ms var(--route-curve) backwards}
-html[data-route-fallback=tools] #work-main #panel-spotify:not([hidden])>.studio-explore{animation:vimo-route-task-in 760ms 145ms var(--route-curve) backwards}
-html[data-route-fallback=tools] #work-main>[role=tabpanel]:not([hidden]):not(#panel-spotify){animation:vimo-route-panel-in var(--route-span) 65ms var(--route-curve) backwards}
-@keyframes vimo-route-panel-in{from{opacity:0;translate:0 26px;filter:blur(var(--route-blur))}to{opacity:1;translate:0 0;filter:none}}
-html[data-route-fallback=home] .home-header{animation:vimo-route-header-in 650ms var(--route-curve) backwards}
-html[data-route-fallback=home] .home-intro{animation:vimo-route-task-in var(--route-span) 70ms var(--route-curve) backwards}
-html[data-route-fallback=home] .home-art{animation:vimo-route-art-in var(--route-span) 35ms var(--route-curve) backwards}
+/* Native shared snapshots when supported; lightweight DOM feedback otherwise. */
+@view-transition{navigation:auto}
+html{--route-curve:cubic-bezier(.28,.04,.23,1);--route-blur:3px;--route-span:720ms}
+@media(max-width:760px){html{--route-blur:1.5px;--route-span:680ms}}
+/* The browser interpolates the actual old/new region geometry. Never blur the full root. */
+html[data-route-morph=home] .home-header,html[data-route-morph=tools] #studio-header{view-transition-name:vimo-route-header}
+html[data-route-morph=home] .home-intro,html[data-route-morph=tools] #work-main #panel-spotify:not([hidden])>.task{view-transition-name:vimo-route-task}
+html[data-route-morph=home] .home-art,html[data-route-morph=tools] #work-main #panel-spotify:not([hidden])>.art{view-transition-name:vimo-route-art}
+html[data-route-morph]::view-transition{pointer-events:none}
+html[data-route-morph]::view-transition-group(*){animation-duration:var(--route-span);animation-timing-function:var(--route-curve)}
+html[data-route-morph]::view-transition-old(*),html[data-route-morph]::view-transition-new(*){mix-blend-mode:normal}
+html[data-route-morph]::view-transition-old(root){animation:vimo-route-root-out 360ms ease both}
+html[data-route-morph]::view-transition-new(root){animation:vimo-route-root-in 480ms var(--route-curve) both}
+html[data-route-morph]::view-transition-old(vimo-route-header){animation:vimo-route-old-header 420ms var(--route-curve) both}
+html[data-route-morph]::view-transition-new(vimo-route-header){animation:vimo-route-header-in 540ms var(--route-curve) both}
+html[data-route-morph]::view-transition-old(vimo-route-task){animation:vimo-route-old-task 480ms var(--route-curve) both}
+html[data-route-morph]::view-transition-new(vimo-route-task){animation:vimo-route-task-in var(--route-span) var(--route-curve) both}
+html[data-route-morph]::view-transition-old(vimo-route-art){animation:vimo-route-old-art 500ms var(--route-curve) both}
+html[data-route-morph]::view-transition-new(vimo-route-art){animation:vimo-route-art-in var(--route-span) var(--route-curve) both}
+@keyframes vimo-route-root-out{to{opacity:0}}
+@keyframes vimo-route-root-in{from{opacity:0}to{opacity:1}}
+@keyframes vimo-route-old-header{to{opacity:0;translate:0 -7px}}
+@keyframes vimo-route-old-task{to{opacity:0;translate:-18px 12px}}
+@keyframes vimo-route-old-art{to{opacity:0;translate:22px -9px;filter:blur(var(--route-blur))}}
+/* Fallback departure: content never becomes blank while waiting for a slow response. */
+html[data-route-leaving=home] .home-intro,html[data-route-leaving=tools] #work-main{animation:vimo-depart-content 240ms var(--route-curve) both}
+html[data-route-leaving=home] .home-art{animation:vimo-depart-art 240ms var(--route-curve) both}
+@keyframes vimo-depart-content{to{opacity:.78;translate:-8px 4px}}
+@keyframes vimo-depart-art{to{opacity:.76;translate:10px -4px;filter:blur(var(--route-blur))}}
+/* No initial blank interval, no delayed timer-gated reveal, no live full-page filter. */
+@keyframes vimo-route-header-in{from{opacity:.32;translate:0 -10px}to{opacity:1;translate:0 0}}
+@keyframes vimo-route-task-in{from{opacity:.18;translate:0 24px;scale:.985}to{opacity:1;translate:0 0;scale:1}}
+@keyframes vimo-route-art-in{from{opacity:.2;translate:28px -12px;scale:.97;filter:blur(var(--route-blur))}to{opacity:1;translate:0 0;scale:1;filter:blur(0px)}}
+@keyframes vimo-route-panel-in{from{opacity:.24;translate:0 20px}to{opacity:1;translate:0 0}}
+html[data-route-fallback=tools] #studio-header .studio-topbar{animation:vimo-route-header-in 520ms var(--route-curve) backwards}
+html[data-route-fallback=tools] #studio-header :is(.work-switch,.tool-tabs){animation:vimo-route-header-in 570ms 22ms var(--route-curve) backwards}
+html[data-route-fallback=tools] #work-main #panel-spotify:not([hidden])>.art{animation:vimo-route-art-in var(--route-span) 24ms var(--route-curve) backwards}
+html[data-route-fallback=tools] #work-main #panel-spotify:not([hidden])>.task{animation:vimo-route-task-in var(--route-span) 42ms var(--route-curve) backwards}
+html[data-route-fallback=tools] #work-main #panel-spotify:not([hidden])>.studio-explore{animation:vimo-route-task-in 650ms 60ms var(--route-curve) backwards}
+html[data-route-fallback=tools] #work-main>[role=tabpanel]:not([hidden]):not(#panel-spotify){animation:vimo-route-panel-in var(--route-span) 24ms var(--route-curve) backwards}
+html[data-route-fallback=home] .home-header{animation:vimo-route-header-in 520ms var(--route-curve) backwards}
+html[data-route-fallback=home] .home-intro{animation:vimo-route-task-in var(--route-span) 42ms var(--route-curve) backwards}
+html[data-route-fallback=home] .home-art{animation:vimo-route-art-in var(--route-span) 24ms var(--route-curve) backwards}
 html[data-route-arrival=home] .vimo-home .home-intro>*,html[data-route-arrival=home] .vimo-home .home-art img{animation:none}
-@media(prefers-reduced-motion:reduce){
- html[data-route-fallback] :is(.studio-topbar,.work-switch,.tool-tabs,#work-main>[role=tabpanel],#panel-spotify>.art,#panel-spotify>.task,#panel-spotify>.studio-explore,.home-header,.home-intro,.home-art){animation:none!important}
- html[data-route-leaving] [data-route-depart]{animation:none!important}
+/* A mobile fallback keeps every live region compositor-only; blur is limited to the native art snapshot. */
+@media(max-width:760px),(pointer:coarse){
+ html[data-route-fallback] :is(.home-art,#panel-spotify>.art){animation-name:vimo-route-art-mobile}
+ html[data-route-leaving=home] .home-art{animation-name:vimo-depart-art-mobile}
+ @keyframes vimo-route-art-mobile{from{opacity:.2;translate:24px -10px;scale:.975}to{opacity:1;translate:0 0;scale:1}}
+ @keyframes vimo-depart-art-mobile{to{opacity:.76;translate:10px -4px}}
 }
-
-html[data-route-fallback=tools] #studio-header .studio-topbar,html[data-route-fallback=tools] #work-main #panel-spotify:not([hidden])>.task,html[data-route-fallback=tools] #work-main #panel-spotify:not([hidden])>.art{animation-play-state:running}
+@media(prefers-reduced-motion:reduce){
+ @view-transition{navigation:none}
+ html[data-route-fallback] :is(.studio-topbar,.work-switch,.tool-tabs,#work-main>[role=tabpanel],#panel-spotify>.art,#panel-spotify>.task,#panel-spotify>.studio-explore,.home-header,.home-intro,.home-art),html[data-route-leaving] :is(.home-intro,.home-art,#work-main){animation:none!important}
+ html::view-transition-group(*),html::view-transition-old(*),html::view-transition-new(*){animation-duration:0s!important}
+}
