@@ -1,3 +1,4 @@
+import {downloadTicket,requestedTicket,deliverDownload} from '../lib/media-download.js';
 import {featureAllowed} from '../server/account/admin-console.js';
 import {guardRequest} from '../lib/request-guard.js';
 const ORIGIN='https://api.okarunsystem.com.br';
@@ -57,6 +58,7 @@ export function normalizeTikTok(data,key='',requested='media'){
 }
 export default async function handler(req,res){
  if(!await featureAllowed(req,res,'tiktok'))return;
+ if(requestedTicket(req)!==null)return deliverDownload(req,res,'tiktok');
  if(!guardRequest(req,res,'tiktok'))return;
  res.setHeader('Cache-Control','no-store');res.setHeader('X-Content-Type-Options','nosniff');
  if(req.method!=='POST'){res.setHeader('Allow','POST');return res.status(405).json({error:'Método inválido.'})}
@@ -72,6 +74,6 @@ export default async function handler(req,res){
   let data;try{data=JSON.parse(Buffer.concat(parts,size).toString('utf8'))}catch{return res.status(502).json({error:'O serviço não retornou JSON válido.'})}
   const result=normalizeTikTok(data,key,mode);
   if(!result){console.warn('Okarun TikTok unsupported response',{fields:Object.keys(data||{}).filter(k=>/^[a-zA-Z_][a-zA-Z0-9_]{0,40}$/.test(k)).slice(0,20)});return res.status(502).json({error:'Nenhum arquivo temporário reconhecido na resposta do TikTok.'})}
-  return res.json(result);
+  return res.json({...result,items:result.items.map((item,i)=>({...item,download:downloadTicket('tiktok',item.url,item.type,'vimobr-tiktok-'+(i+1))})),audioDownload:downloadTicket('tiktok',result.audio,'audio','vimobr-tiktok')});
  }catch(e){console.warn('Okarun TikTok failure',{name:e?.name});return res.status(502).json({error:e.name==='TimeoutError'?'O serviço demorou demais para responder.':'Não foi possível conectar à Okarun.'})}
 }

@@ -41,7 +41,7 @@ function showAlbum(data){
  el('spotify-album-meta').textContent=[data.artist,(data.totalTracks??data.tracks.length)+' faixa(s)'].filter(Boolean).join(', ');
  el('spotify-album-source').href=data.spotifyUrl;
  if(data.cover){cover.src=data.cover;cover.hidden=false}
- archive.hidden=playlist||!data.archive;archive.removeAttribute('href');if(!playlist&&data.archive)archive.href=data.archive;
+ archive.hidden=playlist||!data.archive;archive.removeAttribute('href');if(!playlist&&data.archive)archive.href=data.archiveDownload||data.archive;archive.removeAttribute('target');
  const count=data.tracks.length;
  el('spotify-album-note').textContent=data.archive?'Arquivo do álbum fornecido pela API.':count?'Selecione uma faixa para preparar ou baixar quando disponível.':'A API retornou apenas o arquivo do álbum.';
  if(playlist){el('spotify-album-note').textContent=count+' faixa(s) listada(s)'+(Number.isInteger(data.totalTracks)?' de '+data.totalTracks:'')+'. '+(data.complete?'Listagem completa confirmada.':'Listagem possivelmente parcial; a API não confirmou a completude.')}
@@ -57,7 +57,7 @@ function showAlbum(data){
   const name=document.createElement('strong');name.textContent=t.title;
   const meta=document.createElement('small');meta.textContent=[t.artist,t.durationLabel].filter(Boolean).join(', ');copy.append(name,meta);row.append(n,tile,copy);
   if(t.url){const play=document.createElement('button');play.type='button';play.textContent='Reproduzir';play.className='spotify-album-action';play.addEventListener('click',()=>{if(el('submit').disabled)return;el('url').value=t.url;prepareTrack(t.url,true,true,20,t)});row.append(play)}
-  if(t.audio){const link=document.createElement('a');link.className='spotify-album-action';link.href=t.audio;link.target='_blank';link.rel='noopener noreferrer';link.download='';link.textContent='Baixar';row.append(link)}
+  if(t.audio){const link=document.createElement('a');link.className='spotify-album-action';link.href=t.download||t.audio;link.rel='noopener noreferrer';link.download='';link.textContent='Baixar';link.addEventListener('click',downloadSpotifyExternal);row.append(link)}
   list.append(row);
  }
  panel.hidden=false;
@@ -96,7 +96,7 @@ async function prepareTrack(url, autoplay = false, fromAlbum = false, playlistLi
       const data = await response.json();
       if(collection){if(data?.kind===(isPlaylist?'playlist':'album')&&Array.isArray(data.tracks))return data;throw Object.assign(new Error(isPlaylist?'Playlist indisponível.':'Álbum indisponível.'),{retryable:false})}
       if (!data?.audio) throw Object.assign(new Error('Áudio indisponível.'), {retryable:true});
-      return {audio:data.audio,title:data.title||'Faixa preparada',artist:data.artist,durationLabel:data.durationLabel,album:data.album,cover:data.cover,releaseDate:data.releaseDate,trackNumber:data.trackNumber,explicit:data.explicit,spotifyUrl:data.spotifyUrl};
+      return {audio:data.audio,download:data.download,title:data.title||'Faixa preparada',artist:data.artist,durationLabel:data.durationLabel,album:data.album,cover:data.cover,releaseDate:data.releaseDate,trackNumber:data.trackNumber,explicit:data.explicit,spotifyUrl:data.spotifyUrl};
     }});
   if(collection){setTrackState(currentMusic?.kind==='spotify'?'ready':'idle');showAlbum(prepared);el('status').textContent=isPlaylist?'Playlist carregada.':'Álbum preparado.';return true}
   const knownCover=artwork()?.remember(url,prepared.cover)||artwork()?.remember(url,metadataHint?.cover)||artwork()?.get(url)||(currentMusic?.url===url?currentMusic.cover:'');
@@ -135,7 +135,8 @@ async function prepareTrack(url, autoplay = false, fromAlbum = false, playlistLi
     el('track-play').disabled = false;
     el('player').src = audio;
     syncTrackPlayer();
-    el('download').href = audio;
+    el('download').href = prepared.blob?audio:prepared.download||audio;
+    el('download').removeAttribute('target');
     el('result').hidden = false;
     el('status').textContent = 'Áudio pronto.';
     currentMusic={kind:'spotify',id:url,url,title,artist,cover:el('track-cover').getAttribute('src')||'',durationLabel:trackDurationHint};currentPrepared={id:url,blob:prepared.blob||null,audio:prepared.blob?null:prepared.audio};announceMusic();
@@ -352,3 +353,28 @@ syncMotion();
     }
   });
 }
+
+/* Same-origin tickets are native attachment downloads. For other provider URLs,
+   fetch only what the provider permits; a cross-origin download attribute alone is not reliable. */
+async function downloadSpotifyExternal(event){
+ const link=event.currentTarget,raw=link.getAttribute('href');
+ if(!raw||!/^https:\/\//i.test(raw))return;
+ event.preventDefault();if(link.getAttribute('aria-busy')==='true')return;
+ link.setAttribute('aria-busy','true');
+ const status=el('status');status.textContent='Recebendo arquivo…';
+ try{
+  const r=await fetch(raw,{credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(90000)});
+  const type=(r.headers.get('content-type')||'').split(';')[0].toLowerCase();
+  if(!r.ok||!(/^(?:audio\/|application\/(?:zip|x-zip-compressed)$)/).test(type)||!r.body){await r.body?.cancel();throw Error('Arquivo indisponível.');}
+  const limit=100*1048576;if(Number(r.headers.get('content-length')||0)>limit){await r.body.cancel();throw Error('Arquivo acima de 100 MiB.');}
+  const reader=r.body.getReader(),parts=[];let size=0;
+  try{for(;;){const {done,value}=await reader.read();if(done)break;size+=value.byteLength;if(size>limit){await reader.cancel();throw Error('Arquivo acima de 100 MiB.')}parts.push(value)}}finally{reader.releaseLock()}
+  if(!size)throw Error('Arquivo vazio.');
+  const ext=({'audio/mpeg':'mp3','audio/mp4':'m4a','audio/aac':'aac','audio/wav':'wav','audio/ogg':'ogg','audio/flac':'flac','audio/webm':'webm','application/zip':'zip','application/x-zip-compressed':'zip'})[type];
+  if(!ext)throw Error('Formato não reconhecido.');
+  const href=URL.createObjectURL(new Blob(parts,{type})),a=document.createElement('a');a.href=href;a.download='vimobr-spotify.'+ext;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(href),60000);status.textContent='Download solicitado.';
+ }catch(e){status.textContent='Não foi possível receber o arquivo. Prepare novamente.'}
+ finally{link.removeAttribute('aria-busy')}
+}
+el('download').addEventListener('click',downloadSpotifyExternal);
+el('spotify-album-archive').addEventListener('click',downloadSpotifyExternal);

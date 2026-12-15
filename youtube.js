@@ -28,21 +28,21 @@ form.addEventListener('vimo:prepare',async e=>{
   if(!r.ok){let data;try{data=await r.json()}catch{}throw Error(data?.error||'Não foi possível preparar o vídeo.')}
   let next;
   if((r.headers.get('content-type')||'').startsWith('video/mp4'))next={blob:await readMedia(r,'video',job),title:'Vídeo do YouTube'};
-  else{const d=await r.json();next={video:safeURL(d.video),audio:safeURL(d.audio),title:typeof d.title==='string'?d.title:'Mídia do YouTube',duration:d.duration};if(!next.video&&!next.audio)throw Error('Nenhuma mídia disponível.')}
+  else{const d=await r.json();next={video:safeURL(d.video),audio:safeURL(d.audio),videoDownload:d.videoDownload,audioDownload:d.audioDownload,title:typeof d.title==='string'?d.title:'Mídia do YouTube',duration:d.duration};if(!next.video&&!next.audio)throw Error('Nenhuma mídia disponível.')}
   if(!live(job))return;show(next);report('Mídia pronta. Escolha vídeo ou áudio.');
  }catch(e){if(live(job))report(e.message||'Falha ao preparar conteúdo.')}
  finally{finish(job)}
 });
-async function fetchMedia(url,kind,job){const r=await fetch(url,{credentials:'omit',referrerPolicy:'no-referrer',signal:job.c.signal});return readMedia(r,kind,job)}
+async function fetchMedia(url,kind,job,ticket){if(ticket&&ticket.startsWith('/api/youtube?ticket='))try{return await fetchMedia(ticket,kind,job)}catch(e){if(job.c.signal.aborted)throw e;}const r=await fetch(url,{credentials:'omit',referrerPolicy:'no-referrer',signal:job.c.signal});return readMedia(r,kind,job)}
 async function download(kind){
  if(!asset||current)return;const a=asset,job=start(kind);report(kind==='video'?'Preparando download…':'Preparando áudio…');open.hidden=true;
  try{
   let blob;
-  if(kind==='video'){blob=a.blob||await fetchMedia(a.video,'video',job);}
+  if(kind==='video'){blob=a.blob||await fetchMedia(a.video,'video',job,a.videoDownload);}
   else{
    if(mp3)blob=mp3;
    else{
-    const source=a.audio?await fetchMedia(a.audio,'audio',job):a.blob||await fetchMedia(a.video,'video',job);
+    const source=a.audio?await fetchMedia(a.audio,'audio',job,a.audioDownload):a.blob||await fetchMedia(a.video,'video',job,a.videoDownload);
     if(!live(job))return;
     if(source.type==='audio/mpeg')blob=source;
     else{

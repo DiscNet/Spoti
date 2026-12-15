@@ -1,3 +1,4 @@
+import {downloadTicket,requestedTicket,deliverDownload} from '../lib/media-download.js';
 import {featureAllowed} from '../server/account/admin-console.js';
 import {guardRequest} from '../lib/request-guard.js';
 import { tokitoFetch } from '../lib/tokito.js';
@@ -149,6 +150,7 @@ async function fetchTrackMetadata(url, key) {
 
 export default async function handler(req, res) {
  if(!await featureAllowed(req,res,'spotify'))return;
+ if(requestedTicket(req)!==null)return deliverDownload(req,res,'spotify');
  let rawBody;try{rawBody=typeof req.body==='string'?JSON.parse(req.body):req.body}catch{}
  const artwork=req.method==='POST'&&rawBody?.action==='artwork';
  if(!guardRequest(req,res,artwork?'spotify-artwork':'spotify'))return;
@@ -221,7 +223,7 @@ export default async function handler(req, res) {
     if(kind==='album'){
       const album=normalizeAlbum(data,key,url);
       if(!album)return res.status(502).json({error:'A Okarun não retornou faixas ou um arquivo de álbum reconhecido.',source:'okarun',retryable:false});
-      return res.json(album);
+      return res.json({...album,archiveDownload:downloadTicket('spotify',album.archive,'archive','vimobr-album'),tracks:album.tracks.map(t=>({...t,download:downloadTicket('spotify',t.audio,'audio',t.title)}))});
     }
     const normalized = normalizeSpotifyResponse(data, key);
     if (!normalized) {
@@ -234,7 +236,7 @@ export default async function handler(req, res) {
     const durationLabel = typeof durationValue === 'string' && /^\d{1,3}:\d{2}(?::\d{2})?$/.test(durationValue.trim()) ? durationValue.trim() : undefined;
     const ownMetadata=normalizeTrackMetadata(data,key),metadata=await metadataPromise;
     const cover=metadata.cover||ownMetadata.cover||(await publicTrackArtwork(url)).cover;
-    return res.json({ ...normalized, artist, durationLabel, ...ownMetadata, ...metadata, cover });
+    return res.json({ ...normalized, artist, durationLabel, ...ownMetadata, ...metadata, cover, download:downloadTicket('spotify',normalized.audio,'audio',normalized.title) });
   } catch (err) {
     console.warn('Okarun Spotify connection failed', { name: err?.name, region: process.env.VERCEL_REGION || 'local' });
     return res.status(502).json({ error: err?.name === 'TimeoutError' ? 'A Okarun demorou demais para responder.' : 'Não foi possível conectar à Okarun.', source: 'okarun' });

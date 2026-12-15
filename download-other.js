@@ -28,9 +28,9 @@ async function request(url,type,j){
  const r=await fetch('/api/tiktok',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({url,type}),cache:'no-store',signal:j.controller.signal});
  let d;try{d=await r.json()}catch{throw Error('Resposta inesperada do servidor.')}
  if(!r.ok)throw Error(d?.error||'Falha ao preparar a mídia.');
- const items=Array.isArray(d.items)?d.items.filter(x=>['video','image'].includes(x?.type)&&safe(x.url)).map(x=>({type:x.type,url:safe(x.url)})):[];
+ const items=Array.isArray(d.items)?d.items.filter(x=>['video','image'].includes(x?.type)&&safe(x.url)).map(x=>({type:x.type,url:safe(x.url),download:x.download||null})):[];
  const sound=safe(d.audio);if(!items.length&&!sound)throw Error('Nenhum arquivo reconhecido.');
- return {title:typeof d.title==='string'?d.title:'Publicação do TikTok',items,audio:sound,url};
+ return {title:typeof d.title==='string'?d.title:'Publicação do TikTok',items,audio:sound,audioDownload:d.audioDownload||null,url};
 }
 form.addEventListener('submit',async e=>{
  e.preventDefault();if(job)return;reset();const j=start('prepare');report('Preparando publicação…');
@@ -38,7 +38,9 @@ form.addEventListener('submit',async e=>{
  catch(e){if(live(j))report(e.message||'Não foi possível preparar o TikTok.')}finally{finish(j)}
 });
 cancel.addEventListener('click',stop);prev.addEventListener('click',()=>{if(!job&&index>0)show(index-1)});next.addEventListener('click',()=>{if(!job&&index+1<asset.items.length)show(index+1)});
-async function read(url,kind,j){
+async function read(url,kind,j,downloadURL){
+ if(downloadURL&&downloadURL.startsWith('/api/tiktok?ticket='))try{return await read(downloadURL,kind,j)}catch(e){if(j.controller.signal.aborted)throw e;}
+
  const r=await fetch(url,{credentials:'omit',referrerPolicy:'no-referrer',signal:j.controller.signal});
  const type=(r.headers.get('content-type')||'').split(';')[0].toLowerCase(),limit=(kind==='image'?20:100)*1048576;
  if(!r.ok||!types[type]||!type.startsWith(kind+'/')){await r.body?.cancel();throw Error('Formato de mídia indisponível.')}
@@ -51,16 +53,16 @@ function save(blob,name){const href=URL.createObjectURL(blob),a=document.createE
 function fallback(url){if(safe(url)){open.href=url;open.hidden=false}}
 download.addEventListener('click',async()=>{
  if(job||!active())return;const item=active(),j=start('download');report('Preparando download…');
- try{const blob=await read(item.url,item.type,j);if(!live(j))return;save(blob,'vimobr-tiktok-'+(index+1)+'.'+types[blob.type]);report('Download solicitado.')}
- catch(e){if(live(j)){report('Não foi possível baixar diretamente. Abra o arquivo para salvar.');fallback(item.url)}}finally{finish(j)}
+ try{const blob=await read(item.url,item.type,j,item.download);if(!live(j))return;save(blob,'vimobr-tiktok-'+(index+1)+'.'+types[blob.type]);report('Download solicitado.')}
+ catch(e){if(live(j)){report('Não foi possível receber o arquivo. Prepare a publicação novamente.');fallback(item.url)}}finally{finish(j)}
 });
 downloadAudio.addEventListener('click',async()=>{
  if(job||!asset)return;const a=asset,j=start('audio');report('Preparando áudio MP3…');
  try{
   if(!mp3){
    let sound=a.audio;
-   if(!sound){const out=await request(a.url,'audio',j);if(!live(j))return;sound=out.audio;if(sound)a.audio=sound;}
-   let blob;if(sound)blob=await read(sound,'audio',j);else{const video=a.items.find(x=>x.type==='video');if(!video)throw Error('A API não retornou áudio para esta publicação.');if(Number.isFinite(player.duration)&&player.duration>300)throw Error('A conversão local aceita vídeos de até 5 minutos.');blob=await read(video.url,'video',j);}
+   if(!sound){const out=await request(a.url,'audio',j);if(!live(j))return;sound=out.audio;if(sound){a.audio=sound;a.audioDownload=out.audioDownload;}}
+   let blob;if(sound)blob=await read(sound,'audio',j,a.audioDownload);else{const video=a.items.find(x=>x.type==='video');if(!video)throw Error('A API não retornou áudio para esta publicação.');if(Number.isFinite(player.duration)&&player.duration>300)throw Error('A conversão local aceita vídeos de até 5 minutos.');blob=await read(video.url,'video',j,video.download);}
    if(!live(j))return;
    if(blob.type!=='audio/mpeg'){const {extractAudio}=await import('/audio-extract.js');report('Convertendo para MP3 no dispositivo…');blob=await extractAudio(blob);}
    if(!live(j))return;mp3=blob;

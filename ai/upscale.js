@@ -1,3 +1,4 @@
+import {downloadTicket,requestedTicket,deliverDownload} from '../lib/media-download.js';
 import {guardRequest} from '../lib/request-guard.js';
 import {withTemporaryR2Image} from '../server/account/r2-temporary.js';
 import {lookup} from 'node:dns/promises';
@@ -44,6 +45,7 @@ function candidates(data){
   walk(data);return [...new Set(results)].slice(0,8)
 }
 export default async function handler(req,res){
+ if(requestedTicket(req)!==null)return deliverDownload(req,res,'upscale');
  if(!guardRequest(req,res,'upscale'))return;
   res.setHeader('Cache-Control','no-store');res.setHeader('X-Content-Type-Options','nosniff');
   if(req.method!=='POST'){res.setHeader('Allow','POST');return res.status(405).json({error:'Método inválido.'})}
@@ -73,7 +75,7 @@ export default async function handler(req,res){
     if(json?.status===false||json?.success===false||json?.error)return {status:502,json:{error:'Não foi possível concluir o upscale.'}};
     for(const raw of candidates(json)){
       if(raw===url||raw.includes(key)||raw.includes(encodeURIComponent(key)))continue;
-      const output=await publicURL(raw);if(output&&output!==url)return {status:200,json:{url:output}};
+      const output=await publicURL(raw);if(output&&output!==url)return {status:200,json:{url:output,download:downloadTicket('upscale',output,'image','vimobr-upscale')}};
     }
     console.warn('Okarun upscale response without recognized image',{fields:Object.keys(json||{}).slice(0,15).filter(k=>/^[a-zA-Z_][a-zA-Z0-9_]{0,40}$/.test(k))});
     return {status:502,json:{error:'A resposta não contém uma imagem ampliada reconhecida.'}};

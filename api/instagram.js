@@ -1,3 +1,4 @@
+import {downloadTicket,requestedTicket,deliverDownload} from '../lib/media-download.js';
 import {featureAllowed} from '../server/account/admin-console.js';
 import {guardRequest} from '../lib/request-guard.js';
 export function instagramUrl(value){
@@ -41,6 +42,7 @@ export function normalizeInstagram(data,key){
 }
 export default async function handler(req,res){
  if(!await featureAllowed(req,res,'instagram'))return;
+ if(requestedTicket(req)!==null)return deliverDownload(req,res,'instagram');
  if(!guardRequest(req,res,'instagram'))return;
  res.setHeader('Cache-Control','no-store');res.setHeader('X-Content-Type-Options','nosniff');
  if(req.method!=='POST'){res.setHeader('Allow','POST');return res.status(405).json({error:'Método inválido.'})}
@@ -57,6 +59,6 @@ export default async function handler(req,res){
   try{for(;;){const {done,value}=await reader.read();if(done)break;size+=value.byteLength;if(size>2000000){await reader.cancel();throw Error('TOO_LARGE')}chunks.push(Buffer.from(value));}}finally{reader.releaseLock()}
   let data;try{data=JSON.parse(Buffer.concat(chunks,size).toString('utf8'))}catch{return res.status(502).json({error:'A Okarun não retornou JSON válido.'})}
   const result=normalizeInstagram(data,key);if(!result){console.warn('Okarun Instagram unsupported response',{fields:Object.keys(data||{}).slice(0,15).filter(k=>/^[a-zA-Z_][a-zA-Z0-9_]{0,40}$/.test(k))});return res.status(502).json({error:'Nenhuma foto ou vídeo disponível em formato reconhecido.'})}
-  return res.json(result);
+  return res.json({...result,items:result.items.map(item=>({...item,download:downloadTicket('instagram',item.url,item.type,item.name),alternativeDownload:downloadTicket('instagram',item.alternative,item.type,item.name)}))});
  }catch(e){console.warn('Okarun Instagram failure',{name:e?.name});return res.status(502).json({error:e.name==='TimeoutError'?'O serviço demorou demais para responder.':'Não foi possível conectar à Okarun.'})}
 }

@@ -1,3 +1,4 @@
+import {downloadTicket,requestedTicket,deliverDownload} from '../lib/media-download.js';
 import {featureAllowed} from '../server/account/admin-console.js';
 import {guardRequest} from '../lib/request-guard.js';
 import {streamVideo} from '../lib/video-stream.js';
@@ -71,6 +72,7 @@ export async function normalizeYouTube(data,key,validate=mediaURL){
 }
 export default async function handler(req,res){
  if(!await featureAllowed(req,res,'youtube'))return;
+ if(requestedTicket(req)!==null)return deliverDownload(req,res,'youtube');
  if(!guardRequest(req,res,'youtube'))return;
  res.setHeader('Cache-Control','no-store');res.setHeader('X-Content-Type-Options','nosniff');
  if(req.method!=='POST'){res.setHeader('Allow','POST');return res.status(405).json({error:'Método inválido.'})}
@@ -88,6 +90,6 @@ export default async function handler(req,res){
   let data;try{data=JSON.parse(Buffer.concat(parts,size).toString('utf8'))}catch{return res.status(502).json({error:'A Okarun não retornou JSON ou MP4 reconhecido.'})}
   const result=await normalizeYouTube(data,key);
   if(!result){console.warn('Okarun YouTube response',{fields:Object.keys(data||{}).filter(k=>/^[A-Za-z_][A-Za-z0-9_]{0,40}$/.test(k)).slice(0,20)});return res.status(502).json({error:'A resposta não contém um link de mídia reconhecido.'})}
-  return res.json(result);
+  return res.json({...result,videoDownload:downloadTicket('youtube',result.video,'video','vimobr-youtube'),audioDownload:downloadTicket('youtube',result.audio,'audio','vimobr-youtube')});
  }catch(e){console.warn('Okarun YouTube failure',{name:e?.name});if(res.headersSent||res.destroyed){if(!res.destroyed)res.destroy();return}return res.status(502).json({error:e.name==='TimeoutError'?'O serviço demorou demais para responder.':'Não foi possível conectar à Okarun.'})}
 }

@@ -99,7 +99,7 @@ form.addEventListener('submit',e=>{e.preventDefault();prepare(input.value.trim()
 retry.addEventListener('click',()=>{if(failedUrl)prepare(failedUrl);});
 input.addEventListener('input',()=>{input.removeAttribute('aria-invalid');failedUrl=null;retry.hidden=true;status.textContent='';});
 async function receiveMedia(item,onProgress=()=>{}){
- for(const url of [...new Set([item.url,item.alternative].filter(Boolean))]){
+ for(const url of [...new Set([item.download,item.alternativeDownload,item.url,item.alternative].filter(Boolean))]){
   try{
    const r=await fetch(url,{credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(45000)});
    const type=(r.headers.get('content-type')||'').split(';')[0].toLowerCase();
@@ -111,13 +111,13 @@ async function receiveMedia(item,onProgress=()=>{}){
    if(!size)continue;return {blob:new Blob(parts,{type}),ext:type==='image/jpeg'?'jpg':type.split('/')[1]};
   }catch{}
  }
- throw Error('O servidor não permite o download direto no navegador. Abra a mídia para salvar.');
+ throw Error('Não foi possível receber o arquivo. Prepare a mídia novamente.');
 }
 download.addEventListener('click',async e=>{
  if(!active)return;e.preventDefault();if(downloading)return;downloading=true;download.setAttribute('aria-busy','true');
  const item=active,version=generation;let temporary;
  try{
-  const out=await receiveMedia(item);if(version!==generation)return;
+  const out=await receiveMedia(item,(received,expected)=>{if(version===generation)status.textContent='Recebendo '+(received/1048576).toFixed(1)+' MiB'+(expected?' de '+(expected/1048576).toFixed(1)+' MiB':'')+'…'});if(version!==generation)return;
   temporary=URL.createObjectURL(out.blob);const a=document.createElement('a');a.href=temporary;a.download=(item.name||'spoti-instagram').replace(/\.[a-z0-9]{1,8}$/i,'')+'.'+out.ext;document.body.append(a);a.click();a.remove();
   const saved=temporary;setTimeout(()=>URL.revokeObjectURL(saved),60000);temporary=null;status.textContent='Download solicitado.';
  }catch(e){if(version===generation){status.textContent=e.message;el('insta-open').hidden=false;}}
