@@ -41,7 +41,7 @@
       if(typeof data.city!=='string'||!data.city||!Number.isFinite(data.temperature)||!Number.isInteger(data.code))throw Error('invalid data');
       const [description,type]=condition(data.code,data.isDay);
       value.textContent=Math.round(data.temperature)+'°C';
-      label.textContent=data.city+' · '+description;
+      label.textContent=data.city+', '+description;
       label.title=label.textContent;
       icon.innerHTML=paths[type];
       lastSuccess=Date.now();
@@ -49,7 +49,7 @@
       if(!allowed())return;
       if(!lastSuccess||Date.now()-lastSuccess>30*60*1000){
         value.textContent='--°';label.textContent='Clima indisponível';label.removeAttribute('title');icon.innerHTML=paths.cloud;
-      }else label.textContent=(label.title||'Clima local')+' · Desatualizado';
+      }else label.textContent=(label.title||'Clima local')+' (desatualizado)';
     }finally{clearTimeout(timeout);busy=false;weatherController=null;}
   }
   tick();

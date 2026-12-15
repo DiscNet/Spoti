@@ -15,7 +15,7 @@ function open(selected){
 window.addEventListener('message',e=>{if(!frame||e.source!==frame.contentWindow||e.origin!==location.origin||!e.data||e.data.arcade!==true)return;
  if(e.data.type==='frame-ready'&&rom){frame.contentWindow.postMessage({arcade:true,type:'rom',file:rom,system},location.origin)}
  if(e.data.type==='ready'){clearTimeout(timeout);report('Emulador pronto. Pressione Start para jogar.')}
- if(e.data.type==='started'){clearTimeout(timeout);report('Jogo em execução · use os controles do emulador.')}
+ if(e.data.type==='started'){clearTimeout(timeout);report('Jogo em execução. Use os controles do emulador.')}
  if(e.data.type==='error'){clearTimeout(timeout);report('Não foi possível iniciar o emulador. Confira a ROM e a conexão.')}
  if(e.data.type==='exit')close();
 });

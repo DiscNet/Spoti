@@ -12,13 +12,13 @@ async function inspect(file){if(!types[file.type]||!file.size||file.size>4000000
 function switchSource(mode){if(controller)return;source=mode;el('upscale-file-panel').hidden=mode!=='file';el('upscale-url-panel').hidden=mode!=='url';fileTab.setAttribute('aria-pressed',String(mode==='file'));urlTab.setAttribute('aria-pressed',String(mode==='url'));input.disabled=mode!=='url';input.required=mode==='url';fileInput.required=false;}
 fileTab.addEventListener('click',()=>switchSource('file'));urlTab.addEventListener('click',()=>switchSource('url'));
 async function chooseFile(file){
- const version=++fileSerial;selected=null;if(originalUrl)URL.revokeObjectURL(originalUrl);originalUrl=null;original.hidden=true;original.removeAttribute('src');el('upscale-file-name').textContent='Selecionar imagem';el('upscale-file-info').textContent='PNG, JPG ou WebP · até 3 MB';
+ const version=++fileSerial;selected=null;if(originalUrl)URL.revokeObjectURL(originalUrl);originalUrl=null;original.hidden=true;original.removeAttribute('src');el('upscale-file-name').textContent='Selecionar imagem';el('upscale-file-info').textContent='PNG, JPG ou WebP de até 3 MB';
  if(!file)return;
  try{
   if(!types[file.type]||file.size>3000000||!file.size)throw Error('Escolha PNG, JPG ou WebP de até 3 MB.');
   const dimensions=await inspect(file);if(version!==fileSerial)return;
   selected=file;originalUrl=URL.createObjectURL(file);original.src=originalUrl;original.hidden=false;
-  el('upscale-file-name').textContent=file.name;el('upscale-file-info').textContent=dimensions.join(' × ')+' · '+(file.size/1000000).toFixed(2)+' MB';report('Imagem selecionada. Escolha a escala.');
+  el('upscale-file-name').textContent=file.name;el('upscale-file-info').textContent=dimensions.join(' × ')+', '+(file.size/1000000).toFixed(2)+' MB';report('Imagem selecionada. Escolha a escala.');
  }catch(e){if(version===fileSerial)report(e.message||'Não foi possível abrir o arquivo.')}
 }
 fileInput.addEventListener('change',()=>chooseFile(fileInput.files[0]));
@@ -48,7 +48,7 @@ form.addEventListener('submit',async e=>{
   if(id!==serial||c.signal.aborted)return;
   if(!next&&!remote)throw Error('Resultado indisponível.');
   clear();blob=next;external=remote;
-  if(blob){objectUrl=URL.createObjectURL(blob);image.src=objectUrl;download.href=objectUrl;download.download='vimobr-upscale.'+types[blob.type];download.textContent='Baixar imagem ↓';meta.textContent=dimensions.join(' × ')+' · '+scale+'× solicitado';}
+  if(blob){objectUrl=URL.createObjectURL(blob);image.src=objectUrl;download.href=objectUrl;download.download='vimobr-upscale.'+types[blob.type];download.textContent='Baixar imagem ↓';meta.textContent=dimensions.join(' × ')+', '+scale+'× solicitado';}
   else{image.src=external;download.href=external;download.removeAttribute('download');download.textContent='Abrir imagem ↗';meta.textContent=scale+'× solicitado';}
   image.hidden=false;el('upscale-empty').hidden=true;actions.hidden=false;
   report(blob?'Imagem pronta. Baixe ou abra no editor.':'Imagem pronta por link externo. Se a prévia não carregar, abra o resultado. A edição depende da permissão do servidor.');

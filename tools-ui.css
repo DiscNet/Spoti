@@ -1243,3 +1243,9 @@ body.vimo-workspace {
 @media (min-width:941px), (min-width:761px) and (min-height:541px){#vimo-side-menu .work-appearance{display:none!important}#vimo-side-menu .side-footer{display:none}}
 
 #work-main .shazam-send-info{margin:5px 0;color:var(--muted);font-size:12px;line-height:1.4}
+
+/* Utility hierarchy: real headings and controls, no ornamental overlines. */
+#work-main .work-source[hidden]{display:none!important}
+#work-main .console-index{justify-content:flex-end}
+#work-main .lab-heading>div{min-width:0}
+#work-main .lab-heading h1{margin-block-start:0}

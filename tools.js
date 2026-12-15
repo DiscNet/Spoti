@@ -61,7 +61,7 @@ function showMedia(i){
  resetAudio();index=i;active=items[i];previewFallback=false;
  player.pause();player.removeAttribute('src');player.load();photo.removeAttribute('src');
  player.hidden=active.type!=='video';photo.hidden=active.type!=='image';extractButton.hidden=active.type!=='video';
- el('insta-title').textContent=(items.length>1?'Carrossel · ':'')+(active.type==='video'?'Vídeo':'Imagem');
+ el('insta-title').textContent=(active.type==='video'?'Vídeo':'Imagem')+(items.length>1?' do carrossel':'');
  nav.hidden=items.length<2;el('insta-media-index').textContent=(i+1)+' / '+items.length;el('insta-prev').disabled=i===0;el('insta-next').disabled=i===items.length-1;
  download.href=active.url;download.download=active.name||'spoti-instagram';download.lastChild.textContent=active.type==='video'?' Baixar vídeo':' Baixar imagem';
  el('insta-open').href=active.alternative||active.url;el('insta-open').textContent='Abrir mídia ↗';el('insta-open').hidden=true;

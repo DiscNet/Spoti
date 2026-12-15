@@ -72,3 +72,7 @@ html[data-motion=paused] #panel-liquid-glass-lab *{transition:none!important}
 #panel-liquid-glass-lab .lg-shape-grid button:active{transform:scale(.96)}
 @media(max-width:820px){.lg-shape-grid{grid-template-columns:repeat(4,minmax(0,1fr))}#panel-liquid-glass-lab .lg-shape-grid button{min-height:60px;font-size:10px}}
 @media(max-width:350px){.lg-shape-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* Remove the dead space previously occupied by the overline and version ornament. */
+#panel-liquid-glass-lab .lg-heading h2{margin-block-start:0}
+#panel-liquid-glass-lab .lg-copy-main{gap:4px}

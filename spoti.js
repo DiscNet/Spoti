@@ -38,7 +38,7 @@ function showAlbum(data){
  list.setAttribute('aria-label',playlist?'Faixas da playlist':'Faixas do álbum');
  list.replaceChildren();cover.hidden=true;cover.removeAttribute('src');
  el('spotify-album-title').textContent=data.title||(playlist?'Playlist do Spotify':'Álbum do Spotify');
- el('spotify-album-meta').textContent=[data.artist,(data.totalTracks??data.tracks.length)+' faixa(s)'].filter(Boolean).join(' · ');
+ el('spotify-album-meta').textContent=[data.artist,(data.totalTracks??data.tracks.length)+' faixa(s)'].filter(Boolean).join(', ');
  el('spotify-album-source').href=data.spotifyUrl;
  if(data.cover){cover.src=data.cover;cover.hidden=false}
  archive.hidden=playlist||!data.archive;archive.removeAttribute('href');if(!playlist&&data.archive)archive.href=data.archive;
@@ -55,7 +55,7 @@ function showAlbum(data){
   if(known)putCover(known);else if(t.url)artwork()?.observe(tile,t.url,value=>{if(tile.isConnected)putCover(value)});
   const copy=document.createElement('div');copy.className='spotify-album-copy';
   const name=document.createElement('strong');name.textContent=t.title;
-  const meta=document.createElement('small');meta.textContent=[t.artist,t.durationLabel].filter(Boolean).join(' · ');copy.append(name,meta);row.append(n,tile,copy);
+  const meta=document.createElement('small');meta.textContent=[t.artist,t.durationLabel].filter(Boolean).join(', ');copy.append(name,meta);row.append(n,tile,copy);
   if(t.url){const play=document.createElement('button');play.type='button';play.textContent='Reproduzir';play.className='spotify-album-action';play.addEventListener('click',()=>{if(el('submit').disabled)return;el('url').value=t.url;prepareTrack(t.url,true,true,20,t)});row.append(play)}
   if(t.audio){const link=document.createElement('a');link.className='spotify-album-action';link.href=t.audio;link.target='_blank';link.rel='noopener noreferrer';link.download='';link.textContent='Baixar';row.append(link)}
   list.append(row);
