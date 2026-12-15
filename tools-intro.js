@@ -1,4 +1,4 @@
-/* One-shot workspace entrance. No navigation interception, loading screen or frame loop. */
+/* One owner of initial visual motion. Never animate the workspace after first paint. */
 (()=>{
  'use strict';
  const root=document.documentElement;
@@ -8,19 +8,19 @@
  if(paused||reduced.matches||document.hidden||root.dataset.devMotion==='off')return;
  const nav=performance.getEntriesByType('navigation')[0];
  if(nav?.type==='back_forward')return;
- // Deep links never animate the default Spotify panel while the selected tool is restored.
+ // A deep link can replace the initial panel during deferred initialization.
+ // Do not animate a panel that is about to be replaced.
  const selected=new URLSearchParams(location.search).get('tool');
- root.dataset.toolsIntro=selected&&selected!=='spotify'?'header':'full';
- let timer=0,finished=false;
+ if(selected&&selected!=='spotify')return;
+ root.dataset.toolsIntro='full';
+ let timer=0,finished=false,ready=false;
  function finish(){if(finished)return;finished=true;delete root.dataset.toolsIntro;clearTimeout(timer)}
- function arm(){if(!finished)timer=setTimeout(finish,1550)}
+ function arm(){ready=true;if(!finished)timer=setTimeout(finish,720)}
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',arm,{once:true});
  else arm();
- // A visitor can use the controls immediately. The intro never owns input or focus.
- document.addEventListener('pointerdown',finish,{capture:true,passive:true});
- document.addEventListener('keydown',finish,{capture:true});
- document.addEventListener('focusin',finish,{capture:true});
- document.addEventListener('spoti:tool',finish);
+ // The header and form stay stationary and usable. Do not interrupt an
+ // unrelated animation just because the user taps or scrolls.
+ document.addEventListener('spoti:tool',()=>{if(ready||window.SpotiNavigation?.current()!=='spotify')finish()});
  document.addEventListener('spoti:motion',()=>{if(root.dataset.motion==='paused'||root.dataset.devMotion==='off')finish()});
  document.addEventListener('visibilitychange',()=>{if(document.hidden)finish()});
  reduced.addEventListener?.('change',()=>{if(reduced.matches)finish()});

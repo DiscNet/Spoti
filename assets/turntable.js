@@ -19,9 +19,9 @@ function startTurntable() {
   const root = document.documentElement;
   const pose = { x: 0, y: 0, arm: 7 };
   const record = { angle: 0 };
-  let visible = false, running = false, introduced = false;
+  let visible = false, running = false;
   let speed = 0, target = 0, dragging = null, armTarget = 7;
-  let pressing, requestedPressing = false, intro, lastDraw = -Infinity;
+  let pressing, requestedPressing = false, lastDraw = -Infinity;
 
   const animate = () => visible && root.dataset.motion === 'playing' && !reduced.matches && !document.hidden;
   const playing = () => !player.paused && !player.ended && !player.error;
@@ -90,13 +90,12 @@ function startTurntable() {
     const on = playing();
     art.toggleAttribute('data-playing', on);
     cueArm();
-    // 33 1/3 rpm in playback. At rest only the initial reveal and touch
-    // gestures move the record. The ticker is detached as soon as it stops.
+    // 33 1/3 rpm in playback. At rest only touch gestures move the record.
+    // The page intro is owned by CSS; the ticker stops when the record settles.
     target = on ? 200 : root.dataset.track === 'preparing' ? 62 : 0;
     if (!animate()) {
       stop();
       dragging = null;
-      intro?.progress(1);
       gsap.killTweensOf(record);
       tiltX.tween.pause();
       tiltY.tween.pause();
@@ -113,11 +112,7 @@ function startTurntable() {
     if (target > 0) {
       start();
       loadPressing();
-    } else if (!introduced && !navigator.connection?.saveData) {
-      record.angle = -148;
-      gsap.to(record, { angle: 0, duration: 2.55, ease: 'power3.out', onUpdate: paintRecord });
     }
-    introduced = true;
   }
 
   const tiltX = gsap.quickTo(pose, 'x', { duration: .47, ease: 'power2.out', onUpdate: paintTilt });
@@ -190,13 +185,7 @@ function startTurntable() {
     sync();
   });
   observer.observe(art);
-  if (!reduced.matches && root.dataset.motion === 'playing' && performance.now() < 1800 && !art.parentElement.hidden) {
-    intro = gsap.timeline({ defaults: { ease: 'power2.out', clearProps: 'opacity,transform' } });
-    intro.from(art, { y: 11, opacity: .7, duration: .72 }, 0)
-      .from('#hero-title span', { y: 8, opacity: .74, duration: .46 }, .06)
-      .from(['#panel-spotify .intro', '#form'], { y: 6, opacity: .8, duration: .42, stagger: .07 }, .12)
-      .from('.studio-explore', { y: 7, opacity: .72, duration: .44 }, .21);
-  }
+
 }
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', startTurntable, { once: true });
 else startTurntable();
