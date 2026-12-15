@@ -1,0 +1,39 @@
+/* VimoBR — Studio ignition. Existing artwork and typography become the intro.
+   Only opacity and individual transforms are animated; no animated filters, layout,
+   extra canvases, or full-screen layers. Final styles remain owned by the workspace. */
+@media(prefers-reduced-motion:no-preference){
+ html[data-tools-intro] .vimo-workspace{--intro-ease:cubic-bezier(.36,.02,.22,1);--intro-art-x:clamp(70px,16vw,210px)}
+ html[data-tools-intro] #studio-header .studio-topbar .mast{animation:studio-ignition-nav 820ms var(--intro-ease) backwards}
+ html[data-tools-intro] #studio-header .header-glass-content{animation:studio-ignition-nav 950ms 65ms var(--intro-ease) backwards}
+ /* The existing title, search form, and source label assemble at different depths. */
+ html[data-tools-intro=full] #work-main #panel-spotify:not([hidden])>.task>.work-source{animation:studio-ignition-source 850ms 55ms var(--intro-ease) backwards}
+ html[data-tools-intro=full] #work-main #panel-spotify:not([hidden])>.task>h1{animation:studio-ignition-title 1120ms 80ms var(--intro-ease) backwards}
+ html[data-tools-intro=full] #work-main #panel-spotify:not([hidden])>.task>:is(.intro,#form){animation:studio-ignition-controls 1040ms 135ms var(--intro-ease) backwards}
+ /* The assembled record player keeps its internal drag, playback and rotation transforms. */
+ html[data-tools-intro=full] #work-main #panel-spotify:not([hidden]) .deck{animation:studio-ignition-deck 1420ms 45ms var(--intro-ease) backwards;transform-origin:50% 65%}
+ html[data-tools-intro=full] #work-main #panel-spotify:not([hidden]) .studio-halo{animation:studio-ignition-halo 1250ms var(--intro-ease) backwards}
+ html[data-tools-intro=full] #work-main #panel-spotify:not([hidden])>.studio-explore{animation:studio-ignition-controls 1050ms 180ms var(--intro-ease) backwards}
+ @keyframes studio-ignition-nav{from{opacity:.35;translate:0 -13px}to{opacity:1;translate:0 0}}
+ @keyframes studio-ignition-source{from{opacity:.28;translate:-12px 0}to{opacity:1;translate:0 0}}
+ @keyframes studio-ignition-title{from{opacity:.18;translate:0 26px;scale:.985}to{opacity:1;translate:0 0;scale:1}}
+ @keyframes studio-ignition-controls{from{opacity:.28;translate:0 18px}to{opacity:1;translate:0 0}}
+ @keyframes studio-ignition-deck{
+  from{opacity:.12;translate:var(--intro-art-x) 24px;rotate:4deg;scale:.9}
+  to{opacity:1;translate:0 0;rotate:0deg;scale:1}
+ }
+ @keyframes studio-ignition-halo{from{opacity:.14;scale:.88}to{opacity:.76;scale:1}}
+ /* Mobile: at most five independently moving regions, no animated halo or rotated
+    raster layers. The whole copy group uses a single compositor animation. */
+ @media(max-width:760px),(pointer:coarse){
+  html[data-tools-intro] .vimo-workspace{--intro-art-x:clamp(46px,21vw,95px)}
+  html[data-tools-intro=full] #work-main #panel-spotify:not([hidden])>.task>:is(.work-source,h1,.intro,#form){animation:none}
+  html[data-tools-intro=full] #work-main #panel-spotify:not([hidden])>.task{animation:studio-ignition-title 1040ms 65ms var(--intro-ease) backwards}
+  html[data-tools-intro=full] #work-main #panel-spotify:not([hidden]) .deck{animation-name:studio-ignition-deck-mobile;animation-duration:1280ms}
+  html[data-tools-intro=full] #work-main #panel-spotify:not([hidden]) .studio-halo{animation:none}
+  @keyframes studio-ignition-deck-mobile{from{opacity:.15;translate:var(--intro-art-x) 18px;scale:.94}to{opacity:1;translate:0 0;scale:1}}
+ }
+}
+@media(prefers-reduced-motion:reduce){
+ html[data-tools-intro] #studio-header :is(.mast,.header-glass-content),
+ html[data-tools-intro] #panel-spotify :is(.task,.work-source,h1,.intro,#form,.deck,.studio-halo,.studio-explore){animation:none!important}
+}
