@@ -4,6 +4,15 @@
   if(!clock||!value||!label||!icon)return;
   const formatter=new Intl.DateTimeFormat('pt-BR',{timeZone:'America/Sao_Paulo',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
   const date=document.getElementById('brasilia-date');
+  const city=document.getElementById('weather-city'),updated=document.getElementById('utility-weather-updated'),permission=document.getElementById('utility-weather-permission');
+  const weather=icon.closest('.context-weather'),utility=document.querySelector('.studio-utilities'),network=document.getElementById('utility-network-state');
+  const localTime=new Intl.DateTimeFormat('pt-BR',{hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
+  function syncNetwork(){if(!network)return;const connected=navigator.onLine;network.textContent=connected?'Online':'Sem conexão';network.closest('.utility-network').dataset.connection=connected?'online':'offline';}
+  syncNetwork();window.addEventListener('online',syncNetwork);window.addEventListener('offline',syncNetwork);
+  if(utility){
+    document.addEventListener('pointerdown',e=>{if(utility.open&&!utility.contains(e.target)&&!e.target.closest?.('.privacy-banner'))utility.open=false;});
+    document.addEventListener('keydown',e=>{if(e.key==='Escape'&&utility.open&&!e.defaultPrevented&&document.querySelector('.privacy-banner')?.hidden!==false){utility.open=false;utility.querySelector('summary')?.focus();}});
+  }
   const dateFormat=new Intl.DateTimeFormat('pt-BR',{timeZone:'America/Sao_Paulo',weekday:'short',day:'numeric',month:'short'});
   function tick(){const now=new Date();clock.textContent=formatter.format(now);clock.dateTime=now.toISOString();if(date)date.textContent=dateFormat.format(now);}
   const paths={
@@ -29,10 +38,10 @@
 }
   let busy=false,lastAttempt=0,lastSuccess=0,weatherController=null;
   const allowed=()=>window.SpotiPrivacy?.allows("weather")===true;
-  function resetWeather(){weatherController?.abort();lastSuccess=0;lastAttempt=0;value.textContent="--°";label.textContent="Clima opcional";label.removeAttribute("title");icon.innerHTML=paths.cloud;}
+  function resetWeather(){weatherController?.abort();lastSuccess=0;lastAttempt=0;value.textContent="--°";label.textContent="Localização desativada";label.removeAttribute("title");icon.innerHTML=paths.cloud;if(city)city.textContent="Clima local";if(updated){updated.hidden=true;updated.textContent='';}if(permission)permission.hidden=false;if(weather)weather.dataset.condition='unavailable';}
   async function updateWeather(){
     if(!allowed()||busy||document.hidden)return;
-    busy=true;lastAttempt=Date.now();
+    busy=true;lastAttempt=Date.now();if(permission)permission.hidden=true;if(!lastSuccess){label.textContent='Buscando clima…';if(city)city.textContent='Clima local';}
     const controller=weatherController=new AbortController(),timeout=setTimeout(()=>controller.abort(),10000);
     try{
       const response=await fetch('/api/weather',{cache:'no-store',signal:controller.signal});
@@ -41,14 +50,15 @@
       if(typeof data.city!=='string'||!data.city||!Number.isFinite(data.temperature)||!Number.isInteger(data.code))throw Error('invalid data');
       const [description,type]=condition(data.code,data.isDay);
       value.textContent=Math.round(data.temperature)+'°C';
-      label.textContent=data.city+', '+description;
+      label.textContent=city?description:data.city+', '+description;
+      if(city){city.textContent=data.city;city.title=data.city;}
       label.title=label.textContent;
-      icon.innerHTML=paths[type];
-      lastSuccess=Date.now();
+      icon.innerHTML=paths[type];if(weather)weather.dataset.condition=type;
+      lastSuccess=Date.now();if(updated){updated.textContent='Atualizado às '+localTime.format(new Date(lastSuccess));updated.hidden=false;}
     }catch{
       if(!allowed())return;
       if(!lastSuccess||Date.now()-lastSuccess>30*60*1000){
-        value.textContent='--°';label.textContent='Clima indisponível';label.removeAttribute('title');icon.innerHTML=paths.cloud;
+        value.textContent='--°';label.textContent='Clima indisponível';label.removeAttribute('title');icon.innerHTML=paths.cloud;if(city){city.textContent='Clima local';city.removeAttribute('title');}if(updated)updated.hidden=true;if(weather)weather.dataset.condition='unavailable';
       }else label.textContent=(label.title||'Clima local')+' (desatualizado)';
     }finally{clearTimeout(timeout);busy=false;weatherController=null;}
   }
