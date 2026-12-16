@@ -1,0 +1,73 @@
+/* Homepage polish layer. Loaded after the art-direction styles; adds objects and
+   finite, restrained motion without touching the hero or the existing engines. */
+
+/* Reading progress: a hairline in the brand colors, only where scroll timelines exist. */
+.vimo-home .home-progress{position:fixed;inset:0 0 auto;height:2px;z-index:60;pointer-events:none;display:none;
+ background:linear-gradient(90deg,#7d39eb,#bba0ff 62%,#c6ff33);transform-origin:0 50%;transform:scaleX(0)}
+@supports (animation-timeline:scroll()){
+ @media(prefers-reduced-motion:no-preference){
+  .vimo-home .home-progress{display:block;animation:home-progress linear both;animation-timeline:scroll(root)}
+ }
+}
+@keyframes home-progress{to{transform:scaleX(1)}}
+
+/* Resources: each category gets its own glyph tile and a light line that draws on hover. */
+.vimo-home #recursos .feature{--glyph:clamp(42px,4.2vw,54px);--glyph-gap:clamp(12px,1.5vw,18px);position:relative}
+.vimo-home #recursos .feature-title{display:inline-flex;align-items:center;gap:var(--glyph-gap);min-width:0}
+.vimo-home #recursos .feature-glyph{flex:none;width:var(--glyph);height:var(--glyph);padding:calc(var(--glyph)*.25);box-sizing:border-box;
+ border:1px solid #ffffff24;border-radius:13px;background:linear-gradient(150deg,#7d39eb4d,#7d39eb12);color:#bba0ff;
+ fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;
+ transition:background-color .3s,color .3s,border-color .3s,transform .45s var(--ease)}
+/* The audio row no longer carries a full-bleed illustration; its glyph sits in the flow. */
+.vimo-home #recursos .feature-audio .feature-glyph{position:relative;inset:auto}
+.vimo-home #recursos .home-features .feature p{margin-left:calc(var(--glyph) + var(--glyph-gap));margin-top:2px}
+.vimo-home #recursos .feature::after{content:"";position:absolute;inset:auto 0 0;height:1px;pointer-events:none;
+ background:linear-gradient(90deg,#7d39eb,#bba0ff 55%,#c6ff33);transform:scaleX(0);transform-origin:0 50%;transition:transform .55s var(--ease)}
+.vimo-home #recursos .feature:focus-visible::after{transform:scaleX(1)}
+@media(hover:hover) and (pointer:fine){
+ .vimo-home #recursos .feature:hover::after{transform:scaleX(1)}
+ .vimo-home #recursos .feature:hover .feature-glyph{background-color:#7d39eb;color:#fff;border-color:transparent;transform:rotate(-6deg) scale(1.04)}
+}
+.vimo-home #recursos .feature:active .feature-glyph{background-color:#7d39eb;color:#fff;border-color:transparent}
+
+/* Tool ticker: the working tools, passing once per loop between two sections. */
+.vimo-home .home-ticker{overflow:hidden;background:#000;color:#b6b6b6;border-top:1px solid #ffffff26;padding-block:clamp(13px,1.6vw,18px);
+ -webkit-mask-image:linear-gradient(90deg,transparent,#000 10%,#000 90%,transparent);mask-image:linear-gradient(90deg,transparent,#000 10%,#000 90%,transparent)}
+.vimo-home .home-ticker-track{display:flex;width:max-content}
+.vimo-home .home-ticker-track span{display:inline-flex;align-items:center;gap:clamp(18px,2.4vw,30px);padding-right:clamp(18px,2.4vw,30px);
+ font-size:clamp(14px,1.3vw,17px);font-weight:550;letter-spacing:-.02em;white-space:nowrap}
+.vimo-home .home-ticker-track span::after{content:"";width:6px;height:6px;border-radius:50%;background:#7d39eb;flex:none}
+.vimo-home .home-ticker-track span:nth-child(3n)::after{background:#c6ff33}
+.vimo-home .home-ticker-track span:nth-child(even){font-family:var(--serif);font-style:italic;font-weight:400;font-size:1.22em;color:#bba0ff;letter-spacing:0}
+@media(prefers-reduced-motion:no-preference){
+ .vimo-home .home-ticker-track{animation:home-ticker 46s linear infinite}
+ html[data-home-scrolling] .vimo-home .home-ticker-track{animation-play-state:paused}
+}
+@keyframes home-ticker{to{transform:translate3d(-50%,0,0)}}
+@media(forced-colors:active){.vimo-home .home-ticker{display:none}}
+
+/* Downloads: a soft light follows the pointer inside each card. */
+@media(hover:hover) and (pointer:fine){
+ .vimo-home .download-platform{position:relative;overflow:hidden}
+ .vimo-home .download-platform::before{content:"";position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .35s;
+  background:radial-gradient(300px circle at var(--mx,50%) var(--my,50%),#7d39eb47,transparent 70%)}
+ .vimo-home .download-platform:hover::before{opacity:1}
+ .vimo-home .download-platform-link{position:relative;z-index:1}
+}
+
+/* Showcase: violet light behind the heading and under the comparison. */
+.vimo-home .home-showcase{background-image:radial-gradient(60% 460px at 88% 0,#7d39eb33,transparent 72%),radial-gradient(45% 340px at 0 48%,#7d39eb1a,transparent 70%)}
+.vimo-home .showcase-comparison{box-shadow:0 40px 120px -60px #7d39ebb3}
+.vimo-home .showcase-tool figure{overflow:hidden}
+.vimo-home .showcase-tool figure img{transition:transform .6s var(--ease)}
+@media(hover:hover) and (pointer:fine){.vimo-home .showcase-tool:hover figure img{transform:scale(1.035)}}
+
+/* Team: with no announced collaborators, the empty panel gives way to the main card. */
+.vimo-home .team-layout:has(#team-empty:not([hidden])){grid-template-columns:minmax(0,1fr)}
+.vimo-home .team-layout:has(#team-empty:not([hidden])) .team-contributors{display:none}
+.vimo-home .team-layout:has(#team-empty:not([hidden])) .team-developer-slot .team-card-cover{height:clamp(112px,11vw,150px)}
+
+@media(prefers-reduced-motion:reduce){
+ .vimo-home #recursos .feature::after,.vimo-home #recursos .feature-glyph,.vimo-home .showcase-tool figure img,.vimo-home .download-platform::before{transition:none}
+ .vimo-home #recursos .feature:hover .feature-glyph,.vimo-home .showcase-tool:hover figure img{transform:none}
+}

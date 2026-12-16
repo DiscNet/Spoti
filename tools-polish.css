@@ -1,0 +1,41 @@
+/* Workspace polish layer. Loaded last: layout and legibility corrections only,
+   the reference palette and the existing surfaces stay as they are. */
+
+/* Phones: the tool selector stays within reach. The header follows the page and
+   steps aside while scrolling down (see tools-polish.js). */
+@media(max-width:760px){
+ .vimo-workspace:not(.diagnostics-route) #studio-header{position:sticky;top:0;z-index:80;background-color:#000;transition:translate .32s cubic-bezier(.3,.1,.2,1)}
+ html[data-vimo-theme="light"] .vimo-workspace:not(.diagnostics-route) #studio-header{background-color:#fff}
+ html[data-header-hidden] .vimo-workspace:not(.diagnostics-route) #studio-header{translate:0 -102%}
+}
+@media(prefers-reduced-motion:reduce){.vimo-workspace #studio-header{transition:none}}
+
+/* Idle player: with nothing playing, a small library button replaces the wide bar
+   that used to float over every tool. The full bar returns with the library or a track. */
+html[data-music-dock=idle] body.vimo-workspace > #music-dock:not(:has(#music-toggle[aria-expanded="true"])){
+ left:auto;right:max(12px,env(safe-area-inset-right));transform:none;width:auto}
+html[data-music-dock=idle] body.vimo-workspace > #music-dock:not(:has(#music-toggle[aria-expanded="true"])) :is(.music-info,#music-play,#music-art){display:none}
+html[data-music-dock=idle] body.vimo-workspace > #music-dock:not(:has(#music-toggle[aria-expanded="true"])) .music-dock-inner{padding:4px;border-radius:999px}
+html[data-music-dock=idle] body.vimo-workspace > #music-dock:not(:has(#music-toggle[aria-expanded="true"])) #music-toggle{border-radius:999px;padding-inline:16px;display:inline-flex;align-items:center;gap:8px}
+html[data-music-dock=idle] body.vimo-workspace > #music-dock:not(:has(#music-toggle[aria-expanded="true"])) #music-toggle::before{content:"♪";font-size:16px;line-height:1;color:#bba0ff}
+html[data-vimo-theme="light"][data-music-dock=idle] body.vimo-workspace > #music-dock:not(:has(#music-toggle[aria-expanded="true"])) #music-toggle::before{color:#6530c8}
+
+/* Image Lab: on phones the control panel inherited a reduced scale; restore readable sizes. */
+@media(max-width:760px){
+ #work-main #panel-image-lab .lab-range-head > label,
+ #work-main #panel-image-lab label.lab-check,
+ #work-main #panel-image-lab #lab-original-colors,
+ #work-main #panel-image-lab #lab-standard-colors > label{font-size:14px}
+ #work-main #panel-image-lab .lab-preview-title strong{font-size:14px}
+ #work-main #panel-image-lab .lab-palette-caption :is(span,button),
+ #work-main #panel-image-lab .lab-form-footer > span,
+ #work-main #panel-image-lab #lab-reset,
+ #work-main #panel-image-lab #lab-svg{font-size:13px}
+ #work-main #panel-image-lab #lab-generate{font-size:14px;min-height:44px}
+ #work-main #youtube-form > label{font-size:13px}
+}
+#work-main #panel-image-lab .lab-range-scale > span{font-size:12px}
+#work-main #panel-image-lab .lab-section summary small{font-size:12px}
+#work-main .lab-ai-kicker,#work-main .lab-ai-empty-stage > span{font-size:12px}
+#work-main :is(.upscale-index,.upscale-scales > legend,#lab-ai-count){font-size:12px}
+#work-main #panel-liquid-glass-lab :is(#lg-copy-detail,.lg-stage-hint,.lg-stage-meta > span,#lg-reset,[id^="lg-shape-"] > span,small){font-size:12px}

@@ -278,8 +278,11 @@
       .vimo-home .home-fluted-lights,.vimo-home .home-intro::before{display:none!important}
     }
   </style>
+  <link rel="stylesheet" href="/home-polish.css?v=1">
+  <script type="module" src="/home-polish.js?v=1"></script>
 </head>
 <body class="vimo-home" id="inicio">
+  <div class="home-progress" aria-hidden="true"></div>
   <a class="home-skip" href="#conteudo">Pular para o conteúdo</a>
   <svg class="home-symbols" aria-hidden="true" width="0" height="0" xmlns="http://www.w3.org/2000/svg">
     <defs>
@@ -420,24 +423,20 @@
       </div>
       <div class="home-features">
         <a href="/ferramentas?tool=spotify" class="feature feature-audio">
-          <h3>Áudio<svg class="home-icon" aria-hidden="true"><use href="#diagonal"/></svg></h3>
+          <h3><span class="feature-title"><svg class="feature-glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10v4M7.5 6v12M12 3v18M16.5 7v10M21 10v4"/></svg>Áudio</span><svg class="home-icon" aria-hidden="true"><use href="#diagonal"/></svg></h3>
           <p>Busque músicas e salve em MP3.</p>
-          <span class="feature-detail">Músicas, álbuns e playlists</span>
         </a>
         <a href="/ferramentas?tool=image-lab" class="feature feature-image">
-          <h3>Imagem<svg class="home-icon" aria-hidden="true"><use href="#diagonal"/></svg></h3>
+          <h3><span class="feature-title"><svg class="feature-glyph" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3.5" width="18" height="17" rx="3"/><circle cx="8.5" cy="9" r="1.6"/><path d="m21 15-4.5-4.5L7 20.5"/></svg>Imagem</span><svg class="home-icon" aria-hidden="true"><use href="#diagonal"/></svg></h3>
           <p>Ajuste cores e aplique efeitos.</p>
-          <span class="feature-detail">Efeitos, edição e composição</span>
         </a>
         <a href="/ferramentas?tool=video-cut" class="feature feature-video">
-          <h3>Vídeo<svg class="home-icon" aria-hidden="true"><use href="#diagonal"/></svg></h3>
+          <h3><span class="feature-title"><svg class="feature-glyph" viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="5" width="14" height="14" rx="3"/><path d="m16.5 10.5 5-3v9l-5-3"/></svg>Vídeo</span><svg class="home-icon" aria-hidden="true"><use href="#diagonal"/></svg></h3>
           <p>Recorte cenas e mude o formato.</p>
-          <span class="feature-detail">Recorte e edição de vídeo</span>
         </a>
         <a href="/ferramentas?tool=liquid-glass-lab" class="feature feature-glass">
-          <h3>Utilitários<svg class="home-icon" aria-hidden="true"><use href="#diagonal"/></svg></h3>
+          <h3><span class="feature-title"><svg class="feature-glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h3m6 0h9M3 17h9m6 0h3"/><circle cx="9" cy="7" r="3"/><circle cx="15" cy="17" r="3"/></svg>Utilitários</span><svg class="home-icon" aria-hidden="true"><use href="#diagonal"/></svg></h3>
           <p>Experimente o efeito Liquid Glass.</p>
-          <span class="feature-detail">Refração e efeitos de interface</span>
         </a>
       </div>
       <nav class="home-secondary" aria-label="Mais do VimoBr">
@@ -446,6 +445,8 @@
         <a href="/perfil"><svg class="home-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 4h4v16H3zM10.5 4v16M14 5l4-1 3 15-4 1z"/></svg>Biblioteca pessoal</a>
       </nav>
     </section>
+
+    <div class="home-ticker" aria-hidden="true"><div class="home-ticker-track"><span>Spotify</span><span>Image Lab</span><span>YouTube</span><span>Recortar vídeo</span><span>Instagram</span><span>Liquid Glass</span><span>TikTok</span><span>Gerador IA</span><span>Extrair áudio</span><span>Upscale</span><span>Remover fundo</span><span>Video Lab</span><span>Spotify</span><span>Image Lab</span><span>YouTube</span><span>Recortar vídeo</span><span>Instagram</span><span>Liquid Glass</span><span>TikTok</span><span>Gerador IA</span><span>Extrair áudio</span><span>Upscale</span><span>Remover fundo</span><span>Video Lab</span></div></div>
 
     <section class="home-section home-downloads" id="downloads" aria-labelledby="downloads-title">
       <div class="section-heading"><h2 id="downloads-title">Downloads <em>de mídia.</em></h2></div>
@@ -504,10 +505,10 @@
       </figure>
       <div class="showcase-gallery-heading" hidden><div><p class="showcase-kicker"><span></span> Conheça o ambiente de trabalho</p><h2>Ferramentas por dentro.</h2></div><a class="home-link" href="/ferramentas">Ver ferramentas <svg class="home-icon" aria-hidden="true"><use href="#diagonal"/></svg></a></div>
       <div class="showcase-gallery" hidden>
-        <article class="showcase-tool" hidden><a href="/ferramentas?tool=image-lab"><figure hidden data-shot="image-lab"><img alt="Captura da interface do ImageLab" width="1600" height="900" loading="lazy" decoding="async"><figcaption>Captura da interface</figcaption></figure><div class="showcase-tool-info"><h3>ImageLab <svg class="home-icon" aria-hidden="true"><use href="#diagonal"/></svg></h3></div></a></article>
-        <article class="showcase-tool" hidden><a href="/ferramentas?tool=liquid-glass-lab"><figure hidden data-shot="glass-lab"><img alt="Captura do laboratório Liquid Glass" width="1600" height="900" loading="lazy" decoding="async"><figcaption>Captura da interface</figcaption></figure><div class="showcase-tool-info"><h3>Liquid Glass <svg class="home-icon" aria-hidden="true"><use href="#diagonal"/></svg></h3></div></a></article>
-        <article class="showcase-tool" hidden><a href="/ferramentas?tool=video-cut"><figure hidden data-shot="video-cut"><img alt="Captura do editor de corte de vídeo" width="1600" height="900" loading="lazy" decoding="async"><figcaption>Captura da interface</figcaption></figure><div class="showcase-tool-info"><h3>Corte de vídeo <svg class="home-icon" aria-hidden="true"><use href="#diagonal"/></svg></h3></div></a></article>
-        <article class="showcase-tool" hidden><a href="/docs"><figure hidden data-shot="docs"><img alt="Captura da documentação interativa das APIs" width="1600" height="900" loading="lazy" decoding="async"><figcaption>Captura da interface</figcaption></figure><div class="showcase-tool-info"><h3>Documentação <svg class="home-icon" aria-hidden="true"><use href="#diagonal"/></svg></h3></div></a></article>
+        <article class="showcase-tool" hidden><a href="/ferramentas?tool=image-lab"><figure hidden data-shot="image-lab"><img alt="Captura da interface do ImageLab" width="1600" height="900" loading="lazy" decoding="async"></figure><div class="showcase-tool-info"><h3>ImageLab <svg class="home-icon" aria-hidden="true"><use href="#diagonal"/></svg></h3></div></a></article>
+        <article class="showcase-tool" hidden><a href="/ferramentas?tool=liquid-glass-lab"><figure hidden data-shot="glass-lab"><img alt="Captura do laboratório Liquid Glass" width="1600" height="900" loading="lazy" decoding="async"></figure><div class="showcase-tool-info"><h3>Liquid Glass <svg class="home-icon" aria-hidden="true"><use href="#diagonal"/></svg></h3></div></a></article>
+        <article class="showcase-tool" hidden><a href="/ferramentas?tool=video-cut"><figure hidden data-shot="video-cut"><img alt="Captura do editor de corte de vídeo" width="1600" height="900" loading="lazy" decoding="async"></figure><div class="showcase-tool-info"><h3>Corte de vídeo <svg class="home-icon" aria-hidden="true"><use href="#diagonal"/></svg></h3></div></a></article>
+        <article class="showcase-tool" hidden><a href="/docs"><figure hidden data-shot="docs"><img alt="Captura da documentação interativa das APIs" width="1600" height="900" loading="lazy" decoding="async"></figure><div class="showcase-tool-info"><h3>Documentação <svg class="home-icon" aria-hidden="true"><use href="#diagonal"/></svg></h3></div></a></article>
       </div>
     </section>
 
