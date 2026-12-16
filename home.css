@@ -674,11 +674,11 @@ html[data-vimo-theme="light"] .feature-audio .feature-art > svg > use:nth-of-typ
 .vimo-home #recursos {
  width:100%; margin-inline:0;
  padding-inline:max(var(--gutter), calc((100% - 1220px)/2));
- --home-bg:var(--home-white); --home-panel:#f3f3f3;
- --home-ink:var(--home-black); --home-muted:#515151;
- --home-line:#00000024; --home-accent:#6530c8;
- --home-soft:#00000008; --focus:var(--home-violet);
- background:var(--home-white); color:var(--home-black);
+ --home-bg:var(--home-black); --home-panel:#111111;
+ --home-ink:var(--home-white); --home-muted:#b6b6b6;
+ --home-line:#ffffff26; --home-accent:#bba0ff;
+ --home-soft:#ffffff0a; --focus:var(--home-accent);
+ background:var(--home-black); color:var(--home-white);
 }
 .vimo-home #recursos .feature { border-radius:14px; }
 .vimo-home #recursos .feature-audio {
@@ -690,14 +690,14 @@ html[data-vimo-theme="light"] .vimo-home #recursos .feature-audio .feature-art >
 .vimo-home #recursos .feature-image { background:var(--home-violet); color:var(--home-white); }
 .vimo-home #recursos .feature-image p { color:var(--home-white); }
 .vimo-home #recursos .feature-video {
- background:var(--home-black); color:var(--home-white); border-color:transparent;
+ background:#111111; color:var(--home-white); border-color:var(--home-line);
  --home-muted:#c5c5c5; --home-accent:#bba0ff;
 }
-.vimo-home #recursos .feature-glass { background:#f1f1f1; color:var(--home-black); }
+.vimo-home #recursos .feature-glass { background:#f1f1f1; color:var(--home-black); --home-muted:#515151; }
 .vimo-home #recursos .feature-glass .feature-art { color:var(--home-violet); }
 .vimo-home #recursos .home-secondary { justify-content:space-between; }
-.vimo-home #recursos .home-secondary a { color:#262626; }
-.vimo-home #recursos .home-secondary a:hover { color:#6530c8; }
+.vimo-home #recursos .home-secondary a { color:var(--home-ink); }
+.vimo-home #recursos .home-secondary a:hover { color:var(--home-accent); }
 .vimo-home #recursos .home-secondary a:first-child {
  border:1px solid var(--home-line); padding-inline:15px; border-radius:8px;
 }
