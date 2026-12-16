@@ -78,7 +78,6 @@
     .vimo-home .home-eclipse svg{display:block;width:100%;height:100%;overflow:hidden}
     html[data-vimo-theme="light"] .vimo-home .home-eclipse{--eclipse-surface:#e5d9f7;--eclipse-ground:#fff}
     html[data-vimo-theme="light"] .vimo-home .eclipse-aura{opacity:.5}
-    html[data-vimo-theme="light"] .vimo-home .eclipse-rim{stroke:#7541c5;opacity:.85}
     @media(prefers-reduced-motion:no-preference){
       .vimo-home .home-eclipse{animation:eclipse-reveal 1050ms 180ms cubic-bezier(.2,.7,.2,1) both}
       @keyframes eclipse-reveal{from{opacity:0;transform:translateY(12px) scale(.985)}to{opacity:1;transform:none}}
@@ -216,20 +215,16 @@
       .vimo-home .home-intro:focus-within > *{animation:none}
     }
   
-    /* Emissive rim: normal-offset ribbon geometry, widest at the centre.
-       Bloom is sourced from that actual shape, not from a directional gradient. */
+    /* Glow-only eclipse: a continuous, defocused emission follows the curve.
+       The wider central ribbon adds energy without a hard outline. */
     .vimo-home .home-eclipse{color:#fff}
-    .vimo-home .home-eclipse .eclipse-outer-halo{opacity:.76}
-    .vimo-home .home-eclipse .eclipse-diffuse-halo{opacity:.95}
+    .vimo-home .home-eclipse .eclipse-outer-halo{opacity:.62}
+    .vimo-home .home-eclipse .eclipse-diffuse-halo{opacity:.78}
     .vimo-home .home-eclipse .eclipse-diffuse-bloom{opacity:.92}
-    .vimo-home .home-eclipse .eclipse-hot-core{opacity:.92}
-    .vimo-home .home-eclipse .eclipse-rim{opacity:.68}
     html[data-vimo-theme="light"] .vimo-home .home-eclipse{color:#827e91}
-    html[data-vimo-theme="light"] .vimo-home .home-eclipse .eclipse-outer-halo{opacity:.16}
-    html[data-vimo-theme="light"] .vimo-home .home-eclipse .eclipse-diffuse-halo{opacity:.23}
-    html[data-vimo-theme="light"] .vimo-home .home-eclipse .eclipse-diffuse-bloom{opacity:.27}
-    html[data-vimo-theme="light"] .vimo-home .home-eclipse .eclipse-hot-core{opacity:.27}
-    html[data-vimo-theme="light"] .vimo-home .home-eclipse .eclipse-rim{stroke:currentColor;opacity:.75}
+    html[data-vimo-theme="light"] .vimo-home .home-eclipse .eclipse-outer-halo{opacity:.13}
+    html[data-vimo-theme="light"] .vimo-home .home-eclipse .eclipse-diffuse-halo{opacity:.20}
+    html[data-vimo-theme="light"] .vimo-home .home-eclipse .eclipse-diffuse-bloom{opacity:.28}
   </style>
 </head>
 <body class="vimo-home" id="inicio">
@@ -299,18 +294,24 @@
               <stop offset="0" stop-color="var(--eclipse-surface)"/>
               <stop offset=".72" stop-color="var(--eclipse-ground)"/>
             </linearGradient>
-            <filter id="eclipse-outer-halo" filterUnits="userSpaceOnUse" x="-440" y="-500" width="2080" height="1340" color-interpolation-filters="sRGB"><feGaussianBlur stdDeviation="43"/></filter>
-            <filter id="eclipse-halo" filterUnits="userSpaceOnUse" x="-440" y="-500" width="2080" height="1340" color-interpolation-filters="sRGB"><feGaussianBlur stdDeviation="15"/></filter>
-            <filter id="eclipse-bloom" filterUnits="userSpaceOnUse" x="-440" y="-500" width="2080" height="1340" color-interpolation-filters="sRGB"><feGaussianBlur stdDeviation="3.8"/></filter>
+            <g id="eclipse-emission">
+              <use href="#eclipse-rim" fill="none" stroke="currentColor" stroke-width="25" stroke-linecap="round"/>
+              <use href="#eclipse-light-source" fill="currentColor"/>
+            </g>
+            <g id="eclipse-near-emission">
+              <use href="#eclipse-rim" fill="none" stroke="currentColor" stroke-width="15" stroke-linecap="round"/>
+              <use href="#eclipse-hot-core" fill="currentColor"/>
+            </g>
+            <filter id="eclipse-outer-halo" filterUnits="userSpaceOnUse" x="-440" y="-500" width="2080" height="1340" color-interpolation-filters="sRGB"><feGaussianBlur stdDeviation="44"/></filter>
+            <filter id="eclipse-halo" filterUnits="userSpaceOnUse" x="-440" y="-500" width="2080" height="1340" color-interpolation-filters="sRGB"><feGaussianBlur stdDeviation="18"/></filter>
+            <filter id="eclipse-bloom" filterUnits="userSpaceOnUse" x="-440" y="-500" width="2080" height="1340" color-interpolation-filters="sRGB"><feGaussianBlur stdDeviation="9"/></filter>
+            <filter id="eclipse-surface-softness" filterUnits="userSpaceOnUse" x="-440" y="-500" width="2080" height="1340" color-interpolation-filters="sRGB"><feGaussianBlur stdDeviation="7"/></filter>
           </defs>
           <g>
-            <use href="#eclipse-light-source" fill="currentColor" class="eclipse-outer-halo" filter="url(#eclipse-outer-halo)"/>
-            <use href="#eclipse-light-source" fill="currentColor" class="eclipse-diffuse-halo" filter="url(#eclipse-halo)"/>
-            <path d="M-100 252 C 85 252 218 82 402 85 C 558 87 622 189 765 188 C 927 187 1073 65 1300 108 L1300 340 H-100 Z" fill="url(#eclipse-body)"/>
-            <use href="#eclipse-hot-core" fill="currentColor" class="eclipse-diffuse-bloom" filter="url(#eclipse-bloom)"/>
-            <use href="#eclipse-hot-core" fill="currentColor" class="eclipse-hot-core"/>
-            <use href="#eclipse-rim" fill="none" stroke="currentColor" stroke-width="1.8" class="eclipse-rim"/>
-            <path d="M-100 268 C85 268 218 98 402 101 C558 103 622 205 765 204 C927 203 1073 81 1300 124" fill="none" stroke="currentColor" stroke-width=".65" opacity=".24"/>
+            <path d="M-100 252 C 85 252 218 82 402 85 C 558 87 622 189 765 188 C 927 187 1073 65 1300 108 L1300 340 H-100 Z" fill="url(#eclipse-body)" filter="url(#eclipse-surface-softness)"/>
+            <use href="#eclipse-emission" class="eclipse-outer-halo" filter="url(#eclipse-outer-halo)"/>
+            <use href="#eclipse-emission" class="eclipse-diffuse-halo" filter="url(#eclipse-halo)"/>
+            <use href="#eclipse-near-emission" class="eclipse-diffuse-bloom" filter="url(#eclipse-bloom)"/>
           </g>
         </svg>
         <svg class="eclipse-mobile" viewBox="0 0 420 190" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg" focusable="false">
@@ -322,18 +323,24 @@
               <stop stop-color="var(--eclipse-surface)"/>
               <stop offset=".91" stop-color="var(--eclipse-ground)"/>
             </linearGradient>
+            <g id="eclipse-mobile-emission">
+              <use href="#eclipse-mobile-rim" fill="none" stroke="currentColor" stroke-width="12" stroke-linecap="round"/>
+              <use href="#eclipse-mobile-light-source" fill="currentColor"/>
+            </g>
+            <g id="eclipse-mobile-near-emission">
+              <use href="#eclipse-mobile-rim" fill="none" stroke="currentColor" stroke-width="7.4" stroke-linecap="round"/>
+              <use href="#eclipse-mobile-hot-core" fill="currentColor"/>
+            </g>
             <filter id="eclipse-mobile-outer-halo" filterUnits="userSpaceOnUse" x="-200" y="-240" width="820" height="670" color-interpolation-filters="sRGB"><feGaussianBlur stdDeviation="24"/></filter>
-            <filter id="eclipse-mobile-halo" filterUnits="userSpaceOnUse" x="-200" y="-240" width="820" height="670" color-interpolation-filters="sRGB"><feGaussianBlur stdDeviation="8.2"/></filter>
-            <filter id="eclipse-mobile-bloom" filterUnits="userSpaceOnUse" x="-200" y="-240" width="820" height="670" color-interpolation-filters="sRGB"><feGaussianBlur stdDeviation="2.1"/></filter>
+            <filter id="eclipse-mobile-halo" filterUnits="userSpaceOnUse" x="-200" y="-240" width="820" height="670" color-interpolation-filters="sRGB"><feGaussianBlur stdDeviation="9"/></filter>
+            <filter id="eclipse-mobile-bloom" filterUnits="userSpaceOnUse" x="-200" y="-240" width="820" height="670" color-interpolation-filters="sRGB"><feGaussianBlur stdDeviation="4.6"/></filter>
+            <filter id="eclipse-mobile-surface-softness" filterUnits="userSpaceOnUse" x="-200" y="-240" width="820" height="670" color-interpolation-filters="sRGB"><feGaussianBlur stdDeviation="3.5"/></filter>
           </defs>
           <g>
-            <use href="#eclipse-mobile-light-source" fill="currentColor" class="eclipse-outer-halo" filter="url(#eclipse-mobile-outer-halo)"/>
-            <use href="#eclipse-mobile-light-source" fill="currentColor" class="eclipse-diffuse-halo" filter="url(#eclipse-mobile-halo)"/>
-            <path d="M-55 142 C 23 142 85 67 156 67 C 232 67 267 109 332 109 C 398 109 451 69 510 76 L510 190 H-55 Z" fill="url(#eclipse-mobile-body)"/>
-            <use href="#eclipse-mobile-hot-core" fill="currentColor" class="eclipse-diffuse-bloom" filter="url(#eclipse-mobile-bloom)"/>
-            <use href="#eclipse-mobile-hot-core" fill="currentColor" class="eclipse-hot-core"/>
-            <use href="#eclipse-mobile-rim" fill="none" stroke="currentColor" stroke-width="1.25" class="eclipse-rim"/>
-            <path d="M-55 150 C 23 150 85 75 156 75 C 232 75 267 117 332 117 C 398 117 451 77 510 84" fill="none" stroke="currentColor" stroke-width=".45" opacity=".24"/>
+            <path d="M-55 142 C 23 142 85 67 156 67 C 232 67 267 109 332 109 C 398 109 451 69 510 76 L510 190 H-55 Z" fill="url(#eclipse-mobile-body)" filter="url(#eclipse-mobile-surface-softness)"/>
+            <use href="#eclipse-mobile-emission" class="eclipse-outer-halo" filter="url(#eclipse-mobile-outer-halo)"/>
+            <use href="#eclipse-mobile-emission" class="eclipse-diffuse-halo" filter="url(#eclipse-mobile-halo)"/>
+            <use href="#eclipse-mobile-near-emission" class="eclipse-diffuse-bloom" filter="url(#eclipse-mobile-bloom)"/>
           </g>
         </svg>
       </div>
