@@ -217,15 +217,20 @@
     }
   
     /* Eclipse corona: three nested optical falloffs around the original rim.
-       The outer halo remains violet; only the fine rim peaks near white. */
+       White-hot core, soft cool-grey falloff and a focused centre, without saturated colour. */
     .vimo-home .home-eclipse .eclipse-aura{opacity:.86}
-    .vimo-home .home-eclipse .eclipse-outer-halo{opacity:.80}
-    .vimo-home .home-eclipse .eclipse-diffuse-halo{opacity:.90}
+    .vimo-home .home-eclipse .eclipse-outer-halo{opacity:.90}
+    .vimo-home .home-eclipse .eclipse-diffuse-halo{opacity:1}
     .vimo-home .home-eclipse .eclipse-diffuse-bloom{opacity:1}
     html[data-vimo-theme="light"] .vimo-home .home-eclipse .eclipse-aura{opacity:.5}
     html[data-vimo-theme="light"] .vimo-home .home-eclipse .eclipse-outer-halo{opacity:.18}
     html[data-vimo-theme="light"] .vimo-home .home-eclipse .eclipse-diffuse-halo{opacity:.42}
     html[data-vimo-theme="light"] .vimo-home .home-eclipse .eclipse-diffuse-bloom{opacity:.65}
+    /* A white emitter is almost invisible on white; use a neutral cool shadow
+       in light mode to retain the curve without reintroducing saturated purple. */
+    html[data-vimo-theme="light"] .vimo-home .home-eclipse [id$="-corona"] stop{stop-color:#a7a5b5}
+    html[data-vimo-theme="light"] .vimo-home .home-eclipse [id$="-aura"] stop{stop-color:#a9a7b5}
+    html[data-vimo-theme="light"] .vimo-home .home-eclipse [id$="-spectrum"] stop{stop-color:#9d9ba9}
   </style>
 </head>
 <body class="vimo-home" id="inicio">
@@ -290,43 +295,43 @@
           <defs>
             <path id="eclipse-rim" d="M-100 252 C 85 252 218 82 402 85 C 558 87 622 189 765 188 C 927 187 1073 65 1300 108"/>
             <linearGradient id="eclipse-spectrum" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="1200" y2="0">
-              <stop offset="0" stop-color="#7130df" stop-opacity=".38"/>
-              <stop offset=".18" stop-color="#8643f4" stop-opacity=".7"/>
-              <stop offset=".36" stop-color="#bd9aff"/>
-              <stop offset=".50" stop-color="#f9f2ff"/>
-              <stop offset=".60" stop-color="#c5a8ff"/>
-              <stop offset=".82" stop-color="#8b48f8" stop-opacity=".78"/>
-              <stop offset="1" stop-color="#7130df" stop-opacity=".38"/>
+              <stop offset="0" stop-color="#a6a8b4" stop-opacity=".29"/>
+              <stop offset=".16" stop-color="#e5e5ed" stop-opacity=".64"/>
+              <stop offset=".34" stop-color="#ffffff" stop-opacity=".96"/>
+              <stop offset=".50" stop-color="#ffffff"/>
+              <stop offset=".66" stop-color="#fbfbff" stop-opacity=".91"/>
+              <stop offset=".84" stop-color="#d9dae4" stop-opacity=".58"/>
+              <stop offset="1" stop-color="#a6a8b4" stop-opacity=".27"/>
             </linearGradient>
             <radialGradient id="eclipse-aura" cx="50%" cy="50%" r="50%">
-              <stop offset="0" stop-color="#a77cff" stop-opacity=".57"/>
-              <stop offset=".22" stop-color="#8f53ff" stop-opacity=".41"/>
-              <stop offset=".48" stop-color="#7134ec" stop-opacity=".25"/>
-              <stop offset=".73" stop-color="#5823ce" stop-opacity=".09"/>
-              <stop offset="1" stop-color="#6322c4" stop-opacity="0"/>
+              <stop offset="0" stop-color="#eeedf6" stop-opacity=".55"/>
+              <stop offset=".18" stop-color="#d7d6e4" stop-opacity=".38"/>
+              <stop offset=".42" stop-color="#b0afc0" stop-opacity=".20"/>
+              <stop offset=".67" stop-color="#868596" stop-opacity=".065"/>
+              <stop offset="1" stop-color="#777787" stop-opacity="0"/>
             </radialGradient>
             <linearGradient id="eclipse-body" x1="0" y1="0" x2="0" y2="1">
               <stop offset="0" stop-color="var(--eclipse-surface)"/>
               <stop offset=".72" stop-color="var(--eclipse-ground)"/>
             </linearGradient>
             <linearGradient id="eclipse-corona" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="1200" y2="0">
-              <stop offset="0" stop-color="#5122c9" stop-opacity=".30"/>
-              <stop offset=".19" stop-color="#7634ed" stop-opacity=".63"/>
-              <stop offset=".38" stop-color="#9862ff"/>
-              <stop offset=".50" stop-color="#ad7dff"/>
-              <stop offset=".62" stop-color="#9252ff"/>
-              <stop offset=".84" stop-color="#7634ed" stop-opacity=".60"/>
-              <stop offset="1" stop-color="#5122c9" stop-opacity=".30"/>
+              <stop offset="0" stop-color="#9694a4" stop-opacity=".18"/>
+              <stop offset=".17" stop-color="#c5c5d2" stop-opacity=".38"/>
+              <stop offset=".34" stop-color="#eeedf5" stop-opacity=".86"/>
+              <stop offset=".50" stop-color="#ffffff"/>
+              <stop offset=".66" stop-color="#f4f3fb" stop-opacity=".80"/>
+              <stop offset=".85" stop-color="#bfc0ce" stop-opacity=".38"/>
+              <stop offset="1" stop-color="#9694a4" stop-opacity=".14"/>
             </linearGradient>
-            <filter id="eclipse-outer-halo" filterUnits="userSpaceOnUse" x="-440" y="-500" width="2080" height="1340" color-interpolation-filters="sRGB"><feGaussianBlur stdDeviation="61"/></filter>
+            <filter id="eclipse-outer-halo" filterUnits="userSpaceOnUse" x="-440" y="-500" width="2080" height="1340" color-interpolation-filters="sRGB"><feGaussianBlur stdDeviation="68"/></filter>
             <filter id="eclipse-halo" filterUnits="userSpaceOnUse" x="-440" y="-500" width="2080" height="1340" color-interpolation-filters="sRGB"><feGaussianBlur stdDeviation="31"/></filter>
-            <filter id="eclipse-bloom" filterUnits="userSpaceOnUse" x="-440" y="-500" width="2080" height="1340" color-interpolation-filters="sRGB"><feGaussianBlur stdDeviation="8.8"/></filter>
+            <filter id="eclipse-bloom" filterUnits="userSpaceOnUse" x="-440" y="-500" width="2080" height="1340" color-interpolation-filters="sRGB"><feGaussianBlur stdDeviation="11"/></filter>
           </defs>
           <g>
             <ellipse class="eclipse-aura" cx="600" cy="140" rx="720" ry="325" fill="url(#eclipse-aura)"/>
-            <use href="#eclipse-rim" fill="none" stroke="url(#eclipse-corona)" stroke-width="132" opacity=".80" class="eclipse-outer-halo" filter="url(#eclipse-outer-halo)"/>
-            <use href="#eclipse-rim" fill="none" stroke="url(#eclipse-corona)" stroke-width="70" opacity=".90" class="eclipse-diffuse-halo" filter="url(#eclipse-halo)"/>
-            <use href="#eclipse-rim" fill="none" stroke="url(#eclipse-spectrum)" stroke-width="19" opacity=".94" class="eclipse-diffuse-bloom" filter="url(#eclipse-bloom)"/>
+            <use href="#eclipse-rim" fill="none" stroke="url(#eclipse-corona)" stroke-width="154" opacity=".80" class="eclipse-outer-halo" filter="url(#eclipse-outer-halo)"/>
+            <use href="#eclipse-rim" fill="none" stroke="url(#eclipse-corona)" stroke-width="84" opacity=".90" class="eclipse-diffuse-halo" filter="url(#eclipse-halo)"/>
+            <use href="#eclipse-rim" fill="none" stroke="url(#eclipse-spectrum)" stroke-width="28" opacity=".94" class="eclipse-diffuse-bloom" filter="url(#eclipse-bloom)"/>
             <path d="M-100 252 C 85 252 218 82 402 85 C 558 87 622 189 765 188 C 927 187 1073 65 1300 108 L1300 340 H-100 Z" fill="url(#eclipse-body)"/>
             <use href="#eclipse-rim" fill="none" stroke="url(#eclipse-spectrum)" stroke-width="1.8" class="eclipse-rim"/>
             <path d="M-100 268 C85 268 218 98 402 101 C558 103 622 205 765 204 C927 203 1073 81 1300 124" fill="none" stroke="url(#eclipse-spectrum)" stroke-width=".65" opacity=".24"/>
@@ -336,43 +341,43 @@
           <defs>
             <path id="eclipse-mobile-rim" d="M-55 142 C 23 142 85 67 156 67 C 232 67 267 109 332 109 C 398 109 451 69 510 76"/>
             <linearGradient id="eclipse-mobile-spectrum" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="420" y2="0">
-              <stop offset="0" stop-color="#7130df" stop-opacity=".38"/>
-              <stop offset=".18" stop-color="#8643f4" stop-opacity=".7"/>
-              <stop offset=".36" stop-color="#bd9aff"/>
-              <stop offset=".50" stop-color="#f9f2ff"/>
-              <stop offset=".60" stop-color="#c5a8ff"/>
-              <stop offset=".82" stop-color="#8b48f8" stop-opacity=".78"/>
-              <stop offset="1" stop-color="#7130df" stop-opacity=".38"/>
+              <stop offset="0" stop-color="#a6a8b4" stop-opacity=".29"/>
+              <stop offset=".16" stop-color="#e5e5ed" stop-opacity=".64"/>
+              <stop offset=".34" stop-color="#ffffff" stop-opacity=".96"/>
+              <stop offset=".50" stop-color="#ffffff"/>
+              <stop offset=".66" stop-color="#fbfbff" stop-opacity=".91"/>
+              <stop offset=".84" stop-color="#d9dae4" stop-opacity=".58"/>
+              <stop offset="1" stop-color="#a6a8b4" stop-opacity=".27"/>
             </linearGradient>
             <radialGradient id="eclipse-mobile-aura" cx="50%" cy="50%" r="50%">
-              <stop offset="0" stop-color="#a77cff" stop-opacity=".57"/>
-              <stop offset=".22" stop-color="#8f53ff" stop-opacity=".41"/>
-              <stop offset=".48" stop-color="#7134ec" stop-opacity=".25"/>
-              <stop offset=".73" stop-color="#5823ce" stop-opacity=".09"/>
-              <stop offset="1" stop-color="#6322c4" stop-opacity="0"/>
+              <stop offset="0" stop-color="#eeedf6" stop-opacity=".55"/>
+              <stop offset=".18" stop-color="#d7d6e4" stop-opacity=".38"/>
+              <stop offset=".42" stop-color="#b0afc0" stop-opacity=".20"/>
+              <stop offset=".67" stop-color="#868596" stop-opacity=".065"/>
+              <stop offset="1" stop-color="#777787" stop-opacity="0"/>
             </radialGradient>
             <linearGradient id="eclipse-mobile-body" x1="0%" x2="0%" y1="0%" y2="100%">
               <stop stop-color="var(--eclipse-surface)"/>
               <stop offset=".91" stop-color="var(--eclipse-ground)"/>
             </linearGradient>
             <linearGradient id="eclipse-mobile-corona" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="420" y2="0">
-              <stop offset="0" stop-color="#5122c9" stop-opacity=".30"/>
-              <stop offset=".19" stop-color="#7634ed" stop-opacity=".63"/>
-              <stop offset=".38" stop-color="#9862ff"/>
-              <stop offset=".50" stop-color="#ad7dff"/>
-              <stop offset=".62" stop-color="#9252ff"/>
-              <stop offset=".84" stop-color="#7634ed" stop-opacity=".60"/>
-              <stop offset="1" stop-color="#5122c9" stop-opacity=".30"/>
+              <stop offset="0" stop-color="#9694a4" stop-opacity=".18"/>
+              <stop offset=".17" stop-color="#c5c5d2" stop-opacity=".38"/>
+              <stop offset=".34" stop-color="#eeedf5" stop-opacity=".86"/>
+              <stop offset=".50" stop-color="#ffffff"/>
+              <stop offset=".66" stop-color="#f4f3fb" stop-opacity=".80"/>
+              <stop offset=".85" stop-color="#bfc0ce" stop-opacity=".38"/>
+              <stop offset="1" stop-color="#9694a4" stop-opacity=".14"/>
             </linearGradient>
-            <filter id="eclipse-mobile-outer-halo" filterUnits="userSpaceOnUse" x="-200" y="-240" width="820" height="670" color-interpolation-filters="sRGB"><feGaussianBlur stdDeviation="38"/></filter>
+            <filter id="eclipse-mobile-outer-halo" filterUnits="userSpaceOnUse" x="-200" y="-240" width="820" height="670" color-interpolation-filters="sRGB"><feGaussianBlur stdDeviation="42"/></filter>
             <filter id="eclipse-mobile-halo" filterUnits="userSpaceOnUse" x="-200" y="-240" width="820" height="670" color-interpolation-filters="sRGB"><feGaussianBlur stdDeviation="17"/></filter>
-            <filter id="eclipse-mobile-bloom" filterUnits="userSpaceOnUse" x="-200" y="-240" width="820" height="670" color-interpolation-filters="sRGB"><feGaussianBlur stdDeviation="4.7"/></filter>
+            <filter id="eclipse-mobile-bloom" filterUnits="userSpaceOnUse" x="-200" y="-240" width="820" height="670" color-interpolation-filters="sRGB"><feGaussianBlur stdDeviation="6.2"/></filter>
           </defs>
           <g>
             <ellipse class="eclipse-aura" cx="210" cy="83" rx="255" ry="155" fill="url(#eclipse-mobile-aura)"/>
-            <use href="#eclipse-mobile-rim" fill="none" stroke="url(#eclipse-mobile-corona)" stroke-width="62" opacity=".80" class="eclipse-outer-halo" filter="url(#eclipse-mobile-outer-halo)"/>
-            <use href="#eclipse-mobile-rim" fill="none" stroke="url(#eclipse-mobile-corona)" stroke-width="34" opacity=".90" class="eclipse-diffuse-halo" filter="url(#eclipse-mobile-halo)"/>
-            <use href="#eclipse-mobile-rim" fill="none" stroke="url(#eclipse-mobile-spectrum)" stroke-width="10" opacity=".94" class="eclipse-diffuse-bloom" filter="url(#eclipse-mobile-bloom)"/>
+            <use href="#eclipse-mobile-rim" fill="none" stroke="url(#eclipse-mobile-corona)" stroke-width="74" opacity=".80" class="eclipse-outer-halo" filter="url(#eclipse-mobile-outer-halo)"/>
+            <use href="#eclipse-mobile-rim" fill="none" stroke="url(#eclipse-mobile-corona)" stroke-width="42" opacity=".90" class="eclipse-diffuse-halo" filter="url(#eclipse-mobile-halo)"/>
+            <use href="#eclipse-mobile-rim" fill="none" stroke="url(#eclipse-mobile-spectrum)" stroke-width="13" opacity=".94" class="eclipse-diffuse-bloom" filter="url(#eclipse-mobile-bloom)"/>
             <path d="M-55 142 C 23 142 85 67 156 67 C 232 67 267 109 332 109 C 398 109 451 69 510 76 L510 190 H-55 Z" fill="url(#eclipse-mobile-body)"/>
             <use href="#eclipse-mobile-rim" fill="none" stroke="url(#eclipse-mobile-spectrum)" stroke-width="1.25" class="eclipse-rim"/>
             <path d="M-55 150 C 23 150 85 75 156 75 C 232 75 267 117 332 117 C 398 117 451 77 510 84" fill="none" stroke="url(#eclipse-mobile-spectrum)" stroke-width=".45" opacity=".24"/>
