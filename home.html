@@ -207,26 +207,13 @@
       .vimo-home .home-eclipse{width:100vw;aspect-ratio:420/190;overflow:visible}
     }
   
-    /* hero-letter-reveal — real copy reserves its own width, while a temporary
-       aria-hidden layer resolves the letters without changing word positions. */
+    /* Hero entrance: slow opacity-only fade, no text mutation. */
     @media(prefers-reduced-motion:no-preference){
       .vimo-home .home-intro > h1{animation:hero-text-fade 3600ms 0ms cubic-bezier(.48,.12,.32,1) both}
       .vimo-home .home-intro > .home-lead{animation:hero-text-fade 3850ms 80ms cubic-bezier(.48,.12,.32,1) both}
       .vimo-home .home-intro > .home-cta{animation:hero-text-fade 3200ms 260ms cubic-bezier(.48,.12,.32,1) both}
       @keyframes hero-text-fade{0%{opacity:0}18%{opacity:.26}58%{opacity:.72}100%{opacity:1}}
-      .vimo-home .home-intro .hero-word{display:inline-block;position:relative;white-space:nowrap;vertical-align:baseline}
-      .vimo-home .home-intro .hero-word-source{opacity:0}
-      .vimo-home .home-intro .hero-word-noise{position:absolute;inset:0;white-space:nowrap;text-align:center;pointer-events:none;user-select:none}
-      .vimo-home .home-intro .hero-glyph{display:inline-block;vertical-align:baseline}
-      .vimo-home .home-intro .hero-glyph[data-moving]{filter:blur(.065em);text-shadow:0 .065em .085em currentColor;transform:translateY(.045em)}
-      .vimo-home .home-intro .hero-glyph[data-moving][data-direction="up"]{transform:translateY(-.045em);text-shadow:0 -.065em .085em currentColor}
-      .vimo-home .home-intro .hero-word[data-settled] .hero-word-source{opacity:1}
-      .vimo-home .home-intro .hero-word[data-settled] .hero-word-noise{visibility:hidden}
       .vimo-home .home-intro:focus-within > *{animation:none}
-    }
-    @media(prefers-reduced-motion:reduce){
-      .vimo-home .home-intro .hero-word-source{opacity:1}
-      .vimo-home .home-intro .hero-word-noise{display:none}
     }
   </style>
 </head>
@@ -287,112 +274,6 @@
           <a class="home-link" href="#recursos">Ver recursos <svg class="home-icon down" aria-hidden="true"><use href="#arrow"/></svg></a>
         </div>
       </div>
-      <script>
-      (()=>{
-        'use strict';
-        function scrambleWord(chars,offset,total,progress,tick){
- const narrow="ijlirtf",wide="mw",normal="abcdefghknopqsuvxyz";
- return chars.map((ch,i)=>{
-  if(!/\p{L}/u.test(ch))return ch;
-  const order=(offset+i)/Math.max(1,total-1);
-  const settle=.17+.76*order;
-  if(progress>=settle)return ch;
-  const lower=ch.toLowerCase().normalize("NFD")[0];
-  const pool=narrow.includes(lower)?narrow:wide.includes(lower)?wide:normal;
-  let seed=(Math.imul(offset+i+11,2654435761)^Math.imul(tick+1,1597334677))>>>0;
-  seed^=seed>>>16;
-  const index=(seed>>>0)%pool.length;
-  const replacement=pool[index]===lower?pool[(index+1)%pool.length]:pool[index];
-  return ch===ch.toUpperCase()?replacement.toUpperCase():replacement;
- }).join("");
-}
-        (function(){
- const intro=document.querySelector('.home-intro');
- if(!intro||!window.matchMedia||!window.requestAnimationFrame)return;
- const reduced=matchMedia('(prefers-reduced-motion: reduce)');
- if(reduced.matches||document.hidden)return;
- const groups=[],wrappers=[];
- let frame=0,started=performance.now(),lastPaint=-Infinity,finished=false;
- const finish=()=>{
-  if(finished)return;finished=true;
-  if(frame)cancelAnimationFrame(frame);
-  for(const word of wrappers)if(word.el.parentNode)word.el.replaceWith(document.createTextNode(word.raw));
-  reduced.removeEventListener?.('change',onPreference);
-  document.removeEventListener('visibilitychange',onVisibility);
-  intro.removeEventListener('focusin',finish);
-  intro.removeEventListener('pointerdown',finish);
-  window.removeEventListener('pagehide',finish);
- };
- const onPreference=()=>{if(reduced.matches)finish()};
- const onVisibility=()=>{if(document.hidden)finish()};
- try{
-  for(const [selector,delay,duration] of [['h1',0,780],['.home-lead',45,880]]){
-   const target=intro.querySelector(selector);if(!target)continue;
-   const nodes=[],walker=document.createTreeWalker(target,NodeFilter.SHOW_TEXT);
-   while(walker.nextNode())nodes.push(walker.currentNode);
-   let total=0;const words=[];
-   for(const node of nodes){
-    const parts=node.data.match(/\S+|\s+/gu)||[];
-    if(!parts.some(s=>/\p{L}/u.test(s)))continue;
-    const frag=document.createDocumentFragment();
-    for(const part of parts){
-     if(!/\p{L}/u.test(part)){frag.append(document.createTextNode(part));continue}
-     const el=document.createElement('span'),source=document.createElement('span'),noise=document.createElement('span');
-     el.className='hero-word';source.className='hero-word-source';noise.className='hero-word-noise';
-     source.textContent=part;noise.setAttribute('aria-hidden','true');
-     const chars=Array.from(part),glyphs=chars.map(ch=>{
-      const glyph=document.createElement('span');glyph.className='hero-glyph';glyph.textContent=ch;noise.append(glyph);return glyph;
-     }),word={el,noise,raw:part,chars,glyphs,offset:total};
-     total+=chars.length;wrappers.push(word);words.push(word);
-     el.append(source,noise);frag.append(el);
-    }
-    node.replaceWith(frag);
-   }
-   if(words.length)groups.push({words,total,delay,duration});
-  }
-  if(!groups.length)return;
-  const paint=(elapsed)=>{
-   for(const group of groups){
-    const progress=Math.max(0,Math.min(1,(elapsed-group.delay)/group.duration));
-    const tick=Math.floor(Math.max(0,elapsed-group.delay)/42);
-    for(const word of group.words){
-     if(word.settled)continue;
-     const value=scrambleWord(word.chars,word.offset,group.total,progress,tick);
-     if(value===word.raw&&progress>=.17+.76*(word.offset+word.chars.length-1)/Math.max(1,group.total-1)){
-      word.settled=true;word.el.dataset.settled='';
-     }else{
-      const letters=Array.from(value);
-      for(let i=0;i<word.glyphs.length;i++){
-       const glyph=word.glyphs[i],ch=letters[i];
-       const settling=progress>=.17+.76*(word.offset+i)/Math.max(1,group.total-1);
-       const moving=/\p{L}/u.test(word.chars[i])&&!settling;
-       if(glyph.textContent!==ch)glyph.textContent=ch;
-       glyph.toggleAttribute('data-moving',moving);
-       if(moving)glyph.dataset.direction=(tick+i)%2===0?'up':'down';
-       else delete glyph.dataset.direction;
-      }
-     }
-    }
-   }
-  };
-  const tick=now=>{
-   if(finished)return;
-   const elapsed=now-started;
-   if(elapsed>=925){finish();return}
-   if(now-lastPaint>=34){paint(elapsed);lastPaint=now}
-   frame=requestAnimationFrame(tick);
-  };
-  paint(0);
-  reduced.addEventListener?.('change',onPreference);
-  document.addEventListener('visibilitychange',onVisibility);
-  intro.addEventListener('focusin',finish);
-  intro.addEventListener('pointerdown',finish,{passive:true});
-  window.addEventListener('pagehide',finish,{once:true});
-  frame=requestAnimationFrame(tick);
- }catch{finish()}
-})();
-      })();
-      </script>
       <div class="home-eclipse" aria-hidden="true">
         <svg class="eclipse-desktop" viewBox="0 0 1200 340" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg" focusable="false">
           <defs>
