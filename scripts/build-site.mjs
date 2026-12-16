@@ -53,7 +53,7 @@ const siteVersion=releaseHash.digest('hex');
 for(const page of ['index.html','ferramentas.html','perfil.html','login.html','termos.html','privacidade.html','admin.html','upload.html','docs.html','api-dashboard.html','community.html','group-chat.html']){
  const path=join(out,page),html=await readFile(path,'utf8');
  if(!html.includes('__VIMO_BUILD__'))throw Error('Missing site version marker: '+page);
- await writeFile(path,html.replace('__VIMO_BUILD__',siteVersion));
+ await writeFile(path,html.replace('__VIMO_BUILD__',siteVersion).replace(/\/appearance\.js(?:\?v=[\w.-]+)?(?=["'])/g,'/appearance.js?v='+siteVersion.slice(0,12)));
 }
 await writeFile(join(out,'site-version.json'),JSON.stringify({schema:1,version:siteVersion,commit:/^[a-f0-9]{40}$/i.test(commit)?commit.toLowerCase():null,builtAt:new Date().toISOString()})+'\n');
 console.log('VimoBr build:',siteVersion);
