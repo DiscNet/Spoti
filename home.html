@@ -192,6 +192,23 @@
       .vimo-home .home-cta{margin-top:14px}
       .vimo-home .home-eclipse{margin-top:12px}
     }
+  
+    /* eclipse-seamless-falloff: remove the rectangular upper edge of the
+       SVG's aura and filtered halo without changing the wave silhouette. */
+    .vimo-home .home-eclipse{
+      -webkit-mask-image:linear-gradient(to bottom,transparent 0%,#000 23%,#000 100%);
+      mask-image:linear-gradient(to bottom,transparent 0%,#000 23%,#000 100%);
+      -webkit-mask-repeat:no-repeat;
+      mask-repeat:no-repeat;
+      -webkit-mask-size:100% 100%;
+      mask-size:100% 100%;
+    }
+    @media(min-width:761px){
+      .vimo-home .home-eclipse{
+        -webkit-mask-image:linear-gradient(to bottom,transparent 0%,#000 18%,#000 100%);
+        mask-image:linear-gradient(to bottom,transparent 0%,#000 18%,#000 100%);
+      }
+    }
   </style>
 </head>
 <body class="vimo-home" id="inicio">
@@ -264,6 +281,8 @@
               <stop offset=".84" stop-color="#7d39eb" stop-opacity=".55"/>
               <stop offset="1" stop-color="#7d39eb" stop-opacity="0"/>
             </linearGradient>
+            <linearGradient id="eclipse-aura-falloff" x1="0%" y1="0%" x2="0%" y2="100%"><stop stop-color="#000"/><stop offset=".26" stop-color="#fff"/><stop offset=".80" stop-color="#fff"/><stop offset="1" stop-color="#000"/></linearGradient>
+            <mask id="eclipse-aura-mask" maskUnits="userSpaceOnUse" x="0" y="0" width="1200" height="340"><rect width="1200" height="340" fill="url(#eclipse-aura-falloff)"/></mask>
             <radialGradient id="eclipse-aura" cx=".42" cy=".53" r=".58" gradientTransform="translate(0 .27) scale(1 .49)">
               <stop offset="0" stop-color="#9462f7" stop-opacity=".55"/>
               <stop offset=".43" stop-color="#7d39eb" stop-opacity=".25"/>
@@ -279,7 +298,7 @@
             <filter id="eclipse-bloom" x="-10%" y="-50%" width="120%" height="200%" color-interpolation-filters="sRGB"><feGaussianBlur stdDeviation="4"/></filter>
           </defs>
           <g mask="url(#eclipse-edges)">
-            <rect class="eclipse-aura" width="1200" height="340" fill="url(#eclipse-aura)"/>
+            <rect class="eclipse-aura" width="1200" height="340" fill="url(#eclipse-aura)" mask="url(#eclipse-aura-mask)"/>
             <use href="#eclipse-rim" fill="none" stroke="url(#eclipse-spectrum)" stroke-width="42" opacity=".48" filter="url(#eclipse-halo)"/>
             <use href="#eclipse-rim" fill="none" stroke="url(#eclipse-spectrum)" stroke-width="9" opacity=".85" filter="url(#eclipse-bloom)"/>
             <path d="M-100 252 C 85 252 218 82 402 85 C 558 87 622 189 765 188 C 927 187 1073 65 1300 108 L1300 340 H-100 Z" fill="url(#eclipse-body)"/>
@@ -299,6 +318,8 @@
               <stop offset=".81" stop-color="#7d39eb" stop-opacity=".72"/>
               <stop offset="1" stop-color="#7d39eb" stop-opacity="0"/>
             </linearGradient>
+            <linearGradient id="eclipse-mobile-aura-falloff" x1="0%" y1="0%" x2="0%" y2="100%"><stop stop-color="#000"/><stop offset=".26" stop-color="#fff"/><stop offset=".80" stop-color="#fff"/><stop offset="1" stop-color="#000"/></linearGradient>
+            <mask id="eclipse-mobile-aura-mask" maskUnits="userSpaceOnUse" x="0" y="0" width="420" height="190"><rect width="420" height="190" fill="url(#eclipse-mobile-aura-falloff)"/></mask>
             <radialGradient id="eclipse-mobile-aura" cx="40%" cy="36%" r="58%">
               <stop stop-color="#9b6bff" stop-opacity=".22"/>
               <stop offset="1" stop-color="#7d39eb" stop-opacity="0"/>
@@ -318,7 +339,7 @@
             <filter id="eclipse-mobile-bloom" x="-10%" y="-50%" width="120%" height="200%" color-interpolation-filters="sRGB"><feGaussianBlur stdDeviation="2.6"/></filter>
           </defs>
           <g mask="url(#eclipse-mobile-mask)">
-            <rect width="420" height="190" fill="url(#eclipse-mobile-aura)" class="eclipse-aura"/>
+            <rect width="420" height="190" fill="url(#eclipse-mobile-aura)" class="eclipse-aura" mask="url(#eclipse-mobile-aura-mask)"/>
             <use href="#eclipse-mobile-rim" fill="none" stroke="url(#eclipse-mobile-spectrum)" stroke-width="23" opacity=".58" filter="url(#eclipse-mobile-halo)"/>
             <use href="#eclipse-mobile-rim" fill="none" stroke="url(#eclipse-mobile-spectrum)" stroke-width="5" opacity=".82" filter="url(#eclipse-mobile-bloom)"/>
             <path d="M-25 150 C 34 149 74 49 145 48 C 206 47 235 115 290 115 C 347 115 390 63 445 70 L445 190 H-25 Z" fill="url(#eclipse-mobile-body)"/>
