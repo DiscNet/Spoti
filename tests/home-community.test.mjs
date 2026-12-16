@@ -9,7 +9,7 @@ test('root is landing; existing tools and diagnostic routes remain available',()
  assert.ok(cfg.rewrites.some(r=>r.source==='/ferramentas'&&r.destination==='/ferramentas.html'));
  assert.ok(cfg.rewrites.some(r=>r.source==='/diagnostico'&&r.destination==='/ferramentas.html'));
  assert.ok(home.includes('id="team-members"'));assert.ok(home.includes('name="vimo-build" content="__VIMO_BUILD__"'));
- for(const match of home.matchAll(/\/ferramentas\?tool=([a-z-]+)/g))assert.ok(tools.includes('data-tool="'+match[1]+'"'));
+ for(const match of home.matchAll(/\/ferramentas\?tool=([a-z0-9-]+)(?=["&#])/g))assert.ok(tools.includes('data-tool="'+match[1]+'"'),'Unknown tool: '+match[1]);
 });
 
 test('membership is independent of personal publication',()=>{
@@ -29,4 +29,10 @@ test('login username rename is authenticated, unique, and preserves user UUID',(
  assert.ok(sql.includes('exception when unique_violation'));assert.ok(sql.includes('grant execute on function public.vimo_rename_username(text) to authenticated'));
  assert.ok(lib.includes("profileUsername=name;"));assert.ok(lib.includes("announceAccount('profile')"));
  assert.ok(read('perfil.html').includes('id="rename-form"'));
+});
+
+test('numeric tool identifiers are validated in full',()=>{
+ const home=read('home.html'),tools=read('index.html');
+ const ids=[...home.matchAll(/\/ferramentas\?tool=([a-z0-9-]+)(?=["&#])/g)].map(m=>m[1]);
+ for(const id of ['n64','ps2']){assert.ok(ids.includes(id),id);assert.ok(tools.includes('data-tool="'+id+'"'),id);}
 });
