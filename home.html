@@ -161,6 +161,37 @@
       .vimo-home .home-eclipse{display:none}
       .vimo-home .home-hero{padding-bottom:32px}
     }
+  
+    /* first-viewport-composition: header + hero fill the visible browser viewport.
+       Min-height preserves natural overflow on short screens and at enlarged text sizes. */
+    .vimo-home{--home-fold-header:84px}
+    .vimo-home .home-hero{
+      min-height:calc(100vh - var(--home-fold-header));
+      min-height:calc(100svh - var(--home-fold-header));
+      min-height:calc(100dvh - var(--home-fold-header));
+      grid-template-rows:minmax(min-content,1fr) auto;
+      align-content:stretch;
+      align-items:center;
+    }
+    .vimo-home .home-eclipse{align-self:end}
+    @media(max-width:900px){.vimo-home{--home-fold-header:72px}}
+    /* Fit the full composition on shorter desktop displays without clipping copy. */
+    @media(min-width:761px) and (max-height:850px){
+      .vimo-home .home-hero{padding-block:clamp(24px,5vh,58px) 0}
+      .vimo-home .home-intro h1{font-size:clamp(48px,min(8vw,12vh),106px)}
+      .vimo-home .home-eclipse{height:clamp(150px,30vh,300px);margin-top:clamp(14px,3vh,32px)}
+    }
+    @media(max-width:760px){
+      .vimo-home .home-hero{padding-block:clamp(26px,6vh,48px) 0}
+      .vimo-home .home-eclipse{align-self:end}
+    }
+    @media(max-width:760px) and (max-height:620px){
+      .vimo-home .home-hero{padding-block:20px 0}
+      .vimo-home .home-intro h1{font-size:clamp(36px,min(12.5vw,9vh),70px)}
+      .vimo-home .home-lead{margin-top:12px}
+      .vimo-home .home-cta{margin-top:14px}
+      .vimo-home .home-eclipse{margin-top:12px}
+    }
   </style>
 </head>
 <body class="vimo-home" id="inicio">
