@@ -11,25 +11,25 @@ function boot(dark=false,saved={}){
  return {api:window.VimoAppearance,root,values,system,events};
 }
 test('browser follows system and explicit modes persist',()=>{
- const t=boot(false);assert.equal(t.root.dataset.vimoTheme,'light');t.system.matches=true;t.system.change();assert.equal(t.root.dataset.vimoTheme,'dark');
+ const t=boot(false);assert.equal(t.root.dataset.vimoTheme,'dark');t.api.setMode('browser');assert.equal(t.root.dataset.vimoTheme,'light');t.system.matches=true;t.system.change();assert.equal(t.root.dataset.vimoTheme,'dark');
  t.api.setMode('light');assert.equal(t.root.dataset.vimoTheme,'light');t.system.change();assert.equal(t.root.dataset.vimoTheme,'light');
- assert.equal(t.values.get('vimo.appearance.mode'),'light');
+ assert.equal(t.values.get('vimo.appearance.v2.mode'),'light');
 });
 test('personal default is independent of system and restored',()=>{
- const t=boot(true,{'vimo.appearance.mode':'user','vimo.appearance.personal':'light'});
+ const t=boot(true,{'vimo.appearance.v2.mode':'user','vimo.appearance.v2.personal':'light'});
  assert.equal(t.root.dataset.vimoTheme,'light');t.api.setPersonal('dark');assert.equal(t.root.dataset.vimoTheme,'dark');
  t.api.setMode('browser');t.system.matches=false;t.system.change();assert.equal(t.root.dataset.vimoTheme,'light');
  t.api.setMode('user');assert.equal(t.root.dataset.vimoTheme,'dark');
 });
 test('invalid preference safely falls back',()=>{
- const t=boot(true,{'vimo.appearance.mode':'invalid','vimo.appearance.personal':'invalid'});
- assert.equal(t.api.get().mode,'browser');assert.equal(t.api.get().personal,'dark');
+ const t=boot(true,{'vimo.appearance.v2.mode':'invalid','vimo.appearance.v2.personal':'invalid'});
+ assert.equal(t.api.get().mode,'dark');assert.equal(t.api.get().personal,'dark');
 });
 
 test('direct toggle changes resolved theme and persists without opening a menu',()=>{
  const t=boot(true);
- t.api.toggle();assert.equal(t.root.dataset.vimoTheme,'light');assert.equal(t.values.get('vimo.appearance.mode'),'light');
- t.api.toggle();assert.equal(t.root.dataset.vimoTheme,'dark');assert.equal(t.values.get('vimo.appearance.personal'),'dark');
+ t.api.toggle();assert.equal(t.root.dataset.vimoTheme,'light');assert.equal(t.values.get('vimo.appearance.v2.mode'),'light');
+ t.api.toggle();assert.equal(t.root.dataset.vimoTheme,'dark');assert.equal(t.values.get('vimo.appearance.v2.personal'),'dark');
 });
 
 test('fixed identity ignores legacy preferences and attempts to switch',()=>{
@@ -38,4 +38,14 @@ test('fixed identity ignores legacy preferences and attempts to switch',()=>{
  t.api.setAccent('green');t.api.cycleAccent();assert.equal(t.root.dataset.vimoAccent,'purple');
  t.api.toggle();assert.equal(t.root.dataset.vimoTheme,'light');assert.equal(t.root.dataset.vimoAccent,'purple');
  t.values.set('vimo.appearance.accent','green');t.events.storage({key:'vimo.appearance.accent'});assert.equal(t.root.dataset.vimoAccent,'purple');
+});
+
+test('release resets legacy theme once, then restores explicit local preferences',()=>{
+ const first=boot(false,{'vimo.appearance.mode':'light','vimo.appearance.personal':'light'});
+ assert.equal(first.api.get().mode,'dark');assert.equal(first.root.dataset.vimoTheme,'dark');
+ first.system.change();assert.equal(first.root.dataset.vimoTheme,'dark');
+ first.api.toggle();assert.equal(first.root.dataset.vimoTheme,'light');
+ const next=boot(true,Object.fromEntries(first.values));assert.equal(next.root.dataset.vimoTheme,'light');
+ const other=boot(false);assert.equal(other.root.dataset.vimoTheme,'dark');
+ next.values.set('vimo.appearance.v2.mode','dark');next.events.storage({key:'vimo.appearance.v2.mode'});assert.equal(next.root.dataset.vimoTheme,'dark');
 });
