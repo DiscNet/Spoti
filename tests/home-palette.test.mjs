@@ -31,9 +31,9 @@ test('tools share fixed reference tokens, navigation violet and primary lime wit
  for(const name of ['home','index','admin','login','perfil'])assert.ok(!read(name+'.html').includes('data-accent-toggle'),name);
 });
 
-test('color blocking gives white and lime their own large surfaces',()=>{
+test('resources stay black with readable text while lime and white retain their designated surfaces',()=>{
  const home=read('home.css'),tools=read('tools-ui.css');
- assert.match(home,/\.vimo-home #recursos\s*\{[^}]*background:var\(--home-white\)/);
+ assert.match(home,/\.vimo-home #recursos\s*\{[^}]*background:var\(--home-black\);\s*color:var\(--home-white\)/);
  assert.match(home,/\.vimo-home #recursos \.feature-audio\s*\{[^}]*background:var\(--home-lime\)/);
  assert.match(home,/\.vimo-home \.home-end\s*\{[^}]*background:var\(--home-lime\)/);
  assert.match(tools,/\.vimo-workspace #work-main :is\(#panel-spotify > \.task,[^}]*background:#ffffff; color:#000000/);
