@@ -2,11 +2,12 @@
 (()=>{
  'use strict';
  const root=document.documentElement,system=matchMedia('(prefers-color-scheme: dark)');
- const MODE='vimo.appearance.mode',PERSONAL='vimo.appearance.personal',ACCENT='vimo.appearance.accent';
+ // New preference namespace: disregard choices made before this release, once only.
+ const MODE='vimo.appearance.v2.mode',PERSONAL='vimo.appearance.v2.personal',ACCENT='vimo.appearance.accent';
  // Fixed brand identity; legacy preferences cannot override it.
  const accent='purple';
  try{localStorage.removeItem(ACCENT)}catch{}
- const validMode=v=>['browser','user','light','dark'].includes(v)?v:'browser';
+ const validMode=v=>['browser','user','light','dark'].includes(v)?v:'dark';
  const validTheme=v=>v==='light'?'light':'dark';
  function read(key){try{return localStorage.getItem(key)}catch{return null}}
  function write(key,value){try{localStorage.setItem(key,value)}catch{}}
