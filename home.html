@@ -32,29 +32,27 @@
   <script type="module" src="/home-effects.js?v=1"></script>
 
   <style id="home-art-direction">
-    /* One typographic system, real product evidence, neutral surfaces. */
-    .vimo-home .home-hero{grid-template-columns:minmax(0,.92fr) minmax(0,1.08fr);gap:clamp(24px,4vw,64px);padding-block:clamp(62px,8vw,120px) clamp(58px,7vw,104px)}
-    .vimo-home .home-intro{min-width:0;text-align:left}
-    .vimo-home .home-intro h1{font-size:clamp(52px,6.5vw,100px);letter-spacing:-.074em;line-height:.98;margin:0}
+    /* Centered editorial hierarchy and original wave-eclipse signature. */
+    .vimo-home .home-hero{grid-template-columns:minmax(0,1fr);justify-items:center;gap:0;padding-block:clamp(50px,7vw,98px) 0;isolation:isolate}
+    .vimo-home .home-intro{min-width:0;width:min(100%,820px);text-align:center;position:relative;z-index:2}
+    .vimo-home .home-intro h1{font-size:clamp(54px,8vw,112px);letter-spacing:-.074em;line-height:.98;margin:0;text-wrap:balance}
     .vimo-home .home-intro h1 em{font-size:1.04em;white-space:normal}
-    .vimo-home .home-lead{max-width:34ch;margin:24px 0 0;text-wrap:pretty;line-height:1.6}
-    .vimo-home .home-cta{justify-content:flex-start;gap:16px 24px;margin-top:28px}
+    .vimo-home .home-lead{max-width:49ch;margin:22px auto 0;text-wrap:balance;line-height:1.6}
+    .vimo-home .home-cta{justify-content:center;gap:16px 24px;margin-top:28px}
     .vimo-home .home-primary{border-radius:6px;box-shadow:none;min-height:50px}
     .vimo-home .home-primary:hover{box-shadow:none}
-    html:not([data-vimo-theme="light"]) .vimo-home .home-hero-shell::before{opacity:.27}
-    html:not([data-vimo-theme="light"]) .vimo-home .home-hero-shell::after{background:linear-gradient(90deg,#000c 0%,#0004 70%),linear-gradient(0deg,#000 0%,transparent 35%)}
+    html:not([data-vimo-theme="light"]) .vimo-home .home-hero-shell::before{opacity:.15}
+    html:not([data-vimo-theme="light"]) .vimo-home .home-hero-shell::after{background:linear-gradient(180deg,#0009 0%,#0006 45%,#000 100%)}
     html:not([data-vimo-theme="light"]) .vimo-home .home-hero-shell .home-intro{text-shadow:none}
-    .vimo-home .home-product{width:100%;min-width:0;margin:0;pointer-events:auto;align-self:center;justify-self:stretch}
-    .vimo-home .home-product::before,.vimo-home .home-product::after{display:none}
-    .vimo-home .home-product-link{display:block}
-    .vimo-home .home-product-frame{border:1px solid var(--home-line);background:var(--home-panel);overflow:hidden;border-radius:5px;aspect-ratio:16/9;box-shadow:0 18px 50px #0003}
-    .vimo-home .home-product img{width:100%;height:100%;object-fit:contain;filter:none;animation:home-product-enter 680ms cubic-bezier(.2,.7,.2,1) both;transition:scale .45s var(--ease)}
-    @keyframes home-product-enter{from{opacity:.5;scale:1.045}to{opacity:1;scale:1}}
-    .vimo-home .home-product figcaption{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:14px 0;border-bottom:1px solid var(--home-line)}
-    .vimo-home .home-product figcaption strong,.vimo-home .home-product figcaption small{display:block}
-    .vimo-home .home-product figcaption strong{font-size:17px;letter-spacing:-.03em}
-    .vimo-home .home-product figcaption small{font-size:13px;color:var(--home-muted);margin-top:3px}
-    .vimo-home .home-product figcaption .home-icon{color:var(--home-accent);transition:transform .25s var(--ease)}
+    .vimo-home .home-eclipse{--eclipse-surface:#100a19;--eclipse-ground:#000;width:min(100vw,1480px);height:clamp(180px,27vw,360px);margin-top:clamp(18px,3vw,42px);margin-inline:calc((100% - min(100vw,1480px))/2);position:relative;pointer-events:none;align-self:end;overflow:hidden;isolation:isolate}
+    .vimo-home .home-eclipse svg{display:block;width:100%;height:100%;overflow:hidden}
+    html[data-vimo-theme="light"] .vimo-home .home-eclipse{--eclipse-surface:#e5d9f7;--eclipse-ground:#fff}
+    html[data-vimo-theme="light"] .vimo-home .eclipse-aura{opacity:.5}
+    html[data-vimo-theme="light"] .vimo-home .eclipse-rim{stroke:#7541c5;opacity:.85}
+    @media(prefers-reduced-motion:no-preference){
+      .vimo-home .home-eclipse{animation:eclipse-reveal 1050ms 180ms cubic-bezier(.2,.7,.2,1) both}
+      @keyframes eclipse-reveal{from{opacity:0;transform:translateY(12px) scale(.985)}to{opacity:1;transform:none}}
+    }
     .vimo-home #recursos{padding-block:clamp(40px,6vw,84px);padding-inline:max(var(--gutter),calc((100% - 1220px)/2))}
     .vimo-home #recursos .section-heading{align-items:baseline;margin-bottom:clamp(20px,3vw,36px)}
     .vimo-home #recursos .section-heading h2{font-size:clamp(32px,4.7vw,64px);max-width:15ch}
@@ -77,19 +75,18 @@
     @media(hover:hover) and (pointer:fine){
       .vimo-home #recursos .feature:hover{transform:none;background:#7d39eb09}
       .vimo-home #recursos .feature:hover h3{color:#6530c8}
-      .vimo-home .home-product-link:hover img{scale:1.025}
-      .vimo-home .home-product-link:hover figcaption .home-icon{transform:translate(3px,-3px)}
+
+
       .vimo-home .download-platform:hover{transform:none}
       .vimo-home .download-platform:hover .download-platform-mark{transform:none;border-radius:0}
     }
-    @media(max-width:900px){.vimo-home .home-hero{gap:32px;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
     @media(max-width:760px){
-      .vimo-home .home-hero{grid-template-columns:minmax(0,1fr);gap:30px;padding-block:40px 54px}
-      .vimo-home .home-intro h1{font-size:clamp(52px,12vw,88px)}
-      .vimo-home .home-lead{margin-top:16px;max-width:36ch;font-size:16px}
+      .vimo-home .home-hero{gap:0;padding-block:40px 0}
+      .vimo-home .home-intro h1{font-size:clamp(48px,13vw,88px)}
+      .vimo-home .home-lead{margin:16px auto 0;max-width:36ch;font-size:16px}
       .vimo-home .home-cta{margin-top:22px;gap:12px 18px}
       .vimo-home .home-cta .home-primary{font-size:14px;padding-inline:15px}
-      .vimo-home .home-product figcaption{padding:10px 0}
+      .vimo-home .home-eclipse{height:clamp(176px,53vw,285px);margin-top:22px}
       .vimo-home #recursos .section-heading h2{font-size:clamp(30px,8vw,48px)}
       .vimo-home #recursos .section-heading .home-link{white-space:nowrap;flex-shrink:0}
       .vimo-home #recursos .feature{padding:20px 0}
@@ -99,8 +96,8 @@
       .vimo-home .download-platform-link{min-height:88px}
     }
     @media(max-width:360px){.vimo-home .home-cta{gap:6px 14px}.vimo-home .home-intro h1{font-size:clamp(42px,12vw,52px)}.vimo-home #recursos .section-heading{gap:8px}.vimo-home #recursos .section-heading h2{font-size:28px}}
-    @media(prefers-reduced-motion:reduce){.vimo-home .home-product img{animation:none!important;scale:1!important}}
-    @media(forced-colors:active){.vimo-home #recursos .feature{border-bottom:1px solid CanvasText}.vimo-home .home-product-frame{border:1px solid CanvasText}}
+    @media(prefers-reduced-motion:reduce){.vimo-home .home-eclipse{animation:none!important;transform:none!important;opacity:1}}
+    @media(forced-colors:active){.vimo-home #recursos .feature{border-bottom:1px solid CanvasText}.vimo-home .home-eclipse{visibility:hidden;height:32px;margin-top:0}}
   </style>
 </head>
 <body class="vimo-home" id="inicio">
@@ -160,12 +157,43 @@
           <a class="home-link" href="#recursos">Ver recursos <svg class="home-icon down" aria-hidden="true"><use href="#arrow"/></svg></a>
         </div>
       </div>
-      <figure class="home-art home-product">
-        <a class="home-product-link" href="/ferramentas?tool=image-lab" aria-label="Conhecer o ImageLab">
-          <div class="home-product-frame"><img src="/assets/showcase/image-lab.jpg" alt="Captura real da interface do ImageLab, editor de imagens do VimoBr" width="1600" height="900" fetchpriority="high" decoding="async"></div>
-          <figcaption><span><strong>ImageLab</strong><small>Editor de imagem do VimoBr</small></span><svg class="home-icon" aria-hidden="true"><use href="#diagonal"/></svg></figcaption>
-        </a>
-      </figure>
+      <div class="home-eclipse" aria-hidden="true">
+        <svg viewBox="0 0 1200 340" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg" focusable="false">
+          <defs>
+            <path id="eclipse-rim" d="M-100 252 C 85 252 218 82 402 85 C 558 87 622 189 765 188 C 927 187 1073 65 1300 108"/>
+            <linearGradient id="eclipse-spectrum" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0" stop-color="#7d39eb" stop-opacity="0"/>
+              <stop offset=".19" stop-color="#7d39eb" stop-opacity=".6"/>
+              <stop offset=".36" stop-color="#bba0ff"/>
+              <stop offset=".47" stop-color="#f4eaff"/>
+              <stop offset=".63" stop-color="#9a62ff" stop-opacity=".75"/>
+              <stop offset=".84" stop-color="#7d39eb" stop-opacity=".55"/>
+              <stop offset="1" stop-color="#7d39eb" stop-opacity="0"/>
+            </linearGradient>
+            <radialGradient id="eclipse-aura" cx=".42" cy=".53" r=".58" gradientTransform="translate(0 .27) scale(1 .49)">
+              <stop offset="0" stop-color="#9462f7" stop-opacity=".55"/>
+              <stop offset=".43" stop-color="#7d39eb" stop-opacity=".25"/>
+              <stop offset="1" stop-color="#7d39eb" stop-opacity="0"/>
+            </radialGradient>
+            <linearGradient id="eclipse-body" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="var(--eclipse-surface)"/>
+              <stop offset=".72" stop-color="var(--eclipse-ground)"/>
+            </linearGradient>
+            <linearGradient id="eclipse-edge-fade"><stop stop-color="#000"/><stop offset=".17" stop-color="#fff"/><stop offset=".83" stop-color="#fff"/><stop offset="1" stop-color="#000"/></linearGradient>
+            <mask id="eclipse-edges" maskUnits="userSpaceOnUse" x="0" y="0" width="1200" height="340"><rect width="1200" height="340" fill="url(#eclipse-edge-fade)"/></mask>
+            <filter id="eclipse-halo" x="-20%" y="-100%" width="140%" height="300%" color-interpolation-filters="sRGB"><feGaussianBlur stdDeviation="17"/></filter>
+            <filter id="eclipse-bloom" x="-10%" y="-50%" width="120%" height="200%" color-interpolation-filters="sRGB"><feGaussianBlur stdDeviation="4"/></filter>
+          </defs>
+          <g mask="url(#eclipse-edges)">
+            <rect class="eclipse-aura" width="1200" height="340" fill="url(#eclipse-aura)"/>
+            <use href="#eclipse-rim" fill="none" stroke="url(#eclipse-spectrum)" stroke-width="42" opacity=".48" filter="url(#eclipse-halo)"/>
+            <use href="#eclipse-rim" fill="none" stroke="url(#eclipse-spectrum)" stroke-width="9" opacity=".85" filter="url(#eclipse-bloom)"/>
+            <path d="M-100 252 C 85 252 218 82 402 85 C 558 87 622 189 765 188 C 927 187 1073 65 1300 108 L1300 340 H-100 Z" fill="url(#eclipse-body)"/>
+            <use href="#eclipse-rim" fill="none" stroke="url(#eclipse-spectrum)" stroke-width="1.8" class="eclipse-rim"/>
+            <path d="M-100 268 C85 268 218 98 402 101 C558 103 622 205 765 204 C927 203 1073 81 1300 124" fill="none" stroke="url(#eclipse-spectrum)" stroke-width=".65" opacity=".24"/>
+          </g>
+        </svg>
+      </div>
     </section>
     <button class="home-fluted-toggle" type="button" aria-label="Pausar animação do fundo" title="Pausar animação do fundo" hidden><svg class="home-icon" aria-hidden="true" viewBox="0 0 24 24"><path class="fluted-pause" d="M9 5v14m6-14v14"/><path class="fluted-play" d="m9 5 11 7-11 7z"/></svg></button>
     </div>
