@@ -31,38 +31,5 @@ test('tools share fixed reference tokens, navigation violet and primary lime wit
  for(const name of ['home','index','admin','login','perfil'])assert.ok(!read(name+'.html').includes('data-accent-toggle'),name);
 });
 
-test('color blocking gives white and lime their own large surfaces',()=>{
- const home=read('home.css'),tools=read('tools-ui.css');
- assert.match(home,/\.vimo-home #recursos\s*\{[^}]*background:var\(--home-white\)/);
- assert.match(home,/\.vimo-home #recursos \.feature-audio\s*\{[^}]*background:var\(--home-lime\)/);
- assert.match(home,/\.vimo-home \.home-end\s*\{[^}]*background:var\(--home-lime\)/);
- assert.match(tools,/\.vimo-workspace #work-main :is\(#panel-spotify > \.task,[^}]*background:#ffffff; color:#000000/);
- assert.match(tools,/\.studio-link\[data-studio-open="local-audio"\]\s*\{[^}]*background:var\(--desk-lime\)/);
-});
-
-test('animated fluted gradient preserves original texture and isolates the dark hero',()=>{
- const home=read('home.html'),css=read('home.css'),svg=read('assets/home-fluted-v3.svg'),old=read('assets/home-fluted-v1.svg'),js=read('home-fluted.js');
- assert.match(home,/<div class="home-hero-shell">\s*<section class="home-hero"/);
- assert.ok(home.includes('class="home-fluted-toggle"'));
- assert.ok(home.includes('/home-fluted.js?v=1'));
- assert.ok(css.includes('html:not([data-vimo-theme="light"]) .home-hero-shell::before'));
- assert.ok(css.includes('url("/assets/home-fluted-v3.svg")'));
- const profile=s=>s.match(/xlink:href="(data:image\/png;base64,[^"]+)"/)[1];
- assert.equal(profile(svg),profile(old));
- assert.ok(svg.includes('scale="220"'));
- assert.ok(svg.includes('xChannelSelector="R" yChannelSelector="G"'));
- assert.ok(svg.includes('mode="multiply"'));
- assert.ok(svg.includes('in="glass" stdDeviation="7"')&&svg.includes('in="glass" stdDeviation="32"'));
- assert.ok(svg.includes('mode="screen"'));
- assert.ok(css.includes('translate3d(0,-12%,0)')&&css.includes('translate3d(0,12%,0)'));
- assert.match(css,/@keyframes home-fluted-flow\s*\{\s*from\s*\{ transform:translate3d\(0,-12%,0\); \}\s*to\s*\{ transform:translate3d\(0,12%,0\); \}/);
- // Layer is 140% of hero height: 12% travel = 16.8% of hero height,
- // within the 20% overscan on either side (no uncovered edge).
- assert.ok(1.4*.12<.20);
- assert.ok(svg.includes('L675 256 Q720 231 765 256 L1600 720'));
- assert.ok(svg.includes('stop-color="#c6ff33"')&&svg.includes('stop-color="#7d39eb"'));
- assert.ok(css.includes('animation:home-fluted-flow 5.8s'));
- assert.ok(css.includes('animation-play-state:paused'));
- assert.ok(js.includes('IntersectionObserver')&&js.includes('visibilitychange')&&js.includes('prefers-reduced-motion'));
- assert.ok(!js.includes('requestAnimationFrame('));
-});
+test('editorial home keeps neutral surfaces and brand accents',()=>{const h=read('home.html'),c=read('home-editorial.css');assert.ok(h.includes('/home-editorial.css?v=1'));assert.ok(c.includes('--home-primary:#c6ff33'));assert.ok(c.includes('background:#7d39eb;color:#fff'));assert.ok(!c.includes('radial-gradient')&&!c.includes('linear-gradient'));assert.ok(!h.includes('home-fluted-toggle')&&!h.includes('/home-fluted.js'));assert.ok(!h.includes('feature-art')&&!h.includes('home-end'));assert.ok(h.includes('/assets/showcase/image-lab.jpg'))});
+test('studio catalog, comparison, downloads, arcade and team have separate sections',()=>{const h=read('home.html');const ids=['recursos','demonstracoes','downloads','arcade','equipe'];for(let i=1;i<ids.length;i++)assert.ok(h.indexOf('id="'+ids[i-1]+'"')<h.indexOf('id="'+ids[i]+'"'));assert.equal((h.match(/class="studio-category"/g)||[]).length,4);assert.ok(h.includes('id="showcase-range"')&&h.includes('id="team-members"'));});
