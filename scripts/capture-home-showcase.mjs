@@ -14,6 +14,8 @@ try{
  const context=await browser.newContext({viewport:{width:1600,height:900},deviceScaleFactor:1,colorScheme:'dark',reducedMotion:'reduce',locale:'pt-BR'});
  // Guest session, no live accounts, no external requests or secrets.
  await context.route('**/*',route=>route.request().url().startsWith(base+'/')||route.request().url().startsWith('data:')||route.request().url().startsWith('blob:')?route.continue():route.abort());
+ // Answer the privacy prompt beforehand so it never covers the captured interface.
+ await context.addInitScript(()=>{try{localStorage.setItem('spoti.privacy.v1',JSON.stringify({analytics:false,weather:false}))}catch{}});
  const page=await context.newPage();page.setDefaultTimeout(15000);
  async function tool(id){
   await page.goto(base+'/index.html',{waitUntil:'domcontentloaded'});
