@@ -32,6 +32,36 @@
   <script type="module" src="/home-effects.js?v=1"></script>
 
   <style id="home-art-direction">
+
+    /* header-lineglow: a thin optical rim, with actual taper and a soft white corona. */
+    .vimo-home .home-header{
+      --header-rim:linear-gradient(90deg,transparent 0%,#ffffff12 9%,#ffffff50 27%,#ffffffcf 47%,#fff 50%,#ffffffcf 53%,#ffffff50 73%,#ffffff12 91%,transparent 100%);
+      --header-corona:radial-gradient(ellipse at 50% 50%,#ffffff38 0%,#ffffff16 24%,#ffffff06 49%,transparent 72%);
+      border-bottom-color:transparent;
+    }
+    .vimo-home .home-header::before,.vimo-home .home-header::after{
+      content:"";position:absolute;left:0;right:0;bottom:-1px;pointer-events:none;
+    }
+    .vimo-home .home-header::before{
+      height:19px;bottom:-9px;background:var(--header-corona);opacity:.85;
+    }
+    .vimo-home .home-header::after{
+      height:2.5px;background:var(--header-rim);border-radius:50%;
+      clip-path:ellipse(50% 50% at 50% 50%);
+    }
+    html[data-vimo-theme="light"] .vimo-home .home-header{
+      --header-rim:linear-gradient(90deg,transparent,#17171716 12%,#17171755 37%,#17171799 50%,#17171755 63%,#17171716 88%,transparent);
+      --header-corona:radial-gradient(ellipse at center,#17171713,transparent 70%);
+    }
+    @media(max-width:760px){
+      .vimo-home .home-header::before{height:15px;bottom:-7px}
+      .vimo-home .home-header::after{height:2px}
+    }
+    @media(forced-colors:active){
+      .vimo-home .home-header{border-bottom-color:CanvasText}
+      .vimo-home .home-header::before,.vimo-home .home-header::after{display:none}
+    }
+
     /* Centered editorial hierarchy and original wave-eclipse signature. */
     .vimo-home .home-hero{grid-template-columns:minmax(0,1fr);justify-items:center;gap:0;padding-block:clamp(50px,7vw,98px) 0;isolation:isolate}
     .vimo-home .home-intro{min-width:0;width:min(100%,820px);text-align:center;position:relative;z-index:2}
