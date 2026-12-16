@@ -30,6 +30,78 @@
   <script type="module" src="/home-motion.js?v=2"></script>
   <link rel="stylesheet" href="/home-effects.css?v=1">
   <script type="module" src="/home-effects.js?v=1"></script>
+
+  <style id="home-art-direction">
+    /* One typographic system, real product evidence, neutral surfaces. */
+    .vimo-home .home-hero{grid-template-columns:minmax(0,.92fr) minmax(0,1.08fr);gap:clamp(24px,4vw,64px);padding-block:clamp(62px,8vw,120px) clamp(58px,7vw,104px)}
+    .vimo-home .home-intro{min-width:0;text-align:left}
+    .vimo-home .home-intro h1{font-size:clamp(52px,6.5vw,100px);letter-spacing:-.074em;line-height:.98;margin:0}
+    .vimo-home .home-intro h1 em{font-size:1.04em;white-space:normal}
+    .vimo-home .home-lead{max-width:34ch;margin:24px 0 0;text-wrap:pretty;line-height:1.6}
+    .vimo-home .home-cta{justify-content:flex-start;gap:16px 24px;margin-top:28px}
+    .vimo-home .home-primary{border-radius:6px;box-shadow:none;min-height:50px}
+    .vimo-home .home-primary:hover{box-shadow:none}
+    html:not([data-vimo-theme="light"]) .vimo-home .home-hero-shell::before{opacity:.27}
+    html:not([data-vimo-theme="light"]) .vimo-home .home-hero-shell::after{background:linear-gradient(90deg,#000c 0%,#0004 70%),linear-gradient(0deg,#000 0%,transparent 35%)}
+    html:not([data-vimo-theme="light"]) .vimo-home .home-hero-shell .home-intro{text-shadow:none}
+    .vimo-home .home-product{width:100%;min-width:0;margin:0;pointer-events:auto;align-self:center;justify-self:stretch}
+    .vimo-home .home-product::before,.vimo-home .home-product::after{display:none}
+    .vimo-home .home-product-link{display:block}
+    .vimo-home .home-product-frame{border:1px solid var(--home-line);background:var(--home-panel);overflow:hidden;border-radius:5px;aspect-ratio:16/9;box-shadow:0 18px 50px #0003}
+    .vimo-home .home-product img{width:100%;height:100%;object-fit:contain;filter:none;animation:home-product-enter 680ms cubic-bezier(.2,.7,.2,1) both;transition:scale .45s var(--ease)}
+    @keyframes home-product-enter{from{opacity:.5;scale:1.045}to{opacity:1;scale:1}}
+    .vimo-home .home-product figcaption{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:14px 0;border-bottom:1px solid var(--home-line)}
+    .vimo-home .home-product figcaption strong,.vimo-home .home-product figcaption small{display:block}
+    .vimo-home .home-product figcaption strong{font-size:17px;letter-spacing:-.03em}
+    .vimo-home .home-product figcaption small{font-size:13px;color:var(--home-muted);margin-top:3px}
+    .vimo-home .home-product figcaption .home-icon{color:var(--home-accent);transition:transform .25s var(--ease)}
+    .vimo-home #recursos{padding-block:clamp(40px,6vw,84px);padding-inline:max(var(--gutter),calc((100% - 1220px)/2))}
+    .vimo-home #recursos .section-heading{align-items:baseline;margin-bottom:clamp(20px,3vw,36px)}
+    .vimo-home #recursos .section-heading h2{font-size:clamp(32px,4.7vw,64px);max-width:15ch}
+    .vimo-home #recursos .home-features{grid-template-columns:repeat(2,minmax(0,1fr));gap:0;border-top:1px solid #0003}
+    .vimo-home #recursos .feature{display:grid;grid-template-columns:minmax(0,1fr);gap:0;padding:clamp(20px,3vw,36px) clamp(4px,2.5vw,30px) clamp(20px,3vw,36px) 0;min-height:0;border:0;border-bottom:1px solid #0003;border-radius:0;background:transparent;color:#111;--home-muted:#515151;--home-accent:#6530c8;--focus:#6530c8;--tint:#6530c8;transition:background .25s,color .25s}
+    .vimo-home #recursos .feature:nth-child(even){padding-left:clamp(16px,3vw,36px);border-left:1px solid #0003}
+    .vimo-home #recursos .feature h3{font-size:clamp(24px,3.3vw,42px);letter-spacing:-.06em;font-weight:650}
+    .vimo-home #recursos .feature :is(p,.feature-detail){color:#515151;font-size:clamp(13px,1.25vw,16px);line-height:1.5}
+    .vimo-home #recursos .feature h3 .home-icon{color:#6530c8;width:22px;height:22px}
+    .vimo-home #recursos .feature-detail{display:block;margin-top:16px;font-size:12px;letter-spacing:.01em}
+    .vimo-home #recursos .feature:active{background:#7d39eb0a;transform:none}
+    .vimo-home #recursos .home-secondary{margin-top:22px}
+    .vimo-home #recursos .home-secondary a:first-child{border:0;padding-inline:0}
+    .vimo-home .download-platform{border-radius:5px;background:transparent}
+    .vimo-home .download-platform-mark{border-radius:0;background:transparent;color:var(--home-ink)}
+    .vimo-home .download-platform[data-platform] .download-platform-mark{background:transparent;color:var(--home-ink)}
+    .vimo-home .download-platform[data-platform=spotify] .download-platform-mark{color:var(--home-accent)}
+    .vimo-home .download-platform-link{min-height:105px}
+    .vimo-home .home-end{border-radius:5px}
+    @media(hover:hover) and (pointer:fine){
+      .vimo-home #recursos .feature:hover{transform:none;background:#7d39eb09}
+      .vimo-home #recursos .feature:hover h3{color:#6530c8}
+      .vimo-home .home-product-link:hover img{scale:1.025}
+      .vimo-home .home-product-link:hover figcaption .home-icon{transform:translate(3px,-3px)}
+      .vimo-home .download-platform:hover{transform:none}
+      .vimo-home .download-platform:hover .download-platform-mark{transform:none;border-radius:0}
+    }
+    @media(max-width:900px){.vimo-home .home-hero{gap:32px;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+    @media(max-width:760px){
+      .vimo-home .home-hero{grid-template-columns:minmax(0,1fr);gap:30px;padding-block:40px 54px}
+      .vimo-home .home-intro h1{font-size:clamp(52px,12vw,88px)}
+      .vimo-home .home-lead{margin-top:16px;max-width:36ch;font-size:16px}
+      .vimo-home .home-cta{margin-top:22px;gap:12px 18px}
+      .vimo-home .home-cta .home-primary{font-size:14px;padding-inline:15px}
+      .vimo-home .home-product figcaption{padding:10px 0}
+      .vimo-home #recursos .section-heading h2{font-size:clamp(30px,8vw,48px)}
+      .vimo-home #recursos .section-heading .home-link{white-space:nowrap;flex-shrink:0}
+      .vimo-home #recursos .feature{padding:20px 0}
+      .vimo-home #recursos .feature:nth-child(even){padding-left:0;border-left:0}
+      .vimo-home #recursos .home-features{grid-template-columns:minmax(0,1fr)}
+      .vimo-home #recursos .feature-detail{margin-top:7px}
+      .vimo-home .download-platform-link{min-height:88px}
+    }
+    @media(max-width:360px){.vimo-home .home-cta{gap:6px 14px}.vimo-home .home-intro h1{font-size:clamp(42px,12vw,52px)}.vimo-home #recursos .section-heading{gap:8px}.vimo-home #recursos .section-heading h2{font-size:28px}}
+    @media(prefers-reduced-motion:reduce){.vimo-home .home-product img{animation:none!important;scale:1!important}}
+    @media(forced-colors:active){.vimo-home #recursos .feature{border-bottom:1px solid CanvasText}.vimo-home .home-product-frame{border:1px solid CanvasText}}
+  </style>
 </head>
 <body class="vimo-home" id="inicio">
   <a class="home-skip" href="#conteudo">Pular para o conteúdo</a>
@@ -81,80 +153,48 @@
     <div class="home-hero-shell">
     <section class="home-hero" aria-labelledby="home-title">
       <div class="home-intro">
-        <p class="home-eyebrow"><svg class="home-icon" aria-hidden="true"><use href="#spark"/></svg> Seu estúdio criativo</p>
-        <h1 id="home-title">Crie mais.<br><em>Em um só lugar.</em></h1>
-        <p class="home-lead">Edite imagens, corte vídeos, converta áudios e crie com IA. Tudo direto no navegador.</p>
+        <h1 id="home-title">Seu espaço<br>para <em>criar.</em></h1>
+        <p class="home-lead">Edite imagens, trabalhe com áudio e vídeo e experimente novas técnicas criativas. Tudo direto no navegador.</p>
         <div class="home-cta">
           <a class="home-primary" href="/ferramentas">Abrir ferramentas <svg class="home-icon" aria-hidden="true"><use href="#arrow"/></svg></a>
           <a class="home-link" href="#recursos">Ver recursos <svg class="home-icon down" aria-hidden="true"><use href="#arrow"/></svg></a>
         </div>
       </div>
-      <div class="home-art" aria-hidden="true">
-        <img src="/assets/vimo-studio.webp" srcset="/assets/vimo-studio-sm.webp 680w, /assets/vimo-studio.webp 1300w"
-          sizes="(max-width: 760px) min(100vw, 460px), (max-width: 1320px) 52vw, 672px"
-          alt="" width="1300" height="1001" fetchpriority="high">
-      </div>
+      <figure class="home-art home-product">
+        <a class="home-product-link" href="/ferramentas?tool=image-lab" aria-label="Conhecer o ImageLab">
+          <div class="home-product-frame"><img src="/assets/showcase/image-lab.jpg" alt="Captura real da interface do ImageLab, editor de imagens do VimoBr" width="1600" height="900" fetchpriority="high" decoding="async"></div>
+          <figcaption><span><strong>ImageLab</strong><small>Editor de imagem do VimoBr</small></span><svg class="home-icon" aria-hidden="true"><use href="#diagonal"/></svg></figcaption>
+        </a>
+      </figure>
     </section>
     <button class="home-fluted-toggle" type="button" aria-label="Pausar animação do fundo" title="Pausar animação do fundo" hidden><svg class="home-icon" aria-hidden="true" viewBox="0 0 24 24"><path class="fluted-pause" d="M9 5v14m6-14v14"/><path class="fluted-play" d="m9 5 11 7-11 7z"/></svg></button>
     </div>
 
     <section class="home-section" id="recursos" aria-labelledby="resources-title">
       <div class="section-heading">
-        <h2 id="resources-title">O que você quer <em>fazer?</em></h2>
+        <h2 id="resources-title">Ferramentas para <em>cada ideia.</em></h2>
         <a class="home-link" href="/ferramentas" aria-label="Ver todas as ferramentas">Ver todas<span> as ferramentas</span> <svg class="home-icon" aria-hidden="true"><use href="#diagonal"/></svg></a>
       </div>
       <div class="home-features">
         <a href="/ferramentas?tool=spotify" class="feature feature-audio">
-          <h3>Áudio <svg class="home-icon" aria-hidden="true"><use href="#diagonal"/></svg></h3>
+          <h3>Áudio<svg class="home-icon" aria-hidden="true"><use href="#diagonal"/></svg></h3>
           <p>Busque músicas e salve em MP3.</p>
-          <div class="feature-art" aria-hidden="true">
-            <svg viewBox="0 0 288 110" fill="none" stroke="currentColor" stroke-linecap="round">
-              <defs>
-                <path id="sound" stroke-width="3.8" d="M3 52v6m6-9v12m6-16v20m6-13v6m6-15v24m6-18v12m6-22v32m6-23v14m6-28v42m6-52v62m6-45v28m6-41v54m6-36v18m6-27v36m6-49v62m6-47v32m6-34v36m6-28v20m6-38v56m6-68v80m6-67v54m6-64v74m6-61v48m6-39v30m6-37v44m6-51v58m6-47v36m6-32v28m6-22v16m6-26v36m6-50v64m6-41v18m6-25v32m6-24v16m6-12v8m6-11v14m6-20v26m6-31v36m6-49v62m6-74v86m6-65v44m6-37v30m6-43v56m6-38v20m6-28v36m6-28v20m6-15v10m6-21v32m6-26v20m6-16v12m6-11v10m6-8v6"/>
-                <clipPath id="elapsed"><path d="M0 0h165v110H0z"/></clipPath>
-              </defs>
-              <use href="#sound" opacity=".27"/>
-              <use href="#sound" clip-path="url(#elapsed)"/>
-              <path d="M165 12v90" stroke-width="1.6"/><circle cx="165" cy="11" r="4" fill="currentColor"/>
-            </svg>
-          </div>
+          <span class="feature-detail">Músicas, álbuns e playlists</span>
         </a>
         <a href="/ferramentas?tool=image-lab" class="feature feature-image">
-          <h3>Imagem <svg class="home-icon" aria-hidden="true"><use href="#diagonal"/></svg></h3>
+          <h3>Imagem<svg class="home-icon" aria-hidden="true"><use href="#diagonal"/></svg></h3>
           <p>Ajuste cores e aplique efeitos.</p>
-          <div class="feature-art" aria-hidden="true">
-            <div class="photo-back"></div>
-            <div class="photo-front">
-              <svg viewBox="0 0 180 113" preserveAspectRatio="xMidYMid slice" fill="none">
-                <defs>
-                  <linearGradient id="sky" x1="0" x2=".4" y1="0" y2="1"><stop stop-color="#7d39eb"/><stop offset=".6" stop-color="#bba0ff"/><stop offset="1" stop-color="#ffffff"/></linearGradient>
-                  <linearGradient id="dunes" x1=".1" y1="1" x2=".7" y2=".1"><stop stop-color="#2d1260"/><stop offset="1" stop-color="#9d71f4"/></linearGradient>
-                </defs>
-                <path fill="url(#sky)" d="M0 0h180v113H0z"/>
-                <circle fill="#c6ff33" cx="120" cy="43" r="22"/>
-                <path fill="#a789df" d="M0 84Q70 13 120 62T180 50V113H0Z"/>
-                <path fill="url(#dunes)" d="M0 55Q50 34 98 76T180 43V113H0Z"/>
-                <path fill="#190b32" d="M0 84C80 109 104 40 180 66V113H0Z"/>
-              </svg>
-            </div>
-          </div>
+          <span class="feature-detail">Efeitos, edição e composição</span>
         </a>
         <a href="/ferramentas?tool=video-cut" class="feature feature-video">
-          <h3>Vídeo <svg class="home-icon" aria-hidden="true"><use href="#diagonal"/></svg></h3>
+          <h3>Vídeo<svg class="home-icon" aria-hidden="true"><use href="#diagonal"/></svg></h3>
           <p>Recorte cenas e mude o formato.</p>
-          <div class="feature-art" aria-hidden="true">
-            <div class="video-track">
-              <div class="video-frames"></div><div class="video-selection"></div>
-              <div class="video-head"></div>
-            </div>
-          </div>
+          <span class="feature-detail">Recorte e edição de vídeo</span>
         </a>
         <a href="/ferramentas?tool=liquid-glass-lab" class="feature feature-glass">
-          <h3>Utilitários <svg class="home-icon" aria-hidden="true"><use href="#diagonal"/></svg></h3>
+          <h3>Utilitários<svg class="home-icon" aria-hidden="true"><use href="#diagonal"/></svg></h3>
           <p>Experimente o efeito Liquid Glass.</p>
-          <div class="feature-art" aria-hidden="true">
-            <div class="glass-type">Aa</div><div class="glass-lens"></div>
-          </div>
+          <span class="feature-detail">Refração e efeitos de interface</span>
         </a>
       </div>
       <nav class="home-secondary" aria-label="Mais do VimoBr">
