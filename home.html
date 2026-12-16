@@ -216,31 +216,16 @@
       .vimo-home .home-intro:focus-within > *{animation:none}
     }
   
-    /* Aurora spotlight: layered optical density, inspired by NOAA/NASA
-       descriptions of diffuse auroral glow and overlapping luminous curtains.
-       https://www.spaceweather.gov/content/aurora-tutorial
-       https://science.nasa.gov/sun/auroras/
-       Radial gradients with transparent endpoints: no hard beam boundaries. */
-    .vimo-home .home-eclipse .aurora-spotlight{opacity:.94;pointer-events:none;mix-blend-mode:screen}
-    @media(max-width:760px){.vimo-home .home-eclipse .aurora-spotlight{opacity:.88}}
-    html[data-vimo-theme="light"] .vimo-home .home-eclipse .aurora-spotlight{opacity:.24;mix-blend-mode:normal}
-    @media(forced-colors:active),(prefers-contrast:more){.vimo-home .home-eclipse .aurora-spotlight{display:none}}
-  
-    /* Spectral curtain: GPU-rendered chromatic dispersion, static SVG fallback.
-       Optical motion reference: coherent auroral curtains and emissive depth integration; original screen-space approximation. */
-    .vimo-home .home-eclipse .eclipse-spectral-canvas{
-      position:absolute;left:0;top:-120%;width:100%;height:220%;display:block;
-      z-index:0;pointer-events:none;opacity:.98;mix-blend-mode:screen;
-    }
-    .vimo-home .home-eclipse .eclipse-spectral-canvas[hidden]{display:none}
-    .vimo-home .home-eclipse.spectral-ready svg{position:relative;z-index:1}
-    .vimo-home .home-eclipse.spectral-ready .aurora-spotlight{display:none}
-    .vimo-home .home-eclipse.spectral-ready .eclipse-aura{opacity:.15}
-    .vimo-home .home-eclipse.spectral-ready .eclipse-diffuse-halo{opacity:.23}
-    .vimo-home .home-eclipse.spectral-ready .eclipse-diffuse-bloom{opacity:.52}
-    @media(forced-colors:active),(prefers-contrast:more){
-      .vimo-home .home-eclipse .eclipse-spectral-canvas{display:none}
-    }
+    /* Eclipse corona: three nested optical falloffs around the original rim.
+       The outer halo remains violet; only the fine rim peaks near white. */
+    .vimo-home .home-eclipse .eclipse-aura{opacity:.86}
+    .vimo-home .home-eclipse .eclipse-outer-halo{opacity:.80}
+    .vimo-home .home-eclipse .eclipse-diffuse-halo{opacity:.90}
+    .vimo-home .home-eclipse .eclipse-diffuse-bloom{opacity:1}
+    html[data-vimo-theme="light"] .vimo-home .home-eclipse .eclipse-aura{opacity:.5}
+    html[data-vimo-theme="light"] .vimo-home .home-eclipse .eclipse-outer-halo{opacity:.18}
+    html[data-vimo-theme="light"] .vimo-home .home-eclipse .eclipse-diffuse-halo{opacity:.42}
+    html[data-vimo-theme="light"] .vimo-home .home-eclipse .eclipse-diffuse-bloom{opacity:.65}
   </style>
 </head>
 <body class="vimo-home" id="inicio">
@@ -314,39 +299,34 @@
               <stop offset="1" stop-color="#7130df" stop-opacity=".38"/>
             </linearGradient>
             <radialGradient id="eclipse-aura" cx="50%" cy="50%" r="50%">
-              <stop offset="0" stop-color="#bda0ff" stop-opacity=".44"/>
-              <stop offset=".22" stop-color="#9a6aff" stop-opacity=".35"/>
-              <stop offset=".48" stop-color="#7d39eb" stop-opacity=".21"/>
-              <stop offset=".73" stop-color="#6322c4" stop-opacity=".075"/>
+              <stop offset="0" stop-color="#a77cff" stop-opacity=".57"/>
+              <stop offset=".22" stop-color="#8f53ff" stop-opacity=".41"/>
+              <stop offset=".48" stop-color="#7134ec" stop-opacity=".25"/>
+              <stop offset=".73" stop-color="#5823ce" stop-opacity=".09"/>
               <stop offset="1" stop-color="#6322c4" stop-opacity="0"/>
             </radialGradient>
             <linearGradient id="eclipse-body" x1="0" y1="0" x2="0" y2="1">
               <stop offset="0" stop-color="var(--eclipse-surface)"/>
               <stop offset=".72" stop-color="var(--eclipse-ground)"/>
             </linearGradient>
-            <radialGradient id="eclipse-aurora-violet" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#b596ff" stop-opacity="0.4"/><stop offset="0.21" stop-color="#9b6bfc" stop-opacity="0.33"/><stop offset="0.46" stop-color="#7944df" stop-opacity="0.19"/><stop offset="0.72" stop-color="#5333aa" stop-opacity="0.055"/><stop offset="1" stop-color="#5333aa" stop-opacity="0"/></radialGradient>
-            <radialGradient id="eclipse-aurora-teal" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#a4ffd7" stop-opacity="0.34"/><stop offset="0.22" stop-color="#68ddbb" stop-opacity="0.27"/><stop offset="0.46" stop-color="#32a8ba" stop-opacity="0.15"/><stop offset="0.72" stop-color="#3279bb" stop-opacity="0.045"/><stop offset="1" stop-color="#3279bb" stop-opacity="0"/></radialGradient>
-            <radialGradient id="eclipse-aurora-ice" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#e5f5ff" stop-opacity="0.55"/><stop offset="0.19" stop-color="#b3d9ff" stop-opacity="0.4"/><stop offset="0.43" stop-color="#829bff" stop-opacity="0.22"/><stop offset="0.68" stop-color="#6862e8" stop-opacity="0.065"/><stop offset="1" stop-color="#6862e8" stop-opacity="0"/></radialGradient>
-            <radialGradient id="eclipse-aurora-rose" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#e0a9df" stop-opacity="0.22"/><stop offset="0.28" stop-color="#ba75ed" stop-opacity="0.17"/><stop offset="0.58" stop-color="#9354d5" stop-opacity="0.075"/><stop offset="1" stop-color="#9354d5" stop-opacity="0"/></radialGradient>
-            <radialGradient id="eclipse-aurora-blue" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#6f9cff" stop-opacity="0.29"/><stop offset="0.24" stop-color="#5d79ee" stop-opacity="0.23"/><stop offset="0.55" stop-color="#5452d4" stop-opacity="0.11"/><stop offset="0.78" stop-color="#4d40bb" stop-opacity="0.027"/><stop offset="1" stop-color="#4d40bb" stop-opacity="0"/></radialGradient>
-            <filter id="eclipse-halo" filterUnits="userSpaceOnUse" x="-440" y="-500" width="2080" height="1340" color-interpolation-filters="sRGB"><feGaussianBlur stdDeviation="29"/></filter>
-            <filter id="eclipse-bloom" filterUnits="userSpaceOnUse" x="-440" y="-500" width="2080" height="1340" color-interpolation-filters="sRGB"><feGaussianBlur stdDeviation="7"/></filter>
+            <linearGradient id="eclipse-corona" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="1200" y2="0">
+              <stop offset="0" stop-color="#5122c9" stop-opacity=".30"/>
+              <stop offset=".19" stop-color="#7634ed" stop-opacity=".63"/>
+              <stop offset=".38" stop-color="#9862ff"/>
+              <stop offset=".50" stop-color="#ad7dff"/>
+              <stop offset=".62" stop-color="#9252ff"/>
+              <stop offset=".84" stop-color="#7634ed" stop-opacity=".60"/>
+              <stop offset="1" stop-color="#5122c9" stop-opacity=".30"/>
+            </linearGradient>
+            <filter id="eclipse-outer-halo" filterUnits="userSpaceOnUse" x="-440" y="-500" width="2080" height="1340" color-interpolation-filters="sRGB"><feGaussianBlur stdDeviation="61"/></filter>
+            <filter id="eclipse-halo" filterUnits="userSpaceOnUse" x="-440" y="-500" width="2080" height="1340" color-interpolation-filters="sRGB"><feGaussianBlur stdDeviation="31"/></filter>
+            <filter id="eclipse-bloom" filterUnits="userSpaceOnUse" x="-440" y="-500" width="2080" height="1340" color-interpolation-filters="sRGB"><feGaussianBlur stdDeviation="8.8"/></filter>
           </defs>
           <g>
             <ellipse class="eclipse-aura" cx="600" cy="140" rx="720" ry="325" fill="url(#eclipse-aura)"/>
-            <g class="aurora-spotlight">
-              <ellipse cx="552.00" cy="0.00" rx="564.00" ry="360.40" transform="rotate(-5 552.00 0.00)" fill="url(#eclipse-aurora-violet)" opacity="0.9"/>
-              <ellipse cx="804.00" cy="6.80" rx="384.00" ry="295.80" transform="rotate(13 804.00 6.80)" fill="url(#eclipse-aurora-blue)" opacity="0.72"/>
-              <ellipse cx="300.00" cy="30.60" rx="288.00" ry="265.20" transform="rotate(-21 300.00 30.60)" fill="url(#eclipse-aurora-rose)" opacity="0.67"/>
-              <ellipse cx="408.00" cy="-13.60" rx="228.00" ry="292.40" transform="rotate(-12 408.00 -13.60)" fill="url(#eclipse-aurora-teal)" opacity="0.74"/>
-              <ellipse cx="576.00" cy="-23.80" rx="228.00" ry="346.80" transform="rotate(5 576.00 -23.80)" fill="url(#eclipse-aurora-blue)" opacity="0.78"/>
-              <ellipse cx="720.00" cy="6.80" rx="240.00" ry="244.80" transform="rotate(15 720.00 6.80)" fill="url(#eclipse-aurora-teal)" opacity="0.78"/>
-              <ellipse cx="504.00" cy="40.80" rx="168.00" ry="227.80" transform="rotate(-8 504.00 40.80)" fill="url(#eclipse-aurora-ice)" opacity="0.95"/>
-              <ellipse cx="588.00" cy="74.80" rx="264.00" ry="115.60" transform="rotate(8 588.00 74.80)" fill="url(#eclipse-aurora-rose)" opacity="0.68"/>
-              <ellipse cx="564.00" cy="71.40" rx="120.00" ry="142.80" transform="rotate(7 564.00 71.40)" fill="url(#eclipse-aurora-ice)" opacity="0.76"/>
-            </g>
-            <use href="#eclipse-rim" fill="none" stroke="url(#eclipse-spectrum)" stroke-width="61" opacity=".64" class="eclipse-diffuse-halo" filter="url(#eclipse-halo)"/>
-            <use href="#eclipse-rim" fill="none" stroke="url(#eclipse-spectrum)" stroke-width="13" opacity=".94" class="eclipse-diffuse-bloom" filter="url(#eclipse-bloom)"/>
+            <use href="#eclipse-rim" fill="none" stroke="url(#eclipse-corona)" stroke-width="132" opacity=".80" class="eclipse-outer-halo" filter="url(#eclipse-outer-halo)"/>
+            <use href="#eclipse-rim" fill="none" stroke="url(#eclipse-corona)" stroke-width="70" opacity=".90" class="eclipse-diffuse-halo" filter="url(#eclipse-halo)"/>
+            <use href="#eclipse-rim" fill="none" stroke="url(#eclipse-spectrum)" stroke-width="19" opacity=".94" class="eclipse-diffuse-bloom" filter="url(#eclipse-bloom)"/>
             <path d="M-100 252 C 85 252 218 82 402 85 C 558 87 622 189 765 188 C 927 187 1073 65 1300 108 L1300 340 H-100 Z" fill="url(#eclipse-body)"/>
             <use href="#eclipse-rim" fill="none" stroke="url(#eclipse-spectrum)" stroke-width="1.8" class="eclipse-rim"/>
             <path d="M-100 268 C85 268 218 98 402 101 C558 103 622 205 765 204 C927 203 1073 81 1300 124" fill="none" stroke="url(#eclipse-spectrum)" stroke-width=".65" opacity=".24"/>
@@ -365,39 +345,34 @@
               <stop offset="1" stop-color="#7130df" stop-opacity=".38"/>
             </linearGradient>
             <radialGradient id="eclipse-mobile-aura" cx="50%" cy="50%" r="50%">
-              <stop offset="0" stop-color="#bda0ff" stop-opacity=".44"/>
-              <stop offset=".22" stop-color="#9a6aff" stop-opacity=".35"/>
-              <stop offset=".48" stop-color="#7d39eb" stop-opacity=".21"/>
-              <stop offset=".73" stop-color="#6322c4" stop-opacity=".075"/>
+              <stop offset="0" stop-color="#a77cff" stop-opacity=".57"/>
+              <stop offset=".22" stop-color="#8f53ff" stop-opacity=".41"/>
+              <stop offset=".48" stop-color="#7134ec" stop-opacity=".25"/>
+              <stop offset=".73" stop-color="#5823ce" stop-opacity=".09"/>
               <stop offset="1" stop-color="#6322c4" stop-opacity="0"/>
             </radialGradient>
             <linearGradient id="eclipse-mobile-body" x1="0%" x2="0%" y1="0%" y2="100%">
               <stop stop-color="var(--eclipse-surface)"/>
               <stop offset=".91" stop-color="var(--eclipse-ground)"/>
             </linearGradient>
-            <radialGradient id="eclipse-mobile-aurora-violet" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#b596ff" stop-opacity="0.4"/><stop offset="0.21" stop-color="#9b6bfc" stop-opacity="0.33"/><stop offset="0.46" stop-color="#7944df" stop-opacity="0.19"/><stop offset="0.72" stop-color="#5333aa" stop-opacity="0.055"/><stop offset="1" stop-color="#5333aa" stop-opacity="0"/></radialGradient>
-            <radialGradient id="eclipse-mobile-aurora-teal" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#a4ffd7" stop-opacity="0.34"/><stop offset="0.22" stop-color="#68ddbb" stop-opacity="0.27"/><stop offset="0.46" stop-color="#32a8ba" stop-opacity="0.15"/><stop offset="0.72" stop-color="#3279bb" stop-opacity="0.045"/><stop offset="1" stop-color="#3279bb" stop-opacity="0"/></radialGradient>
-            <radialGradient id="eclipse-mobile-aurora-ice" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#e5f5ff" stop-opacity="0.55"/><stop offset="0.19" stop-color="#b3d9ff" stop-opacity="0.4"/><stop offset="0.43" stop-color="#829bff" stop-opacity="0.22"/><stop offset="0.68" stop-color="#6862e8" stop-opacity="0.065"/><stop offset="1" stop-color="#6862e8" stop-opacity="0"/></radialGradient>
-            <radialGradient id="eclipse-mobile-aurora-rose" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#e0a9df" stop-opacity="0.22"/><stop offset="0.28" stop-color="#ba75ed" stop-opacity="0.17"/><stop offset="0.58" stop-color="#9354d5" stop-opacity="0.075"/><stop offset="1" stop-color="#9354d5" stop-opacity="0"/></radialGradient>
-            <radialGradient id="eclipse-mobile-aurora-blue" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#6f9cff" stop-opacity="0.29"/><stop offset="0.24" stop-color="#5d79ee" stop-opacity="0.23"/><stop offset="0.55" stop-color="#5452d4" stop-opacity="0.11"/><stop offset="0.78" stop-color="#4d40bb" stop-opacity="0.027"/><stop offset="1" stop-color="#4d40bb" stop-opacity="0"/></radialGradient>
-            <filter id="eclipse-mobile-halo" filterUnits="userSpaceOnUse" x="-200" y="-240" width="820" height="670" color-interpolation-filters="sRGB"><feGaussianBlur stdDeviation="15"/></filter>
-            <filter id="eclipse-mobile-bloom" filterUnits="userSpaceOnUse" x="-200" y="-240" width="820" height="670" color-interpolation-filters="sRGB"><feGaussianBlur stdDeviation="3.8"/></filter>
+            <linearGradient id="eclipse-mobile-corona" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="420" y2="0">
+              <stop offset="0" stop-color="#5122c9" stop-opacity=".30"/>
+              <stop offset=".19" stop-color="#7634ed" stop-opacity=".63"/>
+              <stop offset=".38" stop-color="#9862ff"/>
+              <stop offset=".50" stop-color="#ad7dff"/>
+              <stop offset=".62" stop-color="#9252ff"/>
+              <stop offset=".84" stop-color="#7634ed" stop-opacity=".60"/>
+              <stop offset="1" stop-color="#5122c9" stop-opacity=".30"/>
+            </linearGradient>
+            <filter id="eclipse-mobile-outer-halo" filterUnits="userSpaceOnUse" x="-200" y="-240" width="820" height="670" color-interpolation-filters="sRGB"><feGaussianBlur stdDeviation="38"/></filter>
+            <filter id="eclipse-mobile-halo" filterUnits="userSpaceOnUse" x="-200" y="-240" width="820" height="670" color-interpolation-filters="sRGB"><feGaussianBlur stdDeviation="17"/></filter>
+            <filter id="eclipse-mobile-bloom" filterUnits="userSpaceOnUse" x="-200" y="-240" width="820" height="670" color-interpolation-filters="sRGB"><feGaussianBlur stdDeviation="4.7"/></filter>
           </defs>
           <g>
             <ellipse class="eclipse-aura" cx="210" cy="83" rx="255" ry="155" fill="url(#eclipse-mobile-aura)"/>
-            <g class="aurora-spotlight">
-              <ellipse cx="193.20" cy="0.00" rx="197.40" ry="201.40" transform="rotate(-5 193.20 0.00)" fill="url(#eclipse-mobile-aurora-violet)" opacity="0.9"/>
-              <ellipse cx="281.40" cy="3.80" rx="134.40" ry="165.30" transform="rotate(13 281.40 3.80)" fill="url(#eclipse-mobile-aurora-blue)" opacity="0.72"/>
-              <ellipse cx="105.00" cy="17.10" rx="100.80" ry="148.20" transform="rotate(-21 105.00 17.10)" fill="url(#eclipse-mobile-aurora-rose)" opacity="0.67"/>
-              <ellipse cx="142.80" cy="-7.60" rx="79.80" ry="163.40" transform="rotate(-12 142.80 -7.60)" fill="url(#eclipse-mobile-aurora-teal)" opacity="0.74"/>
-              <ellipse cx="201.60" cy="-13.30" rx="79.80" ry="193.80" transform="rotate(5 201.60 -13.30)" fill="url(#eclipse-mobile-aurora-blue)" opacity="0.78"/>
-              <ellipse cx="252.00" cy="3.80" rx="84.00" ry="136.80" transform="rotate(15 252.00 3.80)" fill="url(#eclipse-mobile-aurora-teal)" opacity="0.78"/>
-              <ellipse cx="176.40" cy="22.80" rx="58.80" ry="127.30" transform="rotate(-8 176.40 22.80)" fill="url(#eclipse-mobile-aurora-ice)" opacity="0.95"/>
-              <ellipse cx="205.80" cy="41.80" rx="92.40" ry="64.60" transform="rotate(8 205.80 41.80)" fill="url(#eclipse-mobile-aurora-rose)" opacity="0.68"/>
-              <ellipse cx="197.40" cy="39.90" rx="42.00" ry="79.80" transform="rotate(7 197.40 39.90)" fill="url(#eclipse-mobile-aurora-ice)" opacity="0.76"/>
-            </g>
-            <use href="#eclipse-mobile-rim" fill="none" stroke="url(#eclipse-mobile-spectrum)" stroke-width="31" opacity=".64" class="eclipse-diffuse-halo" filter="url(#eclipse-mobile-halo)"/>
-            <use href="#eclipse-mobile-rim" fill="none" stroke="url(#eclipse-mobile-spectrum)" stroke-width="7" opacity=".94" class="eclipse-diffuse-bloom" filter="url(#eclipse-mobile-bloom)"/>
+            <use href="#eclipse-mobile-rim" fill="none" stroke="url(#eclipse-mobile-corona)" stroke-width="62" opacity=".80" class="eclipse-outer-halo" filter="url(#eclipse-mobile-outer-halo)"/>
+            <use href="#eclipse-mobile-rim" fill="none" stroke="url(#eclipse-mobile-corona)" stroke-width="34" opacity=".90" class="eclipse-diffuse-halo" filter="url(#eclipse-mobile-halo)"/>
+            <use href="#eclipse-mobile-rim" fill="none" stroke="url(#eclipse-mobile-spectrum)" stroke-width="10" opacity=".94" class="eclipse-diffuse-bloom" filter="url(#eclipse-mobile-bloom)"/>
             <path d="M-25 150 C 34 149 74 49 145 48 C 206 47 235 115 290 115 C 347 115 390 63 445 70 L445 190 H-25 Z" fill="url(#eclipse-mobile-body)"/>
             <use href="#eclipse-mobile-rim" fill="none" stroke="url(#eclipse-mobile-spectrum)" stroke-width="1.25" class="eclipse-rim"/>
             <path d="M-25 158 C34 157 74 57 145 56 C206 55 235 123 290 123 C347 123 390 71 445 78" fill="none" stroke="url(#eclipse-mobile-spectrum)" stroke-width=".45" opacity=".24"/>
@@ -552,76 +527,5 @@
     <a href="/termos.html">Termos</a>
     <a href="/diagnostico">Diagnóstico</a>
   </footer>
-<script>
-/* Aurora spectral field v5. Original screen-space prismatic approximation. References: OpenPBR dispersion (Cauchy wavelength dependence), luma.gl spectral caustics (multi-band integration), and coherent auroral volume layering. No external shader code or assets. */
-(function(vertex,fragment){
- const root=document.querySelector('.home-eclipse'),hero=document.querySelector('.home-hero-shell');
- if(!root||!hero||!window.matchMedia)return;
- const reduced=matchMedia('(prefers-reduced-motion: reduce)'),contrast=matchMedia('(prefers-contrast: more), (forced-colors: active)'),compact=matchMedia('(max-width:760px)');
- const canvas=document.createElement('canvas');canvas.className='eclipse-spectral-canvas';canvas.setAttribute('aria-hidden','true');
- const gl=canvas.getContext('webgl',{alpha:true,premultipliedAlpha:false,antialias:false,depth:false,stencil:false,powerPreference:'low-power',preserveDrawingBuffer:false});
- if(!gl)return;
- let program,buffer,texture,locations,raf=0,elapsed=0,last=0,lastDraw=0,dead=false,visible=true,dirty=true;
- const shaders=[];
- function stop(){if(raf)cancelAnimationFrame(raf);raf=0;last=0}
- function fallback(){stop();root.classList.remove('spectral-ready');canvas.hidden=true}
- function compile(type,src){const shader=gl.createShader(type);shaders.push(shader);gl.shaderSource(shader,src);gl.compileShader(shader);if(!gl.getShaderParameter(shader,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(shader)||'Shader compilation failed');return shader}
- try{
-  program=gl.createProgram();gl.attachShader(program,compile(gl.VERTEX_SHADER,vertex));gl.attachShader(program,compile(gl.FRAGMENT_SHADER,fragment));gl.linkProgram(program);
-  if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error('Shader link failed');
-  gl.useProgram(program);buffer=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);
-  const pos=gl.getAttribLocation(program,'aPosition');gl.enableVertexAttribArray(pos);gl.vertexAttribPointer(pos,2,gl.FLOAT,false,0,0);
-  locations={time:gl.getUniformLocation(program,'uTime'),rim:gl.getUniformLocation(program,'uRim'),mobile:gl.getUniformLocation(program,'uMobile')};
-  texture=gl.createTexture();gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,texture);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);gl.uniform1i(locations.rim,0);
-  for(const s of shaders)gl.deleteShader(s);
-  root.prepend(canvas);
- }catch{for(const s of shaders)gl.deleteShader(s);if(program)gl.deleteProgram(program);return}
- function sampleRim(){
-  const mobile=compact.matches,svg=root.querySelector(mobile?'.eclipse-mobile':'.eclipse-desktop');
-  const path=svg?.querySelector(mobile?'#eclipse-mobile-rim':'#eclipse-rim');
-  if(!path)throw Error('Missing eclipse path');
-  const w=mobile?420:1200,h=mobile?190:340,n=512,points=[],len=path.getTotalLength();
-  for(let i=0;i<=1024;i++){const p=path.getPointAtLength(len*i/1024);points.push([p.x/w,p.y/h])}
-  const data=new Uint8Array(n*4);let cursor=0;
-  for(let i=0;i<n;i++){
-   const x=i/(n-1);while(cursor<points.length-2&&points[cursor+1][0]<x)cursor++;
-   const a=points[cursor],b=points[cursor+1],f=Math.max(0,Math.min(1,(x-a[0])/Math.max(.00001,b[0]-a[0])));
-   data[i*4]=Math.round(Math.max(0,Math.min(1,a[1]+(b[1]-a[1])*f))*255);data[i*4+3]=255;
-  }
-  gl.bindTexture(gl.TEXTURE_2D,texture);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,n,1,0,gl.RGBA,gl.UNSIGNED_BYTE,data);gl.uniform1f(locations.mobile,mobile?1:0);
- }
- function resize(){
-  const w=root.clientWidth,h=root.clientHeight*2.2;if(w<1||h<1)return false;
-  const scale=Math.min(devicePixelRatio||1,compact.matches?1.15:1.2,(compact.matches?600:1280)/w,Math.sqrt((compact.matches?260000:650000)/(w*h)));
-  canvas.width=Math.max(1,Math.round(w*scale));canvas.height=Math.max(1,Math.round(h*scale));gl.viewport(0,0,canvas.width,canvas.height);
-  sampleRim();dirty=false;return true;
- }
- function draw(){if(dirty&&!resize())return false;gl.uniform1f(locations.time,elapsed);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);if(gl.isContextLost()||gl.getError()!==gl.NO_ERROR)throw Error('Eclipse render failed');return true}
- function enabled(){return !dead&&!contrast.matches&&document.documentElement.dataset.vimoTheme!=='light'}
- function playing(){return enabled()&&!reduced.matches&&visible&&!document.hidden&&hero.dataset.motion!=='paused'&&hero.dataset.motion!=='static'&&hero.dataset.motion!==undefined}
- function tick(now){
-  raf=0;if(!playing()){last=0;return}
-  if(last)elapsed+=Math.min((now-last)/1000,.05);last=now;
-  if(now-lastDraw>=(compact.matches?32:15.5)||dirty){try{draw();lastDraw=now}catch{dead=true;fallback();return}}
-  raf=requestAnimationFrame(tick);
- }
- function sync(){
-  if(!enabled()){fallback();return}
-  canvas.hidden=false;
-  if(dirty||!root.classList.contains('spectral-ready')){try{if(!draw())return;root.classList.add('spectral-ready')}catch{dead=true;fallback();return}}
-  if(playing()){if(!raf){last=0;raf=requestAnimationFrame(tick)}}else stop();
- }
- const onResize=()=>{dirty=true;sync()};
- canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();dead=true;fallback()});
- const resizeObserver=typeof ResizeObserver==='function'?new ResizeObserver(onResize):null;resizeObserver?.observe(root);
- const intersection=typeof IntersectionObserver==='function'?new IntersectionObserver(entries=>{visible=entries[0].isIntersecting;sync()}):null;intersection?.observe(hero);
- const observer=new MutationObserver(sync);observer.observe(hero,{attributes:true,attributeFilter:['data-motion']});observer.observe(document.documentElement,{attributes:true,attributeFilter:['data-vimo-theme']});
- for(const m of [reduced,contrast])m.addEventListener('change',sync);compact.addEventListener('change',onResize);
- window.addEventListener('resize',onResize,{passive:true});document.addEventListener('visibilitychange',sync);
- window.addEventListener('pagehide',()=>{stop();intersection?.disconnect()});
- window.addEventListener('pageshow',()=>{intersection?.observe(hero);dirty=true;sync()});
- sync();
-})("attribute vec2 aPosition;\nvarying vec2 vUv;\nvoid main(){vUv=aPosition*.5+.5;gl_Position=vec4(aPosition,0.,1.);}","#ifdef GL_FRAGMENT_PRECISION_HIGH\nprecision highp float;\n#else\nprecision mediump float;\n#endif\nvarying vec2 vUv;\nuniform float uTime;\nuniform sampler2D uRim;\nuniform float uMobile;\n\n// Coherent value noise; no frame-dependent random seeds.\nfloat hash(vec2 p){\n vec3 q=fract(vec3(p.xyx)*.1031);\n q+=dot(q,q.yzx+19.19);\n return fract((q.x+q.y)*q.z);\n}\nfloat noise(vec2 p){\n vec2 i=floor(p),f=fract(p);\n f=f*f*(3.-2.*f);\n return mix(mix(hash(i),hash(i+vec2(1.,0.)),f.x),\n            mix(hash(i+vec2(0.,1.)),hash(i+vec2(1.,1.)),f.x),f.y);\n}\nfloat g(float x){return exp(-x*x);}\nfloat fold(float q,float phase){\n // Broad, rounded light sheets, rather than periodic needle-like rays.\n float a=.5+.5*cos(q+phase);\n return .20+.80*a*a*a;\n}\n// A soft optical focus profile. Width follows distance from the source,\n// preserving a luminous white overlap near the rim and expanding coloured\n// fringes higher up. No RGB hue cycling or animated rainbow texture.\nfloat caustic(float phase,float width){\n float crest=.5+.5*cos(phase);\n float c2=crest*crest;\n float c4=c2*c2;\n float c8=c4*c4;\n // Sharp luminous spine and adjustable soft shoulder, not a flat stripe.\n return mix(c8*c8*c8,c4*c2,width);\n}\nfloat tongue(float height,float lengthScale){\n // Each wavelength has a different softly tapered tail, so spectral folds\n // end in irregular pointed wisps rather than a uniform rainbow curtain.\n return 1.-smoothstep(lengthScale*.36,lengthScale,height);\n}\nvec3 prism(float phase,float spread,float defocus,float height,float local){\n // Sample six wavelength bands, from long red to short violet.\n // Relative offsets approximate the 1/lambda^2 curve of Cauchy dispersion\n // at 650, 590, 535, 495, 460 and 420 nm (artist-scaled, not physical ray tracing).\n float r=caustic(phase-spread*.81,defocus)*tongue(height,.76+.20*local);\n float o=caustic(phase-spread*.50,defocus)*tongue(height,.64+.26*local);\n float g=caustic(phase-spread*.11,defocus)*tongue(height,.83+.24*local);\n float c=caustic(phase+spread*.26,defocus)*tongue(height,.97+.19*local);\n float b=caustic(phase+spread*.69,defocus)*tongue(height,.87+.26*local);\n float v=caustic(phase+spread*1.29,defocus)*tongue(height,.72+.28*local);\n return (r*vec3(1.,.035,.016)+o*vec3(1.,.49,.025)\n        +g*vec3(.28,1.,.085)+c*vec3(.016,.81,1.)\n        +b*vec3(.055,.19,1.)+v*vec3(.55,.025,1.))* .43;\n}\nvoid main(){\n float x=vUv.x;\n float y=1.-2.2*vUv.y;\n float rim=texture2D(uRim,vec2(x,.5)).r;\n float h=rim-y;\n if(h<-.025||h>1.58){gl_FragColor=vec4(0.);return;}\n float lift=max(h,0.);\n float t=uTime;\n // Slowly advect a continuous field horizontally. Height-dependent shear\n // bends the same structure, maintaining continuity from root to tip.\n float drift=.038*sin(t*.095)+.021*sin(t*.047+1.7);\n float q=x+drift;\n float warp=(noise(vec2(q*4.2-t*.052,lift*.74+t*.021))-.5)*.16;\n warp+=.030*sin(q*11.-t*.19+lift*2.8);\n // Heat-like upward advection. Larger eddies carry smaller folds with them;\n // the field roots stay attached to the eclipse and the tips move more freely.\n float plume=noise(vec2(q*8.1+t*.035,lift*2.45-t*.36))-.5;\n float eddy=noise(vec2(q*17.0+plume*.74,lift*6.2-t*.70))-.5;\n float loosen=smoothstep(.018,.62,lift);\n float flameWarp=(plume*.083+eddy*.023)*loosen;\n float root=exp(-pow(abs((x-.47)/.43),2.));\n // Continuous tail: fade the outermost light to zero before either canvas edge.\n float rise=(1.-smoothstep(.68,1.56,lift))*(1.-smoothstep(.87,1.,vUv.y));\n vec3 energy=vec3(0.);\n // Integrate four semi-transparent, offset optical sheets along a\n // virtual view ray. This is a lightweight screen-space volume approximation.\n for(int i=0;i<4;i++){\n  float d=float(i)/3.;\n  float p=q+warp*(.55+.45*d)+d*.078+lift*(.045+d*.065);\n  p+=flameWarp*(.83+.24*d)+.0065*loosen*sin(lift*10.-t*.78+q*15.+d*4.);\n  float slow=noise(vec2(p*5.3+d*3.,t*.037+d*2.));\n  float phase=p*mix(35.,30.,uMobile)+2.6*slow+1.1*sin(p*9.+d*2.-t*.14);\n  float thickness=.39+.34*slow;\n  // Select only a few coherent ribbons; the envelope follows lateral motion\n  // instead of changing randomly as the light travels away from its source.\n  float origin=q+d*.078;\n  float selected=max(g((origin-.34)/.058),max(g((origin-.56)/.065),.83*g((origin-.72)/.052)));\n  float stretch=selected*(1.-.58*d);\n  float top=.43+.38*slow+.10*d + .13*plume;\n  // Scattered light falls away quickly; refracted light has an independent\n  // long, gradual tail. Only selected ribbons carry light higher.\n  float mist=exp(-lift*7.1)*(1.-smoothstep(.075,.48,lift));\n  float rayEnd=top+.35+.40*stretch;\n  float tail=1.-smoothstep(rayEnd*.28,rayEnd,lift);\n  float air=exp(-lift*(2.45-.91*stretch-.23*d))*tail;\n  float broad=fold(phase,d*1.45);\n  // A curved virtual refracting sheet: its varying tilt changes local\n  // dispersion strength, with greater separation as light travels outward.\n  // Each wavelength samples the SAME moving fold with a different offset.\n  float tilt=.87+.13*sin(p*8.2+d*1.9-t*.09);\n  float spread=(.74+1.82*smoothstep(.018,.55,lift))*tilt;\n  float spectral=noise(vec2(p*5.+d*1.2,t*.025+1.3));\n  float causticPhase=phase+d*1.45 + .42*sin(p*13.+lift*2.6+d);\n  // Width breathes with the advected field; long tips taper to sharp filaments.\n  float widthVariation=smoothstep(.12,.87,slow+plume*.27+eddy*.16);\n  float taper=1.-smoothstep(.22,.95,lift);\n  float defocus=.022+.075*d+(.055+.16*widthVariation)*taper+.05*stretch;\n  vec3 separated=prism(causticPhase,spread,defocus,lift/rayEnd,widthVariation);\n  // Suppress neutral spectral overlap while keeping each wavelength's colour.\n  float whiteOverlap=min(separated.r,min(separated.g,separated.b));\n  separated-=vec3(whiteOverlap*.58);\n  vec3 low=mix(vec3(.12,.48,1.),vec3(.13,.85,.64),smoothstep(.35,.9,spectral));\n  vec3 high=mix(vec3(.40,.12,1.),vec3(.78,.21,.70),smoothstep(.45,.92,spectral));\n  vec3 veil=mix(low,high,smoothstep(.12,.85,lift+spectral*.24));\n  float filament=.5+.5*cos(phase*2.3+slow*5.+d);\n  float fiber=filament*filament;\n  float curtain=root*(.50+.50*slow)*thickness;\n  // Broad auroral body, distinct spectral caustics and neutral source bloom.\n  // Rear sheets contribute softer scattering instead of washing out the spectrum.\n  float clarity= (.12+.88*exp(-d*3.4))*(.84+.16*slow);\n  energy+=curtain*(veil*mist*(.025+.065*broad+.012*fiber)\n                 +separated*air*(3.55*clarity)*(1.+.32*stretch)\n                  +vec3(.46,.39,1.)*mist*broad*.012);\n }\n // White-hot source with a slow travelling focus. A continuous luminous\n // skirt, not a separate blurred blob, binds all sheets to the eclipse.\n float focus=.46+.085*sin(t*.16);\n float core=g((x-focus)/.105)*exp(-lift*16.5);\n float edge=g(h/.026)*root;\n energy+=vec3(.53,.33,1.)*core*.27;\n energy+=vec3(.64,.35,1.)*edge*.12;\n energy+=vec3(.23,.075,.58)*root*exp(-lift*6.2)*.075;\n energy*=smoothstep(-.018,.018,h)*rise;\n // Limit washed-out white where multiple coloured translucent sheets overlap.\n float neutral=min(energy.r,min(energy.g,energy.b));\n energy-=vec3(neutral*(.53-.17*smoothstep(.15,.85,lift)));\n vec3 mapped=1.-exp(-energy*1.75);\n float alpha=max(mapped.r,max(mapped.g,mapped.b));\n gl_FragColor=vec4(mapped/max(alpha,.001),alpha);\n}");
-</script>
 </body>
 </html>
