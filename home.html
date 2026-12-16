@@ -84,14 +84,17 @@
     .vimo-home #recursos{padding-block:clamp(40px,6vw,84px);padding-inline:max(var(--gutter),calc((100% - 1220px)/2))}
     .vimo-home #recursos .section-heading{align-items:baseline;margin-bottom:clamp(20px,3vw,36px)}
     .vimo-home #recursos .section-heading h2{font-size:clamp(32px,4.7vw,64px);max-width:15ch}
-    .vimo-home #recursos .home-features{grid-template-columns:repeat(2,minmax(0,1fr));gap:0;border-top:1px solid #0003}
-    .vimo-home #recursos .feature{display:grid;grid-template-columns:minmax(0,1fr);gap:0;padding:clamp(20px,3vw,36px) clamp(4px,2.5vw,30px) clamp(20px,3vw,36px) 0;min-height:0;border:0;border-bottom:1px solid #0003;border-radius:0;background:transparent;color:#111;--home-muted:#515151;--home-accent:#6530c8;--focus:#6530c8;--tint:#6530c8;transition:background .25s,color .25s}
-    .vimo-home #recursos .feature:nth-child(even){padding-left:clamp(16px,3vw,36px);border-left:1px solid #0003}
+    .vimo-home #recursos .home-features{grid-template-columns:repeat(2,minmax(0,1fr));gap:0;border-top:1px solid var(--home-line)}
+    .vimo-home #recursos .feature{display:grid;grid-template-columns:minmax(0,1fr);gap:0;padding:clamp(20px,3vw,36px) clamp(4px,2.5vw,30px) clamp(20px,3vw,36px) 0;min-height:0;border:0;border-bottom:1px solid var(--home-line);border-radius:0;background:transparent;color:var(--home-ink);--home-muted:#b6b6b6;--home-accent:#bba0ff;--tint:#bba0ff;--focus:#bba0ff;transition:color .25s}
+    .vimo-home #recursos .feature:nth-child(even){padding-left:clamp(16px,3vw,36px);border-left:1px solid var(--home-line)}
     .vimo-home #recursos .feature h3{font-size:clamp(24px,3.3vw,42px);letter-spacing:-.06em;font-weight:650}
-    .vimo-home #recursos .feature :is(p,.feature-detail){color:#515151;font-size:clamp(13px,1.25vw,16px);line-height:1.5}
-    .vimo-home #recursos .feature h3 .home-icon{color:#6530c8;width:22px;height:22px}
-    .vimo-home #recursos .feature-detail{display:block;margin-top:16px;font-size:12px;letter-spacing:.01em}
-    .vimo-home #recursos .feature:active{background:#7d39eb0a;transform:none}
+    /* Readable copy on the black resources surface, for every row. */
+    .vimo-home #recursos .home-features .feature :is(p,.feature-detail){color:var(--home-muted);font-size:clamp(14px,1.25vw,16px);line-height:1.5}
+    .vimo-home #recursos .home-features .feature p{margin-top:10px}
+    .vimo-home #recursos .home-features .feature h3 .home-icon{color:var(--home-accent);width:22px;height:22px;flex:none}
+    .vimo-home #recursos .home-features .feature .feature-detail{display:block;margin-top:14px;font-size:13px;letter-spacing:.01em}
+    .vimo-home #recursos .feature:active{background:transparent;transform:none}
+    .vimo-home #recursos .feature:active h3{color:var(--home-accent)}
     .vimo-home #recursos .home-secondary{margin-top:22px}
     .vimo-home #recursos .home-secondary a:first-child{border:0;padding-inline:0}
     .vimo-home .download-platform{border-radius:5px;background:transparent}
@@ -101,8 +104,9 @@
     .vimo-home .download-platform-link{min-height:105px}
     .vimo-home .home-end{border-radius:5px}
     @media(hover:hover) and (pointer:fine){
-      .vimo-home #recursos .feature:hover{transform:none;background:#7d39eb09}
-      .vimo-home #recursos .feature:hover h3{color:#6530c8}
+      .vimo-home #recursos .feature:hover{transform:none;background:transparent}
+      .vimo-home #recursos .feature h3{transition:color .25s}
+      .vimo-home #recursos .feature:hover h3{color:var(--home-accent)}
 
 
       .vimo-home .download-platform:hover{transform:none}
@@ -120,13 +124,21 @@
       .vimo-home #recursos .feature{padding:20px 0}
       .vimo-home #recursos .feature:nth-child(even){padding-left:0;border-left:0}
       .vimo-home #recursos .home-features{grid-template-columns:minmax(0,1fr)}
-      .vimo-home #recursos .feature-detail{margin-top:7px}
+      .vimo-home #recursos .home-features .feature .feature-detail{margin-top:6px}
+      .vimo-home #recursos .home-features .feature p{margin-top:8px}
       .vimo-home .download-platform-link{min-height:88px}
     }
     @media(max-width:360px){.vimo-home .home-cta{gap:6px 14px}.vimo-home .home-intro h1{font-size:clamp(42px,12vw,52px)}.vimo-home #recursos .section-heading{gap:8px}.vimo-home #recursos .section-heading h2{font-size:28px}}
     @media(prefers-reduced-motion:reduce){.vimo-home .home-eclipse{animation:none!important;transform:none!important;opacity:1}}
     @media(forced-colors:active){.vimo-home #recursos .feature{border-bottom:1px solid CanvasText}.vimo-home .home-eclipse{visibility:hidden;height:32px;margin-top:0}}
   
+    /* Team: keep the empty state and the main card compact on small screens. */
+    @media(max-width:760px){
+      .vimo-home .team-developer-slot .team-card-cover{height:clamp(112px,30vw,150px)}
+      .vimo-home .team-empty{grid-auto-flow:column;justify-content:start;text-align:left;min-height:0;padding:18px;gap:14px}
+      .vimo-home .team-empty .home-icon{width:30px;height:30px}
+    }
+
     /* Mobile is composed independently, not a center-crop of the wide artwork. */
     .vimo-home .home-eclipse .eclipse-mobile{display:none}
     @media(max-width:760px){
