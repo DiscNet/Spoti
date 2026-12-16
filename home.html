@@ -5,11 +5,12 @@
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#000000">
   <script src="/appearance.js?v=5"></script>
-  <title>VimoBr — Estúdio de mídia e criação digital</title>
+  <title>VimoBr — Seu estúdio criativo online</title>
   <meta name="description" content="Edite imagens, corte vídeos, converta áudio e crie com IA. Use as ferramentas do VimoBr direto no navegador.">
   <link rel="canonical" href="https://www.vimobr.space/">
   <link rel="icon" href="/favicon.svg?v=ondas2" type="image/svg+xml" sizes="any"><link rel="apple-touch-icon" sizes="180x180" href="/assets/vimo-ondas-180.png">
   <meta name="vimo-build" content="__VIMO_BUILD__">
+  <link rel="preload" href="/assets/InstrumentSerif-Italic.ttf" as="font" type="font/ttf" crossorigin>
   <link rel="stylesheet" href="/account-header.css?v=2">
   <link rel="stylesheet" href="/site-updater.css?v=6">
   <link rel="stylesheet" href="/accent-palette.css?v=2">
@@ -21,10 +22,14 @@
   <script src="/account-header.js?v=4" defer></script>
   <script src="/site-updater.js?v=6" defer></script>
   <script type="module" src="/home.js?v=9"></script>
+  <script src="/home-fluted.js?v=1" defer></script>
   <script type="module" src="/home-scroll.js?v=2"></script>
   <link rel="stylesheet" href="/home-showcase.css?v=4">
   <script type="module" src="/home-showcase.js?v=4"></script>
-  <link rel="stylesheet" href="/home-editorial.css?v=1">
+  <link rel="stylesheet" href="/home-motion.css?v=2">
+  <script type="module" src="/home-motion.js?v=2"></script>
+  <link rel="stylesheet" href="/home-effects.css?v=1">
+  <script type="module" src="/home-effects.js?v=1"></script>
 </head>
 <body class="vimo-home" id="inicio">
   <a class="home-skip" href="#conteudo">Pular para o conteúdo</a>
@@ -61,11 +66,11 @@
     </button>
     <nav id="home-nav" aria-label="Navegação principal">
       <a href="#inicio" aria-current="page">Início</a>
-      <a href="#recursos">Estúdios</a>
+      <a href="#recursos">Recursos</a>
       <a href="#downloads">Downloads</a>
-      <a href="#demonstracoes">Demonstrações</a>
-      <a href="#arcade">Arcade</a>
-      <a href="/docs">Docs</a>
+      <a href="#demonstracoes">Exemplos</a>
+      <a href="#equipe">Equipe</a>
+      <a href="/comunidade">Comunidade</a>
       <a href="/ferramentas">Ferramentas <svg class="home-icon" aria-hidden="true"><use href="#diagonal"/></svg></a>
     </nav>
   </header>
@@ -76,62 +81,91 @@
     <div class="home-hero-shell">
     <section class="home-hero" aria-labelledby="home-title">
       <div class="home-intro">
-        <h1 id="home-title">Estúdio de mídia e <span>criação digital.</span></h1>
-        <p class="home-lead">Edite imagens, processe áudio, recorte vídeos e utilize ferramentas de inteligência artificial no navegador.</p>
+        <p class="home-eyebrow"><svg class="home-icon" aria-hidden="true"><use href="#spark"/></svg> Seu estúdio criativo</p>
+        <h1 id="home-title">Crie mais.<br><em>Em um só lugar.</em></h1>
+        <p class="home-lead">Edite imagens, corte vídeos, converta áudios e crie com IA. Tudo direto no navegador.</p>
         <div class="home-cta">
-          <a class="home-primary" href="/ferramentas">Abrir estúdio <svg class="home-icon" aria-hidden="true"><use href="#arrow"/></svg></a>
-          <a class="home-link" href="#recursos">Explorar ferramentas <svg class="home-icon down" aria-hidden="true"><use href="#arrow"/></svg></a>
+          <a class="home-primary" href="/ferramentas">Abrir ferramentas <svg class="home-icon" aria-hidden="true"><use href="#arrow"/></svg></a>
+          <a class="home-link" href="#recursos">Ver recursos <svg class="home-icon down" aria-hidden="true"><use href="#arrow"/></svg></a>
         </div>
       </div>
-      <figure class="hero-product">
-        <div class="hero-product-bar"><span><img src="/assets/vimo-ondas.png" alt="" width="20" height="20"> ImageLab</span><a href="/ferramentas?tool=image-lab" class="hero-preview-open" aria-label="Abrir ImageLab"><svg class="home-icon" aria-hidden="true"><use href="#diagonal"/></svg></a></div>
-        <a href="/ferramentas?tool=image-lab" class="hero-product-image"><img src="/assets/showcase/image-lab.jpg" width="1600" height="900" alt="Captura real da interface do ImageLab" fetchpriority="high" decoding="async"></a>
-        <figcaption><span>Interface do editor</span><span class="hero-local"><span aria-hidden="true"></span>Processamento local de arquivos</span></figcaption>
-      </figure>
+      <div class="home-art" aria-hidden="true">
+        <img src="/assets/vimo-studio.webp" srcset="/assets/vimo-studio-sm.webp 680w, /assets/vimo-studio.webp 1300w"
+          sizes="(max-width: 760px) min(100vw, 460px), (max-width: 1320px) 52vw, 672px"
+          alt="" width="1300" height="1001" fetchpriority="high">
+      </div>
     </section>
+    <button class="home-fluted-toggle" type="button" aria-label="Pausar animação do fundo" title="Pausar animação do fundo" hidden><svg class="home-icon" aria-hidden="true" viewBox="0 0 24 24"><path class="fluted-pause" d="M9 5v14m6-14v14"/><path class="fluted-play" d="m9 5 11 7-11 7z"/></svg></button>
     </div>
-    <section class="home-section home-studios" id="recursos" aria-labelledby="resources-title">
-      <div class="section-heading"><h2 id="resources-title">Estúdios de mídia &amp; IA</h2><a class="home-link" href="/ferramentas">Catálogo completo <svg class="home-icon" aria-hidden="true"><use href="#diagonal"/></svg></a></div>
-      <div class="studio-directory"><article class="studio-category"><div class="studio-category-heading"><svg class="home-icon studio-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h2m3-5v10m4-14v18m4-13v8m4-5v2"/></svg><div><h3>Áudio</h3><p>Extração, conversão e identificação de áudio.</p></div></div><div class="studio-tool-list"><a class="studio-tool-link" href="/ferramentas?tool=local-audio"><span>Extrair áudio</span><span class="studio-local" title="Processamento no dispositivo">Local</span><svg class="home-icon" aria-hidden="true"><use href="#diagonal"/></svg></a><a class="studio-tool-link" href="/ferramentas?tool=shazam"><span>Shazam</span><svg class="home-icon" aria-hidden="true"><use href="#diagonal"/></svg></a></div></article>
-<article class="studio-category"><div class="studio-category-heading"><svg class="home-icon studio-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="1.5"/><path d="M7 5v14m10-14v14M3 10h4m10 0h4M3 15h4m10 0h4"/></svg><div><h3>Vídeo</h3><p>Corte, efeitos e exportação de vídeo.</p></div></div><div class="studio-tool-list"><a class="studio-tool-link" href="/ferramentas?tool=video-cut"><span>Corte de vídeo</span><svg class="home-icon" aria-hidden="true"><use href="#diagonal"/></svg></a><a class="studio-tool-link" href="/ferramentas?tool=video-lab"><span>VideoLab</span><span class="studio-local" title="Processamento no dispositivo">Local</span><svg class="home-icon" aria-hidden="true"><use href="#diagonal"/></svg></a></div></article>
-<article class="studio-category"><div class="studio-category-heading"><svg class="home-icon studio-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="1.5"/><circle cx="9" cy="9" r="2"/><path d="m3 17 5-5 4 4 4-5 5 5"/></svg><div><h3>Imagem &amp; IA</h3><p>Edição, tratamento e geração de imagens.</p></div></div><div class="studio-tool-list"><a class="studio-tool-link" href="/ferramentas?tool=image-lab"><span>ImageLab</span><span class="studio-local" title="Processamento no dispositivo">Local</span><svg class="home-icon" aria-hidden="true"><use href="#diagonal"/></svg></a><a class="studio-tool-link" href="/ferramentas?tool=image-generator"><span>Gerador IA</span><svg class="home-icon" aria-hidden="true"><use href="#diagonal"/></svg></a><a class="studio-tool-link" href="/ferramentas?tool=image-upscale"><span>Upscale</span><svg class="home-icon" aria-hidden="true"><use href="#diagonal"/></svg></a><a class="studio-tool-link" href="/ferramentas?tool=image-other"><span>Remover fundo</span><svg class="home-icon" aria-hidden="true"><use href="#diagonal"/></svg></a></div></article>
-<article class="studio-category"><div class="studio-category-heading"><svg class="home-icon studio-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3H5a2 2 0 0 0-2 2v4m12-6h4a2 2 0 0 1 2 2v4M3 15v4a2 2 0 0 0 2 2h4m6 0h4a2 2 0 0 0 2-2v-4M8 12h8m-4-4v8"/></svg><div><h3>Utilitários</h3><p>Experimentos visuais e formatação de texto.</p></div></div><div class="studio-tool-list"><a class="studio-tool-link" href="/ferramentas?tool=liquid-glass-lab"><span>Liquid Glass</span><span class="studio-local" title="Processamento no dispositivo">Local</span><svg class="home-icon" aria-hidden="true"><use href="#diagonal"/></svg></a><a class="studio-tool-link" href="/ferramentas?tool=nick"><span>Fazer Nick</span><svg class="home-icon" aria-hidden="true"><use href="#diagonal"/></svg></a></div></article></div>
-      <p class="studio-note">As ferramentas identificadas como locais processam arquivos no próprio dispositivo.</p>
-      <nav class="studio-workspace-links" aria-label="Recursos de trabalho"><a href="/perfil">Biblioteca pessoal<svg class="home-icon" aria-hidden="true"><use href="#diagonal"/></svg></a><a href="/docs">Documentação<svg class="home-icon" aria-hidden="true"><use href="#diagonal"/></svg></a><a href="/api">API<svg class="home-icon" aria-hidden="true"><use href="#diagonal"/></svg></a><a href="/upload">Upload<svg class="home-icon" aria-hidden="true"><use href="#diagonal"/></svg></a></nav>
-    </section>
 
-
-
-    <section class="home-section home-showcase" id="demonstracoes" aria-labelledby="showcase-title">
-      <div class="showcase-heading">
-        <div><h2 id="showcase-title">Edição e transformação de imagem</h2></div>
-        <p>Compare o arquivo original com o efeito Glyph Matrix. Arraste a divisória para inspecionar o resultado.</p>
+    <section class="home-section" id="recursos" aria-labelledby="resources-title">
+      <div class="section-heading">
+        <h2 id="resources-title">O que você quer <em>fazer?</em></h2>
+        <a class="home-link" href="/ferramentas" aria-label="Ver todas as ferramentas">Ver todas<span> as ferramentas</span> <svg class="home-icon" aria-hidden="true"><use href="#diagonal"/></svg></a>
       </div>
-      <figure class="showcase-comparison" aria-labelledby="showcase-comparison-caption">
-        <div class="showcase-stage" id="showcase-stage" style="--split:50%">
-          <img id="showcase-result" alt="Resultado do efeito Glyph Matrix" decoding="async" loading="lazy" hidden>
-          <img id="showcase-original" src="/assets/showcase/compare-before.webp" alt="Imagem original para comparação" decoding="async" loading="lazy">
-          <div class="showcase-tags" aria-hidden="true"><span>Original</span><span>Resultado</span></div>
-          <div class="showcase-divider" aria-hidden="true"><span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m9 8-4 4 4 4m6-8 4 4-4 4"/></svg></span></div>
-          <input type="range" id="showcase-range" min="0" max="100" value="50" step="1" aria-label="Proporção visível da imagem original" aria-describedby="showcase-help" disabled>
-          <p id="showcase-loading" class="showcase-loading" role="status">Preparando comparação…</p>
-        </div>
-        <figcaption id="showcase-comparison-caption">
-          <div><strong id="showcase-effect">Glyph Matrix</strong><span id="showcase-help">Arraste a linha central ou use as setas do teclado.</span></div>
-          <a class="home-primary" href="/ferramentas?tool=image-lab">Abrir ImageLab <svg class="home-icon" aria-hidden="true"><use href="#arrow"/></svg></a>
-        </figcaption>
-      </figure>
-      <div class="showcase-gallery-heading" hidden><div><h2>Interfaces das ferramentas</h2></div><a class="home-link" href="/ferramentas">Ver ferramentas <svg class="home-icon" aria-hidden="true"><use href="#diagonal"/></svg></a></div>
-      <div class="showcase-gallery" hidden>
-        <article class="showcase-tool" hidden><a href="/ferramentas?tool=image-lab"><figure hidden data-shot="image-lab"><img alt="Captura da interface do ImageLab" width="1600" height="900" loading="lazy" decoding="async"><figcaption>Captura da interface</figcaption></figure><div class="showcase-tool-info"><h3>ImageLab <svg class="home-icon" aria-hidden="true"><use href="#diagonal"/></svg></h3></div></a></article>
-        <article class="showcase-tool" hidden><a href="/ferramentas?tool=liquid-glass-lab"><figure hidden data-shot="glass-lab"><img alt="Captura do laboratório Liquid Glass" width="1600" height="900" loading="lazy" decoding="async"><figcaption>Captura da interface</figcaption></figure><div class="showcase-tool-info"><h3>Liquid Glass <svg class="home-icon" aria-hidden="true"><use href="#diagonal"/></svg></h3></div></a></article>
-        <article class="showcase-tool" hidden><a href="/ferramentas?tool=video-cut"><figure hidden data-shot="video-cut"><img alt="Captura do editor de corte de vídeo" width="1600" height="900" loading="lazy" decoding="async"><figcaption>Captura da interface</figcaption></figure><div class="showcase-tool-info"><h3>Corte de vídeo <svg class="home-icon" aria-hidden="true"><use href="#diagonal"/></svg></h3></div></a></article>
-        <article class="showcase-tool" hidden><a href="/docs"><figure hidden data-shot="docs"><img alt="Captura da documentação interativa das APIs" width="1600" height="900" loading="lazy" decoding="async"><figcaption>Captura da interface</figcaption></figure><div class="showcase-tool-info"><h3>Documentação <svg class="home-icon" aria-hidden="true"><use href="#diagonal"/></svg></h3></div></a></article>
+      <div class="home-features">
+        <a href="/ferramentas?tool=spotify" class="feature feature-audio">
+          <h3>Áudio <svg class="home-icon" aria-hidden="true"><use href="#diagonal"/></svg></h3>
+          <p>Busque músicas e salve em MP3.</p>
+          <div class="feature-art" aria-hidden="true">
+            <svg viewBox="0 0 288 110" fill="none" stroke="currentColor" stroke-linecap="round">
+              <defs>
+                <path id="sound" stroke-width="3.8" d="M3 52v6m6-9v12m6-16v20m6-13v6m6-15v24m6-18v12m6-22v32m6-23v14m6-28v42m6-52v62m6-45v28m6-41v54m6-36v18m6-27v36m6-49v62m6-47v32m6-34v36m6-28v20m6-38v56m6-68v80m6-67v54m6-64v74m6-61v48m6-39v30m6-37v44m6-51v58m6-47v36m6-32v28m6-22v16m6-26v36m6-50v64m6-41v18m6-25v32m6-24v16m6-12v8m6-11v14m6-20v26m6-31v36m6-49v62m6-74v86m6-65v44m6-37v30m6-43v56m6-38v20m6-28v36m6-28v20m6-15v10m6-21v32m6-26v20m6-16v12m6-11v10m6-8v6"/>
+                <clipPath id="elapsed"><path d="M0 0h165v110H0z"/></clipPath>
+              </defs>
+              <use href="#sound" opacity=".27"/>
+              <use href="#sound" clip-path="url(#elapsed)"/>
+              <path d="M165 12v90" stroke-width="1.6"/><circle cx="165" cy="11" r="4" fill="currentColor"/>
+            </svg>
+          </div>
+        </a>
+        <a href="/ferramentas?tool=image-lab" class="feature feature-image">
+          <h3>Imagem <svg class="home-icon" aria-hidden="true"><use href="#diagonal"/></svg></h3>
+          <p>Ajuste cores e aplique efeitos.</p>
+          <div class="feature-art" aria-hidden="true">
+            <div class="photo-back"></div>
+            <div class="photo-front">
+              <svg viewBox="0 0 180 113" preserveAspectRatio="xMidYMid slice" fill="none">
+                <defs>
+                  <linearGradient id="sky" x1="0" x2=".4" y1="0" y2="1"><stop stop-color="#7d39eb"/><stop offset=".6" stop-color="#bba0ff"/><stop offset="1" stop-color="#ffffff"/></linearGradient>
+                  <linearGradient id="dunes" x1=".1" y1="1" x2=".7" y2=".1"><stop stop-color="#2d1260"/><stop offset="1" stop-color="#9d71f4"/></linearGradient>
+                </defs>
+                <path fill="url(#sky)" d="M0 0h180v113H0z"/>
+                <circle fill="#c6ff33" cx="120" cy="43" r="22"/>
+                <path fill="#a789df" d="M0 84Q70 13 120 62T180 50V113H0Z"/>
+                <path fill="url(#dunes)" d="M0 55Q50 34 98 76T180 43V113H0Z"/>
+                <path fill="#190b32" d="M0 84C80 109 104 40 180 66V113H0Z"/>
+              </svg>
+            </div>
+          </div>
+        </a>
+        <a href="/ferramentas?tool=video-cut" class="feature feature-video">
+          <h3>Vídeo <svg class="home-icon" aria-hidden="true"><use href="#diagonal"/></svg></h3>
+          <p>Recorte cenas e mude o formato.</p>
+          <div class="feature-art" aria-hidden="true">
+            <div class="video-track">
+              <div class="video-frames"></div><div class="video-selection"></div>
+              <div class="video-head"></div>
+            </div>
+          </div>
+        </a>
+        <a href="/ferramentas?tool=liquid-glass-lab" class="feature feature-glass">
+          <h3>Utilitários <svg class="home-icon" aria-hidden="true"><use href="#diagonal"/></svg></h3>
+          <p>Experimente o efeito Liquid Glass.</p>
+          <div class="feature-art" aria-hidden="true">
+            <div class="glass-type">Aa</div><div class="glass-lens"></div>
+          </div>
+        </a>
       </div>
+      <nav class="home-secondary" aria-label="Mais do VimoBr">
+        <a href="/ferramentas?tool=image-generator"><svg class="home-icon" aria-hidden="true"><use href="#spark"/></svg>Criação com IA</a>
+        <a href="/ferramentas?tool=jelly"><svg class="home-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M8 6h8c3 0 4 3 5 8l.4 2.5c.4 3.6-2.7 4.2-4.7 1.6L15 16H9l-1.7 2.1c-2 2.6-5.1 2-4.7-1.6L3 14c1-5 2-8 5-8ZM8 9.5v4m-2-2h4m5 .8h.1m2-2h.1"/></svg>Arcade</a>
+        <a href="/perfil"><svg class="home-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 4h4v16H3zM10.5 4v16M14 5l4-1 3 15-4 1z"/></svg>Biblioteca pessoal</a>
+      </nav>
     </section>
 
     <section class="home-section home-downloads" id="downloads" aria-labelledby="downloads-title">
-      <div class="section-heading"><h2 id="downloads-title">Downloads de mídia</h2></div>
+      <div class="section-heading"><h2 id="downloads-title">Downloads <em>de mídia.</em></h2></div>
       <!-- Brand vector paths: Simple Icons (simple-icons/simple-icons). -->
       <div class="download-platform-grid">
         <article class="download-platform" data-platform="spotify">
@@ -166,12 +200,38 @@
       <p class="download-footnote">Apenas conteúdo próprio ou autorizado.</p>
     </section>
 
-    <section class="home-section home-arcade" id="arcade" aria-labelledby="arcade-title"><div class="section-heading"><div><h2 id="arcade-title">Arcade</h2><p>Jogos, emulação e ambientes interativos.</p></div><a class="home-link" href="/ferramentas?tool=jelly">Abrir Arcade <svg class="home-icon" aria-hidden="true"><use href="#diagonal"/></svg></a></div><nav class="arcade-directory" aria-label="Entretenimento"><a href="/ferramentas?tool=jelly">Bopl Battle<svg class="home-icon" aria-hidden="true"><use href="#diagonal"/></svg></a><a href="/ferramentas?tool=megadrive">Mega Drive<svg class="home-icon" aria-hidden="true"><use href="#diagonal"/></svg></a><a href="/ferramentas?tool=nes">Nintendo NES<svg class="home-icon" aria-hidden="true"><use href="#diagonal"/></svg></a><a href="/ferramentas?tool=n64">Nintendo 64<svg class="home-icon" aria-hidden="true"><use href="#diagonal"/></svg></a><a href="/ferramentas?tool=ps2">PlayStation 2<svg class="home-icon" aria-hidden="true"><use href="#diagonal"/></svg></a><a href="/ferramentas?tool=psp">PSP<svg class="home-icon" aria-hidden="true"><use href="#diagonal"/></svg></a><a href="/ferramentas?tool=android">Android<svg class="home-icon" aria-hidden="true"><use href="#diagonal"/></svg></a></nav></section>
+    <section class="home-section home-showcase" id="demonstracoes" aria-labelledby="showcase-title">
+      <div class="showcase-heading">
+        <div><p class="showcase-kicker"><span></span> ImageLab em ação</p><h2 id="showcase-title">A mesma imagem.<br><em>Outra linguagem.</em></h2></div>
+        <p>Compare a imagem original com o resultado do editor. Arraste a divisória e observe como a textura, a cor e os detalhes se transformam.</p>
+      </div>
+      <figure class="showcase-comparison" aria-labelledby="showcase-comparison-caption">
+        <div class="showcase-stage" id="showcase-stage" style="--split:50%">
+          <img id="showcase-result" alt="Resultado do efeito Glyph Matrix" decoding="async" loading="lazy" hidden>
+          <img id="showcase-original" src="/assets/showcase/compare-before.webp" alt="Imagem original para comparação" decoding="async" loading="lazy">
+          <div class="showcase-tags" aria-hidden="true"><span>Original</span><span>Resultado</span></div>
+          <div class="showcase-divider" aria-hidden="true"><span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m9 8-4 4 4 4m6-8 4 4-4 4"/></svg></span></div>
+          <input type="range" id="showcase-range" min="0" max="100" value="50" step="1" aria-label="Proporção visível da imagem original" aria-describedby="showcase-help" disabled>
+          <p id="showcase-loading" class="showcase-loading" role="status">Preparando comparação…</p>
+        </div>
+        <figcaption id="showcase-comparison-caption">
+          <div><strong id="showcase-effect">Glyph Matrix</strong><span id="showcase-help">Arraste a linha central ou use as setas do teclado.</span></div>
+          <a class="home-primary" href="/ferramentas?tool=image-lab">Abrir ImageLab <svg class="home-icon" aria-hidden="true"><use href="#arrow"/></svg></a>
+        </figcaption>
+      </figure>
+      <div class="showcase-gallery-heading" hidden><div><p class="showcase-kicker"><span></span> Conheça o ambiente de trabalho</p><h2>Ferramentas por dentro.</h2></div><a class="home-link" href="/ferramentas">Ver ferramentas <svg class="home-icon" aria-hidden="true"><use href="#diagonal"/></svg></a></div>
+      <div class="showcase-gallery" hidden>
+        <article class="showcase-tool" hidden><a href="/ferramentas?tool=image-lab"><figure hidden data-shot="image-lab"><img alt="Captura da interface do ImageLab" width="1600" height="900" loading="lazy" decoding="async"><figcaption>Captura da interface</figcaption></figure><div class="showcase-tool-info"><h3>ImageLab <svg class="home-icon" aria-hidden="true"><use href="#diagonal"/></svg></h3></div></a></article>
+        <article class="showcase-tool" hidden><a href="/ferramentas?tool=liquid-glass-lab"><figure hidden data-shot="glass-lab"><img alt="Captura do laboratório Liquid Glass" width="1600" height="900" loading="lazy" decoding="async"><figcaption>Captura da interface</figcaption></figure><div class="showcase-tool-info"><h3>Liquid Glass <svg class="home-icon" aria-hidden="true"><use href="#diagonal"/></svg></h3></div></a></article>
+        <article class="showcase-tool" hidden><a href="/ferramentas?tool=video-cut"><figure hidden data-shot="video-cut"><img alt="Captura do editor de corte de vídeo" width="1600" height="900" loading="lazy" decoding="async"><figcaption>Captura da interface</figcaption></figure><div class="showcase-tool-info"><h3>Corte de vídeo <svg class="home-icon" aria-hidden="true"><use href="#diagonal"/></svg></h3></div></a></article>
+        <article class="showcase-tool" hidden><a href="/docs"><figure hidden data-shot="docs"><img alt="Captura da documentação interativa das APIs" width="1600" height="900" loading="lazy" decoding="async"><figcaption>Captura da interface</figcaption></figure><div class="showcase-tool-info"><h3>Documentação <svg class="home-icon" aria-hidden="true"><use href="#diagonal"/></svg></h3></div></a></article>
+      </div>
+    </section>
 
     <section class="home-section team-section" id="equipe" aria-labelledby="team-title">
       <div id="comunidade" aria-hidden="true"></div>
       <div class="section-heading">
-        <h2 id="team-title">Projeto e equipe</h2>
+        <h2 id="team-title">Quem faz o <em>VimoBr.</em></h2>
       </div>
       <div class="team-layout">
         <div id="team-developer-card" class="team-developer-slot">
@@ -200,15 +260,16 @@
         </div>
       </div>
     </section>
+    <section class="home-end">
+      <h2>Vamos <em>criar?</em></h2>
+      <a class="home-primary" href="/ferramentas">Abrir ferramentas <svg class="home-icon" aria-hidden="true"><use href="#arrow"/></svg></a>
+    </section>
   </main>
 
   <footer class="home-footer">
     <a href="#inicio" class="home-brand" aria-label="VimoBr, voltar ao início">
       <img class="home-icon" src="/assets/vimo-ondas.png" alt="" width="35" height="35">VimoBr<span>.</span>
     </a>
-    <a href="/docs">Documentação</a>
-    <a href="/api">API</a>
-    <a href="/comunidade">Comunidade</a>
     <a href="/privacidade.html">Privacidade</a>
     <a href="/termos.html">Termos</a>
     <a href="/diagnostico">Diagnóstico</a>
