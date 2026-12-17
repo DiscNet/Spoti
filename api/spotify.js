@@ -274,18 +274,18 @@ export default async function handler(req, res) {
 }
 
 async function zeroDocs(req,res,action){
- if(!guardRequest(req,res,'spotify'))return;
+ if(!guardRequest(req,res,'spotify-docs'))return;
  res.setHeader('Cache-Control','no-store');
  if(!['GET','POST'].includes(req.method))return res.status(405).json({error:'Método inválido.'});
  const auth=req.method==='POST'?await authorizeDocsAccess(req):await authorizeApiKey(req.query?.apikey);
  if(!auth.ok)return res.status(auth.status).json({error:auth.error});
  const key=process.env.ZERO_TWO_API_KEY?.trim();
  if(!key)return res.status(503).json({error:'Provedor não configurado.'});
- const p=req.method==='POST'?(typeof req.body==='string'?JSON.parse(req.body):req.body):req.query;
+ let p;try{p=req.method==='POST'?(typeof req.body==='string'?JSON.parse(req.body):req.body):req.query;}catch{return res.status(400).json({error:'JSON inválido.'});}
  async function call(path,params){
   const u=new URL(path,'https://zero-two-apis.store');u.search=new URLSearchParams({...params,apikey:key});
   const r=await fetch(u,{redirect:'error',signal:AbortSignal.timeout(20000),headers:{Accept:'application/json'}});
-  if(!r.ok)throw Error('upstream');
+  if(!r.ok){console.warn('Zero Two docs upstream',{status:r.status});await r.body?.cancel();const e=Error('upstream');e.upstreamStatus=r.status;throw e;}
   const d=await r.json();if(d.status!==true)throw Error('upstream');return d.resultado??d.resultados;
  }
  try{
@@ -304,5 +304,5 @@ async function zeroDocs(req,res,action){
   if(!audio)return res.status(502).json({error:'Áudio indisponível.'});
   const title=items?.[0]?.title||metadataText(x.nome||x.titulo||x.title)||'Faixa preparada';
   return res.json({title,url,audio,download:downloadTicket('spotify',audio,'audio',title)});
- }catch{return res.status(502).json({error:'Zero Two indisponível.'});}
+ }catch(e){return res.status(502).json({error:'Zero Two indisponível.',upstreamStatus:e.upstreamStatus||undefined});}
 }
