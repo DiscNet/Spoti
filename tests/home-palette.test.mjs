@@ -4,14 +4,17 @@ import {readFileSync} from 'node:fs';
 const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
 const lum=hex=>[0,2,4].map(i=>parseInt(hex.slice(i,i+2),16)/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4).reduce((s,v,i)=>s+v*[.2126,.7152,.0722][i],0);
 const ratio=(a,b)=>(Math.max(lum(a),lum(b))+.05)/(Math.min(lum(a),lum(b))+.05);
-test('reference colors have distinct roles and readable contrast',()=>{
+test('home uses silver on black and keeps text and buttons legible',()=>{
  const css=read('home.css');
- for(const token of ['--home-black: #000000','--home-violet: #7d39eb','--home-lime: #c6ff33','--home-white: #ffffff','--home-primary: var(--home-lime)','--home-primary-ink: var(--home-black)'])assert.ok(css.includes(token),token);
- assert.ok(ratio('c6ff33','000000')>=4.5);
- assert.ok(ratio('ffffff','7d39eb')>=4.5);
- assert.ok(ratio('7d39eb','000000')>=3);
- assert.ok(ratio('bba0ff','000000')>=4.5);
- assert.ok(ratio('6530c8','ffffff')>=4.5);
+ for(const token of ['--home-black: #000000','--home-silver: #d4d9e1','--home-glint: #e9edf3','--home-primary: var(--home-silver)','--home-primary-ink: var(--home-black)'])assert.ok(css.includes(token),token);
+ for(const ink of ['d4d9e1','a4aab4','939eae','aeb7c5']){
+  assert.ok(ratio(ink,'000000')>=4.5);
+  assert.ok(ratio(ink,'101115')>=4.5);
+ }
+ assert.ok(ratio('474c56','e4e8ed')>=4.5);
+ for(const file of ['home.css','home.html','home-motion.css','home-effects.css','home-polish.css','home-showcase.css','home.js']){
+  assert.doesNotMatch(read(file),/#(?:fff(?:fff)?|7d39eb|c6ff33|bba0ff)\b/i,file);
+ }
 });
 test('landing palette preserves user theme controls and is not loaded into the tools workspace',()=>{
  const home=read('home.html'),tools=read('index.html'),js=read('home.js'),css=read('home.css');
@@ -31,22 +34,30 @@ test('tools share fixed reference tokens, navigation violet and primary lime wit
  for(const name of ['home','index','admin','login','perfil'])assert.ok(!read(name+'.html').includes('data-accent-toggle'),name);
 });
 
-test('resources stay black with readable text while lime and white retain their designated surfaces',()=>{
+test('resources, demo and closing panel stay dark while the workspace retains its own surfaces',()=>{
  const home=read('home.css'),tools=read('tools-ui.css');
- assert.match(home,/\.vimo-home #recursos\s*\{[^}]*background:var\(--home-black\);\s*color:var\(--home-white\)/);
- assert.match(home,/\.vimo-home #recursos \.feature-audio\s*\{[^}]*background:var\(--home-lime\)/);
- assert.match(home,/\.vimo-home \.home-end\s*\{[^}]*background:var\(--home-lime\)/);
+ assert.match(home,/\.vimo-home :is\(#recursos, #demonstracoes\)\s*\{[^}]*background-color:var\(--home-black\);\s*color:var\(--home-ink\)/);
+ assert.match(home,/\.home-end\s*\{[^}]*linear-gradient[^}]*color: var\(--home-silver\)/);
  assert.match(tools,/\.vimo-workspace #work-main :is\(#panel-spotify > \.task,[^}]*background:#ffffff; color:#000000/);
  assert.match(tools,/\.studio-link\[data-studio-open="local-audio"\]\s*\{[^}]*background:var\(--desk-lime\)/);
 });
 
-test('animated fluted gradient preserves original texture and isolates the dark hero',()=>{
- const home=read('home.html'),css=read('home.css'),svg=read('assets/home-fluted-v3.svg'),old=read('assets/home-fluted-v1.svg'),js=read('home-fluted.js');
+test('dark hero bounds its raster budget, pauses off screen and has a static fallback',()=>{
+ const home=read('home.html'),css=read('home.css'),js=read('home-fluted.js'),motion=read('home-motion.css');
  assert.match(home,/<div class="home-hero-shell">\s*<section class="home-hero"/);
  assert.ok(home.includes('class="home-fluted-toggle"'));
- assert.ok(home.includes('/home-fluted.js?v=1'));
- assert.ok(css.includes('html:not([data-vimo-theme="light"]) .home-hero-shell::before'));
- assert.ok(css.includes('url("/assets/home-fluted-v3.svg")'));
+ assert.match(home,/home-fluted\.js\?v=\d+/);
+ assert.match(css,/html\[data-vimo-theme="light"\].*\.home-fluted-lights.*display:none/);
+ assert.ok(css.includes('repeating-linear-gradient'));
+ assert.ok(js.includes('Math.min(2560,')&&js.includes('lastWidth === width'));
+ assert.ok(js.includes('IntersectionObserver')&&js.includes('visibilitychange')&&js.includes('prefers-reduced-motion'));
+ assert.ok(!js.includes('requestAnimationFrame('));
+ assert.ok(css.includes('animation-play-state:paused'));
+ assert.ok(motion.includes('data-motion="running"')&&motion.includes('animation-play-state:running'));
+ for(const key of ['beam-sweep','glass-rise','wave-drift','crest-drift'])assert.ok(motion.includes('@keyframes '+key));
+});
+test('shared fluted asset preserves the original texture and displacement profile',()=>{
+ const svg=read('assets/home-fluted-v3.svg'),old=read('assets/home-fluted-v1.svg');
  const profile=s=>s.match(/xlink:href="(data:image\/png;base64,[^"]+)"/)[1];
  assert.equal(profile(svg),profile(old));
  assert.ok(svg.includes('scale="220"'));
@@ -54,15 +65,6 @@ test('animated fluted gradient preserves original texture and isolates the dark 
  assert.ok(svg.includes('mode="multiply"'));
  assert.ok(svg.includes('in="glass" stdDeviation="7"')&&svg.includes('in="glass" stdDeviation="32"'));
  assert.ok(svg.includes('mode="screen"'));
- assert.ok(css.includes('translate3d(0,-12%,0)')&&css.includes('translate3d(0,12%,0)'));
- assert.match(css,/@keyframes home-fluted-flow\s*\{\s*from\s*\{ transform:translate3d\(0,-12%,0\); \}\s*to\s*\{ transform:translate3d\(0,12%,0\); \}/);
- // Layer is 140% of hero height: 12% travel = 16.8% of hero height,
- // within the 20% overscan on either side (no uncovered edge).
- assert.ok(1.4*.12<.20);
  assert.ok(svg.includes('L675 256 Q720 231 765 256 L1600 720'));
  assert.ok(svg.includes('stop-color="#c6ff33"')&&svg.includes('stop-color="#7d39eb"'));
- assert.ok(css.includes('animation:home-fluted-flow 5.8s'));
- assert.ok(css.includes('animation-play-state:paused'));
- assert.ok(js.includes('IntersectionObserver')&&js.includes('visibilitychange')&&js.includes('prefers-reduced-motion'));
- assert.ok(!js.includes('requestAnimationFrame('));
 });

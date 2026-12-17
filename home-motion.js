@@ -12,14 +12,14 @@ export const REVEALS=Object.freeze([
  ['.home-end','lift'],
  ['.home-footer','fade']
 ]);
-export const REVEAL_CURVE='cubic-bezier(.36,.02,.22,1)';
+export const REVEAL_CURVE='cubic-bezier(.19,.75,.23,1)';
 export function revealFrames(kind,index=0,compact=false,soft=false){
- const distance=(compact?58:108)*(soft?.35:1);
+ const distance=(compact?14:26)*(soft?.35:1);
  const side=index%2===0?-distance:distance;
  const y=n=>Math.round(n*(soft?.35:1));
  const offsets={fade:'0px 0px',rise:'0px '+y(20)+'px',card:side+'px '+y(18)+'px',left:-distance+'px 0px',right:distance+'px 0px',lift:'0px '+y(30)+'px'};
  return [
-  {opacity:soft?.72:0,translate:offsets[kind]||offsets.rise,scale:kind==='lift'?(soft?'.99':'.975'):'1'},
+  {opacity:soft?.72:0,translate:offsets[kind]||offsets.rise,scale:kind==='lift'||kind==='card'?(soft?'.994':'.979'):'1'},
   {opacity:1,translate:'0px 0px',scale:'1'}
  ];
 }
@@ -33,7 +33,7 @@ export function entryMode(rect,height){
 }
 export function revealTiming(kind,compact,soft=false,delay=0){
  const major=['right','left','lift'].includes(kind);
- return {duration:soft?850:major?(compact?1250:1380):(compact?1050:1150),delay:soft?0:delay,easing:REVEAL_CURVE,fill:'backwards'};
+ return {duration:soft?390:major?(compact?710:840):(compact?540:620),delay:soft?0:delay,easing:REVEAL_CURVE,fill:'backwards'};
 }
 export function mountHomeMotion(win,doc){
  if(!doc.body?.matches('body.vimo-home#inicio')||typeof win.IntersectionObserver!=='function')return;
@@ -59,7 +59,7 @@ export function mountHomeMotion(win,doc){
  }
  observer=new win.IntersectionObserver(entries=>{
   let order=0;
-  for(const e of entries)if(e.isIntersecting)reveal(e.target,Math.min(order++*70,140),entryMode(e.boundingClientRect,win.innerHeight));
+  for(const e of entries)if(e.isIntersecting)reveal(e.target,Math.min(order++*55,110),entryMode(e.boundingClientRect,win.innerHeight));
  },{threshold:0,rootMargin:'0px 0px 48px 0px'});
  for(const [selector,kind] of REVEALS){
   [...doc.querySelectorAll(selector)].forEach((el,index)=>{

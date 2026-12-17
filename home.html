@@ -14,29 +14,29 @@
   <link rel="stylesheet" href="/account-header.css?v=2">
   <link rel="stylesheet" href="/site-updater.css?v=6">
   <link rel="stylesheet" href="/accent-palette.css?v=2">
-  <link rel="stylesheet" href="/home.css?v=16">
+  <link rel="stylesheet" href="/home.css?v=17">
   <link rel="stylesheet" href="/profile-cover.css?v=1">
   <link rel="stylesheet" href="/team-card.css?v=4">
   <link rel="stylesheet" href="/game-card-themes.css?v=1">
   <script src="/account-presentation.js?v=1"></script>
   <script src="/account-header.js?v=4" defer></script>
   <script src="/site-updater.js?v=6" defer></script>
-  <script type="module" src="/home.js?v=9"></script>
-  <script src="/home-fluted.js?v=1" defer></script>
+  <script type="module" src="/home.js?v=10"></script>
+  <script src="/home-fluted.js?v=2" defer></script>
   <script type="module" src="/home-scroll.js?v=2"></script>
-  <link rel="stylesheet" href="/home-showcase.css?v=4">
-  <script type="module" src="/home-showcase.js?v=4"></script>
-  <link rel="stylesheet" href="/home-motion.css?v=2">
-  <script type="module" src="/home-motion.js?v=2"></script>
-  <link rel="stylesheet" href="/home-effects.css?v=1">
+  <link rel="stylesheet" href="/home-showcase.css?v=5">
+  <script type="module" src="/home-showcase.js?v=5"></script>
+  <link rel="stylesheet" href="/home-motion.css?v=3">
+  <script type="module" src="/home-motion.js?v=3"></script>
+  <link rel="stylesheet" href="/home-effects.css?v=2">
   <script type="module" src="/home-effects.js?v=1"></script>
 
   <style id="home-art-direction">
 
-    /* header-lineglow: a thin optical rim, with actual taper and a soft white corona. */
+    /* header-lineglow: a thin optical rim, with actual taper and a soft silver corona. */
     .vimo-home .home-header{
-      --header-rim:linear-gradient(90deg,transparent 0%,#ffffff12 9%,#ffffff50 27%,#ffffffcf 47%,#fff 50%,#ffffffcf 53%,#ffffff50 73%,#ffffff12 91%,transparent 100%);
-      --header-corona:radial-gradient(ellipse at 50% 50%,#ffffff38 0%,#ffffff16 24%,#ffffff06 49%,transparent 72%);
+      --header-rim:linear-gradient(90deg,transparent 0%,#c4cfdf12 9%,#c4cfdf50 27%,#c4cfdfcf 47%,#d9e0e9 50%,#c4cfdfcf 53%,#c4cfdf50 73%,#c4cfdf12 91%,transparent 100%);
+      --header-corona:radial-gradient(ellipse at 50% 50%,#c4cfdf38 0%,#c4cfdf16 24%,#c4cfdf06 49%,transparent 72%);
       border-bottom-color:transparent;
     }
     .vimo-home .home-header::before,.vimo-home .home-header::after{
@@ -65,27 +65,23 @@
     /* Centered editorial hierarchy and original wave-eclipse signature. */
     .vimo-home .home-hero{grid-template-columns:minmax(0,1fr);justify-items:center;gap:0;padding-block:clamp(50px,7vw,98px) 0;isolation:isolate}
     .vimo-home .home-intro{min-width:0;width:min(100%,820px);text-align:center;position:relative;z-index:2}
-    .vimo-home .home-intro h1{font-size:clamp(54px,8vw,112px);letter-spacing:-.074em;line-height:.98;margin:0;text-wrap:balance}
+    .vimo-home .home-intro h1{font-size:clamp(54px,8vw,112px);letter-spacing:-.061em;word-spacing:.032em;line-height:.98;margin:0;text-wrap:balance}
     .vimo-home .home-intro h1 em{font-size:1.04em;white-space:normal}
     .vimo-home .home-lead{max-width:49ch;margin:22px auto 0;text-wrap:balance;line-height:1.6}
     .vimo-home .home-cta{justify-content:center;gap:16px 24px;margin-top:28px}
     .vimo-home .home-primary{border-radius:6px;box-shadow:none;min-height:50px}
     .vimo-home .home-primary:hover{box-shadow:none}
     html:not([data-vimo-theme="light"]) .vimo-home .home-hero-shell .home-intro{text-shadow:none}
-    .vimo-home .home-eclipse{--eclipse-surface:#100a19;--eclipse-ground:#000;width:min(100vw,1480px);height:clamp(180px,27vw,360px);margin-top:clamp(18px,3vw,42px);margin-inline:calc((100% - min(100vw,1480px))/2);position:relative;pointer-events:none;align-self:end;overflow:hidden;isolation:isolate}
+    .vimo-home .home-eclipse{--eclipse-surface:#11151b;--eclipse-ground:#000;width:min(100vw,1480px);height:clamp(180px,27vw,360px);margin-top:clamp(18px,3vw,42px);margin-inline:calc((100% - min(100vw,1480px))/2);position:relative;pointer-events:none;align-self:end;overflow:hidden;isolation:isolate}
     .vimo-home .home-eclipse svg{display:block;width:100%;height:100%;overflow:hidden}
-    html[data-vimo-theme="light"] .vimo-home .home-eclipse{--eclipse-surface:#e5d9f7;--eclipse-ground:#fff}
+    html[data-vimo-theme="light"] .vimo-home .home-eclipse{--eclipse-surface:#c4ccd7;--eclipse-ground:var(--home-bg)}
     html[data-vimo-theme="light"] .vimo-home .eclipse-aura{opacity:.5}
-    html[data-vimo-theme="light"] .vimo-home .eclipse-rim{stroke:#7541c5;opacity:.85}
-    @media(prefers-reduced-motion:no-preference){
-      .vimo-home .home-eclipse{animation:eclipse-reveal 1050ms 180ms cubic-bezier(.2,.7,.2,1) both}
-      @keyframes eclipse-reveal{from{opacity:0;transform:translateY(12px) scale(.985)}to{opacity:1;transform:none}}
-    }
+    html[data-vimo-theme="light"] .vimo-home .eclipse-rim{stroke:#515d6b;opacity:.85}
     .vimo-home #recursos{padding-block:clamp(40px,6vw,84px);padding-inline:max(var(--gutter),calc((100% - 1220px)/2))}
     .vimo-home #recursos .section-heading{align-items:baseline;margin-bottom:clamp(20px,3vw,36px)}
     .vimo-home #recursos .section-heading h2{font-size:clamp(32px,4.7vw,64px);max-width:15ch}
     .vimo-home #recursos .home-features{grid-template-columns:repeat(2,minmax(0,1fr));gap:0;border-top:1px solid var(--home-line)}
-    .vimo-home #recursos .feature{display:grid;grid-template-columns:minmax(0,1fr);gap:0;padding:clamp(20px,3vw,36px) clamp(4px,2.5vw,30px) clamp(20px,3vw,36px) 0;min-height:0;border:0;border-bottom:1px solid var(--home-line);border-radius:0;background:transparent;color:var(--home-ink);--home-muted:#b6b6b6;--home-accent:#bba0ff;--tint:#bba0ff;--focus:#bba0ff;transition:color .25s}
+    .vimo-home #recursos .feature{display:grid;grid-template-columns:minmax(0,1fr);gap:0;padding:clamp(20px,3vw,36px) clamp(4px,2.5vw,30px) clamp(20px,3vw,36px) 0;min-height:0;border:0;border-bottom:1px solid var(--home-line);border-radius:0;background:transparent;color:var(--home-ink);transition:color .25s}
     .vimo-home #recursos .feature:nth-child(even){padding-left:clamp(16px,3vw,36px);border-left:1px solid var(--home-line)}
     .vimo-home #recursos .feature h3{font-size:clamp(24px,3.3vw,42px);letter-spacing:-.06em;font-weight:650}
     /* Readable copy on the black resources surface, for every row. */
@@ -144,7 +140,7 @@
     @media(max-width:760px){
       .vimo-home .home-hero{padding-block:clamp(28px,7.6vw,56px) 0;gap:0}
       .vimo-home .home-intro{width:100%;max-width:620px}
-      .vimo-home .home-intro h1{font-size:clamp(43px,12.5vw,86px);line-height:1.04;letter-spacing:-.065em}
+      .vimo-home .home-intro h1{font-size:clamp(48px,15.9vw,94px);line-height:1.04;letter-spacing:-.058em}
       .vimo-home .home-intro h1 em{font-size:1.045em}
       .vimo-home .home-lead{max-width:35ch;margin:clamp(13px,4vw,22px) auto 0;font-size:clamp(14px,3.8vw,17px);line-height:1.55}
       .vimo-home .home-cta{margin-top:clamp(18px,5.6vw,30px);gap:8px 18px}
@@ -160,7 +156,7 @@
       .vimo-home #recursos .section-heading h2{font-size:clamp(28px,7.5vw,48px);line-height:1.1}
     }
     @media(max-width:360px){
-      .vimo-home .home-intro h1{font-size:clamp(39px,12.5vw,46px)}
+      .vimo-home .home-intro h1{font-size:clamp(45px,15.4vw,56px)}
       .vimo-home .home-cta{gap:5px 12px}
       .vimo-home .home-cta .home-primary{padding-inline:12px}
       .vimo-home .home-cta .home-link{font-size:13px}
@@ -176,7 +172,6 @@
     .vimo-home .home-hero{
       min-height:calc(100vh - var(--home-fold-header));
       min-height:calc(100svh - var(--home-fold-header));
-      min-height:calc(100dvh - var(--home-fold-header));
       grid-template-rows:minmax(min-content,1fr) auto;
       align-content:stretch;
       align-items:center;
@@ -184,10 +179,10 @@
     .vimo-home .home-eclipse{align-self:end}
     @media(max-width:900px){.vimo-home{--home-fold-header:72px}}
     /* Fit the full composition on shorter desktop displays without clipping copy. */
-    @media(min-width:761px) and (max-height:850px){
+    @media(min-width:761px) and (max-height:980px){
       .vimo-home .home-hero{padding-block:clamp(24px,5vh,58px) 0}
       .vimo-home .home-intro h1{font-size:clamp(48px,min(8vw,12vh),106px)}
-      .vimo-home .home-eclipse{height:clamp(150px,30vh,300px);margin-top:clamp(14px,3vh,32px)}
+      .vimo-home .home-eclipse{height:clamp(128px,min(30vh,calc(100vh - 440px)),300px);margin-top:clamp(14px,3vh,32px)}
     }
     @media(max-width:760px){
       .vimo-home .home-hero{padding-block:clamp(26px,6vh,48px) 0}
@@ -195,7 +190,7 @@
     }
     @media(max-width:760px) and (max-height:620px){
       .vimo-home .home-hero{padding-block:20px 0}
-      .vimo-home .home-intro h1{font-size:clamp(36px,min(12.5vw,9vh),70px)}
+      .vimo-home .home-intro h1{font-size:clamp(40px,min(14.8vw,9vh),70px)}
       .vimo-home .home-lead{margin-top:12px}
       .vimo-home .home-cta{margin-top:14px}
       .vimo-home .home-eclipse{margin-top:12px}
@@ -208,78 +203,13 @@
     }
     .vimo-home .home-eclipse svg{overflow:visible}
     .vimo-home .home-eclipse .eclipse-aura{pointer-events:none}
-    @media(prefers-reduced-motion:no-preference){
-      @keyframes eclipse-reveal{from{opacity:0}to{opacity:1}}
-    }
-    @media(max-width:760px){
-      .vimo-home .home-eclipse{width:100vw;aspect-ratio:420/190;overflow:visible}
-    }
-  
-    /* Hero entrance: slow opacity-only fade, no text mutation. */
-    @media(prefers-reduced-motion:no-preference){
-      .vimo-home .home-intro > h1{animation:hero-text-fade 3600ms 0ms cubic-bezier(.48,.12,.32,1) both}
-      .vimo-home .home-intro > .home-lead{animation:hero-text-fade 3850ms 80ms cubic-bezier(.48,.12,.32,1) both}
-      .vimo-home .home-intro > .home-cta{animation:hero-text-fade 3200ms 260ms cubic-bezier(.48,.12,.32,1) both}
-      @keyframes hero-text-fade{0%{opacity:0}18%{opacity:.26}58%{opacity:.72}100%{opacity:1}}
-      .vimo-home .home-intro:focus-within > *{animation:none}
-    }
-    /* Fluted light lives behind the intro, separate from the eclipse. */
-    .vimo-home .home-hero-shell{
-      --home-primary:var(--home-ink);
-      --home-primary-ink:var(--home-bg);
-      --focus:var(--home-accent);
-    }
-    .vimo-home .home-fluted-lights{display:none}
-    html:not([data-vimo-theme="light"]) .vimo-home .home-hero-shell::before{
-      content:none;animation:none;will-change:auto
-    }
-    html:not([data-vimo-theme="light"]) .vimo-home .home-fluted-lights{
-      display:block;position:absolute;inset:0 0 13%;z-index:-2;overflow:hidden;
-      isolation:isolate;pointer-events:none;
-      background:repeating-linear-gradient(90deg,#160b2e88,transparent 12px,#ffffff40 14px,#0804129c 20px),
-                 linear-gradient(#ede3ff,#7032e6 16%,#180b31 40%,#000 80%);
-    }
-    .vimo-home .home-fluted-lights canvas{
-      display:none;position:absolute;inset:0;width:100%;height:100%;
-      transform-origin:50% 0;
-    }
-    .vimo-home .home-hero-shell .home-fluted-lights.is-lit{background:#000}
-    .vimo-home .home-fluted-lights.is-lit canvas{display:block}
-    .vimo-home .home-fluted-lights canvas+canvas{mix-blend-mode:screen}
-    html:not([data-vimo-theme="light"]) .vimo-home .home-hero-shell::after{
-      background:linear-gradient(180deg,#05000b0d,transparent 13%,transparent 47%,#0007 62%,#000 79%);
-    }
-    html:not([data-vimo-theme="light"]) .vimo-home .home-intro::before{
-      content:"";position:absolute;inset:-40% -13% -32%;pointer-events:none;z-index:-1;
-      background:radial-gradient(ellipse 50% 50% at 50% 50%,#000f 0%,#000e 36%,#0009 61%,transparent 100%);
-    }
-    html:not([data-vimo-theme="light"]) .vimo-home .home-hero-shell .home-lead{color:#d1cdd9}
-    .vimo-home .home-hero-shell[data-motion] .home-fluted-lights canvas{
-      animation:flute-depth 8.8s ease-in-out -3.4s infinite alternate paused
-    }
-    .vimo-home .home-hero-shell[data-motion] .home-fluted-lights canvas+canvas{
-      animation-name:flute-light;animation-duration:6.6s;animation-delay:-4.9s
-    }
-    html:not([data-home-scrolling]) .vimo-home .home-hero-shell[data-motion="running"] .home-fluted-lights canvas{
-      animation-play-state:running
-    }
-    @keyframes flute-depth{from{transform:scaleY(.88)}to{transform:scaleY(1.13)}}
-    @keyframes flute-light{from{transform:scaleY(1.1);opacity:1}to{transform:scaleY(.78);opacity:.75}}
-    @media(max-width:760px){
-      html:not([data-vimo-theme="light"]) .vimo-home .home-intro::before{
-        inset:-39% -30% -38%;
-        background:radial-gradient(ellipse 50% 50% at 50% 50%,#000f 0%,#000e 42%,#0007 73%,transparent 100%);
-      }
-    }
-    @media(prefers-reduced-motion:reduce){
-      .vimo-home .home-hero-shell[data-motion] .home-fluted-lights canvas{animation:none}
-    }
-    @media(forced-colors:active),(prefers-contrast:more){
-      .vimo-home .home-fluted-lights,.vimo-home .home-intro::before{display:none!important}
+    @media(max-width:540px) and (min-height:700px){
+      .vimo-home .home-eclipse{height:min(57vw,27svh);aspect-ratio:auto}
+      .vimo-home .home-eclipse .eclipse-mobile{height:100%}
     }
   </style>
-  <link rel="stylesheet" href="/home-polish.css?v=1">
-  <script type="module" src="/home-polish.js?v=1"></script>
+  <link rel="stylesheet" href="/home-polish.css?v=2">
+  <script type="module" src="/home-polish.js?v=2"></script>
 </head>
 <body class="vimo-home" id="inicio">
   <div class="home-progress" aria-hidden="true"></div>
@@ -332,7 +262,7 @@
     <div class="home-hero-shell">
     <section class="home-hero" aria-labelledby="home-title">
       <div class="home-intro">
-        <h1 id="home-title">Seu espaço<br>para <em>criar.</em></h1>
+        <h1 id="home-title"><span>Seu espaço</span> <span>para <em>criar.</em></span></h1>
         <p class="home-lead">Edite imagens, trabalhe com áudio e vídeo e experimente novas técnicas criativas. Tudo direto no navegador.</p>
         <div class="home-cta">
           <a class="home-primary" href="/ferramentas">Abrir ferramentas <svg class="home-icon" aria-hidden="true"><use href="#arrow"/></svg></a>
@@ -340,79 +270,81 @@
         </div>
       </div>
       <div class="home-eclipse" aria-hidden="true">
+        <div class="eclipse-pool"></div>
         <svg class="eclipse-desktop" viewBox="0 0 1200 340" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg" focusable="false">
           <defs>
             <path id="eclipse-rim" d="M-100 252 C 85 252 218 82 402 85 C 558 87 622 189 765 188 C 927 187 1073 65 1300 108"/>
             <linearGradient id="eclipse-spectrum" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="1200" y2="0">
-              <stop offset="0" stop-color="#7130df" stop-opacity=".38"/>
-              <stop offset=".18" stop-color="#8643f4" stop-opacity=".7"/>
-              <stop offset=".36" stop-color="#bd9aff"/>
-              <stop offset=".50" stop-color="#f9f2ff"/>
-              <stop offset=".60" stop-color="#c5a8ff"/>
-              <stop offset=".82" stop-color="#8b48f8" stop-opacity=".78"/>
-              <stop offset="1" stop-color="#7130df" stop-opacity=".38"/>
+              <stop offset="0" stop-color="#697687" stop-opacity=".38"/>
+              <stop offset=".18" stop-color="#98a6b9" stop-opacity=".7"/>
+              <stop offset=".36" stop-color="#d2dce9"/>
+              <stop offset=".50" stop-color="#e7ecf3"/>
+              <stop offset=".60" stop-color="#aab5c6"/>
+              <stop offset=".82" stop-color="#bdc7d4" stop-opacity=".78"/>
+              <stop offset="1" stop-color="#697687" stop-opacity=".38"/>
             </linearGradient>
             <radialGradient id="eclipse-aura" cx="50%" cy="50%" r="50%">
-              <stop offset="0" stop-color="#bda0ff" stop-opacity=".44"/>
-              <stop offset=".22" stop-color="#9a6aff" stop-opacity=".35"/>
-              <stop offset=".48" stop-color="#7d39eb" stop-opacity=".21"/>
-              <stop offset=".73" stop-color="#6322c4" stop-opacity=".075"/>
-              <stop offset="1" stop-color="#6322c4" stop-opacity="0"/>
+              <stop offset="0" stop-color="#a4b3c8" stop-opacity=".27"/>
+              <stop offset=".22" stop-color="#7b8797" stop-opacity=".2"/>
+              <stop offset=".48" stop-color="#4d5663" stop-opacity=".21"/>
+              <stop offset=".73" stop-color="#202731" stop-opacity=".075"/>
+              <stop offset="1" stop-color="#202731" stop-opacity="0"/>
             </radialGradient>
             <linearGradient id="eclipse-body" x1="0" y1="0" x2="0" y2="1">
               <stop offset="0" stop-color="var(--eclipse-surface)"/>
               <stop offset=".72" stop-color="var(--eclipse-ground)"/>
             </linearGradient>
-            <filter id="eclipse-halo" filterUnits="userSpaceOnUse" x="-440" y="-500" width="2080" height="1340" color-interpolation-filters="sRGB"><feGaussianBlur stdDeviation="29"/></filter>
-            <filter id="eclipse-bloom" filterUnits="userSpaceOnUse" x="-440" y="-500" width="2080" height="1340" color-interpolation-filters="sRGB"><feGaussianBlur stdDeviation="7"/></filter>
+            <filter id="eclipse-halo" filterUnits="userSpaceOnUse" x="-140" y="-97" width="1480" height="520" color-interpolation-filters="sRGB"><feGaussianBlur stdDeviation="29"/></filter>
+            <filter id="eclipse-bloom" filterUnits="userSpaceOnUse" x="-140" y="-97" width="1480" height="520" color-interpolation-filters="sRGB"><feGaussianBlur stdDeviation="7"/></filter>
           </defs>
           <g>
             <ellipse class="eclipse-aura" cx="600" cy="140" rx="720" ry="325" fill="url(#eclipse-aura)"/>
-            <use href="#eclipse-rim" fill="none" stroke="url(#eclipse-spectrum)" stroke-width="61" opacity=".74" filter="url(#eclipse-halo)"/>
-            <use href="#eclipse-rim" fill="none" stroke="url(#eclipse-spectrum)" stroke-width="13" opacity=".94" filter="url(#eclipse-bloom)"/>
+            <use href="#eclipse-rim" fill="none" stroke="url(#eclipse-spectrum)" stroke-width="61" opacity=".56" filter="url(#eclipse-halo)"/>
+            <use href="#eclipse-rim" fill="none" stroke="url(#eclipse-spectrum)" stroke-width="13" opacity=".76" filter="url(#eclipse-bloom)"/>
             <path d="M-100 252 C 85 252 218 82 402 85 C 558 87 622 189 765 188 C 927 187 1073 65 1300 108 L1300 340 H-100 Z" fill="url(#eclipse-body)"/>
             <use href="#eclipse-rim" fill="none" stroke="url(#eclipse-spectrum)" stroke-width="1.8" class="eclipse-rim"/>
             <path d="M-100 268 C85 268 218 98 402 101 C558 103 622 205 765 204 C927 203 1073 81 1300 124" fill="none" stroke="url(#eclipse-spectrum)" stroke-width=".65" opacity=".24"/>
           </g>
         </svg>
-        <svg class="eclipse-mobile" viewBox="0 0 420 190" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg" focusable="false">
+        <svg class="eclipse-mobile" viewBox="0 0 420 190" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg" focusable="false">
           <defs>
             <path id="eclipse-mobile-rim" d="M-25 150 C 34 149 74 49 145 48 C 206 47 235 115 290 115 C 347 115 390 63 445 70"/>
             <linearGradient id="eclipse-mobile-spectrum" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="420" y2="0">
-              <stop offset="0" stop-color="#7130df" stop-opacity=".38"/>
-              <stop offset=".18" stop-color="#8643f4" stop-opacity=".7"/>
-              <stop offset=".36" stop-color="#bd9aff"/>
-              <stop offset=".50" stop-color="#f9f2ff"/>
-              <stop offset=".60" stop-color="#c5a8ff"/>
-              <stop offset=".82" stop-color="#8b48f8" stop-opacity=".78"/>
-              <stop offset="1" stop-color="#7130df" stop-opacity=".38"/>
+              <stop offset="0" stop-color="#697687" stop-opacity=".38"/>
+              <stop offset=".18" stop-color="#98a6b9" stop-opacity=".7"/>
+              <stop offset=".36" stop-color="#d2dce9"/>
+              <stop offset=".50" stop-color="#e7ecf3"/>
+              <stop offset=".60" stop-color="#aab5c6"/>
+              <stop offset=".82" stop-color="#bdc7d4" stop-opacity=".78"/>
+              <stop offset="1" stop-color="#697687" stop-opacity=".38"/>
             </linearGradient>
             <radialGradient id="eclipse-mobile-aura" cx="50%" cy="50%" r="50%">
-              <stop offset="0" stop-color="#bda0ff" stop-opacity=".44"/>
-              <stop offset=".22" stop-color="#9a6aff" stop-opacity=".35"/>
-              <stop offset=".48" stop-color="#7d39eb" stop-opacity=".21"/>
-              <stop offset=".73" stop-color="#6322c4" stop-opacity=".075"/>
-              <stop offset="1" stop-color="#6322c4" stop-opacity="0"/>
+              <stop offset="0" stop-color="#a4b3c8" stop-opacity=".27"/>
+              <stop offset=".22" stop-color="#7b8797" stop-opacity=".2"/>
+              <stop offset=".48" stop-color="#4d5663" stop-opacity=".21"/>
+              <stop offset=".73" stop-color="#202731" stop-opacity=".075"/>
+              <stop offset="1" stop-color="#202731" stop-opacity="0"/>
             </radialGradient>
             <linearGradient id="eclipse-mobile-body" x1="0%" x2="0%" y1="0%" y2="100%">
               <stop stop-color="var(--eclipse-surface)"/>
               <stop offset=".91" stop-color="var(--eclipse-ground)"/>
             </linearGradient>
-            <filter id="eclipse-mobile-halo" filterUnits="userSpaceOnUse" x="-200" y="-240" width="820" height="670" color-interpolation-filters="sRGB"><feGaussianBlur stdDeviation="15"/></filter>
-            <filter id="eclipse-mobile-bloom" filterUnits="userSpaceOnUse" x="-200" y="-240" width="820" height="670" color-interpolation-filters="sRGB"><feGaussianBlur stdDeviation="3.8"/></filter>
+            <filter id="eclipse-mobile-halo" filterUnits="userSpaceOnUse" x="-78" y="-60" width="576" height="316" color-interpolation-filters="sRGB"><feGaussianBlur stdDeviation="15"/></filter>
+            <filter id="eclipse-mobile-bloom" filterUnits="userSpaceOnUse" x="-78" y="-60" width="576" height="316" color-interpolation-filters="sRGB"><feGaussianBlur stdDeviation="3.8"/></filter>
           </defs>
           <g>
             <ellipse class="eclipse-aura" cx="210" cy="83" rx="255" ry="155" fill="url(#eclipse-mobile-aura)"/>
-            <use href="#eclipse-mobile-rim" fill="none" stroke="url(#eclipse-mobile-spectrum)" stroke-width="31" opacity=".74" filter="url(#eclipse-mobile-halo)"/>
-            <use href="#eclipse-mobile-rim" fill="none" stroke="url(#eclipse-mobile-spectrum)" stroke-width="7" opacity=".94" filter="url(#eclipse-mobile-bloom)"/>
+            <use href="#eclipse-mobile-rim" fill="none" stroke="url(#eclipse-mobile-spectrum)" stroke-width="31" opacity=".56" filter="url(#eclipse-mobile-halo)"/>
+            <use href="#eclipse-mobile-rim" fill="none" stroke="url(#eclipse-mobile-spectrum)" stroke-width="7" opacity=".76" filter="url(#eclipse-mobile-bloom)"/>
             <path d="M-25 150 C 34 149 74 49 145 48 C 206 47 235 115 290 115 C 347 115 390 63 445 70 L445 190 H-25 Z" fill="url(#eclipse-mobile-body)"/>
             <use href="#eclipse-mobile-rim" fill="none" stroke="url(#eclipse-mobile-spectrum)" stroke-width="1.25" class="eclipse-rim"/>
             <path d="M-25 158 C34 157 74 57 145 56 C206 55 235 123 290 123 C347 123 390 71 445 78" fill="none" stroke="url(#eclipse-mobile-spectrum)" stroke-width=".45" opacity=".24"/>
           </g>
         </svg>
+        <canvas class="eclipse-contours"></canvas>
       </div>
     </section>
-    <div class="home-fluted-lights" aria-hidden="true"><canvas></canvas><canvas></canvas></div>
+    <div class="home-fluted-lights" aria-hidden="true"><canvas></canvas><i class="beam beam-left"></i><i class="beam beam-right"></i></div>
     <button class="home-fluted-toggle" type="button" aria-label="Pausar animação do fundo" title="Pausar animação do fundo" hidden><svg class="home-icon" aria-hidden="true" viewBox="0 0 24 24"><path class="fluted-pause" d="M9 5v14m6-14v14"/><path class="fluted-play" d="m9 5 11 7-11 7z"/></svg></button>
     </div>
 
@@ -423,7 +355,7 @@
       </div>
       <div class="home-features">
         <a href="/ferramentas?tool=spotify" class="feature feature-audio">
-          <h3><span class="feature-title"><svg class="feature-glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10v4M7.5 6v12M12 3v18M16.5 7v10M21 10v4"/></svg>Áudio</span><svg class="home-icon" aria-hidden="true"><use href="#diagonal"/></svg></h3>
+          <h3><span class="feature-title"><svg class="feature-glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10v4"/><path d="M7.5 6v12"/><path d="M12 3v18"/><path d="M16.5 7v10"/><path d="M21 10v4"/></svg>Áudio</span><svg class="home-icon" aria-hidden="true"><use href="#diagonal"/></svg></h3>
           <p>Busque músicas e salve em MP3.</p>
         </a>
         <a href="/ferramentas?tool=image-lab" class="feature feature-image">
@@ -558,86 +490,5 @@
     <a href="/termos.html">Termos</a>
     <a href="/diagnostico">Diagnóstico</a>
   </footer>
-  <script>
-    // Render the two optical layers only when the available width changes.
-    // Animation stretches the light vertically, keeping each flute in place.
-    (() => {
-      const field = document.querySelector('.home-fluted-lights');
-      if (!field) return;
-      const layers = Array.from(field.querySelectorAll('canvas'), c => c.getContext('2d', {alpha:false}));
-      if (layers.some(ctx => !ctx)) return;
-      const clamp = t => Math.min(1, Math.max(0, t));
-      const falloff = t => Math.exp(-t*t);
-      const colors = [
-        [255,255,255], [253,233,255], [207,145,255], [150,67,255],
-        [100,42,248], [68,32,198], [39,17,115], [16,7,40], [3,1,9], [0,0,0]
-      ];
-      // One palette for both transmission and specular light.
-      const rgba = new Uint8ClampedArray(1024 * 4);
-      for (let i = 0; i < 1024; i++) {
-        const at = i / 1023 * (colors.length - 1);
-        const lo = Math.min(colors.length - 2, Math.floor(at));
-        for (let c = 0; c < 3; c++) {
-          const a = colors[lo][c], b = colors[lo+1][c];
-          rgba[4*i+c] = a + (b-a) * (at-lo);
-        }
-        rgba[4*i+3] = 255;
-      }
-      const palette = new Uint32Array(rgba.buffer);
-      const color = v => palette[Math.round(clamp(v) * 1023)];
-      let previousWidth = 0;
-      function render(cssWidth) {
-        if (!cssWidth || cssWidth === previousWidth) return;
-        previousWidth = cssWidth;
-        const density = Math.max(2, Math.min(3, window.devicePixelRatio || 1));
-        const w = Math.min(3072, Math.round(cssWidth * density));
-        const h = 160;
-        const count = Math.round(Math.min(78, Math.max(20, cssWidth / Math.min(30, 9 + cssWidth / 60))));
-        const [body, reflection] = layers.map(ctx => {
-          ctx.canvas.width = w;
-          ctx.canvas.height = h;
-          return ctx.createImageData(w,h);
-        });
-        const base = new Uint32Array(body.data.buffer);
-        const glints = new Uint32Array(reflection.data.buffer);
-        // Refract a broad, angled light through a row of cylindrical lenses.
-        for (let x=0; x<w; x++) {
-          const u = (x+.5)/w, wave = u*count + .16*Math.sin(12*u) + .06*Math.sin(31*u);
-          const rib = Math.floor(wave), normal = 2*(wave-rib)-1;
-          const angle = Math.asin(normal*.995);
-          const deflection = Math.tan(angle-Math.asin(normal/1.52));
-          const ray = u+.073*deflection;
-          const edge = Math.abs(2*ray-1);
-          const beam = .26 + .54*edge + .026*Math.cos(11*ray);
-          const offset = .022*Math.sin(rib*2.41) + .024*Math.sin(rib*.53);
-          const focus = .115*Math.cos(8*u+.7)+.103*Math.sin(21*u);
-          const shine = falloff((deflection-focus-.08)/.135);
-          const crest = falloff((deflection-focus-.095)/.049);
-          const seam = falloff((normal-.78)/.115);
-          const glint = Math.max(.69*shine + .31*crest, .86*seam);
-          const depth = .075*deflection + .155*deflection*deflection + .11*normal - offset;
-          const pool = falloff((edge-.69)/.21);
-          const reflectionDepth = Math.max(.15, .13+.29*edge+.14*pool+.035*Math.cos(13*ray)+offset);
-          for (let y=0; y<h; y++) {
-            const t = y/h, i = y*w+x;
-            const travel = t/beam;
-            base[i] = color(.085 + depth + travel*(.89-.18*shine) + .11*(1-shine));
-            glints[i] = color(.86-.88*glint + t/reflectionDepth*(.94-.46*glint));
-          }
-        }
-        layers[0].putImageData(body,0,0);
-        layers[1].putImageData(reflection,0,0);
-        field.classList.add('is-lit');
-      }
-      if ('ResizeObserver' in window) {
-        new ResizeObserver(([entry]) => render(entry.contentRect.width)).observe(field);
-      } else {
-        const refresh = () => render(field.clientWidth);
-        refresh();
-        window.addEventListener('resize', refresh);
-        document.addEventListener('vimo:theme', refresh);
-      }
-    })();
-  </script>
 </body>
 </html>

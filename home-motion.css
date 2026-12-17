@@ -1,29 +1,91 @@
-/* Slow, continuous acceleration and a long landing. No blur or layout animation. */
-@media (prefers-reduced-motion:no-preference) {
- .vimo-home .home-intro > :is(.home-eyebrow,h1,.home-lead,.home-cta) {
-   animation:home-intro-reveal 1080ms cubic-bezier(.36,.02,.22,1) both;
+/* Stage the two lines separately so the headline is legible at first paint. */
+.home-intro h1 > span { display:block }
+.home-intro h1 em { display:inline-block }
+.home-hero .home-lead { color:var(--home-muted) }
+.home-eclipse .eclipse-contours {
+ position:absolute;inset:0;width:100%;height:100%;pointer-events:none;
+ transform-origin:50% 38%;
+}
+.home-eclipse svg { position:relative }
+.eclipse-pool {
+ position:absolute;left:9%;top:-21%;width:48%;height:93%;
+ background:radial-gradient(ellipse closest-side,#a2b5d04d, #8596b81c 46%,transparent);
+}
+html[data-vimo-theme="light"] :is(.eclipse-contours,.eclipse-pool) { display:none }
+.home-fluted-lights .beam {
+ position:absolute;top:-25%;width:42%;height:122%;transform-origin:50% 20%;
+ background:radial-gradient(ellipse 44% 76% at 50% 19%,#cfddf242 0%,#aabbd51f 39%,transparent 85%);
+ mask-image:linear-gradient(transparent,#000 19%);
+}
+.beam-left {left:-10%; --angle:-24deg}
+.beam-right {right:-10%; --angle:24deg}
+.home-fluted-lights .beam { transform:rotate(var(--angle)) }
+@media(max-width:760px){
+ .home-fluted-lights .beam {width:64%;height:103%;top:-21%}
+ .beam-left {left:-20%}
+ .beam-right {right:-20%}
+}
+@media(prefers-reduced-motion:no-preference) {
+ .vimo-home .home-header::after {animation:rim-open 800ms var(--ease) backwards}
+ .home-intro h1 > span,.home-intro .home-lead,.home-intro .home-cta {
+  animation:home-arrive 730ms cubic-bezier(.19,.75,.23,1) backwards;
  }
- .vimo-home .home-intro h1{animation-delay:85ms}
- .vimo-home .home-intro .home-lead{animation-delay:155ms}
- .vimo-home .home-intro .home-cta{animation-delay:220ms}
- .vimo-home .home-art img{
-   animation:home-object-arrive 1720ms cubic-bezier(.38,.01,.19,1) both;
-   transform-origin:50% 60%;
+ .home-intro h1 > span:nth-child(2) { animation-delay:75ms }
+ .home-intro .home-lead { animation-delay:145ms }
+ .home-intro .home-cta { animation-delay:205ms }
+ .home-intro:focus-within :is(span,.home-lead,.home-cta) { animation:none }
+ .home-eclipse { animation:eclipse-open 1100ms var(--ease) backwards }
+ @keyframes rim-open { from{opacity:.3;transform:scaleX(.18)} }
+ @keyframes home-arrive { from{opacity:.12;transform:translateY(16px) scale(.976)} }
+ @keyframes eclipse-open { from{opacity:.25;transform:translateY(12%) scaleX(1.04)} }
+
+ .home-hero-shell[data-motion] .beam {animation:beam-sweep 7.6s ease-in-out -2.5s infinite alternate paused}
+ .home-hero-shell[data-motion] .beam-right {animation-delay:-6s;animation-duration:9s}
+ .home-hero-shell[data-motion] .home-fluted-lights canvas {animation:glass-rise 9.2s ease-in-out -5s infinite alternate paused}
+ .home-hero-shell[data-motion] .eclipse-contours {animation:wave-drift 8.2s ease-in-out -3s infinite alternate paused}
+ .home-hero-shell[data-motion] .eclipse-pool {animation:crest-drift 11s ease-in-out -2s infinite alternate paused}
+ .vimo-home .home-hero-shell[data-motion="running"] :is(.beam,.home-fluted-lights canvas,.eclipse-contours,.eclipse-pool) {
+  animation-play-state:running;
  }
- .vimo-home .home-intro:focus-within > *{animation:none}
- @keyframes home-intro-reveal{
-   from{opacity:0;translate:0 20px}
-   to{opacity:1;translate:0 0}
+ @keyframes beam-sweep {
+  from {transform:rotate(calc(var(--angle) * .22));opacity:.55}
+  to {transform:rotate(calc(var(--angle) * 1.45));opacity:1}
  }
- @keyframes home-object-arrive{
-   from{opacity:0;translate:90vw 18px;rotate:5deg;scale:.94}
-   to{opacity:1;translate:0 0;rotate:0deg;scale:1}
+ @keyframes glass-rise {from{transform:scaleY(.82)}to{transform:scaleY(1.16)}}
+ @keyframes wave-drift {
+  from {transform:translate3d(-2%,2%,0) scale(1.06,.95);opacity:.72}
+  to {transform:translate3d(2%,-1%,0) scale(1.06,1.12);opacity:1}
  }
- @media(max-width:760px){
-   .vimo-home .home-intro > :is(.home-eyebrow,h1,.home-lead,.home-cta){animation-duration:1000ms}
-   .vimo-home .home-art img{animation-duration:1600ms}
+ @keyframes crest-drift {
+  from {transform:translate3d(-15%,3%,0);opacity:.64}
+  52% {transform:translate3d(32%,17%,0);opacity:1}
+  to {transform:translate3d(95%,6%,0);opacity:.78}
  }
+ .home-primary { position:relative; isolation:isolate; overflow:hidden }
+ .home-primary::before {
+  content:"";position:absolute;inset:-10% 0;width:48%;z-index:-1;pointer-events:none;
+  background:linear-gradient(115deg,transparent,#edf2f899,transparent);
+  transform:translateX(-110%); transition:transform .65s var(--ease);
+ }
+ .home-primary:is(:hover,:focus-visible)::before {transform:translateX(225%)}
+ .home-cta .home-primary::before {animation:cta-shine 1s .55s backwards}
+ @keyframes cta-shine {from{transform:translateX(-110%)}to{transform:translateX(225%)}}
+ .home-cta .home-link .down {animation:hint-down 1.65s .9s 2 ease-in-out}
+ @keyframes hint-down {0%,60%,100%{translate:0 0}30%{translate:0 4px}}
+ .vimo-theme-toggle .home-icon {transition:transform .48s var(--ease)}
+ .vimo-theme-toggle:is(:hover,:focus-visible) .home-icon {transform:rotate(40deg)}
+ .home-actions button:active,.home-fluted-toggle:active {transform:scale(.93)}
+}
+@media(forced-colors:active),(prefers-contrast:more){
+ .eclipse-pool,.eclipse-contours {display:none}
+}
+/* A narrow shaft inside each broad pool of light. */
+.home-fluted-lights .beam::after {
+ content:"";position:absolute;inset:0 0 6%;
+ background:conic-gradient(from 158deg at 50% 17%,transparent 4deg,#c7d4e32a 14deg,#d1dff152 21deg,#bed4f126 26deg,transparent 39deg);
+ mask-image:radial-gradient(ellipse 50% 68% at 50% 17%,#000,transparent);
 }
 @media(prefers-reduced-motion:reduce){
- .vimo-home .home-intro > *,.vimo-home .home-art img{animation:none!important;opacity:1;translate:none;rotate:none;scale:none}
+ .home-hero-shell .beam {transform:rotate(var(--angle));opacity:.62}
+ .home-eclipse .eclipse-contours {opacity:.85}
 }

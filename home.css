@@ -8,24 +8,24 @@
 
 :root {
   color-scheme: dark;
-  /* Reference palette: neutral ground, violet identity, lime action. */
   --home-black: #000000;
-  --home-violet: #7d39eb;
-  --home-lime: #c6ff33;
-  --home-white: #ffffff;
+  --home-silver: #d4d9e1;
+  --home-glint: #e9edf3;
+  --home-graphite: #101115;
   --home-bg: var(--home-black);
-  --home-panel: #111111;
-  --home-ink: var(--home-white);
-  --home-muted: #b6b6b6;
-  --home-line: #ffffff26;
-  --home-accent: #bba0ff; /* WCAG-readable violet for small text on black. */
-  --home-display: var(--home-violet);
-  --home-glow: #7d39eb30;
-  --home-soft: #ffffff0a;
-  --home-primary: var(--home-lime);
+  --home-panel: var(--home-graphite);
+  --home-ink: var(--home-silver);
+  --home-muted: #a4aab4;
+  --home-line: #bfcde32b;
+  --home-accent: var(--home-glint);
+  --home-display: #abb5c4;
+  --home-soft: #bfcde311;
+  --home-primary: var(--home-silver);
   --home-primary-ink: var(--home-black);
   --home-shadow: #0008;
-  --focus: var(--home-lime);
+  --focus: var(--home-glint);
+  --silver-face: linear-gradient(112deg, #aeb7c5, #e6eaf0 30%, #c8ced8 57%, #dfe4ea 84%, #b6bfcd);
+  --silver-type: linear-gradient(156deg, #939eae 5%, #e8edf3 34%, #abb4c3 56%, #d8dde6 78%, #8e99aa);
   --gutter: clamp(20px, 5.8vw, 90px);
   --measure: min(1220px, 100% - var(--gutter) * 2);
   --serif: "Instrument Serif", "Times New Roman", serif;
@@ -35,17 +35,16 @@
 
 html[data-vimo-theme="light"] {
   color-scheme: light;
-  --home-bg: var(--home-white);
-  --home-panel: #f5f5f5;
-  --home-ink: var(--home-black);
-  --home-muted: #515151;
-  --home-line: #00000022;
-  --home-accent: #6530c8;
-  --home-display: var(--home-violet);
-  --home-glow: #7d39eb1c;
-  --home-soft: #00000008;
+  --home-bg: #e4e8ed;
+  --home-panel: #d6dbe3;
+  --home-ink: #111317;
+  --home-muted: #474c56;
+  --home-line: #00000033;
+  --home-accent: #222b37;
+  --home-display: #3b4655;
+  --home-soft: #0000000c;
   --home-shadow: #0000001c;
-  --focus: var(--home-violet);
+  --focus: #323b48;
 }
 
 
@@ -107,7 +106,7 @@ a, button { -webkit-tap-highlight-color: transparent; touch-action: manipulation
   font-weight: 750;
   line-height: 1;
 }
-.home-brand .home-icon { margin-right: 7px; width: 1.3em; height: 1.3em; stroke-width: 2.2; }
+.home-brand .home-icon { filter:grayscale(1) brightness(1.42) contrast(.84); margin-right: 7px; width: 1.3em; height: 1.3em; stroke-width: 2.2; }
 .home-brand span, .home-brand .home-icon { color: var(--home-display); }
 #home-nav, #home-nav a, .home-actions { display: flex; align-items: center; }
 #home-nav {
@@ -147,7 +146,7 @@ a, button { -webkit-tap-highlight-color: transparent; touch-action: manipulation
 .home-actions [data-account-label] { font-size: 14px; font-weight: 550; }
 .home-actions [data-state="signed-in"] { padding-left: 7px; }
 
-/* The artwork has its own studio lighting. No animated canvas or WebGL on the client. */
+
 #conteudo { overflow: clip; outline: none; }
 .home-hero {
   display: grid;
@@ -157,18 +156,6 @@ a, button { -webkit-tap-highlight-color: transparent; touch-action: manipulation
   isolation: isolate;
 }
 .home-intro { z-index: 1; }
-.home-eyebrow {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin: 0 0 21px;
-  font-size: 12px;
-  font-weight: 650;
-  letter-spacing: .14em;
-  text-transform: uppercase;
-  color: var(--home-accent);
-}
-.home-eyebrow .home-icon { width: 19px; height: 19px; stroke-width: 1.65; }
 .home-intro h1 {
   margin: 0 0 0 -.045em;
   font-size: min(7.9vw, 109px);
@@ -182,6 +169,19 @@ a, button { -webkit-tap-highlight-color: transparent; touch-action: manipulation
   font-style: italic;
   color: var(--home-display);
   letter-spacing: -.031em;
+}
+@supports (background-clip: text) {
+  @media (forced-colors:none) {
+    html:not([data-vimo-theme="light"]) :is(.home-intro,.section-heading) em,
+    .vimo-home .home-end em,
+    .vimo-home #recursos em,.vimo-home .home-showcase h2 em {
+      padding-inline:.08em .12em;
+      margin-inline:-.08em -.12em;
+      background-image:var(--silver-type);
+      background-clip:text;
+      color:transparent;
+    }
+  }
 }
 .home-intro em { font-size: .94em; white-space: nowrap; }
 .home-lead {
@@ -208,47 +208,17 @@ a, button { -webkit-tap-highlight-color: transparent; touch-action: manipulation
   padding: 12px 23px 12px 25px;
   justify-content: center;
   gap: 19px;
-  background: var(--home-primary);
+  background: var(--silver-face) var(--home-primary);
   border: 1px solid #00000024;
   border-radius: 40px;
   color: var(--home-primary-ink);
-  box-shadow: 0 4px 0 #00000030, 0 0 22px #c6ff3312;
+  box-shadow: inset 0 1px #e8edf36b;
   transition: transform .25s var(--ease), box-shadow .25s;
 }
 .home-link { gap: 8px; transition: color .2s; }
 .home-link .home-icon { width: 17px; height: 17px; }
 .home-icon.down { rotate: 90deg; }
 .home-primary .home-icon, .home-link .home-icon, .feature h3 .home-icon { transition: transform .28s var(--ease); }
-.home-art {
-  width: 108%;
-  margin-left: -3%;
-  position: relative;
-  pointer-events: none;
-}
-.home-art::before, .home-art::after {
-  content: "";
-  position: absolute;
-  pointer-events: none;
-  z-index: -1;
-}
-.home-art::before {
-  inset: -28% -35%;
-  background: radial-gradient(ellipse, var(--home-glow), transparent 67%);
-}
-.home-art::after {
-  bottom: -4%;
-  left: 14%;
-  width: 72%;
-  height: 12%;
-  background: radial-gradient(ellipse, var(--home-shadow), transparent 68%);
-}
-.home-art img {
-  display: block;
-  width: 100%;
-  height: auto;
-  filter: var(--art-filter, none);
-}
-
 /* Direct tool shortcuts */
 .home-section {
   padding-block: clamp(36px, 3.5vw, 54px) clamp(50px, 5vw, 76px);
@@ -279,30 +249,10 @@ a, button { -webkit-tap-highlight-color: transparent; touch-action: manipulation
   gap: clamp(14px, 1.4vw, 21px);
 }
 .feature {
-  --tint: var(--home-violet);
-  display: flex;
-  flex-direction: column;
   position: relative;
   overflow: hidden;
   isolation: isolate;
-  padding: clamp(18px, 1.8vw, 25px) clamp(16px, 1.65vw, 24px) 0;
-  min-height: 226px;
-  border-radius: 20px;
-  border: 1px solid var(--home-line);
-  background: var(--home-panel);
-  transition: transform .32s var(--ease), border-color .24s;
 }
-.feature-audio { --tint: var(--home-lime); }
-.feature-image {
-  --tint: var(--home-violet);
-  background: linear-gradient(160deg, var(--home-violet), color-mix(in srgb, var(--home-violet) 76%, #000));
-  color: var(--home-white);
-  border-color: transparent;
-}
-.feature-image p { color: #ffffff; }
-.feature-video { --tint: var(--home-violet); }
-.feature-glass { --tint: var(--home-violet); }
-.feature:not(.feature-image) h3 .home-icon { color: var(--home-accent); }
 .feature h3 { margin: 0; font-size: clamp(22px, 1.8vw, 26px); font-weight: 600; letter-spacing: -.05em; }
 .feature h3 .home-icon { width: 19px; height: 19px; }
 .feature p {
@@ -312,135 +262,6 @@ a, button { -webkit-tap-highlight-color: transparent; touch-action: manipulation
   letter-spacing: -.009em;
   line-height: 1.5;
 }
-.feature-art {
-  position: relative;
-  height: 120px;
-  width: 100%;
-  margin: auto 0 0;
-  transition: transform .45s var(--ease);
-  pointer-events: none;
-}
-.feature-image p { color: var(--home-white); }
-.feature-audio .feature-art { color: var(--home-lime); }
-html[data-vimo-theme="light"] .feature-audio .feature-art { color: #000000; }
-html[data-vimo-theme="light"] .feature-audio .feature-art > svg > use:nth-of-type(2) { stroke: #4b6800; }
-.feature-audio svg:not(.home-icon) { position: absolute; inset: 8% -12%; width: 124%; height: 88%; }
-.photo-back, .photo-front {
-  position: absolute;
-  border: 6px solid #fff;
-  width: 77%;
-  max-width: 184px;
-  border-radius: 12px;
-  overflow: hidden;
-  box-shadow: 0 5px 15px #49226929, 0 0 0 1px #38195c0a;
-}
-.photo-back {
-  height: 135px;
-  background: linear-gradient(140deg, #ffffff, #bba0ff 65%, var(--home-violet));
-  top: 28%;
-  left: 8%;
-  transform: rotate(-12deg);
-}
-.photo-front {
-  background: var(--home-violet);
-  height: 125px;
-  top: 19%;
-  right: 8%;
-  transform: rotate(8deg);
-}
-.photo-front svg { display: block; height: 100%; width: 100%; object-fit: cover; }
-.video-track {
-  position: absolute;
-  inset: 20% -21% 13%;
-  background: repeating-linear-gradient(to right, var(--home-accent) 0 1px, transparent 1px 7px) 0 0 / 100% 5px no-repeat;
-  transform: rotate(-8deg);
-  color: var(--home-violet);
-}
-.video-frames {
-  position: absolute;
-  inset: 16% 0 0;
-  border: 4px solid #fff;
-  border-radius: 10px;
-  box-shadow: 0 5px 15px #284cba26;
-  background:
-    repeating-linear-gradient(90deg, #fff 0 2px, transparent 2px 61px),
-    radial-gradient(ellipse 50% 80% at 45% 112%, #252525 52%, transparent 53%) 0 0 / 61px 100%,
-    radial-gradient(ellipse 90% 105% at 100% 111%, var(--home-violet) 62%, transparent 63%) 0 0 / 61px 100%,
-    radial-gradient(circle at 25% 30%, #ffffff 5px, transparent 6px) 0 0 / 61px 100%,
-    linear-gradient(165deg, #d8d8d8, #777777);
-}
-.video-selection {
-  position: absolute;
-  inset: 14% 29% -2% 28%;
-  border: 4px solid currentColor;
-  border-inline-width: 10px;
-  border-radius: 10px;
-}
-.video-head {
-  position: absolute;
-  top: 0;
-  height: 113%;
-  width: 2px;
-  left: 55%;
-  background: #fff;
-  box-shadow: 0 1px 3px #0008;
-  background: var(--home-lime);
-}
-.video-head::after {
-  content: "";
-  display: block;
-  width: 12px;
-  height: 14px;
-  margin-left: -5px;
-  border-radius: 3px;
-  background: var(--home-lime);
-  clip-path: polygon(0 0, 100% 0, 100% 60%, 50% 100%, 0 60%);
-}
-/* Clip the lettering under the lens so only the magnified sample is visible there. */
-.feature-glass .feature-art {
-  --lens-radius: 48px;
-  --lens-shift: 35px;
-  --cutout: radial-gradient(circle at calc(50% + var(--lens-shift)) 50%, transparent calc(var(--lens-radius) - 1px), #000 var(--lens-radius));
-  color: var(--home-accent);
-  font: italic 400 112px/1 var(--serif);
-  letter-spacing: -.035em;
-}
-.glass-type {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  -webkit-mask-image: var(--cutout);
-  mask-image: var(--cutout);
-}
-.glass-lens {
-  position: absolute;
-  left: calc(50% + var(--lens-shift) - var(--lens-radius));
-  top: calc(50% - var(--lens-radius));
-  width: calc(2 * var(--lens-radius));
-  aspect-ratio: 1;
-  border-radius: 50%;
-  background: linear-gradient(145deg, #fff8, #fff1 36%, #7d39eb2b 75%, #fff6);
-  box-shadow: inset 0 0 0 1px #fffd, inset 4px 4px 7px #fffa, inset -3px -4px 8px #5e248b44, 0 5px 14px #7b3ba02e;
-  overflow: hidden;
-}
-.glass-lens::before {
-  content: "Aa";
-  position: absolute;
-  left: calc(50% - var(--lens-shift));
-  top: 50%;
-  transform: translate(-50%, -50%) scale(1.2);
-  transform-origin: calc(50% + var(--lens-shift)) 50%;
-}
-.glass-lens::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  background: linear-gradient(152deg, #fff8, transparent 39%);
-  box-shadow: inset 0 0 0 1px #ffffffa6, inset -2px -3px 6px #fff6;
-}
-
 .home-secondary {
   display: flex;
   justify-content: center;
@@ -496,10 +317,14 @@ html[data-vimo-theme="light"] .feature-audio .feature-art > svg > use:nth-of-typ
 .team-empty .home-icon { width: 42px; height: 42px; stroke-width: 1.4; }
 .home-end {
   padding: clamp(28px, 4vw, 56px);
-  background: linear-gradient(115deg, var(--home-panel) 45%, color-mix(in srgb, var(--home-violet) 18%, var(--home-panel)));
+  background: radial-gradient(ellipse at 28% -16%, #b4c7de3d, transparent 57%),
+              linear-gradient(122deg, #101319, #040506 62%, #12151b);
+  color: var(--home-silver);
   border: 1px solid var(--home-line);
   border-radius: 22px;
 }
+.home-end em { color: #b4bfce; }
+.home-end .home-primary { flex-shrink: 0; }
 .home-end h2 { font-size: clamp(38px, 4.3vw, 62px); }
 .home-footer {
   display: flex;
@@ -516,26 +341,29 @@ html[data-vimo-theme="light"] .feature-audio .feature-art > svg > use:nth-of-typ
   #home-nav a:hover, .home-secondary a:hover, .home-footer a:hover, .home-link:hover,
   .section-heading .home-link:hover { color: var(--home-accent); }
   .home-actions button:hover, .home-menu:hover, .home-actions .vimo-account-link:hover { background: var(--home-soft); }
-  .home-primary:hover { transform: translateY(-2px); box-shadow: 0 5px 0 #00000030, 0 9px 24px #c6ff3326; }
+  .home-primary:hover { transform: translateY(-2px); box-shadow: 0 5px 20px #afbed530; }
   .home-primary:hover .home-icon, .home-link:hover .down { transform: translateX(3px); }
-  .feature:hover { border-color: color-mix(in srgb, var(--tint) 65%, var(--home-line)); transform: translateY(-3px); }
-  .feature:hover .feature-art { transform: translateY(-4px) scale(1.045); }
+
   .feature:hover .home-icon, .section-heading .home-link:hover .home-icon { transform: translate(2px, -2px); }
 }
 .home-primary:active, .feature:active { transform: scale(.982); }
 
+/* Keep the full navigation clear of the account controls on small laptops. */
+@media (min-width:901px) and (max-width:1199px) {
+  #home-nav { gap:clamp(12px,1.6vw,19px); font-size:13px; }
+  .home-brand { font-size:23px; }
+  .home-actions [data-vimo-account] [data-account-label] {display:none!important}
+  .home-actions .vimo-account-link {min-width:44px; padding:0; margin-left:0;}
+}
 @media (max-width: 1040px) {
   :root { --gutter: 4vw; }
   .home-features { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .feature { padding: 22px 24px 0; }
-  .feature-art { max-width: 296px; margin-inline: auto; }
-  .feature-audio .feature-art { max-width: none; }
-  .home-actions .vimo-account-link { margin-left: 3px; padding-inline: 12px; }
+  .home-actions .vimo-account-link { margin-left: 3px; padding-inline: 8px; }
   .home-actions [data-account-label] { max-width: 74px; }
   .home-lead { margin-top: 18px; }
   .home-cta { margin-top: 24px; gap: 18px; }
   .home-primary { gap: 12px; min-height: 50px; padding: 10px 18px; }
-  .home-art { width: 107%; }
 }
 @media (max-width: 900px) {
   .home-header { min-height: 72px; grid-template-columns: minmax(0, 1fr) auto auto; }
@@ -581,12 +409,10 @@ html[data-vimo-theme="light"] .feature-audio .feature-art > svg > use:nth-of-typ
   :root { --gutter: clamp(16px, 5.25vw, 32px); }
   .home-hero { grid-template-columns: 100%; gap: 26px; padding-block: 42px 30px; }
   .home-intro { text-align: center; }
-  .home-eyebrow { justify-content: center; margin-bottom: 16px; font-size: 11px; }
-  .home-intro h1 { font-size: min(16.9vw, 91px); line-height: .99; }
+
   .home-intro em { font-size: .92em; }
   .home-lead { margin: 17px auto 0; max-width: 25em; font-size: clamp(16px, 3.7vw, 18px); text-wrap: balance; }
   .home-cta { gap: 12px 23px; justify-content: center; }
-  .home-art { width: min(110%, 460px); margin: 0; justify-self: center; }
   .section-heading { margin-bottom: 19px; }
   .section-heading h2 { font-size: clamp(25px, 5.7vw, 36px); }
   .section-heading .home-link span { display: none; }
@@ -615,12 +441,6 @@ html[data-vimo-theme="light"] .feature-audio .feature-art > svg > use:nth-of-typ
   .feature h3 { gap: 4px; font-size: 20px; }
   .feature h3 .home-icon { width: 16px; }
   .feature p { font-size: 13px; line-height: 1.4; }
-  .feature-art { height: 92px; }
-  .photo-front, .photo-back { border-width: 4px; }
-  .photo-front { width: 88%; height: auto; aspect-ratio: 1.3; right: 3%; top: 22%; }
-  .photo-back { left: 3%; top: 30%; }
-  .video-selection { border-inline-width: 7px; }
-  .feature-glass .feature-art { --lens-radius: 35px; --lens-shift: 24px; font-size: 82px; }
   .home-secondary { display: grid; grid-template-columns: 1fr; margin-top: 15px; gap: 0; }
   .home-secondary a { padding: 4px; min-height: 50px; }
   .home-secondary a + a { border-top: 1px solid var(--home-line); }
@@ -647,20 +467,13 @@ html[data-vimo-theme="light"] .feature-audio .feature-art > svg > use:nth-of-typ
     transition: none !important;
     animation: none !important;
   }
-  .home-primary:is(:hover,:active), .feature:is(:hover,:active), .feature:hover .feature-art,
   .vimo-home a:hover .home-icon { transform: none; }
 }
 
-/* Separate roles: lime stays the action color even when the optional identity accent changes.
-   Neutral borders and surfaces keep the saturated colors from competing. */
 .vimo-home .home-primary:focus-visible { outline-color: var(--home-ink); }
 .vimo-home .home-actions [data-account-avatar]:not(:has(img)) { background: var(--home-panel); color: var(--home-accent); border: 1px solid var(--home-line); }
 .vimo-home .team-empty { border: 1px dashed var(--home-line); }
-.vimo-home .home-end .home-primary { flex-shrink: 0; }
-.vimo-home .home-end em { color: var(--home-display); }
-.vimo-home .photo-front { box-shadow: 0 7px 18px #00000035; }
-.vimo-home .video-frames { box-shadow: 0 5px 15px #00000026; }
-.vimo-home .glass-lens { box-shadow: inset 0 0 0 1px #fffd, inset 4px 4px 7px #fffa, inset -3px -4px 8px #0004, 0 5px 14px #0003; }
+.vimo-home .home-end .home-primary:focus-visible { outline-color:var(--home-glint); }
 @media (max-width: 900px) {
   #home-nav [aria-current]::after { inset: 12px auto 12px 0; width: 2px; height: auto; }
 }
@@ -669,119 +482,67 @@ html[data-vimo-theme="light"] .feature-audio .feature-art > svg > use:nth-of-typ
   .vimo-home .feature-image { border: 1px solid CanvasText; }
 }
 
-/* Editorial color blocking. The palette is a composition of surfaces,
-   not a monochrome dark theme with colorful controls. */
-.vimo-home #recursos {
- width:100%; margin-inline:0;
- padding-inline:max(var(--gutter), calc((100% - 1220px)/2));
- --home-bg:var(--home-black); --home-panel:#111111;
- --home-ink:var(--home-white); --home-muted:#b6b6b6;
- --home-line:#ffffff26; --home-accent:#bba0ff;
- --home-soft:#ffffff0a; --focus:var(--home-accent);
- background:var(--home-black); color:var(--home-white);
+/* The directory and the comparison stay on black in both themes. */
+.vimo-home :is(#recursos, #demonstracoes) {
+ --home-bg:var(--home-black);
+ --home-panel:var(--home-graphite);
+ --home-ink:var(--home-silver);
+ --home-muted:#a4aab4;
+ --home-line:#bfcde32b;
+ --home-accent:var(--home-glint);
+ --home-display:#abb5c4;
+ --focus:var(--home-accent);
+ background-color:var(--home-black);
+ color:var(--home-ink);
 }
-.vimo-home #recursos .feature { border-radius:14px; }
-.vimo-home #recursos .feature-audio {
- background:var(--home-lime); color:var(--home-black); border-color:transparent;
- --tint:#000000; --focus:#000000;
-}
-.vimo-home #recursos .feature-audio :is(p,.feature-art,h3 .home-icon) { color:var(--home-black); }
-html[data-vimo-theme="light"] .vimo-home #recursos .feature-audio .feature-art > svg > use:nth-of-type(2) { stroke:var(--home-black); }
-.vimo-home #recursos .feature-image { background:var(--home-violet); color:var(--home-white); }
-.vimo-home #recursos .feature-image p { color:var(--home-white); }
-.vimo-home #recursos .feature-video {
- background:#111111; color:var(--home-white); border-color:var(--home-line);
- --home-muted:#c5c5c5; --home-accent:#bba0ff;
-}
-.vimo-home #recursos .feature-glass { background:#f1f1f1; color:var(--home-black); --home-muted:#515151; }
-.vimo-home #recursos .feature-glass .feature-art { color:var(--home-violet); }
+.vimo-home #recursos {width:100%;margin-inline:0}
 .vimo-home #recursos .home-secondary { justify-content:space-between; }
 .vimo-home #recursos .home-secondary a { color:var(--home-ink); }
 .vimo-home #recursos .home-secondary a:hover { color:var(--home-accent); }
-.vimo-home #recursos .home-secondary a:first-child {
- border:1px solid var(--home-line); padding-inline:15px; border-radius:8px;
-}
-.vimo-home .home-hero { padding-block-end:clamp(32px,3.5vw,52px); }
-.vimo-home .home-art::before { opacity:.42; }
-.vimo-home .home-eyebrow { color:var(--home-ink); }
-.vimo-home .home-eyebrow .home-icon { color:var(--home-display); }
-.vimo-home .home-end {
- background:var(--home-lime); color:var(--home-black);
- border:0; border-radius:14px;
-}
-.vimo-home .home-end em { color:var(--home-black); }
-.vimo-home .home-end .home-primary {
- background:var(--home-black); color:var(--home-white);
- box-shadow:none; border-color:var(--home-black);
-}
-.vimo-home .home-end .home-primary:focus-visible { outline-color:var(--home-black); }
-@media(max-width:540px) {
- .vimo-home #recursos .home-secondary { display:grid; }
- .vimo-home #recursos .home-secondary a:first-child { border:0; padding-inline:4px; }
-}
 @media(forced-colors:active) {
  .vimo-home #recursos .feature { border:1px solid CanvasText; }
 }
 
 
-/* Fluted glass V3 — layered optical bloom, translated vertically without
-   scaling or changing the pitch of the original flutes.
-   Text and original stock art are never filtered or animated by this layer. */
+/* The glass is painted once per width. Only the lights move. */
 .home-hero-shell { position:relative; isolation:isolate; overflow:clip; }
-html:not([data-vimo-theme="light"]) .home-hero-shell { background-color:var(--home-black); }
-html:not([data-vimo-theme="light"]) .home-hero-shell::before {
- content:""; position:absolute; inset:-20% 0 -20%; z-index:-2; pointer-events:none;
- background:url("/assets/home-fluted-v3.svg") center / 100% 100% no-repeat;
- transform:translate3d(0,0,0); opacity:.98;
+.home-fluted-lights {
+ position:absolute; inset:0 0 17%; z-index:-2; overflow:hidden; pointer-events:none;
+ background:repeating-linear-gradient(90deg,#11141a,transparent 15px,#d4dae033 18px,#000a 22px),
+            linear-gradient(#46505c,#18191c 32%,#000 78%);
 }
-html:not([data-vimo-theme="light"]) .home-hero-shell::after {
- content:""; position:absolute; inset:0; z-index:-1; pointer-events:none;
- background:linear-gradient(90deg,#000b 0%,#0008 38%,#0002 63%,transparent 85%),
-            linear-gradient(0deg,#000 0%,transparent 19%);
+.home-fluted-lights.is-lit { background:var(--home-black); }
+.home-fluted-lights canvas {position:absolute;inset:0; width:100%;height:100%;transform-origin:50% 0}
+.home-hero-shell::after {
+ content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
+ background:radial-gradient(ellipse 42% 52% at 50% 42%,#000 12%,#000c 48%,transparent),
+            linear-gradient(180deg,transparent 48%,#000 80%);
 }
-.home-hero-shell[data-motion="running"]::before {
- animation:home-fluted-flow 5.8s cubic-bezier(.37,0,.63,1) infinite alternate;
- will-change:transform;
-}
-.home-hero-shell[data-motion="paused"]::before {
- animation:home-fluted-flow 5.8s cubic-bezier(.37,0,.63,1) infinite alternate;
- animation-play-state:paused;
-}
-@keyframes home-fluted-flow {
- from { transform:translate3d(0,-12%,0); }
- to { transform:translate3d(0,12%,0); }
-}
-html:not([data-vimo-theme="light"]) .home-hero-shell .home-intro em { color:var(--home-accent); }
-html:not([data-vimo-theme="light"]) .home-hero-shell .home-art::before { opacity:.08; }
-html:not([data-vimo-theme="light"]) .home-hero-shell .home-intro {
- text-shadow:0 2px 20px #0008;
+html[data-vimo-theme="light"] .home-fluted-lights,html[data-vimo-theme="light"] .home-hero-shell::after {display:none}
+html[data-vimo-theme="light"] .home-hero .home-primary {
+ background:#16191e;
+ color:var(--home-silver);
 }
 .home-fluted-toggle {
  position:absolute; z-index:3; right:var(--gutter); bottom:8px;
  width:44px; height:44px; display:grid; place-items:center;
- color:#fff; background:#0009; border:1px solid #ffffff38; border-radius:50%;
+ color:var(--home-silver); background:#0009; border:1px solid var(--home-line); border-radius:50%;
 }
 .home-fluted-toggle .fluted-play { display:none; }
 .home-fluted-toggle[data-paused="true"] .fluted-play { display:block; }
 .home-fluted-toggle[data-paused="true"] .fluted-pause { display:none; }
 html[data-vimo-theme="light"] .home-fluted-toggle { display:none; }
 @media(max-width:760px) {
- html:not([data-vimo-theme="light"]) .home-hero-shell::before {
-  background-size:max(100%,690px) 100%; background-position:58% center;
+ .home-hero-shell::after {
+  background:radial-gradient(ellipse 66% 42% at 50% 47%,#000 11%,#000c 49%,transparent),
+             linear-gradient(180deg,transparent 45%,#000 80%);
  }
- html:not([data-vimo-theme="light"]) .home-hero-shell::after {
-  background:linear-gradient(180deg,#000b 0%,#000a 27%,#0005 49%,transparent 68%),
-             linear-gradient(0deg,#000 0%,transparent 15%);
- }
- .home-fluted-toggle { right:var(--gutter); bottom:3px; }
 }
-@media(prefers-reduced-motion:reduce) {
- .home-hero-shell::before { animation:none !important; will-change:auto; }
- .home-fluted-toggle { display:none; }
+@media(prefers-reduced-motion:reduce),(forced-colors:active),(prefers-contrast:more) {
+ .home-fluted-toggle {display:none}
 }
-@media(forced-colors:active), (prefers-contrast:more) {
- .home-hero-shell::before,.home-hero-shell::after { display:none !important; animation:none !important; }
- .home-fluted-toggle { display:none; }
+@media(forced-colors:active),(prefers-contrast:more) {
+ .home-fluted-lights,.home-hero-shell::after {display:none}
 }
 
 /* Download directory — branded glyphs, quiet editorial layout. */
@@ -789,10 +550,7 @@ html[data-vimo-theme="light"] .home-fluted-toggle { display:none; }
 .download-platform-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(14px,2vw,24px)}
 .download-platform{min-width:0;background:var(--home-panel);border:1px solid var(--home-line);border-radius:15px;transition:transform .32s var(--ease),border-color .32s var(--ease),background-color .32s var(--ease)}
 .download-platform-link{display:grid;grid-template-columns:clamp(56px,6vw,76px) minmax(0,1fr) 20px;align-items:center;gap:clamp(15px,2vw,24px);padding:clamp(22px,3vw,34px);min-height:132px;height:100%;border-radius:inherit;outline-offset:4px}
-.download-platform-mark{display:grid;place-items:center;aspect-ratio:1;border-radius:16px;background:#c6ff33;color:#080808;transition:transform .35s var(--ease),border-radius .35s var(--ease)}
-.download-platform[data-platform=youtube] .download-platform-mark{background:#7d39eb;color:#fff}
-.download-platform[data-platform=instagram] .download-platform-mark{background:#7d39eb;color:#fff}
-.download-platform[data-platform=tiktok] .download-platform-mark{background:#f4f4f4;color:#080808}
+.download-platform-mark{display:grid;place-items:center;aspect-ratio:1;color:var(--home-ink);transition:transform .35s var(--ease)}
 .download-platform-icon{display:block;width:54%;height:54%;fill:currentColor;transition:transform .35s var(--ease)}
 .download-platform-copy{min-width:0}
 .download-platform-copy h3{font-size:clamp(21px,2.4vw,28px);line-height:1.12;letter-spacing:-.045em;margin:0;color:var(--home-ink)}
@@ -805,7 +563,9 @@ html[data-vimo-theme="light"] .home-fluted-toggle { display:none; }
 @media(max-width:340px){.download-platform-link{grid-template-columns:48px minmax(0,1fr) 16px;gap:12px;padding:18px 14px}.download-platform-copy h3{font-size:20px}}
 @media(prefers-reduced-motion:reduce){.download-platform,.download-platform-mark,.download-platform-icon,.download-card-arrow{transition:none;transform:none!important}}
 
-/* Touch inertia is frame-driven; pause decorative paint while scrolling. */
-html[data-home-scrolling] .home-hero-shell[data-motion="running"]::before{animation-play-state:paused}
-@media(pointer:coarse){.vimo-home#inicio{touch-action:auto}html[data-home-scrolling] .home-hero-shell::before{will-change:transform}}
+/* Reserve the frame budget for the gesture while the page moves. */
+html[data-home-scrolling] .vimo-home .home-hero-shell[data-motion] :is(.beam,.home-fluted-lights canvas,.eclipse-pool,.eclipse-contours) {
+ animation-play-state:paused;
+}
+@media(pointer:coarse){.vimo-home#inicio{touch-action:auto}}
 @media(prefers-reduced-motion:reduce){html:has(body.vimo-home#inicio){scroll-behavior:auto}}

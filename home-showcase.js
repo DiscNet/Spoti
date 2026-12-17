@@ -62,7 +62,7 @@ if(stage&&range){
     const img=fig.querySelector('img'),card=fig.closest('.showcase-tool');
     if(!img||!card)continue;
     const reveal=()=>{if(!img.naturalWidth)return;fig.hidden=false;card.hidden=false;heading.hidden=false;gallery.hidden=false};
-    img.loading='eager';img.addEventListener('load',reveal,{once:true});img.src='/assets/showcase/'+id+'.jpg';
+    img.fetchPriority='low';img.loading='eager';img.addEventListener('load',reveal,{once:true});img.src='/assets/showcase/'+id+'.jpg';
     if(img.complete)reveal();
    }
   }catch{}

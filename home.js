@@ -15,7 +15,7 @@ render(fallback);
 function syncHomeChrome(){
  const theme=document.documentElement.dataset.vimoTheme;
  const meta=document.querySelector('meta[name="theme-color"]');
- if(meta)meta.content=theme==='light'?'#ffffff':'#000000';
+ if(meta)meta.content=theme==='light'?'#e4e8ed':'#000000';
 }
 document.addEventListener('vimo:theme',syncHomeChrome);
 document.addEventListener('DOMContentLoaded',syncHomeChrome,{once:true});
