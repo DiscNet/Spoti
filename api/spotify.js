@@ -289,6 +289,34 @@ async function zeroDocs(req,res,action){
   const d=await r.json();if(d.status!==true)throw Error('upstream');return d.resultado??d.resultados;
  }
  try{
+  if(action==='play'){
+   const input=typeof p?.q==='string'?p.q.trim():'';
+   if(input.length<2||input.length>500)return res.status(400).json({error:'Informe o nome ou link de uma faixa.'});
+   const trackUrl=value=>{try{const u=new URL(String(value));const id=u.protocol==='https:'&&u.hostname==='open.spotify.com'&&u.pathname.match(/^\/(?:intl-[a-z-]+\/)?track\/([A-Za-z0-9]{22})\/?$/i)?.[1];return id?'https://open.spotify.com/track/'+id:'';}catch{return '';}};
+   let link=trackUrl(input),selected;
+   if(!link){
+    if(/^https?:\/\//i.test(input))return res.status(400).json({error:'Link de faixa Spotify inválido.'});
+    const matches=await call('/api/spotify/search',{q:input,type:'track',limit:'5'});
+    selected=Array.isArray(matches)?matches[0]:null;
+    if(!selected)return res.status(404).json({error:'Nenhuma música encontrada.'});
+    link=trackUrl(selected.spotify_url||selected.spotifyUrl||selected.external_urls?.spotify)||(/^[A-Za-z0-9]{22}$/.test(String(selected.id||''))?trackUrl('https://open.spotify.com/track/'+selected.id):'');
+    if(!link)return res.status(502).json({error:'Primeiro resultado sem link válido.'});
+   }
+   const payload=await call('/api/dl/spotify',{url:link});
+   const x=Array.isArray(payload)?payload[0]:payload;
+   if(!x||typeof x!=='object')return res.status(502).json({error:'Download indisponível.'});
+   const audio=[...(Array.isArray(x.audios)?x.audios:[]),...(Array.isArray(x.medias)?x.medias.filter(m=>m?.type==='audio'):[])].filter(m=>!m?.extension||String(m.extension).toLowerCase()==='mp3').map(m=>safeAudio(m?.url,key)).concat(x.tipo==='audio'?[safeAudio(x.videoUrl,key)]:[]).find(Boolean);
+   if(!audio)return res.status(502).json({error:'A API não retornou um link MP3 válido.'});
+   const m=selected||x;
+   const field=(v,f='')=>{const a=Array.isArray(v)?v.map(i=>typeof i==='object'?i?.name:i).filter(Boolean).join(', '):typeof v==='object'?v?.name:v;return typeof a==='string'&&!a.includes(key)?a.trim().slice(0,500)||f:f;};
+   const title=field(m.nome||m.titulo||m.title,'Faixa Spotify');
+   const artist=field(m.artistas||m.autor,'Desconhecido');
+   const album=field(m.album,'Não informado');
+   const sec=Number.isFinite(m.duracao_ms)?Math.floor(m.duracao_ms/1000):null;
+   const duration=field(m.duracao,sec===null?'Não informada':Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0'));
+   const cover=field(m.capa_url||m.thumbnail||x.thumbnail);
+   return res.json({title,artist,album,duration,link,url:link,cover,audio,download:downloadTicket('spotify',audio,'audio',title)});
+  }
   let url,items;
   if(action!=='dl'){
    if(typeof p?.q!=='string'||p.q.trim().length<2||p.q.length>100)return res.status(400).json({error:'Informe q de 2 a 100 caracteres.'});
