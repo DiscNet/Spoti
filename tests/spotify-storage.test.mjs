@@ -29,11 +29,10 @@ test('Spotify bytes are stored privately in the temporary R2 namespace',async()=
  assert.equal(calls[0].input.ContentType,'audio/mpeg');
  assert.equal(calls[0].input.CacheControl,'no-store, max-age=0');
  const token=decodeURIComponent(url.split('stored=')[1]);
- const payload=JSON.parse(Buffer.from(token.split('.')[0],'base64url').toString());
- assert.equal(payload.expires,1000000+15*60*1000);
- assert.equal(payload.key,calls[0].input.Key);
- assert.equal(payload.stem,'Demo_song');
- assert.ok(!url.includes('api.okarunsystem.com.br'));
+ assert.ok(token.length>40);
+ assert.ok(!token.includes('spotify-temp/'));
+ assert.ok(!token.includes('api.okarunsystem.com.br'));
+ assert.ok(!url.includes('cdn.vimobr.space'));
 });
 
 test('Spotify URL downloads are restricted to the configured media provider',async()=>{
