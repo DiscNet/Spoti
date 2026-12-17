@@ -21,7 +21,7 @@ function official(platform,x){
   return null;
  }
  let id=platform==='spotify'?x.trackId||x.track_id||x.id:x.videoId||x.video_id||x.id;
- const raw=x.external_urls?.spotify||x.external_url||x.externalUrl||x.url||x.link||x.uri||x.videoUrl||x.spotifyUrl;
+ const raw=x.external_urls?.spotify||x.external_url||x.externalUrl||x.url||x.link||x.uri||x.videoUrl||x.spotifyUrl||x.spotify_url;
  const rx=platform==='spotify'?/^[A-Za-z0-9]{22}$/:/^[A-Za-z0-9_-]{11}$/;
  if(typeof raw==='string'){
   if(platform==='spotify'&&raw.startsWith('spotify:track:'))id=raw.split(':').at(-1);
@@ -35,7 +35,7 @@ function official(platform,x){
  return platform==='spotify'?'https://open.spotify.com/track/'+id:'https://www.youtube.com/watch?v='+id;
 }
 function thumbnail(x,platform,key){
- let raw=x.thumbnail||x.thumbnail_url||x.thumbnailUrl||x.image||x.image_url||x.cover||x.cover_url||x.album_cover||x.album_image||x.artwork||x.album?.images?.[0]?.url||x.thumbnails?.[0]?.url||x.images?.[0]?.url||x.origin_cover||x.dynamic_cover||x.video?.cover?.url_list?.[0]||x.video?.cover;
+ let raw=x.thumbnail||x.thumbnail_url||x.thumbnailUrl||x.image||x.image_url||x.cover||x.cover_url||x.capa_url||x.album_cover||x.album_image||x.artwork||x.album?.images?.[0]?.url||x.thumbnails?.[0]?.url||x.images?.[0]?.url||x.origin_cover||x.dynamic_cover||x.video?.cover?.url_list?.[0]||x.video?.cover;
  if(raw&&typeof raw==='object')raw=raw.url||raw.url_list?.[0]||raw.urlList?.[0];
  if(typeof raw!=='string'||raw.length>4000||(key&&raw.includes(key)))return '';
  if(platform==='tiktok'){try{const u=new URL(raw);if(u.protocol==='https:'&&!u.username&&!u.password&&!u.port&&/(?:^|\.)(?:tiktokcdn\.com|tiktokcdn-us\.com|tiktokcdn-eu\.com|tiktokv\.com|byteoversea\.com|ibytedtos\.com)$/.test(u.hostname)&&![...u.searchParams.keys()].some(k=>/^(?:api[_-]?key|access_token)$/i.test(k)))return u.href}catch{}return '';}
@@ -48,9 +48,9 @@ export function normalizeResults(platform,payload,key=''){
   if(!x||depth>9||++visits>400||results.length>=10)return;
   if(Array.isArray(x)){for(const item of x.slice(0,60))walk(item,depth+1);return}
   if(typeof x!=='object')return;
-  const title=text(x.title||x.name||x.titulo||x.trackName||x.desc||x.description||x.caption||x.descricao)||(platform==='tiktok'?'Publicação do TikTok':''),url=official(platform,x);
+  const title=text(x.title||x.name||x.titulo||x.nome||x.trackName||x.desc||x.description||x.caption||x.descricao)||(platform==='tiktok'?'Publicação do TikTok':''),url=official(platform,x);
   if(title&&url&&!seen.has(url)&&!(key&&title.includes(key))&&x.explicit!==true&&x.isExplicit!==true&&x.is_ad!==true&&x.isAd!==true&&x.age_restricted!==true&&x.ageRestricted!==true&&x.is_private!==true){
-   const raw=x.artists||x.artist||x.author||x.channel||x.uploader||x.channelTitle||x.artistName;
+   const raw=x.artists||x.artistas||x.artist||x.author||x.channel||x.uploader||x.channelTitle||x.artistName;
    const subtitle=Array.isArray(raw)?raw.slice(0,5).map(v=>text(typeof v==='string'?v:v?.name)).filter(Boolean).join(', '):text(typeof raw==='object'?raw?.nickname||raw?.name||raw?.title||raw?.unique_id||raw?.uniqueId:raw);
    seen.add(url);results.push({title,url,subtitle:key&&subtitle.includes(key)?'':subtitle,thumbnail:thumbnail(x,platform,key)});
   }
@@ -65,9 +65,14 @@ export default async function handler(req,res){
  if(!guardRequest(req,res,'media-search'))return;
  res.setHeader('Cache-Control','no-store');res.setHeader('X-Content-Type-Options','nosniff');
  if(req.method!=='POST'){res.setHeader('Allow','POST');return res.status(405).json({error:'Método não permitido.'})}
- const key=process.env.OKARUN_API_KEY?.trim();if(!key)return res.status(503).json({error:'Pesquisa não configurada.'});
+ const key=process.env.OKARUN_API_KEY?.trim();const zeroKey=process.env.ZERO_TWO_API_KEY?.trim();
  let body,url;try{body=typeof req.body==='string'?JSON.parse(req.body):req.body;url=searchEndpoint(body?.platform,body?.q,key)}catch{return res.status(400).json({error:'Informe um termo de 2 a 100 caracteres.'})}
  if(body.platform==='tiktok'&&!await featureAllowed(req,res,'tiktok'))return;
+ if(!key&&!(body.platform==='spotify'&&zeroKey))return res.status(503).json({error:'Pesquisa não configurada.'});
+ if(body.platform==='spotify'&&zeroKey){
+  if(key)try{const r=await fetch(url,{redirect:'error',signal:AbortSignal.timeout(12000),headers:{Accept:'application/json'}});if(r.ok){const items=normalizeResults('spotify',await read(r),key);if(items.length)return res.json({items});}else await r.body?.cancel();}catch{}
+  try{const fallback=new URL('https://zero-two-apis.store/api/spotify/search');fallback.search=new URLSearchParams({q:body.q.trim(),type:'track',limit:'10',apikey:zeroKey});const r=await fetch(fallback,{redirect:'error',signal:AbortSignal.timeout(12000),headers:{Accept:'application/json'}});if(!r.ok){await r.body?.cancel();throw Error('upstream');}const data=await read(r);if(data.status!==true)throw Error('upstream');return res.json({items:normalizeResults('spotify',data,zeroKey)});}catch{return res.status(502).json({error:'Não foi possível concluir a pesquisa Spotify.'});}
+ }
  try{const options={method:'GET',redirect:'error',signal:AbortSignal.timeout(22000),headers:{Accept:'application/json','User-Agent':'VimoBr/1.0'}};const r=await fetch(url,options);
  if(!r.ok){const status=r.status;await r.body?.cancel();return res.status(status===429?429:502).json({error:status===429?'Limite de pesquisas atingido.':'A pesquisa está indisponível no momento.'})}
  const data=await read(r);if(data?.success===false||data?.status===false||data?.error)return res.status(502).json({error:'O serviço não conseguiu pesquisar.'});
