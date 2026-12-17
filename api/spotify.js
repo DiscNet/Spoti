@@ -2,6 +2,7 @@ import {authorizeApiKey} from '../server/account/api-keys.js';
 import {authorizeDocsAccess} from '../server/account/docs-access.js';
 import {normalizeResults} from './media-search.js';
 import {downloadTicket,requestedTicket,deliverDownload} from '../lib/media-download.js';
+import {storeSpotifyDownload,deliverStoredSpotifyDownload} from '../lib/spotify-storage.js';
 import {featureAllowed} from '../server/account/admin-console.js';
 import {guardRequest} from '../lib/request-guard.js';
 import { tokitoFetch } from '../lib/tokito.js';
@@ -154,6 +155,7 @@ async function fetchTrackMetadata(url, key) {
 export default async function handler(req, res) {
  if(['search','dl','play'].includes(req.query?.action))return zeroDocs(req,res,req.query.action);
  if(!await featureAllowed(req,res,'spotify'))return;
+ if(typeof req.query?.stored==='string'||new URL(req.url||'/','http://localhost').searchParams.has('stored'))return deliverStoredSpotifyDownload(req,res);
  if(requestedTicket(req)!==null)return deliverDownload(req,res,'spotify');
  let rawBody;try{rawBody=typeof req.body==='string'?JSON.parse(req.body):req.body}catch{}
  const artwork=req.method==='POST'&&rawBody?.action==='artwork';
@@ -191,7 +193,8 @@ export default async function handler(req, res) {
       if(!audio)return null;
       const metadata=normalizeTrackMetadata({...x,title:x.nome||x.titulo||x.title,artists:x.artistas||x.autor||x.artists,thumbnail:x.capa_url||x.thumbnail,duration_ms:x.duracao_ms,time:x.duracao},zeroKey);
       const title=metadata.title||'Faixa preparada';
-      return res.json({...metadata,title,audio,source:'zero-two',download:downloadTicket('spotify',audio,'audio',title)});
+      const download=await storeSpotifyDownload(audio,title);
+      return res.json({...metadata,title,source:'zero-two',download});
     }catch(e){console.warn('Zero Two Spotify unavailable',{name:e?.name});return null;}
   }
   if(!key){return await fallback()||res.status(502).json({error:'Zero Two indisponível.'});}
@@ -251,7 +254,10 @@ export default async function handler(req, res) {
     if(kind==='album'){
       const album=normalizeAlbum(data,key,url);
       if(!album)return res.status(502).json({error:'A Okarun não retornou faixas ou um arquivo de álbum reconhecido.',source:'okarun',retryable:false});
-      return res.json({...album,archiveDownload:downloadTicket('spotify',album.archive,'archive','vimobr-album'),tracks:album.tracks.map(t=>({...t,download:downloadTicket('spotify',t.audio,'audio',t.title)}))});
+      const archiveDownload=album.archive?await storeSpotifyDownload(album.archive,'vimobr-album'):null;
+      const tracks=await Promise.all(album.tracks.map(async({audio,...track})=>({...track,download:audio?await storeSpotifyDownload(audio,track.title):null})));
+      const {archive,...albumData}=album;
+      return res.json({...albumData,archiveDownload,tracks});
     }
     const normalized = normalizeSpotifyResponse(data, key);
     if (!normalized) {
@@ -265,7 +271,9 @@ export default async function handler(req, res) {
     const durationLabel = typeof durationValue === 'string' && /^\d{1,3}:\d{2}(?::\d{2})?$/.test(durationValue.trim()) ? durationValue.trim() : undefined;
     const ownMetadata=normalizeTrackMetadata(data,key),metadata=await metadataPromise;
     const cover=metadata.cover||ownMetadata.cover||(await publicTrackArtwork(url)).cover;
-    return res.json({ ...normalized, artist, durationLabel, ...ownMetadata, ...metadata, cover, download:downloadTicket('spotify',normalized.audio,'audio',normalized.title) });
+    const download=await storeSpotifyDownload(normalized.audio,normalized.title);
+    const {audio,...track}=normalized;
+    return res.json({ ...track, artist, durationLabel, ...ownMetadata, ...metadata, cover, download });
   } catch (err) {
     const result=await fallback();if(result)return result;
     console.warn('Okarun Spotify connection failed', { name: err?.name, region: process.env.VERCEL_REGION || 'local' });
@@ -315,7 +323,8 @@ async function zeroDocs(req,res,action){
    const sec=Number.isFinite(m.duracao_ms)?Math.floor(m.duracao_ms/1000):null;
    const duration=field(m.duracao,sec===null?'Não informada':Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0'));
    const cover=field(m.capa_url||m.thumbnail||x.thumbnail);
-   return res.json({title,artist,album,duration,link,url:link,cover,audio,download:downloadTicket('spotify',audio,'audio',title)});
+   const download=await storeSpotifyDownload(audio,title);
+   return res.json({title,artist,album,duration,link,url:link,cover,download});
   }
   let url,items;
   if(action!=='dl'){
@@ -331,6 +340,7 @@ async function zeroDocs(req,res,action){
   const audio=[...(Array.isArray(x?.audios)?x.audios:[]),...(Array.isArray(x?.medias)?x.medias.filter(m=>m?.type==='audio'):[])].filter(m=>!m?.extension||String(m.extension).toLowerCase()==='mp3').map(m=>safeAudio(m?.url,key)).find(Boolean);
   if(!audio)return res.status(502).json({error:'Áudio indisponível.'});
   const title=items?.[0]?.title||metadataText(x.nome||x.titulo||x.title)||'Faixa preparada';
-  return res.json({title,url,audio,download:downloadTicket('spotify',audio,'audio',title)});
+  const download=await storeSpotifyDownload(audio,title);
+  return res.json({title,url,download});
  }catch(e){return res.status(502).json({error:'Zero Two indisponível.',upstreamStatus:e.upstreamStatus||undefined});}
 }
