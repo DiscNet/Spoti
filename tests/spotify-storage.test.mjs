@@ -2,7 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {storeSpotifyBytes,storeSpotifyDownload} from '../lib/spotify-storage.js';
-import {PutObjectCommand} from '@aws-sdk/client-s3';
+import {PutObjectCommand,GetObjectCommand,DeleteObjectCommand} from '@aws-sdk/client-s3';
+import {Readable,Writable} from 'node:stream';
+import {deliverStoredSpotifyDownload} from '../lib/spotify-storage.js';
 
 const env={
  R2_ACCOUNT_ID:'a'.repeat(32),
@@ -65,4 +67,40 @@ test('Spotify route returns Vimo-owned download tickets instead of provider audi
  assert.ok(source.includes('storeSpotifyDownload(normalized.audio'));
  assert.ok(source.includes('deliverStoredSpotifyDownload'));
  assert.ok(!source.includes('downloadTicket('));
+});
+
+test('temporary Vimo link streams the stored object and deletes it after download',async()=>{
+ const url=await storeSpotifyBytes(bytes,'audio/mpeg','Stored track',{env,now:3000000,makeClient:()=>({send:async()=>{},destroy(){}})});
+ const stored=decodeURIComponent(url.split('stored=')[1]);
+ const calls=[],chunks=[],headers={};
+ const response=new Writable({write(chunk,encoding,callback){chunks.push(Buffer.from(chunk));callback()}});
+ response.setHeader=(name,value)=>{headers[name]=value;return response};
+ response.status=code=>{response.statusCode=code;return response};
+ response.json=value=>{response.jsonBody=value;return response};
+ await deliverStoredSpotifyDownload({method:'GET',url,query:{stored},headers:{host:'vimobr.space'},socket:{remoteAddress:'127.0.0.1'}},response,{
+  env,now:3000001,
+  makeClient:()=>({send:async command=>{
+   calls.push(command);
+   if(command instanceof GetObjectCommand)return {Body:Readable.from([bytes]),ContentLength:bytes.length};
+  },destroy(){}})
+ });
+ assert.equal(response.statusCode,200);
+ assert.equal(headers['Content-Type'],'audio/mpeg');
+ assert.match(headers['Content-Disposition'],/Stored_track\.mp3/);
+ assert.deepEqual(Buffer.concat(chunks),bytes);
+ assert.equal(calls.filter(command=>command instanceof GetObjectCommand).length,1);
+ assert.equal(calls.filter(command=>command instanceof DeleteObjectCommand).length,1);
+});
+
+test('expired Vimo download links are rejected and their R2 objects are deleted',async()=>{
+ const url=await storeSpotifyBytes(bytes,'audio/mpeg','Expired track',{env,now:4000000,makeClient:()=>({send:async()=>{},destroy(){}})});
+ const stored=decodeURIComponent(url.split('stored=')[1]),calls=[];
+ const response={headers:{},setHeader(name,value){this.headers[name]=value;return this},status(code){this.statusCode=code;return this},json(value){this.body=value;return this}};
+ await deliverStoredSpotifyDownload({method:'GET',url,query:{stored},headers:{host:'vimobr.space'},socket:{remoteAddress:'127.0.0.1'}},response,{
+  env,now:4000000+16*60*1000,
+  makeClient:()=>({send:async command=>calls.push(command),destroy(){}})
+ });
+ assert.equal(response.statusCode,410);
+ assert.equal(calls.length,1);
+ assert.ok(calls[0] instanceof DeleteObjectCommand);
 });
