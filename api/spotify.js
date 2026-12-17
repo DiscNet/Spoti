@@ -309,21 +309,12 @@ async function zeroDocs(req,res,action){
     link=trackUrl(selected.spotify_url||selected.spotifyUrl||selected.external_urls?.spotify)||(/^[A-Za-z0-9]{22}$/.test(String(selected.id||''))?trackUrl('https://open.spotify.com/track/'+selected.id):'');
     if(!link)return res.status(502).json({error:'Primeiro resultado sem link válido.'});
    }
-   const payload=await call('/api/dl/spotify',{url:link});
-   const x=Array.isArray(payload)?payload[0]:payload;
-   if(!x||typeof x!=='object')return res.status(502).json({error:'Download indisponível.'});
-   const audio=[...(Array.isArray(x.audios)?x.audios:[]),...(Array.isArray(x.medias)?x.medias.filter(m=>m?.type==='audio'):[])].filter(m=>!m?.extension||String(m.extension).toLowerCase()==='mp3').map(m=>safeAudio(m?.url,key)).concat(x.tipo==='audio'?[safeAudio(x.videoUrl,key)]:[]).find(Boolean);
-   if(!audio)return res.status(502).json({error:'A API não retornou um link MP3 válido.'});
-   const m=selected||x;
-   const field=(v,f='')=>{const a=Array.isArray(v)?v.map(i=>typeof i==='object'?i?.name:i).filter(Boolean).join(', '):typeof v==='object'?v?.name:v;return typeof a==='string'&&!a.includes(key)?a.trim().slice(0,500)||f:f;};
-   const title=field(m.nome||m.titulo||m.title,'Faixa Spotify');
-   const artist=field(m.artistas||m.autor,'Desconhecido');
-   const album=field(m.album,'Não informado');
-   const sec=Number.isFinite(m.duracao_ms)?Math.floor(m.duracao_ms/1000):null;
-   const duration=field(m.duracao,sec===null?'Não informada':Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0'));
-   const cover=field(m.capa_url||m.thumbnail||x.thumbnail);
-   const download=await storeSpotifyDownload(audio,title);
-   return res.json({title,artist,album,duration,cover,download});
+   const upstream=new URL('/api/dl/spotify','https://zero-two-apis.store');
+   upstream.search=new URLSearchParams({url:link,apikey:key});
+   const response=await fetch(upstream,{redirect:'error',signal:AbortSignal.timeout(20000),headers:{Accept:'application/json'}});
+   const body=await response.json().catch(()=>null);
+   if(body===null)return res.status(502).json({error:'A Zero Two retornou uma resposta inválida.'});
+   return res.status(response.status).json(body);
   }
   let url,items;
   if(action!=='dl'){
