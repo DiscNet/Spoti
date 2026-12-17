@@ -110,3 +110,34 @@ test('expired Vimo download links are rejected and their R2 objects are deleted'
  assert.equal(calls.length,1);
  assert.ok(calls[0] instanceof DeleteObjectCommand);
 });
+
+test('PLAY stores one MP3, supports repeated reads and expires at 300 seconds',async()=>{
+ const calls=[],audio=Buffer.from('ID3 synthetic test fixture');
+ const makeClient=()=>({send:async command=>{
+  calls.push(command);
+  if(command instanceof GetObjectCommand)return {Body:Readable.from([audio]),ContentLength:audio.length};
+ }});
+ const url=await storeSpotifyDownload('https://api.okarunsystem.com.br/fixture.mp3','Fixture',{
+  env,now:1000,play:true,makeClient,fetcher:async()=>new Response(audio,{headers:{'Content-Type':'audio/mpeg'}})
+ });
+ const stored=new URL(url,'https://www.vimobr.space').searchParams.get('stored');
+ for(const [now,expected] of [[1001,200],[300999,200],[301000,410]]){
+  const chunks=[];
+  const res=new Writable({write(chunk,enc,cb){chunks.push(chunk);cb()}});
+  res.status=code=>{res.statusCode=code;return res};
+  res.setHeader=()=>{};
+  res.json=()=>res;
+  await deliverStoredSpotifyDownload({method:'GET',url,query:{stored},headers:{host:'vimobr.space'},socket:{remoteAddress:'127.0.0.1'}},res,{env,now,makeClient});
+  assert.equal(res.statusCode,expected);
+  if(expected===200)assert.deepEqual(Buffer.concat(chunks),audio);
+ }
+ assert.equal(calls.filter(command=>command instanceof PutObjectCommand).length,1);
+ assert.equal(calls.filter(command=>command instanceof DeleteObjectCommand).length,1);
+});
+
+test('PLAY never stores an upstream refusal as a file',async()=>{
+ await assert.rejects(storeSpotifyDownload('https://api.okarunsystem.com.br/fixture.mp3','Fixture',{
+  env,play:true,fetcher:async()=>new Response('Forbidden',{status:403}),
+  makeClient:()=>assert.fail('unexpected upload')
+ }),{upstreamStatus:403});
+});

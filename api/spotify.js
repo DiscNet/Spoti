@@ -303,7 +303,7 @@ async function zeroDocs(req,res,action){
    if(!link){
     const query=input|| (typeof p?.url==='string'?p.url.trim():'');
     if(query.length<2||query.length>500)return res.status(400).json({error:'Informe o nome ou link de uma faixa Spotify.'});
-    if(/^https?:\\/\\//i.test(query))return res.status(400).json({error:'Link de faixa Spotify inválido.'});
+    if(/^https?:\/\//i.test(query))return res.status(400).json({error:'Link de faixa Spotify inválido.'});
     const matches=await call('/api/spotify/search',{q:query,type:'track',limit:'5'});
     const selected=Array.isArray(matches)?matches[0]:null;
     if(!selected)return res.status(404).json({error:'Nenhuma música encontrada.'});
@@ -326,8 +326,8 @@ async function zeroDocs(req,res,action){
    if(!size)return res.status(502).json({error:'O arquivo MP3 retornado está vazio.'});
    const buffer=Buffer.concat(chunks,size);
    const isMp3=buffer.length>=3&&(buffer.subarray(0,3).toString('ascii')==='ID3'||(buffer[0]===0xff&&(buffer[1]&0xe0)===0xe0));
-   if(!contentType.startsWith('audio/')&&!isMp3&&!/\\.mp3(?:$|\\?)/i.test(new URL(normalized.audio).pathname))return res.status(502).json({error:'O provedor não retornou um arquivo MP3.'});
-   const filename=(metadataText(normalized.title)||'spotify-audio').normalize('NFKD').replace(/[\\u0300-\\u036f]/g,'').replace(/[^a-zA-Z0-9_-]+/g,'-').replace(/^-+|-+$/g,'').slice(0,80)||'spotify-audio';
+   if(!contentType.startsWith('audio/')&&!isMp3&&!/\.mp3(?:$|\?)/i.test(new URL(normalized.audio).pathname))return res.status(502).json({error:'O provedor não retornou um arquivo MP3.'});
+   const filename=(metadataText(normalized.title)||'spotify-audio').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-zA-Z0-9_-]+/g,'-').replace(/^-+|-+$/g,'').slice(0,80)||'spotify-audio';
    res.setHeader('Content-Type','audio/mpeg');
    res.setHeader('Content-Length',String(size));
    res.setHeader('Content-Disposition',`attachment; filename="${filename}.mp3"`);
@@ -347,12 +347,28 @@ async function zeroDocs(req,res,action){
     link=trackUrl(selected.spotify_url||selected.spotifyUrl||selected.external_urls?.spotify)||(/^[A-Za-z0-9]{22}$/.test(String(selected.id||''))?trackUrl('https://open.spotify.com/track/'+selected.id):'');
     if(!link)return res.status(502).json({error:'Primeiro resultado sem link válido.'});
    }
-   const upstream=new URL('/api/dl/spotify','https://zero-two-apis.store');
-   upstream.search=new URLSearchParams({url:link,apikey:key});
-   const response=await fetch(upstream,{redirect:'error',signal:AbortSignal.timeout(20000),headers:{Accept:'application/json'}});
-   const body=await response.json().catch(()=>null);
-   if(body===null)return res.status(502).json({error:'A Zero Two retornou uma resposta inválida.'});
-   return res.status(response.status).json(body);
+   const payload=await call('/api/dl/spotify',{url:link});
+   const track=Array.isArray(payload)?payload[0]:payload;
+   const candidates=[
+    ...(Array.isArray(track?.audios)?track.audios:[]),
+    ...(Array.isArray(track?.medias)?track.medias.filter(item=>item?.type==='audio'):[])
+   ];
+   const source=candidates.filter(item=>!item?.extension||String(item.extension).toLowerCase()==='mp3')
+    .map(item=>safeAudio(item?.url,key)).find(Boolean) ||
+    safeAudio(track?.tipo==='audio'?track.videoUrl:null,key) || normalizeSpotifyResponse(track,key)?.audio;
+   if(!source)return res.status(502).json({error:'O provedor não retornou um áudio disponível.'});
+   const metadata=normalizeTrackMetadata(track,key);
+   const title=metadataText(selected?.nome||track?.nome||track?.titulo)||metadata.title||'Faixa Spotify';
+   let stored;
+   try{
+    stored=await storeSpotifyDownload(source,title,{play:true});
+   }catch(error){
+    return res.status(502).json({error:'Não foi possível preparar o arquivo temporário na VimoBR.',upstreamStatus:error.upstreamStatus});
+   }
+   const audio=new URL(stored,'https://www.vimobr.space').href;
+   return res.json({title,artist:artistText(selected?.artistas||track?.artistas)||metadata.artist,
+    album:metadataText(selected?.album)||metadata.album,duration:metadataText(selected?.duracao)||metadata.durationLabel,
+    cover:coverUrl(selected?.capa_url,key)||metadata.cover,link,audio,download:audio,expiresIn:300});
   }
   let url,items;
   if(action!=='dl'){
