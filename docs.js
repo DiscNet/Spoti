@@ -110,3 +110,19 @@ if(catalog){
  window.addEventListener('hashchange',openLinkedRoute);
  filterRoutes();openLinkedRoute();
 }
+
+function mountSpotifyConsole(action){
+ const p='spotify-'+action,$=s=>document.getElementById(p+'-'+s),form=$('form');if(!form)return;
+ const input=$('input'),key=$('key'),url=$('url'),status=$('status'),result=$('result'),http=$('http'),submit=form.querySelector('[type=submit]'),copy=$('copy');
+ const path='/api/spotify/'+action,param=action==='dl'?'url':'q';let running=false;
+ const valid=()=>input.validity.valid&&input.value.trim().length>=2;
+ const validKey=()=>/^vimo_[a-f0-9]{64}$/.test(key.value.trim());
+ function endpoint(secret=false){const u=new URL(path,location.origin);u.searchParams.set(param,input.value.trim());u.searchParams.set('apikey',secret?key.value.trim():'SUA_API_KEY');return u;}
+ function sync(){const staff=Boolean(docsSession);key.disabled=staff;key.required=!staff;key.closest('.docs-key-group').hidden=staff;if(staff)key.value='';url.value=endpoint().href;submit.disabled=running||!valid()||(!staff&&!validKey());copy.disabled=!valid()||(!staff&&!validKey());copy.textContent=staff?'Copiar URL (modelo)':'Copiar URL';}
+ form.addEventListener('input',sync);docsSessionListeners.add(sync);
+ copy.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(endpoint(!docsSession).href);status.textContent='Copiado.';}catch{status.textContent='Não foi possível copiar.';}});
+ form.addEventListener('submit',async e=>{e.preventDefault();if(running||!valid()||(!docsSession&&!validKey()))return;running=true;sync();status.textContent='Consultando…';result.textContent='';http.textContent='…';
+ try{const opts={cache:'no-store',redirect:'error',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(55000)};let r;if(docsSession){const session=await checkDocsSession();if(!session)throw Error('Sessão indisponível.');const run=token=>fetch(path,{...opts,method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({[param]:input.value.trim()})});r=await run(session.token);if(r.status===401){const fresh=await checkDocsSession({force:true});if(fresh)r=await run(fresh.token);}}else r=await fetch(endpoint(true),opts);http.textContent='HTTP '+r.status;const data=await r.json();result.textContent=JSON.stringify(data,null,2);status.textContent=r.ok?'Requisição concluída.':'Falha na requisição.';}catch{status.textContent='Não foi possível concluir a requisição.';}finally{running=false;sync();}});
+ window.addEventListener('pagehide',()=>{key.value='';sync();});sync();
+}
+['search','dl','play'].forEach(mountSpotifyConsole);
