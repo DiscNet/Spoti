@@ -1,3 +1,6 @@
+import {authorizeApiKey} from '../server/account/api-keys.js';
+import {authorizeDocsAccess} from '../server/account/docs-access.js';
+import {normalizeResults} from './media-search.js';
 import {downloadTicket,requestedTicket,deliverDownload} from '../lib/media-download.js';
 import {featureAllowed} from '../server/account/admin-console.js';
 import {guardRequest} from '../lib/request-guard.js';
@@ -149,6 +152,7 @@ async function fetchTrackMetadata(url, key) {
 }
 
 export default async function handler(req, res) {
+ if(['search','dl','play'].includes(req.query?.action))return zeroDocs(req,res,req.query.action);
  if(!await featureAllowed(req,res,'spotify'))return;
  if(requestedTicket(req)!==null)return deliverDownload(req,res,'spotify');
  let rawBody;try{rawBody=typeof req.body==='string'?JSON.parse(req.body):req.body}catch{}
@@ -267,4 +271,38 @@ export default async function handler(req, res) {
     console.warn('Okarun Spotify connection failed', { name: err?.name, region: process.env.VERCEL_REGION || 'local' });
     return res.status(502).json({ error: err?.name === 'TimeoutError' ? 'A Okarun demorou demais para responder.' : 'Não foi possível conectar à Okarun.', source: 'okarun' });
   }
+}
+
+async function zeroDocs(req,res,action){
+ if(!guardRequest(req,res,'spotify'))return;
+ res.setHeader('Cache-Control','no-store');
+ if(!['GET','POST'].includes(req.method))return res.status(405).json({error:'Método inválido.'});
+ const auth=req.method==='POST'?await authorizeDocsAccess(req):await authorizeApiKey(req.query?.apikey);
+ if(!auth.ok)return res.status(auth.status).json({error:auth.error});
+ const key=process.env.ZERO_TWO_API_KEY?.trim();
+ if(!key)return res.status(503).json({error:'Provedor não configurado.'});
+ const p=req.method==='POST'?(typeof req.body==='string'?JSON.parse(req.body):req.body):req.query;
+ async function call(path,params){
+  const u=new URL(path,'https://zero-two-apis.store');u.search=new URLSearchParams({...params,apikey:key});
+  const r=await fetch(u,{redirect:'error',signal:AbortSignal.timeout(20000),headers:{Accept:'application/json'}});
+  if(!r.ok)throw Error('upstream');
+  const d=await r.json();if(d.status!==true)throw Error('upstream');return d.resultado??d.resultados;
+ }
+ try{
+  let url,items;
+  if(action!=='dl'){
+   if(typeof p?.q!=='string'||p.q.trim().length<2||p.q.length>100)return res.status(400).json({error:'Informe q de 2 a 100 caracteres.'});
+   const rows=await call('/api/spotify/search',{q:p.q.trim(),type:'track',limit:'5'});
+   items=normalizeResults('spotify',{resultado:rows},key);
+   if(action==='search')return res.json({items});
+   url=items[0]?.url;if(!url)return res.status(404).json({error:'Nenhuma faixa encontrada.'});
+  }else url=spotifyContent(p?.url,'track')?.url;
+  if(!url)return res.status(400).json({error:'Informe uma faixa Spotify válida.'});
+  const payload=await call('/api/dl/spotify',{url});
+  const x=Array.isArray(payload)?payload[0]:payload;
+  const audio=[...(Array.isArray(x?.audios)?x.audios:[]),...(Array.isArray(x?.medias)?x.medias.filter(m=>m?.type==='audio'):[])].filter(m=>!m?.extension||String(m.extension).toLowerCase()==='mp3').map(m=>safeAudio(m?.url,key)).find(Boolean);
+  if(!audio)return res.status(502).json({error:'Áudio indisponível.'});
+  const title=items?.[0]?.title||metadataText(x.nome||x.titulo||x.title)||'Faixa preparada';
+  return res.json({title,url,audio,download:downloadTicket('spotify',audio,'audio',title)});
+ }catch{return res.status(502).json({error:'Zero Two indisponível.'});}
 }
