@@ -1,8 +1,8 @@
 import {authorizeApiKey} from '../server/account/api-keys.js';
 import {authorizeDocsAccess} from '../server/account/docs-access.js';
 import {normalizeResults} from './media-search.js';
-import {downloadTicket,requestedTicket,deliverDownload} from '../lib/media-download.js';
-import {storeSpotifyDownload,deliverStoredSpotifyDownload} from '../lib/spotify-storage.js';
+import {requestedTicket,deliverDownload} from '../lib/media-download.js';
+import {storeSpotifyBytes,storeSpotifyDownload,deliverStoredSpotifyDownload} from '../lib/spotify-storage.js';
 import {featureAllowed} from '../server/account/admin-console.js';
 import {guardRequest} from '../lib/request-guard.js';
 import { tokitoFetch } from '../lib/tokito.js';
@@ -222,21 +222,19 @@ export default async function handler(req, res) {
     }
     const type = r.headers.get('content-type') || '';
     if (kind==='track' && type.startsWith('audio/')) {
-      const declared = Number(r.headers.get('content-length'));
-      if (declared > 4000000) {
-        try { await r.body?.cancel(); } catch {}
-        return res.status(502).json({ error: 'Arquivo excede o limite de resposta da função. A API precisa fornecer um link direto.' });
-      }
       const chunks = [];
       let bytes = 0;
       for await (const chunk of r.body) {
         bytes += chunk.byteLength;
-        if (bytes > 4000000) return res.status(502).json({ error: 'Arquivo excede o limite de resposta da função. A API precisa fornecer um link direto.' });
+        if (bytes > 100 * 1048576) {
+          try { await r.body?.cancel(); } catch {}
+          return res.status(413).json({ error: 'Arquivo excede o limite de 100 MiB.' });
+        }
         chunks.push(Buffer.from(chunk));
       }
-      res.setHeader('Content-Type', type);
-      res.setHeader('Content-Disposition', 'attachment; filename="spoti.mp3"');
-      return res.send(Buffer.concat(chunks));
+      const metadata=await metadataPromise;
+      const download=await storeSpotifyBytes(Buffer.concat(chunks,bytes),type,'spoti');
+      return res.json({...metadata,download});
     }
     let data;
     try { data = await r.json(); }
