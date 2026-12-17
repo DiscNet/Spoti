@@ -51,6 +51,12 @@ test('Spotify URL downloads are restricted to the configured media provider',asy
  });
  assert.ok(requested&&uploaded);
  assert.match(url,/^\/api\/spotify\?stored=/);
+ const zeroTwoUrl='https://rapid.spotifydown.app/v2?token=temporary-audio-token';
+ const zeroTwoLink=await storeSpotifyDownload(zeroTwoUrl,'Zero Two track',{env,fetcher:async target=>{
+  assert.equal(target,zeroTwoUrl);
+  return new Response(bytes,{headers:{'content-type':'audio/mpeg','content-length':String(bytes.length)}});
+ },makeClient:()=>({send:async command=>{uploaded=true},destroy(){}})});
+ assert.match(zeroTwoLink,/^\/api\/spotify\?stored=/);
  await assert.rejects(storeSpotifyDownload('https://evil.example/song.mp3','Track',{env,fetcher:async()=>assert.fail('must reject URL')}));
 });
 
