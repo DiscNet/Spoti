@@ -354,6 +354,18 @@
   ],
   "rewrites": [
     {
+      "source": "/api/spotify/search",
+      "destination": "/api/spotify?action=search"
+    },
+    {
+      "source": "/api/spotify/dl",
+      "destination": "/api/spotify?action=dl"
+    },
+    {
+      "source": "/api/spotify/play",
+      "destination": "/api/spotify?action=play"
+    },
+    {
       "source": "/api/release-status",
       "destination": "/api/account?route=release-status"
     },
