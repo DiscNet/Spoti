@@ -114,7 +114,46 @@ if(catalog){
 function mountSpotifyConsole(action){
  const p='spotify-'+action,$=s=>document.getElementById(p+'-'+s),form=$('form');if(!form)return;
  const input=$('input'),key=$('key'),url=$('url'),status=$('status'),result=$('result'),http=$('http'),submit=form.querySelector('[type=submit]'),copy=$('copy');
- const path='/api/spotify/'+action,param=action==='dl'?'url':'q';let running=false;
+ const path='/api/spotify/'+action,param=action==='dl'?'url':'q';let running=false,audioUrl=null;
+ const audioBox=document.createElement('div');audioBox.className='docs-spotify-audio';audioBox.hidden=true;
+ const audioLabel=document.createElement('p');audioLabel.className='docs-status';audioLabel.textContent='Áudio MP3';
+ const player=document.createElement('audio');player.controls=true;player.preload='none';player.style.width='100%';
+ const download=document.createElement('a');download.className='docs-download';download.textContent='Baixar MP3 ↓';download.download='spotify.mp3';
+ audioBox.append(audioLabel,player,download);result.closest('pre').after(audioBox);
+ function findSpotifyUrl(value){
+  const queue=[value],seen=new Set();let count=0;
+  while(queue.length&&count++<100){
+   const item=queue.shift();
+   if(typeof item==='string'){
+    const match=item.match(/https?:\\/\\/(?:open\\.)?spotify\\.com\\/(?:intl-[a-z]{2}\\/)?(?:track|album|playlist)\\/[A-Za-z0-9]+(?:\\?[^\\s"'<>]*)?/i);
+    if(match&&/\\/track\\//i.test(match[0]))return match[0];
+   }else if(item&&typeof item==='object'&&!seen.has(item)){
+    seen.add(item);
+    if(Array.isArray(item))queue.push(...item.slice(0,30));
+    else for(const [name,value] of Object.entries(item)){if(/spotify|url|link|href|track/i.test(name))queue.push(value)}
+   }
+  }
+  return null;
+ }
+ async function loadMp3(trackUrl,staff){
+  audioBox.hidden=true;player.pause();player.removeAttribute('src');download.removeAttribute('href');
+  if(!trackUrl)return;
+  const opts={cache:'no-store',redirect:'error',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(90000)};
+  let response;
+  if(staff){
+   const session=await checkDocsSession();if(!session)return;
+   response=await fetch('/api/spotify/mp3',{...opts,method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json',Authorization:'Bearer '+session.token},body:JSON.stringify({url:trackUrl})});
+  }else{
+   const u=new URL('/api/spotify/mp3',location.origin);u.searchParams.set('url',trackUrl);u.searchParams.set('apikey',key.value.trim());
+   response=await fetch(u,opts);
+  }
+  if(!response.ok)throw Error('MP3 indisponível (HTTP '+response.status+').');
+  const type=response.headers.get('content-type')||'';
+  if(!type.startsWith('audio/'))throw Error('A rota MP3 não retornou um arquivo de áudio.');
+  const blob=await response.blob();if(!blob.size)throw Error('O arquivo MP3 está vazio.');
+  if(audioUrl)URL.revokeObjectURL(audioUrl);
+  audioUrl=URL.createObjectURL(blob);player.src=audioUrl;download.href=audioUrl;audioBox.hidden=false;
+ }
  const valid=()=>input.validity.valid&&input.value.trim().length>=2;
  const validKey=()=>/^vimo_[a-f0-9]{64}$/.test(key.value.trim());
  function endpoint(secret=false){const u=new URL(path,location.origin);u.searchParams.set(param,input.value.trim());u.searchParams.set('apikey',secret?key.value.trim():'SUA_API_KEY');return u;}
@@ -122,7 +161,7 @@ function mountSpotifyConsole(action){
  form.addEventListener('input',sync);docsSessionListeners.add(sync);
  copy.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(endpoint(!docsSession).href);status.textContent='Copiado.';}catch{status.textContent='Não foi possível copiar.';}});
  form.addEventListener('submit',async e=>{e.preventDefault();if(running||!valid()||(!docsSession&&!validKey()))return;running=true;sync();status.textContent='Consultando…';result.textContent='';http.textContent='…';
- try{const opts={cache:'no-store',redirect:'error',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(55000)};let r;if(docsSession){const session=await checkDocsSession();if(!session)throw Error('Sessão indisponível.');const run=token=>fetch(path,{...opts,method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({[param]:input.value.trim()})});r=await run(session.token);if(r.status===401){const fresh=await checkDocsSession({force:true});if(fresh)r=await run(fresh.token);}}else r=await fetch(endpoint(true),opts);http.textContent='HTTP '+r.status;const data=await r.json().catch(()=>({error:'Resposta não JSON (HTTP '+r.status+').'}));result.textContent=JSON.stringify(data,null,2);status.textContent=r.ok?'Requisição concluída.':(data.error||'Falha na requisição.');status.dataset.error=String(!r.ok);if(docsSession&&[401,403].includes(r.status))setDocsSession(null,'Acesso da equipe não confirmado. Use uma API Key.');}catch{status.textContent='Não foi possível concluir a requisição.';}finally{running=false;sync();}});
+ try{const opts={cache:'no-store',redirect:'error',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(55000)};let r;if(docsSession){const session=await checkDocsSession();if(!session)throw Error('Sessão indisponível.');const run=token=>fetch(path,{...opts,method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({[param]:input.value.trim()})});r=await run(session.token);if(r.status===401){const fresh=await checkDocsSession({force:true});if(fresh)r=await run(fresh.token);}}else r=await fetch(endpoint(true),opts);http.textContent='HTTP '+r.status;const data=await r.json().catch(()=>({error:'Resposta não JSON (HTTP '+r.status+').'}));result.textContent=JSON.stringify(data,null,2);status.textContent=r.ok?'Requisição concluída.':(data.error||'Falha na requisição.');status.dataset.error=String(!r.ok);audioBox.hidden=true;if(r.ok&&action==='play'){const trackUrl= /^https?:\\/\\/(?:open\\.)?spotify\\.com\\//i.test(input.value.trim())?input.value.trim():findSpotifyUrl(data);if(trackUrl){status.textContent='JSON recebido. Preparando MP3…';try{await loadMp3(trackUrl,Boolean(docsSession));status.textContent=audioBox.hidden?'JSON recebido. MP3 indisponível.':'JSON e MP3 disponíveis.';}catch(error){status.textContent='JSON recebido. '+error.message;status.dataset.error='true';}}else status.textContent='JSON recebido. Não foi possível identificar o link Spotify para gerar o MP3.';}if(docsSession&&[401,403].includes(r.status))setDocsSession(null,'Acesso da equipe não confirmado. Use uma API Key.');}catch{status.textContent='Não foi possível concluir a requisição.';}finally{running=false;sync();}});
  window.addEventListener('pagehide',()=>{key.value='';sync();});sync();
 }
 ['search','dl','play'].forEach(mountSpotifyConsole);
