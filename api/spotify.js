@@ -153,7 +153,7 @@ async function fetchTrackMetadata(url, key) {
 }
 
 export default async function handler(req, res) {
- if(['search','dl','play'].includes(req.query?.action))return zeroDocs(req,res,req.query.action);
+ if(['search','dl','play','mp3'].includes(req.query?.action))return zeroDocs(req,res,req.query.action);
  if(!await featureAllowed(req,res,'spotify'))return;
  if(typeof req.query?.stored==='string'||new URL(req.url||'/','http://localhost').searchParams.has('stored'))return deliverStoredSpotifyDownload(req,res);
  if(requestedTicket(req)!==null)return deliverDownload(req,res,'spotify');
@@ -296,6 +296,39 @@ async function zeroDocs(req,res,action){
   const d=await r.json();if(d.status!==true)throw Error('upstream');return d.resultado??d.resultados;
  }
  try{
+  if(action==='mp3'){
+   const link=spotifyContent(p?.url,'track')?.url;
+   if(!link)return res.status(400).json({error:'Informe um link válido de faixa Spotify.'});
+   const upstream=new URL('/api/dl/spotify','https://zero-two-apis.store');
+   upstream.search=new URLSearchParams({url:link,apikey:key});
+   const apiResponse=await fetch(upstream,{redirect:'error',signal:AbortSignal.timeout(20000),headers:{Accept:'application/json'}});
+   const payload=await apiResponse.json().catch(()=>null);
+   if(!apiResponse.ok)return res.status(apiResponse.status).json(payload??{error:'Falha no provedor de download.'});
+   if(payload?.status!==true)return res.status(502).json(payload??{error:'A Zero Two não conseguiu preparar o áudio.'});
+   const result=payload.resultado??payload.resultados;
+   const item=Array.isArray(result)?result[0]:result;
+   const candidates=[...(Array.isArray(item?.audios)?item.audios:[]),...(Array.isArray(item?.medias)?item.medias.filter(m=>m?.type==='audio'):[])];
+   const audio=candidates.filter(m=>!m?.extension||String(m.extension).toLowerCase()==='mp3').map(m=>safeAudio(m?.url,key)).find(Boolean);
+   if(!audio)return res.status(502).json({error:'A Zero Two não retornou uma URL MP3 válida.'});
+   const fileResponse=await fetch(audio,{redirect:'error',signal:AbortSignal.timeout(60000),headers:{Accept:'audio/mpeg,audio/*;q=0.9'}});
+   if(!fileResponse.ok)return res.status(502).json({error:'Não foi possível obter o arquivo MP3.',upstreamStatus:fileResponse.status});
+   const contentType=fileResponse.headers.get('content-type')||'';
+   if(!contentType.toLowerCase().startsWith('audio/')&&!/\.mp3(?:$|\?)/i.test(new URL(audio).pathname))return res.status(502).json({error:'O provedor não retornou um arquivo de áudio.'});
+   const chunks=[];let size=0;
+   for await(const chunk of fileResponse.body){
+    size+=chunk.byteLength;
+    if(size>100*1048576){try{await fileResponse.body?.cancel();}catch{}return res.status(413).json({error:'Arquivo MP3 excede o limite de 100 MiB.'});}
+    chunks.push(Buffer.from(chunk));
+   }
+   if(!size)return res.status(502).json({error:'O arquivo MP3 retornado está vazio.'});
+   const title=metadataText(item?.nome||item?.titulo||item?.title)||'spotify-audio';
+   const filename=title.normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-zA-Z0-9_-]+/g,'-').replace(/^-+|-+$/g,'').slice(0,80)||'spotify-audio';
+   res.setHeader('Content-Type','audio/mpeg');
+   res.setHeader('Content-Length',String(size));
+   res.setHeader('Content-Disposition',`attachment; filename="${filename}.mp3"`);
+   res.setHeader('Cache-Control','no-store');
+   return res.status(200).send(Buffer.concat(chunks,size));
+  }
   if(action==='play'){
    const input=typeof p?.q==='string'?p.q.trim():'';
    if(input.length<2||input.length>500)return res.status(400).json({error:'Informe o nome ou link de uma faixa.'});
