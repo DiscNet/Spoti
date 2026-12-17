@@ -334,6 +334,14 @@ async function zeroDocs(req,res,action){
    url=items[0]?.url;if(!url)return res.status(404).json({error:'Nenhuma faixa encontrada.'});
   }else url=spotifyContent(p?.url,'track')?.url;
   if(!url)return res.status(400).json({error:'Informe uma faixa Spotify válida.'});
+  if(action==='dl'){
+   const upstream=new URL('/api/dl/spotify','https://zero-two-apis.store');
+   upstream.search=new URLSearchParams({url,apikey:key});
+   const response=await fetch(upstream,{redirect:'error',signal:AbortSignal.timeout(20000),headers:{Accept:'application/json'}});
+   const body=await response.json().catch(()=>null);
+   if(body===null)return res.status(502).json({error:'A Zero Two retornou uma resposta inválida.'});
+   return res.status(response.status).json(body);
+  }
   const payload=await call('/api/dl/spotify',{url});
   const x=Array.isArray(payload)?payload[0]:payload;
   const audio=[...(Array.isArray(x?.audios)?x.audios:[]),...(Array.isArray(x?.medias)?x.medias.filter(m=>m?.type==='audio'):[])].filter(m=>!m?.extension||String(m.extension).toLowerCase()==='mp3').map(m=>safeAudio(m?.url,key)).find(Boolean);
