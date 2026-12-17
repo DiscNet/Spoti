@@ -323,7 +323,7 @@ async function zeroDocs(req,res,action){
    const duration=field(m.duracao,sec===null?'Não informada':Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0'));
    const cover=field(m.capa_url||m.thumbnail||x.thumbnail);
    const download=await storeSpotifyDownload(audio,title);
-   return res.json({title,artist,album,duration,link,url:link,cover,download});
+   return res.json({title,artist,album,duration,cover,download});
   }
   let url,items;
   if(action!=='dl'){
@@ -340,6 +340,6 @@ async function zeroDocs(req,res,action){
   if(!audio)return res.status(502).json({error:'Áudio indisponível.'});
   const title=items?.[0]?.title||metadataText(x.nome||x.titulo||x.title)||'Faixa preparada';
   const download=await storeSpotifyDownload(audio,title);
-  return res.json({title,url,download});
+  return res.json({title,download});
  }catch(e){return res.status(502).json({error:'Zero Two indisponível.',upstreamStatus:e.upstreamStatus||undefined});}
 }
