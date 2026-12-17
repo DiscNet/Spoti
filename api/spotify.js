@@ -195,7 +195,7 @@ export default async function handler(req, res) {
       const title=metadata.title||'Faixa preparada';
       const download=await storeSpotifyDownload(audio,title);
       return res.json({...metadata,title,source:'zero-two',download});
-    }catch(e){console.warn('Zero Two Spotify unavailable',{name:e?.name});return null;}
+    }catch(e){if(e?.name==='R2ConfigurationError')return res.status(503).json({error:'Armazenamento de downloads da Vimo não configurado.'});console.warn('Zero Two Spotify unavailable',{name:e?.name});return null;}
   }
   if(!key){return await fallback()||res.status(502).json({error:'Zero Two indisponível.'});}
   try {
@@ -273,6 +273,7 @@ export default async function handler(req, res) {
     const {audio,...track}=normalized;
     return res.json({ ...track, artist, durationLabel, ...ownMetadata, ...metadata, cover, download });
   } catch (err) {
+    if(err?.name==='R2ConfigurationError')return res.status(503).json({error:'Armazenamento de downloads da Vimo não configurado.'});
     const result=await fallback();if(result)return result;
     console.warn('Okarun Spotify connection failed', { name: err?.name, region: process.env.VERCEL_REGION || 'local' });
     return res.status(502).json({ error: err?.name === 'TimeoutError' ? 'A Okarun demorou demais para responder.' : 'Não foi possível conectar à Okarun.', source: 'okarun' });
