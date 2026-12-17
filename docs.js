@@ -95,9 +95,9 @@ if(catalog){
  const search=document.getElementById('docs-search'),routes=[...catalog.querySelectorAll('details.docs-route')],categories=[...catalog.querySelectorAll('.docs-category')],counter=document.getElementById('docs-route-count'),empty=document.getElementById('docs-no-routes');
  const normalize=value=>value.normalize('NFD').replace(/\p{Diacritic}/gu,'').toLocaleLowerCase('pt-BR');
  function filterRoutes(){
-  const term=normalize(search.value.trim());let visible=0;
-  for(const route of routes){route.hidden=!normalize(route.dataset.route||route.querySelector('summary').textContent).includes(term);if(!route.hidden)visible++}
-  for(const category of categories){const items=[...category.querySelectorAll('.docs-route')];category.hidden=items.every(route=>route.hidden);const number=category.querySelector('.docs-category-heading span');if(number)number.textContent=String(items.filter(route=>!route.hidden).length).padStart(2,'0')}
+  const terms=normalize(search.value.trim()).split(/\s+/).filter(Boolean);let visible=0;
+  for(const route of routes){const haystack=normalize((route.dataset.route||'')+' '+route.querySelector('summary').textContent);route.hidden=!terms.every(term=>haystack.includes(term));if(!route.hidden)visible++}
+  for(const category of categories){const items=[...category.querySelectorAll('.docs-route')];category.hidden=items.every(route=>route.hidden);const number=category.querySelector('.docs-category-heading span');if(number)number.textContent=String(items.filter(route=>!route.hidden).length)}
   counter.textContent=visible+' '+(visible===1?'rota disponível':'rotas disponíveis');empty.hidden=visible!==0;
  }
  function openLinkedRoute(){
@@ -149,3 +149,4 @@ function mountSpotifyConsole(action){
  window.addEventListener('pagehide',()=>{key.value='';sync();});sync();
 }
 ['search','dl','play'].forEach(mountSpotifyConsole);
+
