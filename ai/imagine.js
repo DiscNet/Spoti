@@ -74,33 +74,39 @@ export default async function handler(req,res){
   if(inappropriate.test(prompt))return res.status(400).json({error:'Escolha uma descrição apropriada para todas as idades.'});
   const translated=await translatePrompt(prompt);
   if(inappropriate.test(translated.prompt))return res.status(400).json({error:'Escolha uma descrição apropriada para todas as idades.'});
-  let generated,provider='nanobanana',primaryError;
+  let generated,provider;
   const headers={Accept:'image/png,image/jpeg,image/webp,application/octet-stream;q=0.8'};
-  try{
-    const nano=new URL('https://api.okarunsystem.com.br/api/ia/nanobanana');
-    nano.searchParams.set('apikey',key);nano.searchParams.set('prompt',translated.prompt);
-    generated=await requestImage(nano,{headers,redirect:'error',signal:AbortSignal.timeout(45000)});
-  }catch(e){
-    console.warn('Okarun NanoBanana failure',{name:e?.name,status:e?.status});
-    provider='midjourney';
-  }
-  if(!generated)try{
-    const endpoint=new URL('https://api.okarunsystem.com.br/api/ia/midjourney');
-    endpoint.searchParams.set('apikey',key);endpoint.searchParams.set('prompt',translated.prompt);
-    generated=await requestImage(endpoint,{headers,redirect:'error',signal:AbortSignal.timeout(92000)});
-  }catch(e){
-    primaryError=e;
-    console.warn('Okarun Midjourney failure',{name:e?.name,status:e?.status});
+  const providers=[
+    ['midjourney','/api/ia/midjourney',{query:translated.prompt}],
+    ['gptimage','/api/ia/gptimage',{query:translated.prompt,ratio:'1:1'}],
+    ['aiart','/api/aiart/imagem',{query:translated.prompt,prompt:translated.prompt,text:translated.prompt,ratio:'1:1',json:'false'}],
+    ['imagine-ia','/api/ia/imagine',{prompt:translated.prompt}],
+    ['gerarimagem','/api/ia/gerarimagem',{prompt:translated.prompt,width:'1024',height:'1024'}],
+    ['pollinations','/api/ia/pollinations-image',{query:translated.prompt}],
+    ['imagine','/api/imagine',{prompt:translated.prompt}]
+  ];
+  const failures=[];
+  const deadline=Date.now()+140000;
+  for(const [name,path,params] of providers){
+    const remaining=deadline-Date.now();
+    if(remaining<1000)break;
+    const endpoint=new URL(path,'https://api.okarunsystem.com.br');
+    endpoint.searchParams.set('apikey',key);
+    for(const [k,v] of Object.entries(params))endpoint.searchParams.set(k,v);
     try{
-      const fallback=new URL('https://api.okarunsystem.com.br/api/ia/gptimage');
-      fallback.searchParams.set('apikey',key);fallback.searchParams.set('prompt',translated.prompt);
-      generated=await requestImage(fallback,{headers,redirect:'error',signal:AbortSignal.timeout(92000)});
-      provider='gptimage';
-    }catch(fallbackError){
-      console.warn('Okarun GPTImage fallback failure',{name:fallbackError?.name,status:fallbackError?.status});
-      const status=primaryError?.status===429&&fallbackError?.status===429?429:502;
-      return res.status(status).json({error:fallbackError.message==='TOO_LARGE'?'A imagem excedeu 4 MB, limite da resposta do servidor.':fallbackError.name==='TimeoutError'?'O gerador demorou demais para responder.':'Não foi possível gerar a imagem.',upstreamStatus:fallbackError.status||primaryError?.status});
+      generated=await requestImage(endpoint,{headers,redirect:'error',signal:AbortSignal.timeout(Math.min(remaining,20000))});
+      provider=name;break;
+    }catch(e){
+      failures.push(e);
+      console.warn('Okarun image provider failure',{provider:name,name:e?.name,status:e?.status});
+      // Do not retry a request explicitly rejected by provider moderation or access controls.
+      if([401,403,451].includes(e?.status))break;
     }
+  }
+  if(!generated){
+    const last=failures.at(-1);
+    const status=failures.length&&failures.every(e=>e?.status===429)?429:502;
+    return res.status(status).json({error:last?.message==='TOO_LARGE'?'A imagem excedeu 4 MB.':'Não foi possível gerar a imagem.',upstreamStatus:last?.status});
   }
   const {bytes,type}=generated;
   const encoded=encodeURIComponent(translated.prompt);if(encoded.length<=6000)res.setHeader('X-Spoti-English-Prompt',encoded);
