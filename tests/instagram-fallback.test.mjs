@@ -164,7 +164,7 @@ test('Reels do not return media if both Okarun and ZeroTwo fail',async()=>{
  };
  const resolved=await resolveInstagram(post,{okarunKey:'primary-key',zeroKey:'secondary-key',fetcher});
  assert.equal(resolved.result,null);
- assert.deepEqual(calls,[...Array(3).fill('api.okarunsystem.com.br'),...Array(3).fill('zero-two-apis.store')]);
+ assert.deepEqual(calls,['api.okarunsystem.com.br','zero-two-apis.store']);
 });
 
 test('Reels prioritize the documented resultados.data.video above generic media',()=>{
@@ -182,7 +182,7 @@ test('ZeroTwo Reel response without a usable video triggers no silent fallback',
   return json({status:true,resultados:{data:{media_type:'video',thumb:['https://scontent.cdninstagram.com/cover.jpg'],images:[]}}});
  }});
  assert.equal(r.result,null);
- assert.deepEqual(calls,[...Array(3).fill('api.okarunsystem.com.br'),...Array(3).fill('zero-two-apis.store')]);
+ assert.deepEqual(calls,['api.okarunsystem.com.br','zero-two-apis.store']);
 });
 
 test('passes the full supplied Reel URL with gwpx to Okarun first',async()=>{
@@ -231,7 +231,7 @@ test('retains original gwpx link first and retries Okarun with fqnt then canonic
 test('retries canonical Reel URL if gwpx/fqnt forms both return HTTP 500',async()=>{
  const original='https://www.instagram.com/reel/Dezoh6nJ4fY/?gwpx=exampleValue';
  const calls=[];
- const resolved=await resolveInstagram(original,{zeroKey:'test-secret',fetcher:async endpoint=>{
+ const resolved=await resolveInstagram(original,{okarunKey:'primary-secret',zeroKey:'test-secret',fetcher:async endpoint=>{
   calls.push(new URL(endpoint).searchParams.get('url'));
   return calls.length<3?new Response('',{status:500}):
    json({status:true,resultados:{data:{video:source}}});
@@ -288,7 +288,7 @@ test('Okarun accepts supported nested responses and falls back to ZeroTwo when u
  }});
  assert.equal(response.provider,'zero-two');
  assert.equal(response.result.items[0].url,source);
- assert.deepEqual(seen,[...Array(3).fill('api.okarunsystem.com.br'),'zero-two-apis.store']);
+ assert.deepEqual(seen,['api.okarunsystem.com.br','zero-two-apis.store']);
 });
 
 test('Okarun generic response parser supports resultado.data.video without requiring midias',async()=>{
