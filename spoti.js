@@ -106,7 +106,7 @@ async function prepareTrack(url, autoplay = false, fromAlbum = false, playlistLi
   el('result').hidden = true;
   el('track-details').open = false;
   trackDurationHint = '';
-  if(!knownCover||el('track-cover').getAttribute('src')!==knownCover){el('track-cover').hidden=true;el('track-cover').removeAttribute('src');el('deck-track-cover').hidden=true;el('deck-track-cover').removeAttribute('src')}
+  if(!knownCover||el('track-cover').getAttribute('src')!==knownCover){el('track-cover').hidden=true;el('track-cover').removeAttribute('src')}
   el('track-play').disabled = true;
   currentMusic=null;currentPrepared=null;announceMusic();
   el('player').pause();
@@ -264,12 +264,7 @@ el('track-cover').addEventListener('load', () => {
   const cover = el('track-cover');
   if (!cover.hasAttribute('src')) return;
   cover.hidden = false;
-  el('deck-track-cover').src = cover.currentSrc || cover.src;
 });
-el('deck-track-cover').addEventListener('load', () => {
-  if (el('deck-track-cover').hasAttribute('src')) el('deck-track-cover').hidden = false;
-});
-el('deck-track-cover').addEventListener('error', () => { el('deck-track-cover').hidden = true; });
 el('track-cover').addEventListener('error', () => { el('track-cover').hidden = true; });
 function skipTrack(seconds) {
   if (Number.isFinite(trackAudio.duration) && trackAudio.duration > 0) trackAudio.currentTime = Math.max(0, Math.min(trackAudio.duration, trackAudio.currentTime + seconds));

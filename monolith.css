@@ -1,0 +1,36 @@
+/* One solid, architectural object. No image planes, decorative frames or neon. */
+#work-main #panel-spotify > .monolith-art {
+  perspective: none;
+  overflow: visible;
+  touch-action: pan-y pinch-zoom;
+  isolation: isolate;
+}
+#work-main #panel-spotify > .monolith-art::before {
+  content:""; position:absolute; inset:2% 9%; z-index:-1; pointer-events:none;
+  background:radial-gradient(ellipse at 50% 45%,#a6a8b315,transparent 69%);
+}
+.monolith-shadow {
+  position:absolute; inset:auto 22% 3%; height:10%; z-index:0;
+  background:radial-gradient(ellipse,#060609a3 0%,#06060940 31%,transparent 73%);
+  pointer-events:none;
+}
+.monolith-art > canvas {
+  position:absolute; inset:0; width:100%; height:100%; display:block;
+  pointer-events:none; z-index:1;
+}
+.monolith-art[data-renderer="webgl"] > .monolith-preview { visibility:hidden; }
+.monolith-art[data-renderer="software"] > .monolith-webgl { visibility:hidden; }
+html[data-vimo-theme="light"] #work-main #panel-spotify > .monolith-art::before {
+  background:radial-gradient(ellipse at 50% 45%,#847b8f14,transparent 70%);
+}
+html[data-vimo-theme="light"] .monolith-shadow {
+  background:radial-gradient(ellipse,#30293656 0%,#30293620 31%,transparent 73%);
+}
+@media (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference) {
+  html[data-motion="playing"] .monolith-art { cursor:grab; }
+  html[data-motion="playing"] .monolith-art:active { cursor:grabbing; }
+}
+@media (prefers-reduced-motion:reduce),(forced-colors:active) {
+  #work-main #panel-spotify > .monolith-art { cursor:default; }
+  .monolith-shadow { opacity:.5; }
+}

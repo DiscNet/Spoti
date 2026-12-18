@@ -26,8 +26,6 @@
   <meta name="twitter:image:alt" content="VimoBr — Seu som, em MP3. Spotify, Instagram, áudio e imagem.">
   <link rel="icon" href="/favicon.svg?v=ondas2" type="image/svg+xml" sizes="any"><link rel="apple-touch-icon" sizes="180x180" href="/assets/vimo-ondas-180.png">
   <link rel="preload" href="/assets/InstrumentSerif-Italic.ttf" as="font" type="font/ttf" crossorigin>
-  <link rel="preload" href="/assets/turntable-base.webp" as="image" fetchpriority="high">
-  <link rel="preload" href="/assets/turntable-arm.webp" as="image">
   <link rel="stylesheet" href="/spoti.css?v=png2">
   <link rel="stylesheet" href="/chat.css?v=compact1">
   <link rel="stylesheet" href="/liquid-glass.css?v=nav-soft1">
@@ -49,7 +47,7 @@
   <script src="/liquid-glass-optical-gpu.js?v=lab1" defer></script>
   <script src="/liquid-glass.js?v=motion3" defer></script>
   <script src="/request.js" defer></script>
-  <script src="/spotify-artwork.js?v=1" defer></script><script src="/spoti.js?v=download4" defer></script>
+  <script src="/spotify-artwork.js?v=1" defer></script><script src="/spoti.js?v=monolith1" defer></script>
   <script src="/vimo-motion.js?v=1" defer></script>
   <script src="/tools-motion.js?v=3" defer></script>
   <script src="/tools.js?v=download4" defer></script>
@@ -70,7 +68,7 @@
   <script src="/chat-media.js" defer></script>
   <script type="module" src="/chat.js?v=compact1"></script>
   <script src="/assets/vendor/gsap-3.13.0.min.js" defer></script>
-  <script type="module" src="/assets/turntable.js?v=3"></script>
+  <script type="module" src="/assets/monolith.js?v=1"></script>
 <link rel="stylesheet" href="/account-header.css?v=2"><link rel="stylesheet" href="/music-dock.css?v=1"><script type="module" src="/music-dock.js?v=3"></script><script src="/account-header.js?v=4" defer></script><style>#panel-jelly .bopl-cover{display:flex;align-items:center;justify-content:center;overflow:hidden;min-width:0;padding:0;background:none}#panel-jelly .bopl-cover img{display:block;width:100%;height:auto;max-width:100%;aspect-ratio:16/9;object-fit:contain;border-radius:8px}</style><link rel="stylesheet" href="/diagnostics.css?v=6"><script type="module" src="/diagnostics.js?v=20261215"></script><link rel="stylesheet" href="/appearance.css?v=3"><link rel="stylesheet" href="/liquid-glass-lab.css?v=20261215"><script src="/liquid-glass-lab.js?v=11" defer></script><link rel="stylesheet" href="/spotify-album.css?v=3"><meta name="vimo-build" content="__VIMO_BUILD__"><link rel="stylesheet" href="/site-updater.css?v=6"><script src="/site-updater.js?v=6" defer></script><link rel="stylesheet" href="/accent-palette.css?v=2"><script src="/account-presentation.js?v=1"></script>
   <link rel="stylesheet" href="/tools-ui.css?v=20261215-utilities2">
   <link rel="stylesheet" href="/tools-motion.css?v=3">
@@ -83,6 +81,7 @@
   <link rel="stylesheet" href="/tools-polish.css?v=1">
   <script src="/tools-polish.js?v=1" defer></script>
   <link rel="stylesheet" href="/vimo-motion.css?v=1">
+  <link rel="stylesheet" href="/monolith.css?v=1">
 </head>
 <body class="vimo-workspace">
 <div class="site" id="site-content">
@@ -196,33 +195,9 @@
         <div class="mini-track-download"><span class="console-action-label">Arquivo de áudio</span><a id="download" class="download" download="vimobr.mp3" target="_blank" rel="noopener noreferrer"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-4-4 4 4 4-4M5 16v4h14v-4"/></svg> <span>Baixar MP3</span><small aria-hidden="true">↓</small></a></div>
         <button type="button" id="music-save-track" class="audio-action" hidden>Salvar MP3 na biblioteca</button><p id="music-save-feedback" role="status"></p><audio id="player" preload="metadata" aria-label="Ouvir a faixa preparada" hidden></audio>
       </section>
-      <div class="art" aria-hidden="true">
-        <div class="studio-halo"></div>
-        <div class="art-ground"></div>
-        <div class="deck">
-          <img class="deck-body" src="/assets/turntable-base.webp" width="1152" height="768" alt="" decoding="async" draggable="false">
-          <div class="platter">
-            <div class="vinyl">
-              <div class="record-surface"></div>
-              <div class="sleeve">
-                <div class="record-label">
-                  <svg viewBox="0 0 120 120" fill="none" aria-hidden="true">
-                    <circle cx="60" cy="60" r="55" stroke="currentColor" stroke-opacity=".47"/>
-                    <circle cx="60" cy="60" r="22" stroke="currentColor" stroke-opacity=".38"/>
-                    <circle cx="60" cy="60" r="18" stroke="currentColor" stroke-opacity=".3"/>
-                    <path d="M41 88h10l3-9 5 18 5-22 6 17 3-4h6" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-                    <path d="M16 60h14m60 0h14M24 55h6m60 0h6" stroke="currentColor" stroke-width="2"/>
-                  </svg>
-                  <span>VimoBr.</span>
-                </div>
-                <img id="deck-track-cover" alt="" referrerpolicy="no-referrer" decoding="async" hidden>
-              </div>
-            </div>
-            <div class="spindle"></div>
-          </div>
-          <div class="tonearm"><img src="/assets/turntable-arm.webp" width="188" height="564" alt="" draggable="false"></div>
-          <div class="deck-lamp"></div>
-        </div>
+      <div class="art monolith-art" aria-hidden="true">
+        <div class="monolith-shadow"></div>
+        <canvas class="monolith-preview"></canvas>
       </div>
       <section id="spotify-preparing-card" class="spotify-preparing-card" aria-live="polite" hidden><span class="spotify-art-tile"><span aria-hidden="true">♫</span><img id="spotify-preparing-cover" alt="" referrerpolicy="no-referrer" hidden></span><div><strong id="spotify-preparing-title">Preparando faixa…</strong><small id="spotify-preparing-artist"></small></div><span class="spotify-preparing-indicator" aria-hidden="true"></span></section>
       <section id="spotify-album-result" class="spotify-album-result" aria-labelledby="spotify-album-title" hidden><header class="spotify-album-head"><img id="spotify-album-cover" alt="" referrerpolicy="no-referrer" hidden><div><span id="spotify-collection-kind" class="spotify-album-kicker">Álbum do Spotify</span><h2 id="spotify-album-title"></h2><p id="spotify-album-meta"></p><a id="spotify-album-source" target="_blank" rel="noopener noreferrer">Abrir no Spotify</a></div><a id="spotify-album-archive" class="download" target="_blank" rel="noopener noreferrer" download hidden>Baixar álbum</a></header><p id="spotify-album-note" role="status"></p><div id="spotify-album-tracks" aria-label="Faixas do álbum"></div><button type="button" id="spotify-playlist-more" class="spotify-album-action" hidden>Carregar mais faixas</button></section>
