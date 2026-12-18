@@ -146,17 +146,17 @@ test('parses the observed ZeroTwo resultados.data.video response',()=>{
  assert.equal(normalized.items[0].url,'https://scontent.cdninstagram.com/video.mp4');
 });
 
-test('Reels prioritize ZeroTwo media before Okarun to favor audio-bearing versions',async()=>{
+test('Reels prioritize Okarun over ZeroTwo for Instagram media',async()=>{
  const calls=[];
  const fetcher=async endpoint=>{
   calls.push(new URL(endpoint).hostname);
   return json({status:true,resultados:{data:{media_type:'video',video:source}}});
  };
  const resolved=await resolveInstagram(post,{okarunKey:'primary-key',zeroKey:'secondary-key',fetcher});
- assert.equal(resolved.provider,'zero-two');
- assert.deepEqual(calls,['zero-two-apis.store']);
+ assert.equal(resolved.provider,'okarun');
+ assert.deepEqual(calls,['api.okarunsystem.com.br']);
 });
-test('Reels do not return a known video-only provider when ZeroTwo fails',async()=>{
+test('Reels do not return media if both Okarun and ZeroTwo fail',async()=>{
  const calls=[];
  const fetcher=async endpoint=>{
   calls.push(new URL(endpoint).hostname);
@@ -164,7 +164,7 @@ test('Reels do not return a known video-only provider when ZeroTwo fails',async(
  };
  const resolved=await resolveInstagram(post,{okarunKey:'primary-key',zeroKey:'secondary-key',fetcher});
  assert.equal(resolved.result,null);
- assert.deepEqual(calls,['zero-two-apis.store']);
+ assert.deepEqual(calls,[...Array(3).fill('api.okarunsystem.com.br'),...Array(3).fill('zero-two-apis.store')]);
 });
 
 test('Reels prioritize the documented resultados.data.video above generic media',()=>{
@@ -182,10 +182,10 @@ test('ZeroTwo Reel response without a usable video triggers no silent fallback',
   return json({status:true,resultados:{data:{media_type:'video',thumb:['https://scontent.cdninstagram.com/cover.jpg'],images:[]}}});
  }});
  assert.equal(r.result,null);
- assert.deepEqual(calls,['zero-two-apis.store']);
+ assert.deepEqual(calls,[...Array(3).fill('api.okarunsystem.com.br'),...Array(3).fill('zero-two-apis.store')]);
 });
 
-test('passes the full supplied Reel URL with gwpx to the sound-capable ZeroTwo provider',async()=>{
+test('passes the full supplied Reel URL with gwpx to Okarun first',async()=>{
  const shared='https://www.instagram.com/reel/Dezoh6nJ4fY/?gwpx=MThnemkyM2JqamVxZQ==';
  assert.equal(instagramRequestURL(shared),shared);
  assert.equal(instagramRequestURL(shared+'&utm_source=copy'),shared+'&utm_source=copy');
@@ -196,15 +196,15 @@ test('passes the full supplied Reel URL with gwpx to the sound-capable ZeroTwo p
   endpoints.push(new URL(endpoint));
   return json({status:true,resultados:{data:{media_type:'video',video:source}}});
  }});
- assert.equal(response.provider,'zero-two');
+ assert.equal(response.provider,'okarun');
  assert.equal(response.result.items[0].url,source);
  assert.equal(endpoints.length,1);
- assert.equal(endpoints[0].pathname,'/api/instagram');
+ assert.equal(endpoints[0].pathname,'/api/dl/instagram');
  assert.equal(endpoints[0].searchParams.get('url'),shared);
 });
 
 
-test('retains original gwpx link first and retries same ZeroTwo endpoint with fqnt then canonical',async()=>{
+test('retains original gwpx link first and retries Okarun with fqnt then canonical',async()=>{
  const original='https://www.instagram.com/reel/Dezoh6nJ4fY/?gwpx=MThnemkyM2JqamVxZQ==';
  const candidates=instagramReelCandidates(original);
  assert.equal(candidates.length,3);
@@ -219,11 +219,11 @@ test('retains original gwpx link first and retries same ZeroTwo endpoint with fq
    json({status:true,resultados:{data:{media_type:'video',video:source}}});
  };
  const resolved=await resolveInstagram(original,{zeroKey:'test-secret',okarunKey:'primary-secret',fetcher});
- assert.equal(resolved.provider,'zero-two');
+ assert.equal(resolved.provider,'okarun');
  assert.equal(resolved.result.items[0].url,source);
  assert.equal(calls.length,2);
- assert.ok(calls.every(u=>u.pathname==='/api/instagram'));
- assert.ok(calls.every(u=>u.hostname==='zero-two-apis.store'));
+ assert.ok(calls.every(u=>u.pathname==='/api/dl/instagram'));
+ assert.ok(calls.every(u=>u.hostname==='api.okarunsystem.com.br'));
  assert.equal(calls[0].searchParams.get('url'),original);
  assert.equal(calls[1].searchParams.get('url'),candidates[1]);
 });
@@ -236,11 +236,11 @@ test('retries canonical Reel URL if gwpx/fqnt forms both return HTTP 500',async(
   return calls.length<3?new Response('',{status:500}):
    json({status:true,resultados:{data:{video:source}}});
  }});
- assert.equal(resolved.provider,'zero-two');
+ assert.equal(resolved.provider,'okarun');
  assert.deepEqual(calls,instagramReelCandidates(original));
 });
 
-test('all ZeroTwo Reel variants failing report upstream HTTP 500 and never use Okarun',async()=>{
+test('both Okarun and ZeroTwo failing report upstream HTTP 500 without using the muted generic downloader',async()=>{
  const seen=[];
  const original='https://www.instagram.com/reel/Dezoh6nJ4fY/?gwpx=exampleValue';
  const resolved=await resolveInstagram(original,{zeroKey:'test-secret',okarunKey:'primary-secret',fetcher:async endpoint=>{
@@ -249,8 +249,7 @@ test('all ZeroTwo Reel variants failing report upstream HTTP 500 and never use O
  }});
  assert.equal(resolved.result,null);
  assert.equal(resolved.upstreamStatus,500);
- assert.equal(seen.length,3);
- assert.ok(seen.every(h=>h==='zero-two-apis.store'));
+ assert.deepEqual(seen,[...Array(3).fill('api.okarunsystem.com.br'),...Array(3).fill('zero-two-apis.store')]);
 });
 
 test('rate-limited ZeroTwo stops before alternate URL retries',async()=>{
@@ -261,4 +260,41 @@ test('rate-limited ZeroTwo stops before alternate URL retries',async()=>{
  }});
  assert.equal(r.rateLimited,true);
  assert.equal(seen.length,1);
+});
+
+
+test('Okarun direct /api/dl/instagram is first for video Reels and accepts the native midias response',async()=>{
+ const seen=[];
+ const reel='https://www.instagram.com/reel/Dezoh6nJ4fY/?gwpx=MThnemkyM2JqamVxZQ==';
+ const response=await resolveInstagram(reel,{okarunKey:'primary-key',zeroKey:'secondary-key',fetcher:async endpoint=>{
+  seen.push(new URL(endpoint));
+  return json({status:true,midias:[{tipo:'video',url:'https://api.okarunsystem.com.br/temp/instagram/audio-video.mp4',nome:'reel.mp4'}]});
+ }});
+ assert.equal(response.provider,'okarun');
+ assert.equal(response.result.items[0].type,'video');
+ assert.equal(response.result.items[0].url,'https://api.okarunsystem.com.br/temp/instagram/audio-video.mp4');
+ assert.equal(response.result.items[0].name,'reel.mp4');
+ assert.deepEqual(seen.map(x=>x.pathname),['/api/dl/instagram']);
+ assert.equal(seen[0].searchParams.get('url'),reel);
+});
+
+test('Okarun accepts supported nested responses and falls back to ZeroTwo when unavailable',async()=>{
+ const seen=[];
+ const response=await resolveInstagram(post,{okarunKey:'primary-key',zeroKey:'secondary-key',fetcher:async endpoint=>{
+  const u=new URL(endpoint);seen.push(u.hostname);
+  return u.hostname==='api.okarunsystem.com.br'
+   ?new Response('unavailable',{status:502})
+   :json({status:true,resultados:{data:{media_type:'video',video:source}}});
+ }});
+ assert.equal(response.provider,'zero-two');
+ assert.equal(response.result.items[0].url,source);
+ assert.deepEqual(seen,[...Array(3).fill('api.okarunsystem.com.br'),'zero-two-apis.store']);
+});
+
+test('Okarun generic response parser supports resultado.data.video without requiring midias',async()=>{
+ const r=await resolveInstagram(post,{okarunKey:'primary-key',fetcher:async()=>json({
+  status:true,resultado:{data:{media_type:'video',video:source}}
+ })});
+ assert.equal(r.provider,'okarun');
+ assert.equal(r.result.video,source);
 });
