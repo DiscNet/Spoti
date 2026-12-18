@@ -89,7 +89,7 @@ export function normalizeZeroTwo(data,key,postUrl=''){
   // Walk only fields representing download media, never captions or profile URLs.
   for(const [field,value] of Object.entries(node).slice(0,75)){
    const k=field.toLowerCase().replace(/[^a-z0-9]/g,'');
-   if(!/^(?:url|src|link|download|downloadurl|downloadlink|file|fileurl|mediaurl|videourl|imageurl|photourl|storyurl|storyvideo|storyimage|video|image|photo|videos|images|photos|mp4|hd|sd|media|medias|midias|items|files|urls|links|resources|carousel|slides|stories|story|storyitems|result|resultado|data|response)$/.test(k))continue;
+   if(!/^(?:url|src|link|download|downloadurl|downloadlink|file|fileurl|mediaurl|videourl|imageurl|photourl|storyurl|storyvideo|storyimage|video|image|photo|videos|images|photos|mp4|hd|sd|media|midia|medias|midias|items|files|urls|links|resources|carousel|slides|stories|story|storyitems|results|resultados|downloads|result|resultado|data|response)$/.test(k))continue;
    const fieldKind=/^(?:video|videos|videourl|mp4|hd|sd)$/.test(k)?'video':
      /^(?:image|images|imageurl|photo|photos|photourl)$/.test(k)?'image':kind;
    if(typeof value==='string')add(value,fieldKind,thumbnail);
@@ -118,10 +118,10 @@ async function limitedJson(response){
 // responses without usable photos/videos. Neither provider key reaches the client.
 export async function resolveInstagram(url,{okarunKey,zeroKey,fetcher=fetch}={}){
  const providers=[
-  ...(okarunKey?[{name:'okarun',key:okarunKey,endpoint:'https://api.okarunsystem.com.br/api/dl/instagram',timeout:65000}]:[]),
+  ...(okarunKey?[{name:'okarun',key:okarunKey,endpoint:'https://api.okarunsystem.com.br/api/dl/instagram',timeout:45000}]:[]),
   ...(zeroKey?[
-   {name:'zero-two',key:zeroKey,endpoint:'https://zero-two-apis.store/api/instagram',timeout:25000},
-   {name:'zero-two-dl',key:zeroKey,endpoint:'https://zero-two-apis.store/api/dl/instagram',timeout:30000}
+   {name:'zero-two',key:zeroKey,endpoint:'https://zero-two-apis.store/api/instagram',timeout:20000},
+   {name:'zero-two-dl',key:zeroKey,endpoint:'https://zero-two-apis.store/api/dl/instagram',timeout:25000}
   ]:[])
  ];
  let rateLimited=false;
@@ -183,7 +183,7 @@ export default async function handler(req,res){
  let url,username,stories=false;
  try{
   const body=typeof req.body==='string'?JSON.parse(req.body):req.body;
-  stories=typeof body?.username==='string'||(typeof body?.url==='string'&&/^https:\/\/(?:www\.|m\.)?instagram\.com\/stories\//i.test(body.url));
+  stories=typeof body?.username==='string'||(typeof body?.url==='string'&&/^https:\/\/(?:www\.|m\.)?instagram\.com\/(?:stories\/|[A-Za-z0-9._]{1,30}\/?(?:[?#]|$))/i.test(body.url));
   if(stories){
    username=instagramStoriesUsername(body.username??body.url);
   }else{
