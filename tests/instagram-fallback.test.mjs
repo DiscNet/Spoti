@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {instagramUrl, normalizeInstagram, normalizeZeroTwo, resolveInstagram, resolveInstagramStories, instagramStoriesUsername, instagramRequestURL} from '../api/instagram.js';
+import {instagramUrl, normalizeInstagram, normalizeZeroTwo, resolveInstagram, resolveInstagramStories, instagramStoriesUsername, instagramRequestURL, instagramReelCandidates} from '../api/instagram.js';
 import {downloadTicket, verifyTicket} from '../lib/media-download.js';
 
 const post='https://www.instagram.com/reel/CZIV8TyBbTA/';
@@ -201,4 +201,64 @@ test('passes the full supplied Reel URL with gwpx to the sound-capable ZeroTwo p
  assert.equal(endpoints.length,1);
  assert.equal(endpoints[0].pathname,'/api/instagram');
  assert.equal(endpoints[0].searchParams.get('url'),shared);
+});
+
+
+test('retains original gwpx link first and retries same ZeroTwo endpoint with fqnt then canonical',async()=>{
+ const original='https://www.instagram.com/reel/Dezoh6nJ4fY/?gwpx=MThnemkyM2JqamVxZQ==';
+ const candidates=instagramReelCandidates(original);
+ assert.equal(candidates.length,3);
+ assert.equal(candidates[0],original);
+ assert.equal(new URL(candidates[1]).searchParams.get('fqnt'),'MThnemkyM2JqamVxZQ==');
+ assert.equal(new URL(candidates[1]).searchParams.has('gwpx'),false);
+ assert.equal(candidates[2],'https://www.instagram.com/reel/Dezoh6nJ4fY/');
+ const calls=[];
+ const fetcher=async endpoint=>{
+  const u=new URL(endpoint);calls.push(u);
+  return calls.length===1?new Response('backend error',{status:500}):
+   json({status:true,resultados:{data:{media_type:'video',video:source}}});
+ };
+ const resolved=await resolveInstagram(original,{zeroKey:'test-secret',okarunKey:'primary-secret',fetcher});
+ assert.equal(resolved.provider,'zero-two');
+ assert.equal(resolved.result.items[0].url,source);
+ assert.equal(calls.length,2);
+ assert.ok(calls.every(u=>u.pathname==='/api/instagram'));
+ assert.ok(calls.every(u=>u.hostname==='zero-two-apis.store'));
+ assert.equal(calls[0].searchParams.get('url'),original);
+ assert.equal(calls[1].searchParams.get('url'),candidates[1]);
+});
+
+test('retries canonical Reel URL if gwpx/fqnt forms both return HTTP 500',async()=>{
+ const original='https://www.instagram.com/reel/Dezoh6nJ4fY/?gwpx=exampleValue';
+ const calls=[];
+ const resolved=await resolveInstagram(original,{zeroKey:'test-secret',fetcher:async endpoint=>{
+  calls.push(new URL(endpoint).searchParams.get('url'));
+  return calls.length<3?new Response('',{status:500}):
+   json({status:true,resultados:{data:{video:source}}});
+ }});
+ assert.equal(resolved.provider,'zero-two');
+ assert.deepEqual(calls,instagramReelCandidates(original));
+});
+
+test('all ZeroTwo Reel variants failing report upstream HTTP 500 and never use Okarun',async()=>{
+ const seen=[];
+ const original='https://www.instagram.com/reel/Dezoh6nJ4fY/?gwpx=exampleValue';
+ const resolved=await resolveInstagram(original,{zeroKey:'test-secret',okarunKey:'primary-secret',fetcher:async endpoint=>{
+  seen.push(new URL(endpoint).hostname);
+  return new Response('',{status:500});
+ }});
+ assert.equal(resolved.result,null);
+ assert.equal(resolved.upstreamStatus,500);
+ assert.equal(seen.length,3);
+ assert.ok(seen.every(h=>h==='zero-two-apis.store'));
+});
+
+test('rate-limited ZeroTwo stops before alternate URL retries',async()=>{
+ const seen=[];
+ const r=await resolveInstagram('https://www.instagram.com/reel/Dezoh6nJ4fY/?gwpx=exampleValue',{zeroKey:'test-secret',fetcher:async endpoint=>{
+  seen.push(new URL(endpoint).href);
+  return new Response('',{status:429});
+ }});
+ assert.equal(r.rateLimited,true);
+ assert.equal(seen.length,1);
 });
