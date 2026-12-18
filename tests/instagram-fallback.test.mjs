@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {instagramUrl, normalizeInstagram, normalizeZeroTwo, resolveInstagram, resolveInstagramStories, instagramStoriesUsername} from '../api/instagram.js';
+import {instagramUrl, normalizeInstagram, normalizeZeroTwo, resolveInstagram, resolveInstagramStories, instagramStoriesUsername, instagramRequestURL} from '../api/instagram.js';
 import {downloadTicket, verifyTicket} from '../lib/media-download.js';
 
 const post='https://www.instagram.com/reel/CZIV8TyBbTA/';
@@ -183,4 +183,22 @@ test('ZeroTwo Reel response without a usable video triggers no silent fallback',
  }});
  assert.equal(r.result,null);
  assert.deepEqual(calls,['zero-two-apis.store']);
+});
+
+test('passes the full supplied Reel URL with gwpx to the sound-capable ZeroTwo provider',async()=>{
+ const shared='https://www.instagram.com/reel/Dezoh6nJ4fY/?gwpx=MThnemkyM2JqamVxZQ==';
+ assert.equal(instagramRequestURL(shared),shared);
+ assert.equal(instagramRequestURL(shared+'&utm_source=copy'),shared+'&utm_source=copy');
+ assert.equal(instagramRequestURL('https://www.instagram.com/p/ABC123/'), 'https://www.instagram.com/p/ABC123/');
+ assert.throws(()=>instagramRequestURL('https://www.instagram.com.evil.test/reel/Dezoh6nJ4fY/?gwpx=a'));
+ const endpoints=[];
+ const response=await resolveInstagram(instagramRequestURL(shared),{zeroKey:'test-secret-for-audio',okarunKey:'test-secret-for-backup',fetcher:async endpoint=>{
+  endpoints.push(new URL(endpoint));
+  return json({status:true,resultados:{data:{media_type:'video',video:source}}});
+ }});
+ assert.equal(response.provider,'zero-two');
+ assert.equal(response.result.items[0].url,source);
+ assert.equal(endpoints.length,1);
+ assert.equal(endpoints[0].pathname,'/api/instagram');
+ assert.equal(endpoints[0].searchParams.get('url'),shared);
 });
