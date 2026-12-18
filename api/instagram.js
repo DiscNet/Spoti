@@ -133,8 +133,26 @@ async function limitedJson(response){
  return JSON.parse(Buffer.concat(chunks,size).toString('utf8'));
 }
 
-// Primary service first; use ZeroTwo only for upstream errors, timeouts or
-// responses without usable photos/videos. Neither provider key reaches the client.
+// Retry the SAME sound-capable ZeroTwo endpoint with equivalent Reel URLs.
+// The exact user link is always sent first. Different providers that may return
+// video-only MP4s are never used as an automatic fallback for Reels.
+export function instagramReelCandidates(value){
+ const original=instagramRequestURL(value);
+ const variants=[original];
+ const shared=new URL(original);
+ const gwpx=shared.searchParams.get('gwpx');
+ if(gwpx){
+  const adapted=new URL(shared);
+  adapted.searchParams.delete('gwpx');
+  adapted.searchParams.set('fqnt',gwpx);
+  variants.push(adapted.href);
+ }
+ const canonical=instagramUrl(original);
+ if(canonical!==original)variants.push(canonical);
+ return [...new Set(variants)];
+}
+
+// Provedores recebem URL validada e chave exclusivamente pelo servidor.
 export async function resolveInstagram(url,{okarunKey,zeroKey,fetcher=fetch}={}){
  const videoPost=/\/reel\/|\/tv\//.test(new URL(url).pathname);
  const okarun=okarunKey?{name:'okarun',key:okarunKey,endpoint:'https://api.okarunsystem.com.br/api/dl/instagram',timeout:45000}:null;
@@ -145,31 +163,36 @@ export async function resolveInstagram(url,{okarunKey,zeroKey,fetcher=fetch}={})
  // Reels must not silently switch to a known video-only source.
  // Keep other providers as fallbacks for photo posts and Stories only.
  const providers=(videoPost?[zero]:[okarun,zero,zeroDl]).filter(Boolean);
- let rateLimited=false;
+ let rateLimited=false,upstreamStatus=null;
  for(const provider of providers){
-  try{
-   const endpoint=new URL(provider.endpoint);
-   endpoint.searchParams.set('url',url);
-   endpoint.searchParams.set('apikey',provider.key);
-   const response=await fetcher(endpoint,{redirect:'error',signal:AbortSignal.timeout(provider.timeout),headers:{Accept:'application/json'}});
-   if(!response.ok){
-    rateLimited||=response.status===429;
-    await response.body?.cancel().catch(()=>{});
-    console.warn('Instagram provider HTTP failure',{provider:provider.name,status:response.status});
-    continue;
+  const candidates=videoPost&&provider.name==='zero-two'?instagramReelCandidates(url):[url];
+  for(const [index,candidate] of candidates.entries()){
+   try{
+    const endpoint=new URL(provider.endpoint);
+    endpoint.searchParams.set('url',candidate);
+    endpoint.searchParams.set('apikey',provider.key);
+    const response=await fetcher(endpoint,{redirect:'error',signal:AbortSignal.timeout(videoPost?15000:provider.timeout),headers:{Accept:'application/json'}});
+    if(!response.ok){
+     upstreamStatus=response.status;
+     rateLimited||=response.status===429;
+     await response.body?.cancel().catch(()=>{});
+     console.warn('Instagram provider HTTP failure',{provider:provider.name,status:response.status,attempt:index+1});
+     // A definitive rate limit is not resolved by varying URL parameters.
+     if(response.status===429)break;
+     continue;
+    }
+    const data=await limitedJson(response);
+    const result=provider.name==='okarun'?normalizeInstagram(data,provider.key):normalizeZeroTwo(data,provider.key,candidate);
+    if(result&&(!videoPost||result.items.some(item=>item.type==='video'))){
+     return {result,provider:provider.name,rateLimited:false,upstreamStatus:null};
+    }
+    console.warn('Instagram provider unsupported response',{provider:provider.name,attempt:index+1});
+   }catch(error){
+    console.warn('Instagram provider unavailable',{provider:provider.name,name:error?.name||'Error',attempt:index+1});
    }
-   const data=await limitedJson(response);
-   const result=provider.name==='okarun'?normalizeInstagram(data,provider.key):normalizeZeroTwo(data,provider.key,url);
-   if(result){
-    if(videoPost&&(!result.items.some(item=>item.type==='video')||provider.name!=='zero-two'))continue;
-    return {result,provider:provider.name,rateLimited};
-   }
-   console.warn('Instagram provider unsupported response',{provider:provider.name});
-  }catch(error){
-   console.warn('Instagram provider unavailable',{provider:provider.name,name:error?.name||'Error'});
   }
  }
- return {result:null,rateLimited};
+ return {result:null,rateLimited,upstreamStatus};
 }
 
 export async function resolveInstagramStories(username,{zeroKey,fetcher=fetch}={}){
@@ -215,11 +238,14 @@ export default async function handler(req,res){
   }
  }catch{return res.status(400).json({error:'Informe um link válido de uma publicação, Reel ou usuário público do Instagram.'})}
  if(stories&&!zeroKey)return res.status(503).json({error:'Serviço de Stories não configurado.'});
- const {result,provider,rateLimited}=stories
+ if(!stories&&/\/(?:reel|tv)\//.test(new URL(url).pathname)&&!zeroKey){
+  return res.status(503).json({error:'ZeroTwo não configurada para baixar Reels com áudio.'});
+ }
+ const {result,provider,rateLimited,upstreamStatus}=stories
   ?await resolveInstagramStories(username,{zeroKey})
   :await resolveInstagram(url,{okarunKey,zeroKey});
  if(!result)return res.status(rateLimited?429:502).json({
-  error:rateLimited?'O serviço de download está temporariamente indisponível. Tente novamente.':stories?'Não foi possível obter Stories públicos deste perfil.':/\/reel\/|\/tv\//.test(new URL(url).pathname)?'Não foi possível obter o vídeo da ZeroTwo com áudio. Nenhuma versão sem som foi disponibilizada.':'Não foi possível preparar fotos ou vídeos deste link.'
+  error:rateLimited?'A ZeroTwo limitou as requisições. Tente novamente mais tarde.':stories?'Não foi possível obter Stories públicos deste perfil.':/\/(?:reel|tv)\//.test(new URL(url).pathname)?'A ZeroTwo não disponibilizou o Reel. O serviço retornou '+(upstreamStatus?'HTTP '+upstreamStatus:'uma resposta inválida')+' após novas tentativas; não foi substituído por vídeo sem som.':'Não foi possível preparar fotos ou vídeos deste link.'
  });
  return res.json({...result,source:provider,
   items:result.items.map(item=>({...item,
