@@ -5,7 +5,7 @@ const form=el('tiktok-form'),input=el('tiktok-url'),submit=el('tiktok-submit'),s
 let job=null,asset=null,index=0,mp3=null;
 const types={'video/mp4':'mp4','video/webm':'webm','image/jpeg':'jpg','image/png':'png','image/webp':'webp','image/avif':'avif','image/heic':'heic','image/heif':'heif','audio/mpeg':'mp3','audio/mp4':'m4a','audio/aac':'aac','audio/wav':'wav','audio/x-wav':'wav','audio/ogg':'ogg','audio/webm':'webm','audio/flac':'flac'};
 function report(s){status.textContent=s}
-function safe(raw){if(!raw)return null;try{const u=new URL(raw);return u.origin==='https://api.okarunsystem.com.br'&&!u.username&&!u.password&&!u.pathname.startsWith('/api/')?u.href:null}catch{return null}}
+function safe(raw){if(!raw)return null;try{const u=new URL(raw);return u.protocol==='https:'&&!u.port&&(u.origin==='https://api.okarunsystem.com.br'||['tiktokcdn.com','tiktokcdn-us.com','tiktokcdn-eu.com','tiktokv.com','tikwm.com','tiktokcdn-in.com','muscdn.com','ibytedtos.com'].some(h=>u.hostname===h||u.hostname.endsWith('.'+h)))&&!u.username&&!u.password&&!u.pathname.startsWith('/api/')?u.href:null}catch{return null}}
 function active(){return asset?.items[index]}
 function sync(){const busy=!!job;submit.disabled=busy;input.readOnly=busy;cancel.hidden=!busy;form.setAttribute('aria-busy',String(busy));submit.querySelector('span').textContent=job?.kind==='prepare'?'Preparando…':'Preparar';download.disabled=busy||!active();downloadAudio.disabled=busy||!asset;prev.disabled=busy||index===0;next.disabled=busy||index>=(asset?.items.length||0)-1;}
 function start(kind){job={kind,controller:new AbortController()};sync();return job}

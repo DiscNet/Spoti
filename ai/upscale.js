@@ -38,9 +38,9 @@ function candidates(data){
   const results=[];let count=0;
   function walk(v,depth=0){
     if(depth>5||++count>80||!v)return;
-    if(typeof v==='string'){if(v.startsWith('https://'))results.push(v);return}
+    if(typeof v==='string'){if(v.startsWith('https://'))results.push(v);else if(v.startsWith('/temp/'))results.push('https://api.okarunsystem.com.br'+v);return}
     if(Array.isArray(v)){for(const x of v.slice(0,10))walk(x,depth+1);return}
-    if(typeof v==='object')for(const k of ['url','image','image_url','imageUrl','output','output_url','download','download_url','result','resultado','data','images'])if(Object.hasOwn(v,k))walk(v[k],depth+1);
+    if(typeof v==='object')for(const k of ['unblur','enhanced','imagem','url_imagem','outputUrl','url','image','image_url','imageUrl','output','output_url','download','download_url','result','resultado','data','images'])if(Object.hasOwn(v,k))walk(v[k],depth+1);
   }
   walk(data);return [...new Set(results)].slice(0,8)
 }
@@ -65,13 +65,13 @@ export default async function handler(req,res){
       if(url.includes(key)||url.includes(encodeURIComponent(key)))return res.status(400).json({error:'Endereço inválido.'});
     }
     const processImage=async url=>{
-    const endpoint=new URL('https://api.okarunsystem.com.br/api/ia/tohd');
+    const endpoint=new URL('https://api.okarunsystem.com.br/api/ia/unblur');
     endpoint.searchParams.set('apikey',key);endpoint.searchParams.set('url',url);endpoint.searchParams.set('scale',String(scale));
     const r=await fetch(endpoint,{redirect:'error',signal:AbortSignal.timeout(90000),headers:{Accept:'image/png,image/jpeg,image/webp,application/json,application/octet-stream;q=0.8'}});
     if(!r.ok){const code=r.status;await r.body?.cancel();console.warn('Okarun upscale upstream',{status:code});return {status:code===429?429:502,json:{error:code===429?'Limite de processamento atingido.': 'O serviço não conseguiu ampliar esta imagem.',upstreamStatus:code}}}
     const bytes=await read(r);const type=mime(bytes);const declared=(r.headers.get('content-type')||'').split(';')[0].trim().toLowerCase();
-    if(type&&(!declared||declared==='application/octet-stream'||declared===type))return {status:200,type,bytes};
-    let json;try{json=JSON.parse(bytes.toString('utf8'))}catch{return {status:502,json:{error:'O serviço retornou um formato de imagem não reconhecido.'}}}
+    if(type)return {status:200,type,bytes};
+    let json;const rawText=bytes.toString('utf8').trim();try{json=rawText.startsWith('https://')?rawText:JSON.parse(rawText)}catch{return {status:502,json:{error:'O serviço retornou um formato de imagem não reconhecido.'}}}
     if(json?.status===false||json?.success===false||json?.error)return {status:502,json:{error:'Não foi possível concluir o upscale.'}};
     for(const raw of candidates(json)){
       if(raw===url||raw.includes(key)||raw.includes(encodeURIComponent(key)))continue;

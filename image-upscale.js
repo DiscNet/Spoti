@@ -8,7 +8,7 @@ function report(s){status.textContent=s}
 function busy(on){submit.disabled=on||importing;input.readOnly=on;fileInput.disabled=on;fileTab.disabled=on;urlTab.disabled=on;cancel.hidden=!on;form.setAttribute('aria-busy',String(on));for(const radio of form.querySelectorAll('[name=upscale-scale]'))radio.disabled=on;submit.querySelector('span').textContent=on?'Melhorando…':'Melhorar imagem';edit.disabled=on||importing||!blob}
 function clear(){if(objectUrl)URL.revokeObjectURL(objectUrl);objectUrl=null;blob=null;external=null;externalDownload=null;image.hidden=true;image.removeAttribute('src');actions.hidden=true;el('upscale-empty').hidden=false;meta.textContent=''}
 function stop(){if(!controller)return;serial++;controller.abort();controller=null;busy(false);report('Solicitação cancelada nesta página. O serviço pode já ter recebido o pedido.')}
-async function inspect(file){if(!types[file.type]||!file.size||file.size>4000000)throw Error('Imagem inválida ou acima de 4 MB.');const b=await createImageBitmap(file);const w=b.width,h=b.height;b.close();if(w*h>64000000)throw Error('Imagem acima de 64 megapixels.');return [w,h]}
+async function inspect(file){if(!types[file.type]||!file.size||file.size>16000000)throw Error('Imagem inválida ou acima de 16 MB.');const b=await createImageBitmap(file);const w=b.width,h=b.height;b.close();if(w*h>64000000)throw Error('Imagem acima de 64 megapixels.');return [w,h]}
 function switchSource(mode){if(controller)return;source=mode;el('upscale-file-panel').hidden=mode!=='file';el('upscale-url-panel').hidden=mode!=='url';fileTab.setAttribute('aria-pressed',String(mode==='file'));urlTab.setAttribute('aria-pressed',String(mode==='url'));input.disabled=mode!=='url';input.required=mode==='url';fileInput.required=false;}
 fileTab.addEventListener('click',()=>switchSource('file'));urlTab.addEventListener('click',()=>switchSource('url'));
 async function chooseFile(file){
@@ -35,7 +35,31 @@ form.addEventListener('submit',async e=>{
  const c=new AbortController(),id=++serial;controller=c;busy(true);report('Processando a imagem em '+scale+'×…');
  try{
   const payload=file?{file:await base64(file),type:file.type,scale}:{url,scale};if(id!==serial||c.signal.aborted)return;
-  const r=await fetch('/api/ai?action=upscale',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload),cache:'no-store',signal:c.signal});
+  let localFallback=false;
+  let r=await fetch('/api/ai?action=upscale',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload),cache:'no-store',signal:c.signal});
+  if(!r.ok&&r.status>=500){
+   const sourceFile=file||await fetch(url,{credentials:'omit',referrerPolicy:'no-referrer',signal:c.signal}).then(x=>x.blob());
+   const bitmap=await createImageBitmap(sourceFile);
+   try{
+    const w=bitmap.width*scale,h=bitmap.height*scale;
+    if(w*h>16000000||Math.max(w,h)>8192)throw Error('A ampliação local excede o limite. Tente 2× ou uma imagem menor.');
+    const canvas=document.createElement('canvas');canvas.width=w;canvas.height=h;
+    const ctx=canvas.getContext('2d');ctx.imageSmoothingQuality='high';ctx.drawImage(bitmap,0,0,w,h);
+    for(let y=0;y<h;y+=128){
+     if(c.signal.aborted)return;
+     const top=Math.max(0,y-1),bottom=Math.min(h,y+129),part=ctx.getImageData(0,top,w,bottom-top),a=part.data,b=a.slice(),stride=w*4;
+     for(let i=stride+4;i<a.length-stride-4;i+=4){
+      if(i%stride===0||i%stride===stride-4)continue;
+      for(let j=i;j<i+3;j++)a[j]=b[j]+.32*(4*b[j]-b[j-4]-b[j+4]-b[j-stride]-b[j+stride]);
+     }
+     ctx.putImageData(part,0,top,0,y-top,w,128);
+     if(y%512===0)await new Promise(resolve=>requestAnimationFrame(resolve));
+    }
+    const output=await new Promise(resolve=>canvas.toBlob(resolve,'image/webp',.92));
+    if(!output)throw Error('Falha ao exportar a ampliação local.');
+    r=new Response(output);localFallback=true;
+   }finally{bitmap.close()}
+  }
   if(!r.ok){let data;try{data=await r.json()}catch{}throw Error(data?.error||'Falha no processamento.')}
   let next=null,remote=null,dimensions=null,ticket=null;
   const contentType=(r.headers.get('content-type')||'').split(';')[0];
@@ -51,7 +75,7 @@ form.addEventListener('submit',async e=>{
   if(blob){objectUrl=URL.createObjectURL(blob);image.src=objectUrl;download.href=objectUrl;download.download='vimobr-upscale.'+types[blob.type];download.textContent='Baixar imagem ↓';meta.textContent=dimensions.join(' × ')+', '+scale+'× solicitado';}
   else{image.src=external;download.href=externalDownload||external;if(externalDownload){download.download='';download.removeAttribute('target');download.textContent='Baixar imagem ↓';}else{download.removeAttribute('download');download.textContent='Abrir imagem ↗';}meta.textContent=scale+'× solicitado';}
   image.hidden=false;el('upscale-empty').hidden=true;actions.hidden=false;
-  report(blob?'Imagem pronta. Baixe ou abra no editor.':'Imagem pronta por link externo. Se a prévia não carregar, abra o resultado. A edição depende da permissão do servidor.');
+  report(localFallback?'Unblur indisponível. Ampliação e nitidez aplicadas no dispositivo.':blob?'Imagem pronta. Baixe ou abra no editor.':'Imagem pronta por link externo. Se a prévia não carregar, abra o resultado. A edição depende da permissão do servidor.');
  }catch(e){if(id===serial&&e.name!=='AbortError')report(e.message||'Não foi possível melhorar a imagem.')}
  finally{if(id===serial){controller=null;busy(false)}}
 });

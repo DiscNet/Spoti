@@ -1,6 +1,6 @@
 import downloadDocs from '../lib/download-docs.js';
 import {featureAllowed} from '../server/account/admin-console.js';
-import {tiktokUrl} from './tiktok.js';
+import {tiktokUrl,tryTikTok} from './tiktok.js';
 import nickHandler from '../lib/nick.js';
 import {guardRequest} from '../lib/request-guard.js';
 const providers=Object.freeze({spotify:{path:'/api/spotify/search',field:'query'},youtube:{path:'/youtube/pesquisar',field:'q'},tiktok:{path:'/api/tiktok/search',field:'q'}});
@@ -15,9 +15,9 @@ export function searchEndpoint(platform,q,key){
 }
 function official(platform,x){
  if(platform==='tiktok'){
-  for(const raw of [x.share_url,x.shareUrl,x.webVideoUrl,x.video_url,x.videoUrl,x.tiktok_url,x.tiktokUrl,x.post_url,x.postUrl,x.url,x.link,x.share_info?.share_url,x.shareInfo?.shareUrl]){try{return tiktokUrl(raw)}catch{}}
+  for(const raw of [x.link_video,x.url_video,x.web_url,x.permalink,x.share_url,x.shareUrl,x.webVideoUrl,x.video_url,x.videoUrl,x.tiktok_url,x.tiktokUrl,x.post_url,x.postUrl,x.url,x.link,x.share_info?.share_url,x.shareInfo?.shareUrl]){try{return tiktokUrl(raw)}catch{}}
   const id=x.aweme_id||x.awemeId||x.video_id||x.videoId||x.id;
-  const username=x.author?.unique_id||x.author?.uniqueId||x.author?.username||x.authorMeta?.name||x.username||x.unique_id;
+  const username=x.autor?.unique_id||x.autor?.username||(typeof x.autor==="string"?x.autor:null)||x.author?.unique_id||x.author?.uniqueId||x.author?.username||x.authorMeta?.name||x.username||x.unique_id;
   if(typeof id==='string'&&/^\d{5,25}$/.test(id)&&typeof username==='string'&&/^@?[A-Za-z0-9._-]+$/.test(username))return 'https://www.tiktok.com/@'+username.replace(/^@/,'')+'/video/'+id;
   return null;
  }
@@ -55,7 +55,7 @@ export function normalizeResults(platform,payload,key=''){
    const subtitle=Array.isArray(raw)?raw.slice(0,5).map(v=>text(typeof v==='string'?v:v?.name)).filter(Boolean).join(', '):text(typeof raw==='object'?raw?.nickname||raw?.name||raw?.title||raw?.unique_id||raw?.uniqueId:raw);
    seen.add(url);results.push({title,url,subtitle:key&&subtitle.includes(key)?'':subtitle,thumbnail:thumbnail(x,platform,key)});
   }
-  for(const k of ['data','result','results','resultado','tracks','items','videos','video','response','musics','songs','search','contents','aweme_list','aweme_info','item_list','itemList','video_list','list','posts','resultados','publicacoes'])if(x[k])walk(x[k],depth+1);
+  for(const k of ['lista','aweme','item','tiktoks','dados','data','result','results','resultado','tracks','items','videos','video','response','musics','songs','search','contents','aweme_list','aweme_info','item_list','itemList','video_list','list','posts','resultados','publicacoes'])if(x[k])walk(x[k],depth+1);
  }
  walk(payload);return results;
 }
@@ -71,6 +71,7 @@ export default async function handler(req,res){
  let body,url;try{body=typeof req.body==='string'?JSON.parse(req.body):req.body;url=searchEndpoint(body?.platform,body?.q,key)}catch{return res.status(400).json({error:'Informe um termo de 2 a 100 caracteres.'})}
  if(body.platform==='tiktok'&&!await featureAllowed(req,res,'tiktok'))return;
  if(!key&&!(body.platform==='spotify'&&zeroKey))return res.status(503).json({error:'Pesquisa não configurada.'});
+ if(body.platform==='tiktok')return sendTikTokSearch(res,body.q,key);
  if(body.platform==='spotify'&&zeroKey){
   if(key)try{const r=await fetch(url,{redirect:'error',signal:AbortSignal.timeout(12000),headers:{Accept:'application/json'}});if(r.ok){const items=normalizeResults('spotify',await read(r),key);if(items.length)return res.json({items});}else await r.body?.cancel();}catch{}
   try{const fallback=new URL('https://zero-two-apis.store/api/spotify/search');fallback.search=new URLSearchParams({q:body.q.trim(),type:'track',limit:'10',apikey:zeroKey});const r=await fetch(fallback,{redirect:'error',signal:AbortSignal.timeout(12000),headers:{Accept:'application/json'}});if(!r.ok){await r.body?.cancel();throw Error('upstream');}const data=await read(r);if(data.status!==true)throw Error('upstream');return res.json({items:normalizeResults('spotify',data,zeroKey)});}catch{return res.status(502).json({error:'Não foi possível concluir a pesquisa Spotify.'});}
@@ -80,4 +81,22 @@ export default async function handler(req,res){
  const data=await read(r);if(data?.success===false||data?.status===false||data?.error)return res.status(502).json({error:'O serviço não conseguiu pesquisar.'});
  return res.status(200).json({items:normalizeResults(body.platform,data,key)});
  }catch{return res.status(502).json({error:'Não foi possível concluir a pesquisa.'})}
+}
+
+export async function sendTikTokSearch(res,q,key,fetcher=fetch){
+ const first=searchEndpoint('tiktok',q,key),second=new URL(first),third=new URL(first);
+ second.pathname='/download/tiktoksearch';
+ third.searchParams.delete('q');third.searchParams.set('query',q.trim());
+ let empty=false;
+ try{
+  const items=await tryTikTok([first,second,third],data=>{
+   const rows=normalizeResults('tiktok',data,key);
+   if(rows.length)return rows;
+   if([data,data?.resultado,data?.data,data?.videos].some(x=>Array.isArray(x)&&!x.length))empty=true;
+  },fetcher);
+  return res.json({items});
+ }catch(e){
+  if(empty&&!e.status)return res.json({items:[]});
+  return res.status(e.status===429?429:502).json({error:'Pesquisa do TikTok indisponível.',upstreamStatus:e.status});
+ }
 }
