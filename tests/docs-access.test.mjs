@@ -32,6 +32,7 @@ test('external GET preserves API key validation, internal POST verifies session 
  assert.ok(api.includes('if(!auth.ok)return res.status(auth.status)'));
  assert.ok(docs.includes("params.delete('apikey')"));
  assert.ok(docs.includes("Authorization:'Bearer '+token"));
- assert.equal((html.match(/class="docs-key-group"/g)||[]).length,7);
+ assert.equal((html.match(/class="docs-key-group"/g)||[]).length,(html.match(/<details class="docs-route"/g)||[]).length);
+ assert.equal((html.match(/data-download-path="/g)||[]).length,11);
  for(const action of ["search","dl","play"]){assert.ok(html.includes(`id="spotify-${action}-key"`));assert.ok(html.includes(`id="spotify-${action}-form"`));}
 });
