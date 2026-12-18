@@ -1,0 +1,133 @@
+/* VimoBR — shared motion layer. All new timing and easing live here. */
+:root {
+  --vm-ease: cubic-bezier(.19,.75,.23,1);
+  --vm-ease-io: cubic-bezier(.42,0,.22,1);
+  --vm-reveal: 580ms;
+  --vm-stagger: 44ms;
+  --vm-pull: 980ms;
+  --vm-wipe: 340ms;
+  --vm-glitch: 190ms;
+  --vm-matte: 1100ms;
+  --vm-blur: 1.2px;
+  --vm-grain-opacity: .035;
+  --vm-glow: #a58ae12c;
+  --vm-glow-focus: #c0a9ed50;
+  --vm-matte-ink: linear-gradient(115deg,#9b9daf 0%,#edebf2 24%,#b7a7d7 48%,#f2eff4 67%,#a4a8b4 100%);
+}
+html[data-vimo-theme="light"] {
+  --vm-glow: #63468f1f;
+  --vm-glow-focus: #63468f36;
+  --vm-matte-ink: linear-gradient(115deg,#3e344c,#625276 30%,#382b48 55%,#746482 78%,#3e344c);
+}
+.vm-grain {
+  position: fixed; inset: 0; pointer-events: none; z-index: 40;
+  opacity: var(--vm-grain-opacity); background-size: 144px 144px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='144' height='144'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.88' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.85'/%3E%3C/svg%3E");
+}
+.vm-word {
+  display: inline-block; vertical-align: bottom; overflow: hidden;
+  padding: .11em .045em; margin: -.11em -.045em;
+}
+.vm-word-ink { display: inline-block; }
+.vm-sound {
+  display: inline-flex; align-items: center; justify-content: center;
+  gap: 6px; min-width: 44px; min-height: 44px; padding: 5px 10px;
+  line-height: 1.2; font: inherit; font-size: 13px; color: inherit;
+  background: transparent; border: 1px solid currentColor; border-radius: 999px;
+  cursor: pointer; flex-shrink: 0;
+}
+.vm-sound:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+.vm-sound[aria-pressed="true"] { color: var(--home-accent, #b99aeb); }
+html[data-vimo-theme="light"] .vm-sound[aria-pressed="true"] { color: #5d427c; }
+.vimo-home .home-primary {
+  position: relative; isolation: isolate; overflow: hidden;
+  box-shadow: 0 0 30px var(--vm-glow);
+  transition: transform var(--vm-wipe) var(--vm-ease), box-shadow var(--vm-reveal) var(--vm-ease);
+}
+.vimo-home .home-primary:is(:hover,:focus-visible) {
+  box-shadow: 0 0 32px var(--vm-glow-focus);
+}
+.vimo-home .home-primary::after {
+  content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background: radial-gradient(ellipse at 50% 100%,var(--vm-glow-focus),transparent 68%);
+}
+@supports (background-clip: text) {
+  .vimo-home #home-title em {
+    background-image: var(--vm-matte-ink); background-size: 225% 100%;
+    background-position: 50% 0; background-clip: text; color: transparent;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html[data-vm-ready] .vimo-home #home-title > span,
+  html[data-vm-ready] .vimo-home .home-intro .home-lead,
+  html[data-vm-ready] .vimo-home .home-eclipse { animation: none; }
+  html[data-vm-active] [data-vm-reveal] .vm-word-ink {
+    animation: vm-rise var(--vm-reveal) var(--vm-ease) calc(var(--vm-index,0) * var(--vm-stagger)) backwards;
+  }
+  html[data-vm-ready][data-vm-active] .vimo-home .home-lead[data-vm-reveal] {
+    animation: vm-lead var(--vm-reveal) var(--vm-ease) calc(5 * var(--vm-stagger)) backwards;
+  }
+  html[data-vm-ready][data-vm-active] .vimo-home .home-eclipse[data-vm-pull] {
+    animation: vm-pull var(--vm-pull) var(--vm-ease) backwards;
+    transform-origin: 50% 52%;
+  }
+  html[data-vm-active] .home-eclipse,
+  html[data-vm-active] .home-fluted-lights,
+  html[data-vm-active] .home-intro { translate: 0 var(--vm-depth,0px); }
+  html[data-vm-active] #home-title[data-vm-reveal] em {
+    animation: vm-matte var(--vm-matte) var(--vm-ease-io) backwards;
+  }
+  html[data-vm-active] .vm-glitch {
+    animation: vm-glitch var(--vm-glitch) var(--vm-ease);
+  }
+  html[data-vm-active] .glass-traveller.vm-match {
+    animation: vm-match var(--vm-wipe) var(--vm-ease);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    html[data-vm-active] .home-primary:hover .home-icon {
+      animation: vm-glitch var(--vm-glitch) var(--vm-ease);
+    }
+  }
+  /* Decorative ticker eases; the reading-progress indicator stays proportional to scroll. */
+  .vimo-home .home-ticker-track { animation-timing-function: var(--vm-ease-io); }
+  @keyframes vm-rise {
+    0% { transform: translate3d(0,112%,0); opacity: .25; filter: blur(0); }
+    25% { filter: blur(var(--vm-blur)); }
+    65%,100% { filter: blur(0); }
+    100% { transform: translate3d(0,0,0); opacity: 1; }
+  }
+  @keyframes vm-lead {
+    from { clip-path: inset(100% 0 0); transform: translateY(9px); opacity: .35; }
+    to { clip-path: inset(0); transform: translateY(0); opacity: 1; }
+  }
+  @keyframes vm-pull {
+    from { transform: scale(1.17) translateY(7%); opacity: .65; }
+    to { transform: scale(1) translateY(0); opacity: 1; }
+  }
+  @keyframes vm-matte {
+    from { background-position: 100% 0; }
+    to { background-position: 50% 0; }
+  }
+  @keyframes vm-glitch {
+    0%,100% { translate: 0 0; filter: none; }
+    30% { translate: -1px 0; filter: drop-shadow(1px 0 #b4758b99) drop-shadow(-1px 0 #809ecb99); }
+    60% { translate: 1px 0; filter: drop-shadow(-1px 0 #b4758b77) drop-shadow(1px 0 #809ecb77); }
+  }
+  /* The actual glass selection surface keeps its identity across the tab cut. */
+  @keyframes vm-match {
+    0%,100% { opacity: 1; }
+    36% { opacity: .78; }
+  }
+}
+@media (max-width: 760px) {
+  :root { --vm-reveal: 460ms; --vm-stagger: 36ms; --vm-pull: 730ms; --vm-wipe: 280ms; --vm-blur: .8px; }
+}
+@media (prefers-reduced-motion:reduce) {
+  .vm-word { overflow: visible; }
+  .vm-word-ink,.vm-glitch,.vm-match { animation: none !important; transform: none; filter: none; }
+  .vimo-home .home-primary { transition: none; }
+}
+@media (forced-colors: active), (prefers-contrast: more) {
+  .vm-grain { display: none; }
+  .vimo-home #home-title em { background: none; color: inherit; }
+}

@@ -47,7 +47,7 @@ export function mountHomeMotion(win,doc){
  function reveal(el,delay=0,mode='full'){
   if(played.has(el))return;
   played.add(el);observer.unobserve(el);
-  if(mode==='skip'||reduced.matches||doc.hidden||el.contains(doc.activeElement)||typeof el.animate!=='function')return;
+  if(mode==='skip'||reduced.matches||doc.hidden||(doc.documentElement?.hasAttribute('data-vm-ready')&&!doc.documentElement.hasAttribute('data-vm-active'))||el.contains(doc.activeElement)||typeof el.animate!=='function')return;
   const {kind,index}=targets.get(el);
   try{
    const soft=mode==='soft';
@@ -63,7 +63,7 @@ export function mountHomeMotion(win,doc){
  },{threshold:0,rootMargin:'0px 0px 48px 0px'});
  for(const [selector,kind] of REVEALS){
   [...doc.querySelectorAll(selector)].forEach((el,index)=>{
-   if(targets.has(el))return;
+   if(targets.has(el)||el.matches?.('.section-heading,.showcase-heading,.showcase-gallery-heading')&&el.querySelector?.('[data-vm-split]'))return;
    targets.set(el,{kind,index});observer.observe(el);
   });
  }
@@ -77,6 +77,7 @@ export function mountHomeMotion(win,doc){
  doc.addEventListener('focusin',settle);
  doc.addEventListener('pointerdown',event=>{if(event.pointerType!=='touch')settle(event)},{passive:true});
  doc.addEventListener('visibilitychange',()=>{if(doc.hidden)finishAll()});
+ doc.addEventListener('vimo:motion-state',()=>{if(!doc.documentElement?.hasAttribute('data-vm-active'))finishAll()});
  reduced.addEventListener('change',()=>{if(reduced.matches){finishAll();observer.disconnect()}});
  win.addEventListener('pagehide',()=>{finishAll();observer.disconnect()});
  win.addEventListener('pageshow',e=>{if(e.persisted&&!reduced.matches)for(const el of targets.keys())if(!played.has(el))observer.observe(el)});

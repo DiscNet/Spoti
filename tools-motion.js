@@ -10,7 +10,7 @@
  const enabled=()=>root.dataset.motion==='playing'&&!document.hidden&&!reduce.matches;
  const visible=el=>el?.isConnected&&!el.closest('[hidden]')&&el.getClientRects().length>0;
  const limit=()=>compact.matches?8:15;
- function stop(el){const a=motions.get(el);if(a){motions.delete(el);a.cancel()}}
+ function stop(el){window.VimoMotion?.stopWipe(el);const a=motions.get(el);if(a){motions.delete(el);a.cancel()}}
  function animate(el,frames,opts={}){
   if(!enabled()||!visible(el)||typeof el.animate!=='function')return;
   stop(el);while(motions.size>=limit())stop(motions.keys().next().value);
@@ -57,7 +57,8 @@
     if(Math.abs(dx)+Math.abs(dy)>1&&Math.abs(dx)<240&&Math.abs(dy)<60)changes.push({el,dx,dy});
     else if(old.text!==el.textContent){const label=el.querySelector('span');if(label)changes.push({el:label,dx:0,dy:0,label:true})}
    }
-   animate(panel,[{opacity:.52,scale:'.988'},{opacity:1,scale:'1'}],{duration:270});
+   if(window.VimoMotion)window.VimoMotion.wipe(panel);
+   else animate(panel,[{opacity:.52,scale:'.988'},{opacity:1,scale:'1'}],{duration:270});
    for(const {el,dx,dy,label} of changes.slice(0,4))animate(el,label?[{opacity:.4,scale:'.93'},{opacity:1,scale:'1'}]:[{translate:dx+'px '+dy+'px'},{translate:'0 0'}],{duration:250});
   });
  }
