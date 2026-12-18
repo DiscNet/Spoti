@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {instagramUrl, normalizeInstagram, normalizeZeroTwo, resolveInstagram} from '../api/instagram.js';
+import {instagramUrl, normalizeInstagram, normalizeZeroTwo, resolveInstagram, resolveInstagramStories, instagramStoriesUsername} from '../api/instagram.js';
 import {downloadTicket, verifyTicket} from '../lib/media-download.js';
 
 const post='https://www.instagram.com/reel/CZIV8TyBbTA/';
@@ -73,4 +73,66 @@ test('signs ZeroTwo media downloads but never provider API or credential-bearing
  assert.equal(verifyTicket(new URL(uri,'https://vimobr.space').searchParams.get('ticket'),'instagram',options).stem,'insta');
  assert.equal(downloadTicket('instagram','https://zero-two-apis.store/api/instagram?url=a','video','x',options),null);
  assert.equal(downloadTicket('instagram','https://zero-two-apis.store/files/a.mp4?apikey=secret','video','x',options),null);
+});
+
+
+test('tries ZeroTwo direct downloader only after both preceding providers fail',async()=>{
+ const calls=[];
+ const fetcher=async endpoint=>{
+  const url=new URL(endpoint);calls.push(url.pathname);
+  return calls.length===3?json({status:true,resultado:{download_url:'https://zero-two-apis.store/files/story.mp4'}}):json({status:false});
+ };
+ const r=await resolveInstagram(post,{okarunKey:'one',zeroKey:'two',fetcher});
+ assert.equal(r.provider,'zero-two-dl');
+ assert.deepEqual(calls,['/api/dl/instagram','/api/instagram','/api/dl/instagram']);
+ assert.equal(r.result.items.length,1);
+});
+test('does not call backup downloader when ZeroTwo generic endpoint succeeds',async()=>{
+ const calls=[];
+ const r=await resolveInstagram(post,{zeroKey:'two',fetcher:async endpoint=>{
+  calls.push(new URL(endpoint).pathname);
+  return json({status:true,resultado:{video:source}});
+ }});
+ assert.equal(r.provider,'zero-two');
+ assert.deepEqual(calls,['/api/instagram']);
+});
+
+test('validates public Stories user names and supported story URLs',()=>{
+ assert.equal(instagramStoriesUsername('@nana.oii'),'nana.oii');
+ assert.equal(instagramStoriesUsername('https://www.instagram.com/stories/nana.oii/123456/?utm_source=test'),'nana.oii');
+ assert.equal(instagramStoriesUsername('https://www.instagram.com/nana.oii/'),'nana.oii');
+ for(const bad of ['https://evil.test/stories/name/123','../../etc','name..bad','@','private/extra','https://www.instagram.com/reel/xyz/'])assert.throws(()=>instagramStoriesUsername(bad),bad);
+});
+test('uses ZeroTwo stories route with only username and private API key',async()=>{
+ const calls=[];
+ const r=await resolveInstagramStories('nana.oii',{zeroKey:'stories-key',fetcher:async endpoint=>{
+  calls.push(new URL(endpoint));
+  return json({status:true,resultado:{stories:[
+   {type:'video',media_url:'https://cdninstagram.com/a.mp4'},
+   {type:'image',media_url:'https://cdninstagram.com/b.jpg'}
+  ]}});
+ }});
+ assert.equal(r.provider,'zero-two-stories');
+ assert.equal(r.result.title,'Stories de @nana.oii');
+ assert.deepEqual(r.result.items.map(x=>x.type),['video','image']);
+ assert.equal(calls.length,1);
+ assert.equal(calls[0].pathname,'/api/instagram/stories');
+ assert.equal(calls[0].searchParams.get('username'),'nana.oii');
+ assert.equal(calls[0].searchParams.get('apikey'),'stories-key');
+ assert.ok(r.result.items.every(x=>!x.url.includes('stories-key')));
+});
+test('does not return unusable or credential-bearing story media',async()=>{
+ const result=await resolveInstagramStories('nana.oii',{zeroKey:'key',fetcher:async()=>json({
+  status:true,resultado:{stories:[{url:'https://evil.test/bad.mp4'},{url:'https://zero-two-apis.store/api/instagram/stories?apikey=key'}]}
+ })});
+ assert.equal(result.result,null);
+});
+test('Instagram UI prepares usernames and preserves Reel URLs',async()=>{
+ const {readFileSync}=await import('node:fs');
+ const tool=readFileSync(new URL('../tools.js',import.meta.url),'utf8');
+ const html=readFileSync(new URL('../index.html',import.meta.url),'utf8');
+ assert.match(tool,/const isUsername=\/\^@\?\[A-Za-z0-9\._\]\{1,30\}\$\/\.test\(trimmed\)/);
+ assert.match(tool,/requestBody=isUsername\?\{username:/);
+ assert.match(html,/id="insta-url" type="text"/);
+ assert.match(html,/@usuário para Stories/);
 });
