@@ -82,7 +82,7 @@ test('tries ZeroTwo direct downloader only after both preceding providers fail',
   const url=new URL(endpoint);calls.push(url.pathname);
   return calls.length===3?json({status:true,resultado:{download_url:'https://zero-two-apis.store/files/story.mp4'}}):json({status:false});
  };
- const r=await resolveInstagram(post,{okarunKey:'one',zeroKey:'two',fetcher});
+ const r=await resolveInstagram(post,{okarunKey:'primary-fixture-secret',zeroKey:'backup-fixture-secret',fetcher});
  assert.equal(r.provider,'zero-two-dl');
  assert.deepEqual(calls,['/api/dl/instagram','/api/instagram','/api/dl/instagram']);
  assert.equal(r.result.items.length,1);
