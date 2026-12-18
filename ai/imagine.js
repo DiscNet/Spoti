@@ -74,9 +74,17 @@ export default async function handler(req,res){
   if(inappropriate.test(prompt))return res.status(400).json({error:'Escolha uma descrição apropriada para todas as idades.'});
   const translated=await translatePrompt(prompt);
   if(inappropriate.test(translated.prompt))return res.status(400).json({error:'Escolha uma descrição apropriada para todas as idades.'});
-  let generated,provider='midjourney',primaryError;
+  let generated,provider='nanobanana',primaryError;
   const headers={Accept:'image/png,image/jpeg,image/webp,application/octet-stream;q=0.8'};
   try{
+    const nano=new URL('https://api.okarunsystem.com.br/api/ia/nanobanana');
+    nano.searchParams.set('apikey',key);nano.searchParams.set('prompt',translated.prompt);
+    generated=await requestImage(nano,{headers,redirect:'error',signal:AbortSignal.timeout(45000)});
+  }catch(e){
+    console.warn('Okarun NanoBanana failure',{name:e?.name,status:e?.status});
+    provider='midjourney';
+  }
+  if(!generated)try{
     const endpoint=new URL('https://api.okarunsystem.com.br/api/ia/midjourney');
     endpoint.searchParams.set('apikey',key);endpoint.searchParams.set('prompt',translated.prompt);
     generated=await requestImage(endpoint,{headers,redirect:'error',signal:AbortSignal.timeout(92000)});
