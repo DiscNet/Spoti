@@ -1,6 +1,20 @@
 import {downloadTicket,requestedTicket,deliverDownload} from '../lib/media-download.js';
 import {featureAllowed} from '../server/account/admin-console.js';
 import {guardRequest} from '../lib/request-guard.js';
+export function instagramStoriesUsername(value){
+ if(typeof value!=='string'||value.length>256)throw Error('invalid username');
+ let raw=value.trim();
+ if(/^https?:\/\//i.test(raw)){
+  const u=new URL(raw);
+  if(u.protocol!=='https:'||!['www.instagram.com','instagram.com','m.instagram.com'].includes(u.hostname)||u.port||u.username||u.password)throw Error('invalid host');
+  const match=u.pathname.match(/^\/(?:stories\/)?([A-Za-z0-9._]{1,30})(?:\/\d+)?\/?$/);
+  if(!match||/^\d+$/.test(match[1]))throw Error('invalid story path');
+  raw=match[1];
+ }
+ raw=raw.replace(/^@/,'');
+ if(!/^[A-Za-z0-9._]{1,30}$/.test(raw)||raw.startsWith('.')||raw.endsWith('.')||raw.includes('..'))throw Error('invalid username');
+ return raw;
+}
 export function instagramUrl(value){
  const u=new URL(value);
  if(u.protocol!=='https:'||!['www.instagram.com','instagram.com','m.instagram.com'].includes(u.hostname)||u.username||u.password||u.port)throw Error('invalid host');
@@ -75,7 +89,7 @@ export function normalizeZeroTwo(data,key,postUrl=''){
   // Walk only fields representing download media, never captions or profile URLs.
   for(const [field,value] of Object.entries(node).slice(0,75)){
    const k=field.toLowerCase().replace(/[^a-z0-9]/g,'');
-   if(!/^(?:url|src|link|download|downloadurl|downloadlink|file|fileurl|mediaurl|videourl|imageurl|photourl|video|image|photo|videos|images|photos|mp4|hd|sd|media|medias|midias|items|files|urls|links|resources|carousel|slides|result|resultado|data|response)$/.test(k))continue;
+   if(!/^(?:url|src|link|download|downloadurl|downloadlink|file|fileurl|mediaurl|videourl|imageurl|photourl|storyurl|storyvideo|storyimage|video|image|photo|videos|images|photos|mp4|hd|sd|media|medias|midias|items|files|urls|links|resources|carousel|slides|stories|story|storyitems|result|resultado|data|response)$/.test(k))continue;
    const fieldKind=/^(?:video|videos|videourl|mp4|hd|sd)$/.test(k)?'video':
      /^(?:image|images|imageurl|photo|photos|photourl)$/.test(k)?'image':kind;
    if(typeof value==='string')add(value,fieldKind,thumbnail);
@@ -105,7 +119,10 @@ async function limitedJson(response){
 export async function resolveInstagram(url,{okarunKey,zeroKey,fetcher=fetch}={}){
  const providers=[
   ...(okarunKey?[{name:'okarun',key:okarunKey,endpoint:'https://api.okarunsystem.com.br/api/dl/instagram',timeout:65000}]:[]),
-  ...(zeroKey?[{name:'zero-two',key:zeroKey,endpoint:'https://zero-two-apis.store/api/instagram',timeout:40000}]:[])
+  ...(zeroKey?[
+   {name:'zero-two',key:zeroKey,endpoint:'https://zero-two-apis.store/api/instagram',timeout:25000},
+   {name:'zero-two-dl',key:zeroKey,endpoint:'https://zero-two-apis.store/api/dl/instagram',timeout:30000}
+  ]:[])
  ];
  let rateLimited=false;
  for(const provider of providers){
@@ -131,6 +148,29 @@ export async function resolveInstagram(url,{okarunKey,zeroKey,fetcher=fetch}={})
  return {result:null,rateLimited};
 }
 
+export async function resolveInstagramStories(username,{zeroKey,fetcher=fetch}={}){
+ if(!zeroKey)return {result:null,rateLimited:false};
+ const endpoint=new URL('https://zero-two-apis.store/api/instagram/stories');
+ endpoint.searchParams.set('username',instagramStoriesUsername(username));
+ endpoint.searchParams.set('apikey',zeroKey);
+ try{
+  const response=await fetcher(endpoint,{redirect:'error',signal:AbortSignal.timeout(35000),headers:{Accept:'application/json'}});
+  if(!response.ok){
+   const status=response.status;
+   await response.body?.cancel().catch(()=>{});
+   console.warn('ZeroTwo Instagram stories HTTP failure',{status});
+   return {result:null,rateLimited:status===429};
+  }
+  const data=await limitedJson(response);
+  const result=normalizeZeroTwo(data,zeroKey);
+  if(!result)return {result:null,rateLimited:false};
+  return {result:{...result,title:'Stories de @'+username},provider:'zero-two-stories',rateLimited:false};
+ }catch(error){
+  console.warn('ZeroTwo Instagram stories unavailable',{name:error?.name||'Error'});
+  return {result:null,rateLimited:false};
+ }
+}
+
 export default async function handler(req,res){
  if(!await featureAllowed(req,res,'instagram'))return;
  if(requestedTicket(req)!==null)return deliverDownload(req,res,'instagram');
@@ -140,16 +180,24 @@ export default async function handler(req,res){
  if(req.headers['sec-fetch-site']==='cross-site')return res.status(403).json({error:'Origem não permitida.'});
  const okarunKey=process.env.OKARUN_API_KEY?.trim(),zeroKey=process.env.ZERO_TWO_API_KEY?.trim();
  if(!okarunKey&&!zeroKey)return res.status(503).json({error:'Serviço Instagram não configurado.'});
- let url;
+ let url,username,stories=false;
  try{
   const body=typeof req.body==='string'?JSON.parse(req.body):req.body;
-  url=instagramUrl(body?.url);
-  const share=new URL(body.url).searchParams.get('lqvp');
-  if(share&&/^[a-zA-Z0-9_-]{1,128}$/.test(share))url+='?lqvp='+encodeURIComponent(share);
- }catch{return res.status(400).json({error:'Informe um link válido de uma publicação ou Reel público do Instagram.'})}
- const {result,provider,rateLimited}=await resolveInstagram(url,{okarunKey,zeroKey});
+  stories=typeof body?.username==='string'||(typeof body?.url==='string'&&/^https:\/\/(?:www\.|m\.)?instagram\.com\/stories\//i.test(body.url));
+  if(stories){
+   username=instagramStoriesUsername(body.username??body.url);
+  }else{
+   url=instagramUrl(body?.url);
+   const share=new URL(body.url).searchParams.get('lqvp');
+   if(share&&/^[a-zA-Z0-9_-]{1,128}$/.test(share))url+='?lqvp='+encodeURIComponent(share);
+  }
+ }catch{return res.status(400).json({error:'Informe um link válido de uma publicação, Reel ou usuário público do Instagram.'})}
+ if(stories&&!zeroKey)return res.status(503).json({error:'Serviço de Stories não configurado.'});
+ const {result,provider,rateLimited}=stories
+  ?await resolveInstagramStories(username,{zeroKey})
+  :await resolveInstagram(url,{okarunKey,zeroKey});
  if(!result)return res.status(rateLimited?429:502).json({
-  error:rateLimited?'Os provedores estão temporariamente indisponíveis. Tente novamente.':'Não foi possível preparar fotos ou vídeos deste link.'
+  error:rateLimited?'Os provedores estão temporariamente indisponíveis. Tente novamente.':stories?'Não foi possível obter Stories públicos deste perfil.':'Não foi possível preparar fotos ou vídeos deste link.'
  });
  return res.json({...result,source:provider,
   items:result.items.map(item=>({...item,
