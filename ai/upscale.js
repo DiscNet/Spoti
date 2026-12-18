@@ -65,7 +65,7 @@ export default async function handler(req,res){
       if(url.includes(key)||url.includes(encodeURIComponent(key)))return res.status(400).json({error:'Endereço inválido.'});
     }
     const processImage=async url=>{
-    const endpoint=new URL('https://api.okarunsystem.com.br/api/ia/unblur');
+    const endpoint=new URL('https://api.okarunsystem.com.br/api/ia/tohd');
     endpoint.searchParams.set('apikey',key);endpoint.searchParams.set('url',url);endpoint.searchParams.set('scale',String(scale));
     const r=await fetch(endpoint,{redirect:'error',signal:AbortSignal.timeout(90000),headers:{Accept:'image/png,image/jpeg,image/webp,application/json,application/octet-stream;q=0.8'}});
     if(!r.ok){const code=r.status;await r.body?.cancel();console.warn('Okarun upscale upstream',{status:code});return {status:code===429?429:502,json:{error:code===429?'Limite de processamento atingido.': 'O serviço não conseguiu ampliar esta imagem.',upstreamStatus:code}}}
