@@ -96,7 +96,7 @@ export function normalizeZeroTwo(data,key,postUrl=''){
    else walk(value,fieldKind,depth+1);
   }
  };
- walk(data.resultado??data.result??data.data??data);
+ walk(data.resultados??data.resultado??data.result??data.data??data);
  if(!items.length)return null;
  const video=items.find(i=>i.type==='video')?.url;
  return {title:items.length>1?'Carrossel do Instagram':video?'Vídeo do Instagram':'Imagem do Instagram',
@@ -117,13 +117,13 @@ async function limitedJson(response){
 // Primary service first; use ZeroTwo only for upstream errors, timeouts or
 // responses without usable photos/videos. Neither provider key reaches the client.
 export async function resolveInstagram(url,{okarunKey,zeroKey,fetcher=fetch}={}){
- const providers=[
-  ...(okarunKey?[{name:'okarun',key:okarunKey,endpoint:'https://api.okarunsystem.com.br/api/dl/instagram',timeout:45000}]:[]),
-  ...(zeroKey?[
-   {name:'zero-two',key:zeroKey,endpoint:'https://zero-two-apis.store/api/instagram',timeout:20000},
-   {name:'zero-two-dl',key:zeroKey,endpoint:'https://zero-two-apis.store/api/dl/instagram',timeout:25000}
-  ]:[])
- ];
+ const videoPost=/\/reel\/|\/tv\//.test(new URL(url).pathname);
+ const okarun=okarunKey?{name:'okarun',key:okarunKey,endpoint:'https://api.okarunsystem.com.br/api/dl/instagram',timeout:45000}:null;
+ const zero=zeroKey?{name:'zero-two',key:zeroKey,endpoint:'https://zero-two-apis.store/api/instagram',timeout:20000}:null;
+ const zeroDl=zeroKey?{name:'zero-two-dl',key:zeroKey,endpoint:'https://zero-two-apis.store/api/dl/instagram',timeout:25000}:null;
+ // Prefer ZeroTwo for Reels to retain the provider's audio-bearing MP4.
+ // For photo posts retain Okarun first. All providers remain fallbacks.
+ const providers=(videoPost?[zero,okarun,zeroDl]:[okarun,zero,zeroDl]).filter(Boolean);
  let rateLimited=false;
  for(const provider of providers){
   try{
