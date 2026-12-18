@@ -5,7 +5,7 @@ export function instagramStoriesUsername(value){
  if(typeof value!=='string'||value.length>256)throw Error('invalid username');
  let raw=value.trim();
  if(/^https?:\/\//i.test(raw)){
-  const u=new URL(raw);
+  const u=new URL(raw,'https://api.okarunsystem.com.br');
   if(u.protocol!=='https:'||!['www.instagram.com','instagram.com','m.instagram.com'].includes(u.hostname)||u.port||u.username||u.password)throw Error('invalid host');
   const match=u.pathname.match(/^\/(?:stories\/)?([A-Za-z0-9._]{1,30})(?:\/\d+)?\/?$/);
   if(!match||/^\d+$/.test(match[1]))throw Error('invalid story path');
@@ -168,6 +168,7 @@ export async function resolveInstagram(url,{okarunKey,zeroKey,fetcher=fetch}={})
    try{
     const endpoint=new URL(provider.endpoint);
     endpoint.searchParams.set('url',candidate);
+    if(provider.name==='okarun')endpoint.searchParams.set('type','all');
     endpoint.searchParams.set('apikey',provider.key);
     const response=await fetcher(endpoint,{redirect:'error',signal:AbortSignal.timeout(videoPost?15000:provider.timeout),headers:{Accept:'application/json'}});
     if(!response.ok){
@@ -176,7 +177,7 @@ export async function resolveInstagram(url,{okarunKey,zeroKey,fetcher=fetch}={})
      await response.body?.cancel().catch(()=>{});
      console.warn('Instagram provider HTTP failure',{provider:provider.name,status:response.status,attempt:index+1});
      // A definitive rate limit is not resolved by varying URL parameters.
-     if(response.status===429)break;
+     if(response.status===429)return {result:null,rateLimited,upstreamStatus};
      continue;
     }
     const data=await limitedJson(response);
@@ -195,7 +196,14 @@ export async function resolveInstagram(url,{okarunKey,zeroKey,fetcher=fetch}={})
  return {result:null,rateLimited,upstreamStatus};
 }
 
-export async function resolveInstagramStories(username,{zeroKey,fetcher=fetch}={}){
+export async function resolveInstagramStories(username,{okarunKey,zeroKey,fetcher=fetch}={}){
+ if(okarunKey){
+  try{const u=new URL('https://api.okarunsystem.com.br/api/instagram/stories');u.searchParams.set('username',instagramStoriesUsername(username));u.searchParams.set('apikey',okarunKey);
+   const r=await fetcher(u,{redirect:'error',signal:AbortSignal.timeout(30000),headers:{Accept:'application/json'}});
+   if(r.ok){const d=await limitedJson(r);const result=normalizeInstagram(d,okarunKey)||normalizeZeroTwo(d,okarunKey);if(result)return {result:{...result,title:'Stories de @'+username},provider:'okarun-stories',rateLimited:false};}
+   else{await r.body?.cancel().catch(()=>{});if([401,403,429].includes(r.status))return {result:null,rateLimited:r.status===429,upstreamStatus:r.status};}
+  }catch{}
+ }
  if(!zeroKey)return {result:null,rateLimited:false};
  const endpoint=new URL('https://zero-two-apis.store/api/instagram/stories');
  endpoint.searchParams.set('username',instagramStoriesUsername(username));
@@ -237,12 +245,12 @@ export default async function handler(req,res){
    url=instagramRequestURL(body?.url);
   }
  }catch{return res.status(400).json({error:'Informe um link válido de uma publicação, Reel ou usuário público do Instagram.'})}
- if(stories&&!zeroKey)return res.status(503).json({error:'Serviço de Stories não configurado.'});
+ if(stories&&!okarunKey&&!zeroKey)return res.status(503).json({error:'Serviço de Stories não configurado.'});
  if(!stories&&/\/(?:reel|tv)\//.test(new URL(url).pathname)&&!okarunKey&&!zeroKey){
   return res.status(503).json({error:'Download de Reels não configurado.'});
  }
  const {result,provider,rateLimited,upstreamStatus}=stories
-  ?await resolveInstagramStories(username,{zeroKey})
+  ?await resolveInstagramStories(username,{okarunKey,zeroKey})
   :await resolveInstagram(url,{okarunKey,zeroKey});
  if(!result)return res.status(rateLimited?429:502).json({
   error:rateLimited?'O serviço de Instagram limitou as requisições. Tente novamente mais tarde.':stories?'Não foi possível obter Stories públicos deste perfil.':/\/(?:reel|tv)\//.test(new URL(url).pathname)?'A Okarun e o provedor alternativo não disponibilizaram este Reel'+(upstreamStatus?' (último status HTTP '+upstreamStatus+')':'')+'.':'Não foi possível preparar fotos ou vídeos deste link.'

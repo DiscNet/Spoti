@@ -134,7 +134,51 @@ function mountSpotifyConsole(action){
  form.addEventListener('input',sync);docsSessionListeners.add(sync);
  copy.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(endpoint(!docsSession).href);status.textContent='Copiado.';}catch{status.textContent='Não foi possível copiar.';}});
  form.addEventListener('submit',async e=>{e.preventDefault();if(running||!valid()||(!docsSession&&!validKey()))return;running=true;player.pause();player.removeAttribute('src');player.load();audioBox.hidden=true;sync();status.textContent='Consultando…';result.textContent='';http.textContent='…';
- try{const opts={cache:'no-store',redirect:'error',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(action==='play'?120000:55000)};let r;if(docsSession){const session=await checkDocsSession();if(!session)throw Error('Sessão indisponível.');const run=token=>fetch(path,{...opts,method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({[param]:input.value.trim()})});r=await run(session.token);if(r.status===401){const fresh=await checkDocsSession({force:true});if(fresh)r=await run(fresh.token);}}else r=await fetch(endpoint(true),opts);http.textContent='HTTP '+r.status;const data=await r.json().catch(()=>({error:'Resposta não JSON (HTTP '+r.status+').'}));result.textContent=JSON.stringify(data,null,2);status.textContent=r.ok?'Requisição concluída.':(data.error||'Falha na requisição.');status.dataset.error=String(!r.ok);audioBox.hidden=true;if(r.ok&&action==='play'){try{showAudio(data.audio);status.textContent='Arquivo disponível por 5 minutos.';}catch(error){status.textContent='JSON recebido. '+error.message;status.dataset.error='true';}}if(docsSession&&[401,403].includes(r.status))setDocsSession(null,'Acesso da equipe não confirmado. Use uma API Key.');}catch{status.textContent='Não foi possível concluir a requisição.';}finally{running=false;sync();}});
+ try{const opts={cache:'no-store',redirect:'error',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(action==='search'?55000:120000)};let r;if(docsSession){const session=await checkDocsSession();if(!session)throw Error('Sessão indisponível.');const run=token=>fetch(path,{...opts,method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({[param]:input.value.trim()})});r=await run(session.token);if(r.status===401){const fresh=await checkDocsSession({force:true});if(fresh)r=await run(fresh.token);}}else r=await fetch(endpoint(true),opts);http.textContent='HTTP '+r.status;const data=await r.json().catch(()=>({error:'Resposta não JSON (HTTP '+r.status+').'}));result.textContent=JSON.stringify(data,null,2);status.textContent=r.ok?'Requisição concluída.':(data.error||'Falha na requisição.');status.dataset.error=String(!r.ok);audioBox.hidden=true;if(r.ok&&['dl','play'].includes(action)){try{showAudio(data.audio);status.textContent='Arquivo disponível por 5 minutos.';}catch(error){status.textContent='JSON recebido. '+error.message;status.dataset.error='true';}}if(docsSession&&[401,403].includes(r.status))setDocsSession(null,'Acesso da equipe não confirmado. Use uma API Key.');}catch{status.textContent='Não foi possível concluir a requisição.';}finally{running=false;sync();}});
  window.addEventListener('pagehide',()=>{key.value='';sync();});sync();
 }
 ['search','dl','play'].forEach(mountSpotifyConsole);
+
+function mountDownloadConsole(route){
+ const p=route.id,$=s=>document.getElementById(p+'-'+s),form=$('form'),path=route.dataset.downloadPath,param=route.dataset.downloadParam;
+ if(!form)return;
+ const input=$('input'),key=$('key'),url=$('url'),status=$('status'),result=$('result'),http=$('http'),links=$('links'),copy=$('copy'),submit=form.querySelector('[type=submit]');
+ let running=false,blobUrl=null;
+ const valid=()=>input.validity.valid&&input.value.trim().length>=2;
+ const validKey=()=>/^vimo_[a-f0-9]{64}$/.test(key.value.trim());
+ function endpoint(secret=false){const u=new URL(path,location.origin);u.searchParams.set(param,input.value.trim());u.searchParams.set('apikey',secret?key.value.trim():'SUA_API_KEY');return u;}
+ function sync(){const staff=Boolean(docsSession);key.disabled=staff;key.required=!staff;key.closest('.docs-key-group').hidden=staff;if(staff)key.value='';url.value=endpoint().href;submit.disabled=running||!valid()||(!staff&&!validKey());copy.disabled=!valid()||(!staff&&!validKey());copy.textContent=staff?'Copiar URL (modelo)':'Copiar URL';}
+ function clear(){links.replaceChildren();if(blobUrl){URL.revokeObjectURL(blobUrl);blobUrl=null;}}
+ function addLink(href,label,filename){const a=document.createElement('a');a.className='docs-download';a.href=href;a.textContent=label;if(filename)a.download=filename;links.append(a);}
+ form.addEventListener('input',sync);docsSessionListeners.add(sync);
+ copy.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(endpoint(!docsSession).href);status.textContent='Copiado.'}catch{status.textContent='Não foi possível copiar.'}});
+ form.addEventListener('submit',async e=>{
+  e.preventDefault();if(running||!valid()||(!docsSession&&!validKey()))return;
+  running=true;sync();clear();status.textContent='Consultando…';status.dataset.error='false';http.textContent='…';result.textContent='';
+  try{
+   const opts={cache:'no-store',redirect:'error',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(115000)};
+   let r;
+   if(docsSession){
+    const session=await checkDocsSession();if(!session)throw Error('Sessão indisponível.');
+    const run=token=>fetch(path,{...opts,method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({[param]:input.value.trim()})});
+    r=await run(session.token);if(r.status===401){const fresh=await checkDocsSession({force:true});if(fresh)r=await run(fresh.token);}
+   }else r=await fetch(endpoint(true),opts);
+   http.textContent='HTTP '+r.status;
+   const type=(r.headers.get('content-type')||'').split(';')[0];
+   if(r.ok&&/^(video|audio|image)\//.test(type)){
+    const blob=await r.blob();blobUrl=URL.createObjectURL(blob);const filename=r.headers.get('content-disposition')?.match(/filename="([\w.-]+)"/)?.[1]||'vimobr-media';
+    addLink(blobUrl,'Baixar arquivo',filename);result.textContent=JSON.stringify({type,bytes:blob.size},null,2);status.textContent='Arquivo disponível.';
+   }else{
+    const data=await r.json().catch(()=>({error:'Resposta inválida.'}));result.textContent=JSON.stringify(data,null,2);
+    status.textContent=r.ok?'Requisição concluída.':data.error||'Falha na requisição.';status.dataset.error=String(!r.ok);
+    if(r.ok)for(const [i,item] of (Array.isArray(data.items)?data.items:[]).entries()){
+     try{const u=new URL(item.download);if(u.origin==='https://www.vimobr.space'&&u.pathname==='/api/download'&&u.searchParams.has('ticket'))addLink(u.href,'Baixar '+(item.type||'arquivo')+' '+(i+1));}catch{}
+    }
+   }
+   if(docsSession&&[401,403].includes(r.status))setDocsSession(null,'Acesso da equipe não confirmado. Use uma API Key.');
+  }catch{status.textContent='Não foi possível concluir a requisição.';status.dataset.error='true';}
+  finally{running=false;sync();}
+ });
+ window.addEventListener('pagehide',()=>{key.value='';clear();sync()});sync();
+}
+document.querySelectorAll('[data-download-path]').forEach(mountDownloadConsole);

@@ -34,6 +34,9 @@
     "api/brat.js": {
       "maxDuration": 30,
       "includeFiles": "node_modules/{@expo-google-fonts/roboto/400Regular/Roboto_400Regular.ttf,@expo-google-fonts/roboto/700Bold/Roboto_700Bold.ttf,emoji-datasource-apple/img/apple/64/*.png,emoji-datasource-apple/package.json}"
+    },
+    "api/download.js": {
+      "maxDuration": 120
     }
   },
   "headers": [
@@ -353,6 +356,50 @@
     }
   ],
   "rewrites": [
+    {
+      "source": "/api/download/instagram",
+      "destination": "/api/download?action=instagram"
+    },
+    {
+      "source": "/api/download/tiktok",
+      "destination": "/api/download?action=tiktok"
+    },
+    {
+      "source": "/api/download/youtube/video",
+      "destination": "/api/download?action=youtube-video"
+    },
+    {
+      "source": "/api/download/youtube/audio",
+      "destination": "/api/download?action=youtube-audio"
+    },
+    {
+      "source": "/api/download/facebook",
+      "destination": "/api/download?action=facebook"
+    },
+    {
+      "source": "/api/download/twitter",
+      "destination": "/api/download?action=twitter"
+    },
+    {
+      "source": "/api/download/kwai",
+      "destination": "/api/download?action=kwai"
+    },
+    {
+      "source": "/api/download/soundcloud",
+      "destination": "/api/download?action=soundcloud"
+    },
+    {
+      "source": "/api/download/pinterest",
+      "destination": "/api/download?action=pinterest"
+    },
+    {
+      "source": "/api/download/youtube/search",
+      "destination": "/api/download?action=youtube-search"
+    },
+    {
+      "source": "/api/download/tiktok/search",
+      "destination": "/api/download?action=tiktok-search"
+    },
     {
       "source": "/api/spotify/search",
       "destination": "/api/spotify?action=search"

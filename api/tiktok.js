@@ -10,13 +10,14 @@ export function tiktokUrl(raw){
  if(short?!/^\/[A-Za-z0-9_-]{3,80}\/?$/.test(u.pathname):!/^\/(?:@[A-Za-z0-9._-]+\/(?:video|photo)\/\d{5,25}|t\/[A-Za-z0-9_-]{3,80})\/?$/.test(u.pathname))throw Error('invalid');
  u.search='';u.hash='';return u.href;
 }
-export function tiktokDownloadEndpoint(raw,key,mode='media'){
+export function tiktokDownloadEndpoint(raw,key,mode='media',version='v4'){
  const url=tiktokUrl(raw);
  if(!['media','audio'].includes(mode)||typeof key!=='string'||!key.trim())throw Error('invalid');
- const endpoint=new URL('/api/download/tiktok/v2',ORIGIN);
+ if(!['v4','v2'].includes(version))throw Error('invalid');
+ const endpoint=new URL('/api/download/tiktok/'+version,ORIGIN);
  endpoint.searchParams.set('url',url);
  endpoint.searchParams.set('apikey',key);
- if(mode==='audio')endpoint.searchParams.set('type','audio');
+ if(mode==='audio'&&version==='v2')endpoint.searchParams.set('type','audio');
  return endpoint;
 }
 function mediaURL(raw,key){
@@ -56,7 +57,7 @@ export function normalizeTikTok(data,key='',requested='media'){
    else if(/^(?:audio|audios|audiourl|urlaudio|urlaudiomp3|music|musicurl|sound|mp3|downloadmusic|downloadaudio)$/.test(k))walk(v,'audio',depth+1);
    else if(/^(?:images|image|imagem|imageurl|photos|fotos|slides|slideshow|imageurls|photoimages)$/.test(k))walk(v,'image',depth+1);
    else if(/^(?:url|link|src|download|downloadurl|downloadlink|file|fileurl|mediaurl|path)$/.test(k))walk(v,local,depth+1);
-   else if(/^(?:result|resultado|data|results|media|midias|items|files|downloads|response|urls|links|attachments|formats)$/.test(k))walk(v,local,depth+1);
+   else if(/^(?:result|resultado|data|results|media|medias|midias|items|files|downloads|response|urls|links|attachments|formats)$/.test(k))walk(v,local,depth+1);
   }
  }
  walk(data);
@@ -76,8 +77,9 @@ export default async function handler(req,res){
  const key=process.env.OKARUN_API_KEY?.trim();if(!key)return res.status(503).json({error:'TikTok não configurado.'});
  let url,mode;try{const body=typeof req.body==='string'?JSON.parse(req.body):req.body;url=tiktokUrl(body?.url);mode=body?.type??'media';if(!['media','audio'].includes(mode))throw Error()}catch{return res.status(400).json({error:'Informe um link válido de publicação do TikTok.'})}
  try{
-  const endpoint=tiktokDownloadEndpoint(url,key,mode);
-  const r=await fetch(endpoint,{headers:{Accept:'application/json'},redirect:'error',signal:AbortSignal.timeout(100000)});
+  const options={headers:{Accept:'application/json'},redirect:'error'};
+  let r=await fetch(tiktokDownloadEndpoint(url,key,mode),{...options,signal:AbortSignal.timeout(50000)});
+  if(r.status===404||r.status>=500){await r.body?.cancel();r=await fetch(tiktokDownloadEndpoint(url,key,mode,'v2'),{...options,signal:AbortSignal.timeout(50000)});}
   if(!r.ok){const code=r.status;await r.body?.cancel();console.warn('Okarun TikTok upstream',{status:code});return res.status(code===429?429:502).json({error:code===429?'Limite de requisições atingido.':'O serviço não conseguiu preparar a mídia.',upstreamStatus:code})}
   const reader=r.body?.getReader();if(!reader)throw Error('EMPTY');const parts=[];let size=0;
   try{for(;;){const {done,value}=await reader.read();if(done)break;size+=value.byteLength;if(size>2000000){await reader.cancel();throw Error('TOO_LARGE')}parts.push(Buffer.from(value))}}finally{reader.releaseLock()}

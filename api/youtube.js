@@ -24,7 +24,7 @@ function publicV4(address){
 async function mediaURL(raw,key){
  if(typeof raw!=='string'||raw.length>10000||raw.includes(key)||raw.includes(encodeURIComponent(key)))return null;
  try{
-  const u=new URL(raw),host=u.hostname.toLowerCase().replace(/\.$/,'');
+  const u=new URL(raw,'https://api.okarunsystem.com.br'),host=u.hostname.toLowerCase().replace(/\.$/,'');
   if(u.protocol!=='https:'||u.username||u.password||u.port||isIP(host)||!host.includes('.')||/(?:^|\.)(?:youtube\.com|youtu\.be|localhost|local|internal|test|invalid|onion)$/.test(host)||host==='api.okarunsystem.com.br'&&u.pathname.startsWith('/api/'))return null;
   if([...u.searchParams.keys()].some(k=>/^(?:apikey|api_key|access_token)$/i.test(k)))return null;
   const ips=await lookup(host,{all:true,family:4});if(!ips.length||ips.some(x=>!publicV4(x.address)))return null;
@@ -37,11 +37,11 @@ export async function normalizeYouTube(data,key,validate=mediaURL){
  const videoKeys=/^(?:video|videos|videourl|urlvideo|urlvideomp4|videolink|videodownload|downloadvideo|mp4|videoformats|videoformatsurl)$/i;
  const audioKeys=/^(?:audio|audios|audiourl|urlaudio|urlaudiomp3|audiolink|audiodownload|downloadaudio|mp3|m4a|wav)$/i;
  const neutral=/^(?:url|link|src|download|downloadurl|downloadlink|file|fileurl|mediaurl|urlalternativa)$/i;
- const containers=/^(?:data|result|resultado|results|media|midias|items|downloads|formats|response|urls|links|video_data|attachments)$/i;
+ const containers=/^(?:data|result|resultado|results|media|medias|midias|items|downloads|formats|response|urls|links|video_data|attachments)$/i;
  function walk(v,depth=0,kind=null){
   if(depth>6||++seen>180||v==null)return;
   if(typeof v==='string'){
-   if(!/^https:\/\//i.test(v))return;
+   if(!/^https:\/\//i.test(v)&&!/^\/(?!\/)/.test(v))return;
    const detected=/\.(?:mp4)(?:[?#]|$)/i.test(v)?'video':/\.(?:mp3|m4a|wav|aac|ogg|opus)(?:[?#]|$)/i.test(v)?'audio':null;
    const k=detected||kind;
    if(k&&candidates[k].length<12)candidates[k].push(v);return;
@@ -81,7 +81,9 @@ export default async function handler(req,res){
  let url;try{const body=typeof req.body==='string'?JSON.parse(req.body):req.body;url=youtubeUrl(body?.url)}catch{return res.status(400).json({error:'Informe um link válido de vídeo ou Shorts do YouTube.'})}
  try{
   const endpoint=new URL('https://api.okarunsystem.com.br/api/dl/ytvideo4');endpoint.searchParams.set('apikey',key);endpoint.searchParams.set('url',url);
-  const r=await fetch(endpoint,{redirect:'error',signal:AbortSignal.timeout(105000),headers:{Accept:'application/json,video/mp4;q=0.9,application/octet-stream;q=0.8'}});
+  const options={redirect:'error',headers:{Accept:'application/json,video/mp4;q=0.9,application/octet-stream;q=0.8'}};
+  let r=await fetch(endpoint,{...options,signal:AbortSignal.timeout(50000)});
+  if(r.status===404||r.status>=500){await r.body?.cancel();endpoint.pathname='/api/dl/ytvideo';r=await fetch(endpoint,{...options,signal:AbortSignal.timeout(50000)});}
   if(!r.ok){const status=r.status;await r.body?.cancel();console.warn('Okarun YouTube upstream',{status});return res.status(status===429?429:502).json({error:status===429?'Limite de requisições atingido.':'A Okarun não conseguiu preparar o vídeo.',upstreamStatus:status})}
   const type=(r.headers.get('content-type')||'').split(';')[0].trim().toLowerCase();
   if(type==='video/mp4')return await streamVideo(r,res,'spoti-youtube.mp4');

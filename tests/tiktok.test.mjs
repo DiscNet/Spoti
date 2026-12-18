@@ -9,15 +9,16 @@ test('normalizes video, audio and slides from hypothetical response',()=>{
 test('rejects secret-bearing and off-domain URLs',()=>{assert.equal(normalizeTikTok({video:'https://example.com/a.mp4'},'secret'),null);assert.equal(normalizeTikTok({video:'/file.mp4?apikey=secret'},'secret'),null);});
 test('handles generic audio result',()=>{assert.equal(normalizeTikTok({data:{url:'/temp/audio'}},'secret','audio').audio,'https://api.okarunsystem.com.br/temp/audio')});
 
-test('uses documented Okarun TikTok V2 GET endpoint for media and optional audio',()=>{
+test('uses documented Okarun TikTok V4 GET endpoint and explicit V2 fallback',()=>{
  const post='https://www.tiktok.com/@example/video/1234567890123456789';
  const video=tiktokDownloadEndpoint(post,'fixture-key');
  assert.equal(video.origin,'https://api.okarunsystem.com.br');
- assert.equal(video.pathname,'/api/download/tiktok/v2');
+ assert.equal(video.pathname,'/api/download/tiktok/v4');
  assert.equal(video.searchParams.get('url'),post);
  assert.equal(video.searchParams.get('apikey'),'fixture-key');
  assert.equal(video.searchParams.has('type'),false);
- assert.equal(tiktokDownloadEndpoint(post,'fixture-key','audio').searchParams.get('type'),'audio');
+ assert.equal(tiktokDownloadEndpoint(post,'fixture-key','audio').searchParams.get('type'),null);
+ assert.equal(tiktokDownloadEndpoint(post,'fixture-key','audio','v2').searchParams.get('type'),'audio');
  assert.throws(()=>tiktokDownloadEndpoint(post,'fixture-key','unknown'));
 });
 test('normalizes V2 Portuguese metadata and temporary media without confusing source URL or thumbnail with file',()=>{

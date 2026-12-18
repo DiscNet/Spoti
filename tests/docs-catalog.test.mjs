@@ -9,7 +9,7 @@ const js=read('docs.js');
 const matches=[...html.matchAll(/<details class="docs-route" id="([^"]+)" data-route="([^"]+)"/g)];
 
 test('catalogue markup is coherent and all JSON consoles share accessible output',()=>{
- assert.equal(matches.length,7);
+ assert.equal(matches.length,18);
  assert.match(html,new RegExp('id="docs-route-count">'+matches.length+' rotas disponíveis'));
  const ids=[...html.matchAll(/\bid="([^"]+)"/g)].map(m=>m[1]);
  assert.equal(new Set(ids).size,ids.length);
@@ -25,7 +25,7 @@ test('catalogue filters multiple words and accents, counts visible routes and re
  const search={value:'',addEventListener:(event,fn)=>handlers[event]=fn};
  const counter={textContent:''},empty={hidden:true};
  const routes=matches.map(([,id,data])=>({id,dataset:{route:data},hidden:false,open:false,querySelector:()=>({textContent:id}),addEventListener(){}}));
- const categories=[routes.slice(0,3),routes.slice(3)].map(items=>{
+ const categories=[routes.slice(0,14),routes.slice(14)].map(items=>{
   const number={textContent:''};
   return {hidden:false,number,querySelectorAll:()=>items,querySelector:()=>number};
  });
@@ -34,7 +34,7 @@ test('catalogue filters multiple words and accents, counts visible routes and re
  const location={hash:''};
  const block=js.slice(js.indexOf('const catalog='),js.indexOf('function mountSpotifyConsole'));
  runInNewContext(block,{document:{getElementById:id=>nodes[id]},window:{addEventListener:(event,fn)=>handlers[event]=fn},location});
- assert.equal(counter.textContent,'7 rotas disponíveis');
+ assert.equal(counter.textContent,'18 rotas disponíveis');
  search.value='animacao brat';handlers.input();
  assert.deepEqual(routes.filter(route=>!route.hidden).map(route=>route.id),['brat-gif']);
  assert.equal(counter.textContent,'1 rota disponível');
@@ -42,5 +42,5 @@ test('catalogue filters multiple words and accents, counts visible routes and re
  search.value='sem correspondência';handlers.input();assert.equal(empty.hidden,false);
  location.hash='#welcome';handlers.hashchange();
  assert.equal(search.value,'');assert.equal(routes.find(route=>route.id==='welcome').open,true);
- assert.equal(counter.textContent,'7 rotas disponíveis');
+ assert.equal(counter.textContent,'18 rotas disponíveis');
 });
