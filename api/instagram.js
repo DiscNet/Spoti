@@ -96,6 +96,17 @@ export function normalizeZeroTwo(data,key,postUrl=''){
    else walk(value,fieldKind,depth+1);
   }
  };
+ // The documented ZeroTwo response places the audio-capable Reel at
+ // resultados.data.video. Prefer this exact media, not thumbnails or generic links.
+ const documented=data.resultados?.data;
+ if(defaultType==='video'&&documented&&typeof documented==='object'){
+  const preferred=mediaURL(documented.video,key);
+  if(preferred){
+   return {title:'Vídeo do Instagram',items:[{type:'video',url:preferred,alternative:null,
+    thumbnail:Array.isArray(documented.thumb)?mediaURL(documented.thumb[0],key):null,
+    name:'instagram-1.mp4'}],total:1,expiresIn:null,video:preferred};
+  }
+ }
  walk(data.resultados??data.resultado??data.result??data.data??data);
  if(!items.length)return null;
  const video=items.find(i=>i.type==='video')?.url;
@@ -123,7 +134,9 @@ export async function resolveInstagram(url,{okarunKey,zeroKey,fetcher=fetch}={})
  const zeroDl=zeroKey?{name:'zero-two-dl',key:zeroKey,endpoint:'https://zero-two-apis.store/api/dl/instagram',timeout:25000}:null;
  // Prefer ZeroTwo for Reels to retain the provider's audio-bearing MP4.
  // For photo posts retain Okarun first. All providers remain fallbacks.
- const providers=(videoPost?[zero,okarun,zeroDl]:[okarun,zero,zeroDl]).filter(Boolean);
+ // Reels must not silently switch to a known video-only source.
+ // Keep other providers as fallbacks for photo posts and Stories only.
+ const providers=(videoPost?[zero]:[okarun,zero,zeroDl]).filter(Boolean);
  let rateLimited=false;
  for(const provider of providers){
   try{
@@ -139,7 +152,10 @@ export async function resolveInstagram(url,{okarunKey,zeroKey,fetcher=fetch}={})
    }
    const data=await limitedJson(response);
    const result=provider.name==='okarun'?normalizeInstagram(data,provider.key):normalizeZeroTwo(data,provider.key,url);
-   if(result)return {result,provider:provider.name,rateLimited};
+   if(result){
+    if(videoPost&&(!result.items.some(item=>item.type==='video')||provider.name!=='zero-two'))continue;
+    return {result,provider:provider.name,rateLimited};
+   }
    console.warn('Instagram provider unsupported response',{provider:provider.name});
   }catch(error){
    console.warn('Instagram provider unavailable',{provider:provider.name,name:error?.name||'Error'});
@@ -190,6 +206,13 @@ export default async function handler(req,res){
    url=instagramUrl(body?.url);
    const share=new URL(body.url).searchParams.get('lqvp');
    if(share&&/^[a-zA-Z0-9_-]{1,128}$/.test(share))url+='?lqvp='+encodeURIComponent(share);
+   // Preserve the legitimate sharing parameter used by ZeroTwo for some Reels.
+   const fqnt=new URL(body.url).searchParams.get('fqnt');
+   if(fqnt&&/^[a-zA-Z0-9_=-]{1,180}$/.test(fqnt)){
+    const canonical=new URL(url);
+    canonical.searchParams.set('fqnt',fqnt);
+    url=canonical.href;
+   }
   }
  }catch{return res.status(400).json({error:'Informe um link válido de uma publicação, Reel ou usuário público do Instagram.'})}
  if(stories&&!zeroKey)return res.status(503).json({error:'Serviço de Stories não configurado.'});
@@ -197,7 +220,7 @@ export default async function handler(req,res){
   ?await resolveInstagramStories(username,{zeroKey})
   :await resolveInstagram(url,{okarunKey,zeroKey});
  if(!result)return res.status(rateLimited?429:502).json({
-  error:rateLimited?'Os provedores estão temporariamente indisponíveis. Tente novamente.':stories?'Não foi possível obter Stories públicos deste perfil.':'Não foi possível preparar fotos ou vídeos deste link.'
+  error:rateLimited?'O serviço de download está temporariamente indisponível. Tente novamente.':stories?'Não foi possível obter Stories públicos deste perfil.':/\/reel\/|\/tv\//.test(new URL(url).pathname)?'Não foi possível obter o vídeo da ZeroTwo com áudio. Nenhuma versão sem som foi disponibilizada.':'Não foi possível preparar fotos ou vídeos deste link.'
  });
  return res.json({...result,source:provider,
   items:result.items.map(item=>({...item,
