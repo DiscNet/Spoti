@@ -79,7 +79,7 @@ export default async function handler(req,res){
  try{
   const result=await resolveTikTok(url,key,mode);
   return res.json({...result,items:result.items.map((item,i)=>({...item,download:downloadTicket('tiktok',item.url,item.type,'vimobr-tiktok-'+(i+1))})),audioDownload:downloadTicket('tiktok',result.audio,'audio','vimobr-tiktok')});
- }catch(e){if(e.status===429)return res.status(429).json({error:'Limite de requisições atingido.'});console.warn('Okarun TikTok failure',{name:e?.name});return res.status(502).json({error:e.name==='TimeoutError'?'O serviço demorou demais para responder.':'A Okarun não disponibilizou mídia reconhecida para este link.'})}
+ }catch(e){if(e.status===429)return res.status(429).json({error:'Limite de requisições atingido.'});console.warn('Okarun TikTok failure',{name:e?.name});return res.status(502).json({error:e.name==='TimeoutError'?'O serviço demorou demais para responder.':'Os provedores não disponibilizaram mídia reconhecida para este link.'})}
 }
 
 export async function tryTikTok(endpoints,parse,fetcher=fetch){
@@ -98,11 +98,18 @@ export async function tryTikTok(endpoints,parse,fetcher=fetch){
  throw Error('No usable TikTok result');
 }
 export function resolveTikTok(url,key,mode='media',fetcher=fetch){
+ const primary=new URL('https://www.tikwm.com/api/');
+ primary.searchParams.set('url',tiktokUrl(url));primary.searchParams.set('hd','1');
  const endpoints=['/v4','/v3','/v2',''].map(suffix=>{
   const u=tiktokDownloadEndpoint(url,key,mode,suffix==='/v2'?'v2':'v4');
   u.pathname='/api/download/tiktok'+suffix;return u;
  });
- return tryTikTok(endpoints,data=>{
+ return tryTikTok([primary,...endpoints],data=>{
+  if(data?.code===0&&data.data){
+   const d=data.data;if(d.is_private||d.age_restricted||d.explicit===true)return null;
+   const absolute=v=>typeof v==='string'&&v.startsWith('/')&&!v.startsWith('//')?'https://www.tikwm.com'+v:v;
+   data={data:{title:d.title,duration:d.duration,video:absolute(d.hdplay||d.play),music:absolute(d.music),images:Array.isArray(d.images)?d.images.map(absolute):[]}};
+  }
   const result=normalizeTikTok(data,key,'media');
   return result&&(result.items.length||mode==='audio'&&result.audio)?result:null;
  },fetcher);
