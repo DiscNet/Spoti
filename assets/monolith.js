@@ -14,24 +14,41 @@ function softwareRenderer(canvas) {
     draw(pose){
       const w=canvas.width,h=canvas.height;
       context.clearRect(0,0,w,h);
-      for(const face of projectFaces(faces,pose,w,h)){
-        const rgb=shadeFace(face), points=face.points;
-        const low=Math.min(...points.map(p=>p[1])), high=Math.max(...points.map(p=>p[1]));
-        const gradient=face.material===0
+      const visible=projectFaces(faces,pose,w,h);
+      function path(points){
+        context.moveTo(...points[0]);
+        for(const p of points.slice(1))context.lineTo(...p);
+        context.closePath();
+      }
+      function gradientFor(face,flat=false){
+        const rgb=shadeFace(face),points=face.points;
+        const low=Math.min(...points.map(p=>p[1])),high=Math.max(...points.map(p=>p[1]));
+        const gradient=flat
           ? context.createLinearGradient(w*.20,h*.12,w*.76,h*.94)
           : context.createLinearGradient(points[0][0],low,points[0][0]+Math.max(1,w*.16),Math.max(low+1,high));
         const color=amount=>'rgb('+rgb.map(v=>Math.round(clamp(v*amount,0,255))).join(',')+')';
-        gradient.addColorStop(0,color(1.13)); gradient.addColorStop(1,color(.90));
-        context.beginPath();context.moveTo(...points[0]);for(const p of points.slice(1))context.lineTo(...p);context.closePath();
+        gradient.addColorStop(0,color(1.13));gradient.addColorStop(1,color(.90));
+        return gradient;
+      }
+      // A coplanar front (or rear) is one continuous annulus. Fill it as a
+      // compound path so triangulation edges never become visible seams.
+      for(const face of visible.filter(f=>f.material!==0)){
+        const gradient=gradientFor(face);
+        context.beginPath();path(face.points);
         context.fillStyle=gradient;context.fill();
-        context.strokeStyle=gradient;context.lineWidth=.55;context.stroke();
+        context.strokeStyle=gradient;context.lineWidth=.50;context.stroke();
+      }
+      const flat=visible.filter(f=>f.material===0);
+      if(flat.length){
+        context.beginPath();for(const face of flat)path(face.points);
+        context.fillStyle=gradientFor(flat[0],true);context.fill();
       }
     }
   };
 }
 
-function webglRenderer(THREE,canvas) {
-  const renderer=new THREE.WebGLRenderer({canvas,alpha:true,antialias:true,powerPreference:'low-power'});
+function webglRenderer(THREE,canvas,context,options) {
+  const renderer=new THREE.WebGLRenderer({canvas,context,...options});
   renderer.setClearColor(0x000000,0);
   renderer.outputColorSpace=THREE.SRGBColorSpace;
   renderer.toneMapping=THREE.ACESFilmicToneMapping;
@@ -156,16 +173,20 @@ export function mountMonolith() {
     if(attempted||loading||!visible||document.hidden||navigator.connection?.saveData)return;
     loading=true;
     try {
-      const THREE=await import('./vendor/three-r160.module.min.js');
-      if(!visible||document.hidden)return;
-      attempted=true;
       const canvas=document.createElement('canvas');canvas.className='monolith-webgl';
       canvas.setAttribute('aria-hidden','true');
+      const options={alpha:true,antialias:true,powerPreference:'low-power'};
+      // Do not even download Three.js on browsers whose GPU is disabled.
+      const context=canvas.getContext('webgl2',options)||canvas.getContext('webgl',options);
+      if(!context){attempted=true;return}
+      const THREE=await import('./vendor/three-r160.module.min.js');
+      if(!visible||document.hidden){context.getExtension('WEBGL_lose_context')?.loseContext();return}
+      attempted=true;
       gpuCanvas=canvas;
       canvas.addEventListener('webglcontextlost',event=>{
         event.preventDefault();discardGPU();
       },{once:true});
-      gpu=webglRenderer(THREE,canvas);
+      gpu=webglRenderer(THREE,canvas,context,options);
       gpu.resize(width,height,dpr);gpu.draw(pose);
       art.append(canvas);art.dataset.renderer='webgl';
     }catch{attempted=true;discardGPU()}

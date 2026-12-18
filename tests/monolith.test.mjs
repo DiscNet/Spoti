@@ -44,7 +44,7 @@ test('all permitted rotations fit desktop and mobile viewports; a flat face stay
 test('new hero loads genuine mesh code only and leaves player album art functional',()=>{
  const html=read('index.html'),code=read('assets/monolith.js'),spoti=read('spoti.js');
  assert.match(html,/class="art monolith-art"/);
- assert.match(html,/\/assets\/monolith\.js\?v=1/);
+ assert.match(html,/\/assets\/monolith\.js\?v=[1-9]\d*/);
  assert.match(html,/\/monolith\.css\?v=1/);
  assert.doesNotMatch(html,/turntable-(?:base|arm)\.webp|class="vinyl"|deck-track-cover/);
  assert.doesNotMatch(spoti,/deck-track-cover/);
@@ -55,6 +55,8 @@ test('new hero loads genuine mesh code only and leaves player album art function
  assert.match(code,/geometry\.addGroup/);
  assert.match(code,/projectFaces\(faces,pose,w,h\)/);
  assert.match(code,/webglcontextlost/);
+ assert.match(code,/if\(!context\)\{attempted=true;return\}/);
+ assert.match(code,/compound path/);
  assert.match(code,/monolith-geometry\.js/);
 });
 function boot(){
