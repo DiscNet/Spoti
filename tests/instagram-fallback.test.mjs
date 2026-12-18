@@ -53,7 +53,7 @@ test('falls back to ZeroTwo on HTTP errors or unsupported primary results',async
   assert.equal(called[1].origin,'https://zero-two-apis.store');
   assert.equal(called[1].pathname,'/api/instagram');
   assert.equal(called[1].searchParams.get('apikey'),'secondary-key');
-  assert.equal(called[1].searchParams.get('url'),post);
+  assert.equal(called[1].searchParams.get('url'),photoPost);
  }
 });
 
@@ -156,13 +156,31 @@ test('Reels prioritize ZeroTwo media before Okarun to favor audio-bearing versio
  assert.equal(resolved.provider,'zero-two');
  assert.deepEqual(calls,['zero-two-apis.store']);
 });
-test('Reels fall back to Okarun when ZeroTwo fails, without calling direct dl unnecessarily',async()=>{
+test('Reels do not return a known video-only provider when ZeroTwo fails',async()=>{
  const calls=[];
  const fetcher=async endpoint=>{
   calls.push(new URL(endpoint).hostname);
-  return calls.length===1?new Response('unavailable',{status:502}):json({status:true,midias:[{tipo:'video',url:source}]});
+  return new Response('unavailable',{status:502});
  };
  const resolved=await resolveInstagram(post,{okarunKey:'primary-key',zeroKey:'secondary-key',fetcher});
- assert.equal(resolved.provider,'okarun');
- assert.deepEqual(calls,['zero-two-apis.store','api.okarunsystem.com.br']);
+ assert.equal(resolved.result,null);
+ assert.deepEqual(calls,['zero-two-apis.store']);
+});
+
+test('Reels prioritize the documented resultados.data.video above generic media',()=>{
+ const actual='https://scontent.cdninstagram.com/reel-with-audio.mp4';
+ const payload={status:true,resultados:{data:{media_type:'video',video:actual,images:['https://scontent.cdninstagram.com/still.jpg'],thumb:['https://scontent.cdninstagram.com/preview.jpg'],url:'https://scontent.cdninstagram.com/another.mp4'}}};
+ const normalized=normalizeZeroTwo(payload,'some-realistic-test-secret',post);
+ assert.deepEqual(normalized.items.map(x=>x.url),[actual]);
+ assert.deepEqual(normalized.items.map(x=>x.type),['video']);
+});
+
+test('ZeroTwo Reel response without a usable video triggers no silent fallback',async()=>{
+ const calls=[];
+ const r=await resolveInstagram(post,{okarunKey:'primary-key',zeroKey:'secondary-key',fetcher:async endpoint=>{
+  calls.push(new URL(endpoint).hostname);
+  return json({status:true,resultados:{data:{media_type:'video',thumb:['https://scontent.cdninstagram.com/cover.jpg'],images:[]}}});
+ }});
+ assert.equal(r.result,null);
+ assert.deepEqual(calls,['zero-two-apis.store']);
 });
