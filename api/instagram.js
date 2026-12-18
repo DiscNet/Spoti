@@ -225,7 +225,7 @@ export default async function handler(req,res){
  res.setHeader('Cache-Control','no-store');res.setHeader('X-Content-Type-Options','nosniff');
  if(req.method!=='POST'){res.setHeader('Allow','POST');return res.status(405).json({error:'Método inválido.'})}
  if(req.headers['sec-fetch-site']==='cross-site')return res.status(403).json({error:'Origem não permitida.'});
- const okarunKey=process.env.OKARUN_API_KEY?.trim(),zeroKey=process.env.ZERO_TWO_API_KEY?.trim();
+ const okarunKey=process.env.OKARUN_API_KEY?.trim(),zeroKey=process.env.ZERO_TWO_INSTAGRAM_API_KEY?.trim()||process.env.ZERO_TWO_API_KEY?.trim();
  if(!okarunKey&&!zeroKey)return res.status(503).json({error:'Serviço Instagram não configurado.'});
  let url,username,stories=false;
  try{
