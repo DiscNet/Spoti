@@ -23,6 +23,14 @@ export function instagramUrl(value){
  return 'https://www.instagram.com/'+(match[1]==='reels'?'reel':match[1])+'/'+match[2]+'/';
 }
 
+export function instagramRequestURL(value){
+ const canonical=instagramUrl(value);
+ if(!/^https:\/\/www\.instagram\.com\/(?:reel|tv)\//.test(canonical))return canonical;
+ const original=new URL(value);
+ original.hash='';
+ return original.href;
+}
+
 function mediaURL(raw,key){
  if(typeof raw!=='string'||raw.length>10000||raw.includes(key)||raw.includes(encodeURIComponent(key)))return null;
  try{
@@ -203,15 +211,7 @@ export default async function handler(req,res){
   if(stories){
    username=instagramStoriesUsername(body.username??body.url);
   }else{
-   url=instagramUrl(body?.url);
-   // The sound-capable ZeroTwo endpoint must receive the actual shared Reel URL,
-   // including gwpx/fqnt and any other original share parameters. Do not replace
-   // the link with a stripped canonical URL after validating its host and path.
-   if(/^https:\/\/www\.instagram\.com\/(?:reel|tv)\//.test(url)){
-    const original=new URL(body.url);
-    original.hash='';
-    url=original.href;
-   }
+   url=instagramRequestURL(body?.url);
   }
  }catch{return res.status(400).json({error:'Informe um link válido de uma publicação, Reel ou usuário público do Instagram.'})}
  if(stories&&!zeroKey)return res.status(503).json({error:'Serviço de Stories não configurado.'});
