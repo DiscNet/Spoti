@@ -133,9 +133,8 @@ async function limitedJson(response){
  return JSON.parse(Buffer.concat(chunks,size).toString('utf8'));
 }
 
-// Retry the SAME sound-capable ZeroTwo endpoint with equivalent Reel URLs.
-// The exact user link is always sent first. Different providers that may return
-// video-only MP4s are never used as an automatic fallback for Reels.
+// Preserve public Instagram Reel share parameters for API providers.
+// A canonical link is available as a retry when an upstream cannot parse a share URL.
 export function instagramReelCandidates(value){
  const original=instagramRequestURL(value);
  const variants=[original];
@@ -155,17 +154,16 @@ export function instagramReelCandidates(value){
 // Provedores recebem URL validada e chave exclusivamente pelo servidor.
 export async function resolveInstagram(url,{okarunKey,zeroKey,fetcher=fetch}={}){
  const videoPost=/\/reel\/|\/tv\//.test(new URL(url).pathname);
- const okarun=okarunKey?{name:'okarun',key:okarunKey,endpoint:'https://api.okarunsystem.com.br/api/dl/instagram',timeout:45000}:null;
+ const okarun=okarunKey?{name:'okarun',key:okarunKey,endpoint:'https://api.okarunsystem.com.br/api/dl/instagram',timeout:35000}:null;
  const zero=zeroKey?{name:'zero-two',key:zeroKey,endpoint:'https://zero-two-apis.store/api/instagram',timeout:20000}:null;
  const zeroDl=zeroKey?{name:'zero-two-dl',key:zeroKey,endpoint:'https://zero-two-apis.store/api/dl/instagram',timeout:25000}:null;
- // Prefer ZeroTwo for Reels to retain the provider's audio-bearing MP4.
- // For photo posts retain Okarun first. All providers remain fallbacks.
- // Reels must not silently switch to a known video-only source.
- // Keep other providers as fallbacks for photo posts and Stories only.
- const providers=(videoPost?[zero]:[okarun,zero,zeroDl]).filter(Boolean);
+ // Okarun is the primary Instagram downloader for Reels and posts.
+ // ZeroTwo remains a backup for failed responses, and the generic /dl backup
+ // stays restricted to posts to avoid preferring a potentially muted Reel.
+ const providers=(videoPost?[okarun,zero]:[okarun,zero,zeroDl]).filter(Boolean);
  let rateLimited=false,upstreamStatus=null;
  for(const provider of providers){
-  const candidates=videoPost&&provider.name==='zero-two'?instagramReelCandidates(url):[url];
+  const candidates=videoPost&&(provider.name==='zero-two'||provider.name==='okarun')?instagramReelCandidates(url):[url];
   for(const [index,candidate] of candidates.entries()){
    try{
     const endpoint=new URL(provider.endpoint);
@@ -182,7 +180,9 @@ export async function resolveInstagram(url,{okarunKey,zeroKey,fetcher=fetch}={})
      continue;
     }
     const data=await limitedJson(response);
-    const result=provider.name==='okarun'?normalizeInstagram(data,provider.key):normalizeZeroTwo(data,provider.key,candidate);
+    const result=provider.name==='okarun'
+      ?normalizeInstagram(data,provider.key)||normalizeZeroTwo(data,provider.key,candidate)
+      :normalizeZeroTwo(data,provider.key,candidate);
     if(result&&(!videoPost||result.items.some(item=>item.type==='video'))){
      return {result,provider:provider.name,rateLimited:false,upstreamStatus:null};
     }
@@ -238,14 +238,14 @@ export default async function handler(req,res){
   }
  }catch{return res.status(400).json({error:'Informe um link válido de uma publicação, Reel ou usuário público do Instagram.'})}
  if(stories&&!zeroKey)return res.status(503).json({error:'Serviço de Stories não configurado.'});
- if(!stories&&/\/(?:reel|tv)\//.test(new URL(url).pathname)&&!zeroKey){
-  return res.status(503).json({error:'ZeroTwo não configurada para baixar Reels com áudio.'});
+ if(!stories&&/\/(?:reel|tv)\//.test(new URL(url).pathname)&&!okarunKey&&!zeroKey){
+  return res.status(503).json({error:'Download de Reels não configurado.'});
  }
  const {result,provider,rateLimited,upstreamStatus}=stories
   ?await resolveInstagramStories(username,{zeroKey})
   :await resolveInstagram(url,{okarunKey,zeroKey});
  if(!result)return res.status(rateLimited?429:502).json({
-  error:rateLimited?'A ZeroTwo limitou as requisições. Tente novamente mais tarde.':stories?'Não foi possível obter Stories públicos deste perfil.':/\/(?:reel|tv)\//.test(new URL(url).pathname)?'A ZeroTwo não disponibilizou o Reel. O serviço retornou '+(upstreamStatus?'HTTP '+upstreamStatus:'uma resposta inválida')+' após novas tentativas; não foi substituído por vídeo sem som.':'Não foi possível preparar fotos ou vídeos deste link.'
+  error:rateLimited?'O serviço de Instagram limitou as requisições. Tente novamente mais tarde.':stories?'Não foi possível obter Stories públicos deste perfil.':/\/(?:reel|tv)\//.test(new URL(url).pathname)?'A Okarun e o provedor alternativo não disponibilizaram este Reel'+(upstreamStatus?' (último status HTTP '+upstreamStatus+')':'')+'.':'Não foi possível preparar fotos ou vídeos deste link.'
  });
  return res.json({...result,source:provider,
   items:result.items.map(item=>({...item,
