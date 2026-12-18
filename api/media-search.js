@@ -1,3 +1,4 @@
+import downloadDocs from '../lib/download-docs.js';
 import {featureAllowed} from '../server/account/admin-console.js';
 import {tiktokUrl} from './tiktok.js';
 import nickHandler from '../lib/nick.js';
@@ -60,6 +61,7 @@ export function normalizeResults(platform,payload,key=''){
 }
 async function read(r){const max=1000000;if(Number(r.headers.get('content-length')||0)>max){await r.body?.cancel();throw Error('large')}const reader=r.body?.getReader();if(!reader)throw Error('empty');const chunks=[];let n=0;try{while(true){const {done,value}=await reader.read();if(done)break;n+=value.length;if(n>max){await reader.cancel();throw Error('large')}chunks.push(Buffer.from(value))}}finally{reader.releaseLock()}return JSON.parse(Buffer.concat(chunks,n).toString('utf8'))}
 export default async function handler(req,res){
+ if(req.query?.downloadDocs==='1')return downloadDocs(req,res);
  if(!await featureAllowed(req,res,'media-search'))return;
  if(req.method==='POST'){let payload;try{payload=typeof req.body==='string'?JSON.parse(req.body):req.body}catch{}if(payload?.action==='nick'){res.setHeader('Cache-Control','no-store');return nickHandler(req,res,payload)}}
  if(!guardRequest(req,res,'media-search'))return;

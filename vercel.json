@@ -20,7 +20,7 @@
       "maxDuration": 120
     },
     "api/media-search.js": {
-      "maxDuration": 30
+      "maxDuration": 120
     },
     "api/ai.js": {
       "maxDuration": 120
@@ -34,9 +34,6 @@
     "api/brat.js": {
       "maxDuration": 30,
       "includeFiles": "node_modules/{@expo-google-fonts/roboto/400Regular/Roboto_400Regular.ttf,@expo-google-fonts/roboto/700Bold/Roboto_700Bold.ttf,emoji-datasource-apple/img/apple/64/*.png,emoji-datasource-apple/package.json}"
-    },
-    "api/download.js": {
-      "maxDuration": 120
     }
   },
   "headers": [
@@ -358,47 +355,51 @@
   "rewrites": [
     {
       "source": "/api/download/instagram",
-      "destination": "/api/download?action=instagram"
+      "destination": "/api/media-search?downloadDocs=1&action=instagram"
     },
     {
       "source": "/api/download/tiktok",
-      "destination": "/api/download?action=tiktok"
+      "destination": "/api/media-search?downloadDocs=1&action=tiktok"
     },
     {
       "source": "/api/download/youtube/video",
-      "destination": "/api/download?action=youtube-video"
+      "destination": "/api/media-search?downloadDocs=1&action=youtube-video"
     },
     {
       "source": "/api/download/youtube/audio",
-      "destination": "/api/download?action=youtube-audio"
+      "destination": "/api/media-search?downloadDocs=1&action=youtube-audio"
     },
     {
       "source": "/api/download/facebook",
-      "destination": "/api/download?action=facebook"
+      "destination": "/api/media-search?downloadDocs=1&action=facebook"
     },
     {
       "source": "/api/download/twitter",
-      "destination": "/api/download?action=twitter"
+      "destination": "/api/media-search?downloadDocs=1&action=twitter"
     },
     {
       "source": "/api/download/kwai",
-      "destination": "/api/download?action=kwai"
+      "destination": "/api/media-search?downloadDocs=1&action=kwai"
     },
     {
       "source": "/api/download/soundcloud",
-      "destination": "/api/download?action=soundcloud"
+      "destination": "/api/media-search?downloadDocs=1&action=soundcloud"
     },
     {
       "source": "/api/download/pinterest",
-      "destination": "/api/download?action=pinterest"
+      "destination": "/api/media-search?downloadDocs=1&action=pinterest"
     },
     {
       "source": "/api/download/youtube/search",
-      "destination": "/api/download?action=youtube-search"
+      "destination": "/api/media-search?downloadDocs=1&action=youtube-search"
     },
     {
       "source": "/api/download/tiktok/search",
-      "destination": "/api/download?action=tiktok-search"
+      "destination": "/api/media-search?downloadDocs=1&action=tiktok-search"
+    },
+    {
+      "source": "/api/download",
+      "destination": "/api/media-search?downloadDocs=1"
     },
     {
       "source": "/api/spotify/search",

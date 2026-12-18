@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {downloadEndpoint,normalizeDownload} from '../api/download.js';
+import {downloadEndpoint,normalizeDownload} from '../lib/download-docs.js';
 import {downloadTicket,verifyTicket} from '../lib/media-download.js';
 const key='fixture-okarun-key',secret='fictional-signing-key';
 const signer=(p,u,k,n,o)=>downloadTicket(p,u,k,n,{...o,key:secret,now:1000});
