@@ -204,14 +204,13 @@ export default async function handler(req,res){
    username=instagramStoriesUsername(body.username??body.url);
   }else{
    url=instagramUrl(body?.url);
-   const share=new URL(body.url).searchParams.get('lqvp');
-   if(share&&/^[a-zA-Z0-9_-]{1,128}$/.test(share))url+='?lqvp='+encodeURIComponent(share);
-   // Preserve the legitimate sharing parameter used by ZeroTwo for some Reels.
-   const fqnt=new URL(body.url).searchParams.get('fqnt');
-   if(fqnt&&/^[a-zA-Z0-9_=-]{1,180}$/.test(fqnt)){
-    const canonical=new URL(url);
-    canonical.searchParams.set('fqnt',fqnt);
-    url=canonical.href;
+   // The sound-capable ZeroTwo endpoint must receive the actual shared Reel URL,
+   // including gwpx/fqnt and any other original share parameters. Do not replace
+   // the link with a stripped canonical URL after validating its host and path.
+   if(/^https:\/\/www\.instagram\.com\/(?:reel|tv)\//.test(url)){
+    const original=new URL(body.url);
+    original.hash='';
+    url=original.href;
    }
   }
  }catch{return res.status(400).json({error:'Informe um link válido de uma publicação, Reel ou usuário público do Instagram.'})}
