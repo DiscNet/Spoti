@@ -83,7 +83,10 @@ async function prepare(url){
  el('insta-open').hidden=true;el('insta-open').removeAttribute('href');player.pause();player.removeAttribute('src');player.load();photo.removeAttribute('src');download.removeAttribute('href');
  if(objectUrl){URL.revokeObjectURL(objectUrl);objectUrl=null;}
  try{
-  const prepared=await postSpotiRequest('/api/instagram',{url},()=>{status.textContent='Preparando conteúdo…';},{timeoutMs:115000,consume:async response=>{
+  const trimmed=url.trim();
+  const isUsername=/^@?[A-Za-z0-9._]{1,30}$/.test(trimmed);
+  const requestBody=isUsername?{username:trimmed.replace(/^@/,'')}:{url:trimmed};
+  const prepared=await postSpotiRequest('/api/instagram',requestBody,()=>{status.textContent='Preparando conteúdo…';},{timeoutMs:115000,consume:async response=>{
     const data=await response.json();const list=Array.isArray(data.items)?data.items:[];
     const valid=list.filter(x=>['video','image'].includes(x.type)&&safeMedia(x.url)).map(x=>({...x,url:safeMedia(x.url),alternative:safeMedia(x.alternative)}));
     if(!valid.length)throw Error('Nenhuma mídia disponível.');
