@@ -1,4 +1,4 @@
-/* Progressive enhancement: one-shot reveals, one scroll frame, opt-in sound. */
+/* Progressive enhancement: one-shot reveals and tool transitions. */
 (() => {
   'use strict';
   const root = document.documentElement, body = document.body;
@@ -11,38 +11,8 @@
   const active = () => !reduced.matches && !document.hidden &&
     (home ? pause?.dataset.paused !== 'true' : root.dataset.motion === 'playing');
   const canAnimate = () => active() && typeof Element.prototype.animate === 'function';
-  const layers = [
-    [hero?.querySelector('.home-fluted-lights'), .2, 58],
-    [hero?.querySelector('.home-eclipse'), .5, 42],
-    [hero?.querySelector('.home-intro'), 1.2, 24]
-  ].filter(([element]) => element);
-  let frame = 0, heroStart = 0, heroHeight = 0, heroVisible = true;
   let observer, headings = [], enhanced = false;
   const wipeAnimations = new Map(), played = new WeakSet();
-  const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
-  function measure() {
-    if (!hero) return;
-    const r = hero.getBoundingClientRect();
-    heroStart = r.top + window.scrollY; heroHeight = r.height;
-    queueDepth();
-  }
-  function clearDepth() {
-    if (frame) cancelAnimationFrame(frame);
-    frame = 0;
-    for (const [element] of layers) element.style.removeProperty('--vm-depth');
-  }
-  function depth() {
-    frame = 0;
-    if (!active() || !heroVisible) return;
-    const distance = clamp(window.scrollY - heroStart, 0, heroHeight);
-    for (const [element, speed, cap] of layers) {
-      const offset = clamp(distance * (1 - speed), -cap, cap);
-      element.style.setProperty('--vm-depth', offset.toFixed(2) + 'px');
-    }
-  }
-  function queueDepth() {
-    if (layers.length && !frame && heroVisible && active()) frame = requestAnimationFrame(depth);
-  }
   // Preserve emphasis tags, whitespace and line breaks. No duplicated accessible text.
   function split(element) {
     let index = 0;
@@ -96,14 +66,6 @@
       if (element.getBoundingClientRect().top < innerHeight - 64 && !element.closest('[hidden]')) played.add(element);
       else observer.observe(element);
     }
-    measure();
-    if (hero) new IntersectionObserver(([entry]) => {
-      heroVisible = entry.isIntersecting;
-      if (heroVisible) queueDepth(); else clearDepth();
-    }).observe(hero);
-    window.addEventListener('scroll', queueDepth, { passive: true });
-    window.addEventListener('resize', measure, { passive: true });
-    if (hero && typeof ResizeObserver === 'function') new ResizeObserver(measure).observe(hero);
   }
   function stopWipe(panel) {
     const animation = wipeAnimations.get(panel);
@@ -150,7 +112,6 @@
     root.toggleAttribute('data-vm-active', enabled);
     if (enabled !== wasEnabled) document.dispatchEvent(new Event('vimo:motion-state'));
     if (!enabled) {
-      clearDepth();
       for (const el of document.querySelectorAll('[data-vm-reveal],[data-vm-pull]')) {
         el.removeAttribute('data-vm-reveal'); el.removeAttribute('data-vm-pull');
       }
@@ -158,7 +119,7 @@
       marked = [];
       for (const panel of wipeAnimations.keys()) stopWipe(panel);
     } else {
-      enhanceHome(); queueDepth();
+      enhanceHome();
     }
   }
   reduced.addEventListener('change', sync);
@@ -166,52 +127,12 @@
   document.addEventListener('spoti:motion', sync);
   if (pause) new MutationObserver(sync).observe(pause, { attributes: true, attributeFilter: ['data-paused'] });
   window.addEventListener('pagehide', () => {
-    clearDepth(); for (const panel of wipeAnimations.keys()) stopWipe(panel);
+    for (const panel of wipeAnimations.keys()) stopWipe(panel);
   });
   window.addEventListener('pageshow', sync);
 
   const grain = document.createElement('div');
   grain.className = 'vm-grain'; grain.setAttribute('aria-hidden', 'true'); body.append(grain);
-
-  // Web Audio: no autoplay, external audio, permissions prompt or background loop.
-  const Audio = window.AudioContext || window.webkitAudioContext;
-  const soundHost = home ? document.querySelector('.home-footer') : document.getElementById('motion')?.parentElement;
-  let audio, soundOn = false;
-  if (Audio && soundHost) {
-    const button = document.createElement('button');
-    button.className = 'vm-sound'; button.type = 'button';
-    button.setAttribute('aria-label', 'Som da interface');
-    const update = () => {
-      button.setAttribute('aria-pressed', String(soundOn));
-      button.textContent = soundOn ? 'Som ligado' : 'Som desligado';
-    };
-    function tone(kind) {
-      if (!soundOn || !audio || audio.state !== 'running' || document.hidden) return;
-      const now = audio.currentTime, navigation = kind === 'navigation';
-      const oscillator = audio.createOscillator(), gain = audio.createGain();
-      oscillator.type = 'sine';
-      oscillator.frequency.setValueAtTime(navigation ? 530 : 740, now);
-      oscillator.frequency.exponentialRampToValueAtTime(navigation ? 690 : 490, now + .065);
-      gain.gain.setValueAtTime(.001, now);
-      gain.gain.exponentialRampToValueAtTime(.026, now + .012);
-      gain.gain.exponentialRampToValueAtTime(.001, now + .09);
-      oscillator.connect(gain); gain.connect(audio.destination);
-      oscillator.onended = () => { oscillator.disconnect(); gain.disconnect(); };
-      oscillator.start(now); oscillator.stop(now + .10);
-    }
-    button.addEventListener('click', async () => {
-      soundOn = !soundOn; update();
-      if (!soundOn) { if (audio) await audio.suspend().catch(() => {}); return; }
-      try { audio ||= new Audio(); await audio.resume(); tone('click'); }
-      catch { soundOn = false; update(); }
-    });
-    document.addEventListener('click', e => {
-      if (!soundOn || !e.isTrusted) return;
-      const target = e.target.closest?.('.home-primary,.home-link,.category-tab,.tool-tab');
-      if (target && !target.disabled) tone('navigation');
-    }, { passive: true });
-    update(); soundHost.append(button);
-  }
 
   window.VimoMotion = Object.freeze({ wipe, stopWipe, active });
   sync();

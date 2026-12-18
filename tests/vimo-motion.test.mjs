@@ -7,15 +7,15 @@ const read = p => readFileSync(new URL('../' + p, import.meta.url), 'utf8');
 test('both entrypoints load the shared motion assets before their controllers', () => {
   for (const [page, controller] of [['home.html','home-motion.js'],['index.html','tools-motion.js']]) {
     const html = read(page);
-    assert.ok(html.includes('/vimo-motion.css?v=1'));
-    assert.ok(html.indexOf('/vimo-motion.js?v=1') < html.indexOf('/' + controller));
+    assert.ok(html.includes('/vimo-motion.css?v=2'));
+    assert.ok(html.indexOf('/vimo-motion.js?v=2') < html.indexOf('/' + controller));
   }
   const css = read('vimo-motion.css'), js = read('vimo-motion.js');
   assert.doesNotThrow(() => new Script(js));
   for (const token of ['--vm-ease','--vm-stagger','--vm-pull','--vm-wipe','--vm-glitch','--vm-matte']) assert.ok(css.includes(token));
   assert.match(css,/feTurbulence/); assert.match(css,/pointer-events:\s*none/);
   assert.match(css,/prefers-reduced-motion:reduce/);
-  assert.match(js,/\.2, 58/); assert.match(js,/\.5, 42/); assert.match(js,/1\.2, 24/);
+  assert.match(css,/data-vp-active/);
   assert.match(read('tools-motion.js'),/VimoMotion\.wipe\(panel\)/);
   assert.match(read('liquid-glass.js'),/lens.className='glass-traveller'/);
 });
@@ -52,10 +52,9 @@ function fixture(initialReduced = false) {
   });
   return {root,doc,media,panel,win,events,grain,soundButton,counts:()=>({audioStarts,animations,canceled})};
 }
-test('grain is inert, audio starts disabled, and a second wipe cancels the first', () => {
+test('grain is inert and a second wipe cancels the first', () => {
   const f=fixture();
   assert.equal(f.grain['aria-hidden'],'true');
-  assert.equal(f.soundButton['aria-pressed'],'false');
   assert.equal(f.counts().audioStarts,0);
   f.win.VimoMotion.wipe(f.panel); f.win.VimoMotion.wipe(f.panel);
   assert.deepEqual(f.counts(),{audioStarts:0,animations:2,canceled:1});

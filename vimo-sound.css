@@ -1,0 +1,26 @@
+/* One discreet sound control, matching the existing app chrome. */
+.vimo-sound-toggle {
+  appearance:none; display:inline-flex; align-items:center; justify-content:center;
+  gap:7px; flex:none; min-width:44px; min-height:44px; padding:0 10px;
+  color:inherit; background:transparent; border:1px solid transparent; border-radius:999px;
+  font:inherit; font-size:13px; line-height:1.2; cursor:pointer;
+}
+.vimo-sound-toggle svg{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}
+.vimo-sound-toggle .vs-on,.vimo-sound-toggle[aria-pressed="true"] .vs-off{display:none}
+.vimo-sound-toggle[aria-pressed="true"] .vs-on{display:inline}
+.vimo-sound-toggle[aria-pressed="true"]{color:var(--home-accent,#bfa5e8)}
+html[data-vimo-theme="light"] .vimo-sound-toggle[aria-pressed="true"]{color:#5d427c}
+.vimo-sound-toggle:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+@media(hover:hover){.vimo-sound-toggle:hover{background:rgba(140,135,155,.12)}}
+.vimo-sound-toggle.vs-text{border-color:rgba(140,135,155,.23)}
+/* The mobile menus already have space; keep the narrow mastheads intact. */
+.vs-home-menu,.vs-work-menu{display:none}
+@media(max-width:900px){
+ .vs-home-header,.vs-work-header{display:none!important}
+ .vs-home-menu,.vs-work-menu{display:inline-flex}
+}
+@media(max-width:480px){
+ .docs-header:has(.vimo-sound-toggle),.upload-header:has(.vimo-sound-toggle),
+ .legal-header:has(.vimo-sound-toggle),.social-header:has(.vimo-sound-toggle),
+ header:has(.vimo-account-header-actions),header .bar:has(.vimo-sound-toggle){flex-wrap:wrap}
+}

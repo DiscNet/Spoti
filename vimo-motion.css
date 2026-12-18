@@ -29,16 +29,6 @@ html[data-vimo-theme="light"] {
   padding: .11em .045em; margin: -.11em -.045em;
 }
 .vm-word-ink { display: inline-block; }
-.vm-sound {
-  display: inline-flex; align-items: center; justify-content: center;
-  gap: 6px; min-width: 44px; min-height: 44px; padding: 5px 10px;
-  line-height: 1.2; font: inherit; font-size: 13px; color: inherit;
-  background: transparent; border: 1px solid currentColor; border-radius: 999px;
-  cursor: pointer; flex-shrink: 0;
-}
-.vm-sound:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
-.vm-sound[aria-pressed="true"] { color: var(--home-accent, #b99aeb); }
-html[data-vimo-theme="light"] .vm-sound[aria-pressed="true"] { color: #5d427c; }
 .vimo-home .home-primary {
   position: relative; isolation: isolate; overflow: hidden;
   box-shadow: 0 0 30px var(--vm-glow);
@@ -71,9 +61,10 @@ html[data-vimo-theme="light"] .vm-sound[aria-pressed="true"] { color: #5d427c; }
     animation: vm-pull var(--vm-pull) var(--vm-ease) backwards;
     transform-origin: 50% 52%;
   }
-  html[data-vm-active] .home-eclipse,
-  html[data-vm-active] .home-fluted-lights,
-  html[data-vm-active] .home-intro { translate: 0 var(--vm-depth,0px); }
+  html[data-vp-active] [data-vp-layer] { translate: var(--vp-offset,0 0); }
+  @media (hover:hover) and (pointer:fine) {
+    html[data-vp-active] .home-fluted-lights { scale: 1.045 1; }
+  }
   html[data-vm-active] #home-title[data-vm-reveal] em {
     animation: vm-matte var(--vm-matte) var(--vm-ease-io) backwards;
   }
