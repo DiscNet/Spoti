@@ -88,7 +88,7 @@
     });
     controls.push(button); host.append(button);
   }
-  if (doc.body.classList.contains('vimo-home')) {
+  if (doc.body.classList.contains('vimo-home') && doc.querySelector('#home-nav')) {
     mount(doc.querySelector('.home-actions'),'vs-home-header');
     mount(doc.querySelector('#home-nav'),'vs-home-menu',true);
     mount(doc.querySelector('.home-footer'),'',true);

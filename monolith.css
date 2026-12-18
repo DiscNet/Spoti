@@ -1,4 +1,4 @@
-/* One solid, architectural object. No image planes, decorative frames or neon. */
+/* Three sculptural waves: graphite, silver and plum. Real geometry, no image planes. */
 #work-main #panel-spotify > .monolith-art {
   perspective: none;
   overflow: visible;
@@ -7,7 +7,7 @@
 }
 #work-main #panel-spotify > .monolith-art::before {
   content:""; position:absolute; inset:2% 9%; z-index:-1; pointer-events:none;
-  background:radial-gradient(ellipse at 50% 45%,#a6a8b315,transparent 69%);
+  background:radial-gradient(ellipse at 50% 45%,#ab92dc20,transparent 69%);
 }
 .monolith-shadow {
   position:absolute; inset:auto 22% 3%; height:10%; z-index:0;
@@ -21,7 +21,7 @@
 .monolith-art[data-renderer="webgl"] > .monolith-preview { visibility:hidden; }
 .monolith-art[data-renderer="software"] > .monolith-webgl { visibility:hidden; }
 html[data-vimo-theme="light"] #work-main #panel-spotify > .monolith-art::before {
-  background:radial-gradient(ellipse at 50% 45%,#847b8f14,transparent 70%);
+  background:radial-gradient(ellipse at 50% 45%,#8470a51c,transparent 70%);
 }
 html[data-vimo-theme="light"] .monolith-shadow {
   background:radial-gradient(ellipse,#30293656 0%,#30293620 31%,transparent 73%);

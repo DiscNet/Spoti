@@ -6,10 +6,10 @@ import * as geometry from '../assets/monolith-geometry.js';
 const read=path=>readFileSync(new URL('../'+path,import.meta.url),'utf8');
 const {createMonolithFaces,projectFaces,REST_POSE,shadeFace}=geometry;
 
-test('the sculpture is a closed volumetric mesh with a real open aperture and machined bevels',()=>{
+test('the sculpture is three closed volumetric waves with real gaps and machined bevels',()=>{
  const faces=createMonolithFaces(),edges=new Map();
- assert.equal(faces.length,64);
- assert.deepEqual([...new Set(faces.map(f=>f.material))].sort(),[0,1,2,3]);
+ assert.equal(faces.length,402);
+ assert.deepEqual([...new Set(faces.map(f=>f.material))].sort(),[0,1,2,3,4]);
  for(const {vertices,normal} of faces){
   assert.ok(Math.abs(Math.hypot(...normal)-1)<1e-9);
   for(let i=0;i<vertices.length;i++){
@@ -19,14 +19,17 @@ test('the sculpture is a closed volumetric mesh with a real open aperture and ma
  }
  assert.ok([...edges.values()].every(n=>n===2));
  const depth=faces.flatMap(f=>f.vertices.map(p=>p[2]));
- assert.ok(Math.max(...depth)-Math.min(...depth)>.9);
- // A frontal ray through the center must not hit any filled face.
+ assert.ok(Math.max(...depth)-Math.min(...depth)>.6);
+ // At center X, a frontal ray through each real gap must miss every face.
  const front=projectFaces(faces,{x:0,y:0,z:0},600,400);
  const contains=(p,poly)=>poly.reduce((inside,a,i)=>{
   const b=poly[(i+1)%poly.length];
   return ((a[1]>p[1])!==(b[1]>p[1]))&&p[0]<(b[0]-a[0])*(p[1]-a[1])/(b[1]-a[1])+a[0]?!inside:inside;
  },false);
- assert.ok(front.every(f=>!contains([300,200],f.points)));
+ const x=300;
+ const samples=Array.from({length:280},(_,i)=>60+i).map(y=>front.some(f=>contains([x,y],f.points)));
+ const runs=samples.filter((hit,i)=>hit&&!samples[i-1]);
+ assert.equal(runs.length,3);
 });
 test('all permitted rotations fit desktop and mobile viewports; a flat face stays seamless',()=>{
  const faces=createMonolithFaces();
@@ -45,7 +48,7 @@ test('new hero loads genuine mesh code only and leaves player album art function
  const html=read('index.html'),code=read('assets/monolith.js'),spoti=read('spoti.js');
  assert.match(html,/class="art monolith-art"/);
  assert.match(html,/\/assets\/monolith\.js\?v=[1-9]\d*/);
- assert.match(html,/\/monolith\.css\?v=1/);
+ assert.match(html,/\/monolith\.css\?v=2/);
  assert.doesNotMatch(html,/turntable-(?:base|arm)\.webp|class="vinyl"|deck-track-cover/);
  assert.doesNotMatch(spoti,/deck-track-cover/);
  assert.match(spoti,/el\('track-cover'\)\.addEventListener\('load'/);

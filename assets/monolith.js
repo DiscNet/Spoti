@@ -1,4 +1,4 @@
-import { CAMERA, REST_POSE, createMonolithFaces, projectFaces, shadeFace } from './monolith-geometry.js?v=1';
+import { CAMERA, REST_POSE, createMonolithFaces, projectFaces, shadeFace } from './monolith-geometry.js?v=2';
 
 const root=document.documentElement;
 const faces=createMonolithFaces();
@@ -30,18 +30,20 @@ function softwareRenderer(canvas) {
         gradient.addColorStop(0,color(1.13));gradient.addColorStop(1,color(.90));
         return gradient;
       }
-      // A coplanar front (or rear) is one continuous annulus. Fill it as a
+      // The coplanar ribbon faces share the same plane. Fill each material as a
       // compound path so triangulation edges never become visible seams.
-      for(const face of visible.filter(f=>f.material!==0)){
+      for(const face of visible.filter(f=>f.material!==0&&f.material!==4)){
         const gradient=gradientFor(face);
         context.beginPath();path(face.points);
         context.fillStyle=gradient;context.fill();
         context.strokeStyle=gradient;context.lineWidth=.50;context.stroke();
       }
-      const flat=visible.filter(f=>f.material===0);
-      if(flat.length){
-        context.beginPath();for(const face of flat)path(face.points);
-        context.fillStyle=gradientFor(flat[0],true);context.fill();
+      for (const material of [0,4]) {
+        const flat=visible.filter(f=>f.material===material);
+        if(flat.length){
+          context.beginPath();for(const face of flat)path(face.points);
+          context.fillStyle=gradientFor(flat[0],true);context.fill();
+        }
       }
     }
   };
@@ -56,8 +58,8 @@ function webglRenderer(THREE,canvas,context,options) {
   const scene=new THREE.Scene(), camera=new THREE.PerspectiveCamera(CAMERA.fov,1,.1,25);
   camera.position.z=CAMERA.z;
   const geometry=new THREE.BufferGeometry(), positions=[],normals=[];
-  // Four material batches, rather than one draw call per face.
-  for(let material=0;material<4;material++){
+  // Five material batches, rather than one draw call per face.
+  for(let material=0;material<5;material++){
     const start=positions.length/3;
     for(const face of faces.filter(face=>face.material===material)){
       for(const index of [0,1,2,0,2,3]){
@@ -70,10 +72,11 @@ function webglRenderer(THREE,canvas,context,options) {
   geometry.setAttribute('normal',new THREE.Float32BufferAttribute(normals,3));
   geometry.computeBoundingSphere();
   const materials=[
-    new THREE.MeshStandardMaterial({color:0x82858d,metalness:.68,roughness:.49,envMapIntensity:1.05}),
-    new THREE.MeshStandardMaterial({color:0xc2c6ce,metalness:.78,roughness:.31,envMapIntensity:1.12}),
-    new THREE.MeshStandardMaterial({color:0x60646e,metalness:.70,roughness:.43,envMapIntensity:1.02}),
-    new THREE.MeshStandardMaterial({color:0x434750,metalness:.64,roughness:.52,envMapIntensity:.94})
+    new THREE.MeshStandardMaterial({color:0x9b9da8,metalness:.68,roughness:.49,envMapIntensity:1.05}),
+    new THREE.MeshStandardMaterial({color:0xc2c0cd,metalness:.78,roughness:.31,envMapIntensity:1.12}),
+    new THREE.MeshStandardMaterial({color:0x575a68,metalness:.70,roughness:.43,envMapIntensity:1.02}),
+    new THREE.MeshStandardMaterial({color:0x594171,metalness:.67,roughness:.45,envMapIntensity:.94}),
+    new THREE.MeshStandardMaterial({color:0x896bad,metalness:.64,roughness:.44,envMapIntensity:1.05})
   ];
   const mesh=new THREE.Mesh(geometry,materials);mesh.rotation.order='ZYX';scene.add(mesh);
   scene.add(new THREE.HemisphereLight(0xe8eaf0,0x343239,1.1));
