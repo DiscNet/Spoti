@@ -52,7 +52,7 @@ if(stage&&range){
  // Show real browser captures only; never show text-only fallback cards.
  async function loadShots(){
   try{
-   const m=await fetch('/assets/showcase/captures.json',{cache:'force-cache'}).then(r=>r.ok?r.json():null);
+   const m=await fetch('/assets/showcase/captures.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null);
    if(!m||m.kind!=='browser-capture'||!Array.isArray(m.screenshots))return;
    const heading=document.querySelector('.showcase-gallery-heading'),gallery=document.querySelector('.showcase-gallery');
    if(!heading||!gallery)return;
@@ -62,7 +62,7 @@ if(stage&&range){
     const img=fig.querySelector('img'),card=fig.closest('.showcase-tool');
     if(!img||!card)continue;
     const reveal=()=>{if(!img.naturalWidth)return;fig.hidden=false;card.hidden=false;heading.hidden=false;gallery.hidden=false};
-    img.fetchPriority='low';img.loading='eager';img.addEventListener('load',reveal,{once:true});img.src='/assets/showcase/'+id+'.jpg';
+    img.fetchPriority='low';img.loading='eager';img.addEventListener('load',reveal,{once:true});img.src='/assets/showcase/'+id+'.jpg?v='+encodeURIComponent(m.capturedAt||'1');
     if(img.complete)reveal();
    }
   }catch{}

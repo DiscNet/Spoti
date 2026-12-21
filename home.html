@@ -10,7 +10,7 @@
   <link rel="canonical" href="https://www.vimobr.space/">
   <link rel="icon" href="/favicon.svg?v=ondas2" type="image/svg+xml" sizes="any"><link rel="apple-touch-icon" sizes="180x180" href="/assets/vimo-ondas-180.png">
   <meta name="vimo-build" content="__VIMO_BUILD__">
-  <link rel="preload" href="/assets/InstrumentSerif-Italic.ttf" as="font" type="font/ttf" crossorigin>
+  <link rel="preload" href="/assets/fonts/space-grotesk.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/account-header.css?v=2">
   <link rel="stylesheet" href="/site-updater.css?v=6">
   <link rel="stylesheet" href="/accent-palette.css?v=2">
@@ -22,10 +22,10 @@
   <script src="/account-header.js?v=4" defer></script>
   <script src="/site-updater.js?v=6" defer></script>
   <script type="module" src="/home.js?v=10"></script>
-  <script src="/home-fluted.js?v=2" defer></script>
+  <script src="/home-fluted.js?v=4" defer></script>
   <script type="module" src="/home-scroll.js?v=2"></script>
   <link rel="stylesheet" href="/home-showcase.css?v=5">
-  <script type="module" src="/home-showcase.js?v=5"></script>
+  <script type="module" src="/home-showcase.js?v=6"></script>
   <link rel="stylesheet" href="/home-motion.css?v=3">
   <script src="/vimo-motion.js?v=2" defer></script>
   <script type="module" src="/home-motion.js?v=4"></script>
@@ -209,12 +209,14 @@
       .vimo-home .home-eclipse .eclipse-mobile{height:100%}
     }
   </style>
-  <link rel="stylesheet" href="/home-polish.css?v=2">
+  <link rel="stylesheet" href="/home-polish.css?v=3">
   <script type="module" src="/home-polish.js?v=2"></script>
   <link rel="stylesheet" href="/vimo-motion.css?v=2">
   <link rel="stylesheet" href="/vimo-sound.css?v=1">
   <script src="/vimo-sound.js?v=1" defer></script>
-  <script src="/home-parallax.js?v=1" defer></script>
+  <link rel="stylesheet" href="/vimo-identity.css?v=1">
+  <script src="/vimo-parallax.js?v=1" defer></script>
+  <script src="/vimo-feedback.js?v=1" defer></script>
 </head>
 <body class="vimo-home" id="inicio">
   <div class="home-progress" aria-hidden="true"></div>
@@ -267,7 +269,7 @@
     <div class="home-hero-shell">
     <section class="home-hero" aria-labelledby="home-title">
       <div class="home-intro">
-        <h1 id="home-title"><span>Seu espaço</span> <span>para <em>criar.</em></span></h1>
+        <h1 id="home-title"><span>Seu espaço</span> <span>para <em>criar<span class="vimo-stop">.</span></em></span></h1>
         <p class="home-lead">Edite imagens, trabalhe com áudio e vídeo e experimente novas técnicas criativas. Tudo direto no navegador.</p>
         <div class="home-cta">
           <a class="home-primary" href="/ferramentas">Abrir ferramentas <svg class="home-icon" aria-hidden="true"><use href="#arrow"/></svg></a>

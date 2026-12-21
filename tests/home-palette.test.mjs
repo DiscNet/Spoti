@@ -38,8 +38,9 @@ test('resources, demo and closing panel stay dark while the workspace retains it
  const home=read('home.css'),tools=read('tools-ui.css');
  assert.match(home,/\.vimo-home :is\(#recursos, #demonstracoes\)\s*\{[^}]*background-color:var\(--home-black\);\s*color:var\(--home-ink\)/);
  assert.match(home,/\.home-end\s*\{[^}]*linear-gradient[^}]*color: var\(--home-silver\)/);
- assert.match(tools,/\.vimo-workspace #work-main :is\(#panel-spotify > \.task,[^}]*background:#ffffff; color:#000000/);
- assert.match(tools,/\.studio-link\[data-studio-open="local-audio"\]\s*\{[^}]*background:var\(--desk-lime\)/);
+ assert.match(tools,/\.vimo-workspace #work-main :is\(#panel-spotify > \.task,[^}]*background:transparent;\s*border:none/);
+ assert.match(tools,/\.vimo-workspace #work-main #panel-spotify \.studio-link\s*\{[^}]*border-bottom:1px solid var\(--desk-line\);[^}]*background:transparent/);
+ assert.match(tools,/\.lab-drop\) > span:last-child\s*\{[^}]*background:var\(--desk-lime\)/);
 });
 
 test('dark hero bounds its raster budget, pauses off screen and has a static fallback',()=>{

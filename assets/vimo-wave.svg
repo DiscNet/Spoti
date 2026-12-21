@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 280" preserveAspectRatio="none" fill="none">
+  <!-- Three impressions of the double crest in the VimoBr mark. -->
+  <defs>
+    <linearGradient id="foil">
+      <stop stop-color="#776294" stop-opacity="0"/>
+      <stop offset=".24" stop-color="#9577ef"/>
+      <stop offset=".42" stop-color="#ddd7ed"/>
+      <stop offset=".55" stop-color="#9460ee"/>
+      <stop offset=".72" stop-color="#eeeaf6"/>
+      <stop offset=".86" stop-color="#a88afa"/>
+      <stop offset="1" stop-color="#7047c7" stop-opacity="0"/>
+    </linearGradient>
+    <g id="crest" stroke="url(#foil)" stroke-width="1.2">
+      <path d="M0 168C187 169 202 36 327 49S442 222 620 68S812 90 1000 86"/>
+      <path d="M0 169C185 170 207 45 328 53S449 215 619 70S811 95 1000 86"/>
+      <path d="M0 170C183 171 212 54 329 57S456 208 618 72S810 100 1000 86"/>
+      <path d="M0 171C181 172 217 63 330 61S463 201 617 74S809 105 1000 86"/>
+      <path d="M0 172C179 173 222 72 331 65S470 194 616 76S808 110 1000 86"/>
+      <path d="M0 173C177 174 227 81 332 69S477 187 615 78S807 115 1000 86"/>
+      <path d="M0 174C175 175 232 90 333 73S484 180 614 80S806 120 1000 86"/>
+      <path d="M0 175C173 176 237 99 334 77S491 173 613 82S805 125 1000 86"/>
+    </g>
+  </defs>
+  <use href="#crest" opacity=".72"/>
+  <use href="#crest" transform="translate(-16 44) skewX(6)"/>
+  <use href="#crest" transform="translate(-39 88) skewX(12)" opacity=".62"/>
+</svg>

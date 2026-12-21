@@ -35,7 +35,7 @@
 #ai-messages { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 1.7rem; overflow: auto; overscroll-behavior: contain; scrollbar-color: #6e6178 transparent; padding: 1.5rem 1.25rem; }
 .ai-empty { margin: auto; align-self: center; text-align: center; }
 .ai-empty .brand-mark { display: flex; margin: 0 auto .75rem; width: 2.7rem; height: 2.7rem; }
-.ai-empty strong { display: block; font: italic 400 2.4rem/1.1 var(--display); color: var(--ink); }
+.ai-empty strong { display: block; font: 650 2.4rem/1.1 var(--display); color: var(--ink); }
 .ai-message { min-width: 0; font-size: .96875rem; line-height: 1.6; overflow-wrap: anywhere; }
 .ai-message.user { align-self: flex-end; padding: .65rem .95rem; max-width: 88%; border-radius: .6rem .6rem .18rem .6rem; background: #302736; }
 .ai-message.assistant { align-self: stretch; }

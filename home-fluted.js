@@ -55,7 +55,7 @@
   const channels = new Uint8ClampedArray(palette.buffer);
   for (let i=0;i<256;i++) {
    const value = i/255;
-   channels.set([218*value,227*value,240*value,255],4*i);
+   channels.set([191*value,171*value+54*value**2,255*value,255],4*i);
   }
   const pixels = new Uint32Array(frame.data.buffer);
   for (let x=0;x<w;x++) {
@@ -98,7 +98,7 @@
   wave.canvas.height = Math.round(w*height/width);
   wave.scale(w/width,wave.canvas.height/height);
   const metal = wave.createLinearGradient(0,0,width,0);
-  for (const [at,color] of [[0,'#637083'],[.23,'#dce5f2'],[.42,'#778292'],[.57,'#3e4a5b'],[.71,'#d1dce9'],[.92,'#8694a6'],[1,'#475465']]) {
+  for (const [at,color] of [[0,'#637083'],[.23,'#dce5f2'],[.42,'#aa8adc'],[.57,'#8161c1'],[.71,'#e2d6fa'],[.92,'#8694a6'],[1,'#475465']]) {
    metal.addColorStop(at,color);
   }
   wave.strokeStyle = metal;
@@ -107,7 +107,7 @@
   for (let i=1;i<=steps;i++) {
    const t = i/steps;
    const points = top.map((n,j)=>n+(bottom[j]-n)*t);
-   wave.globalAlpha = .12+.29*bell(t/.22)+.23*bell((t-.96)/.09);
+   wave.globalAlpha = .16+.45*bell(t/.22)+.34*bell((t-.96)/.09);
    wave.beginPath();
    wave.moveTo(points[0],points[1]);
    for (let j=2;j<points.length;j+=6) wave.bezierCurveTo(...points.slice(j,j+6));

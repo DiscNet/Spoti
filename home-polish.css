@@ -36,7 +36,7 @@
  font-size:clamp(14px,1.3vw,17px);font-weight:550;letter-spacing:-.02em;white-space:nowrap}
 .vimo-home .home-ticker-track span::after{content:"";width:6px;height:6px;border-radius:50%;background:#7d8590;flex:none}
 .vimo-home .home-ticker-track span:nth-child(3n)::after{background:#c7d0df}
-.vimo-home .home-ticker-track span:nth-child(even){font-family:var(--serif);font-style:italic;font-weight:400;font-size:1.22em;color:var(--home-silver);letter-spacing:0}
+.vimo-home .home-ticker-track span:nth-child(even){font-family:var(--vimo-display);font-style:normal;font-weight:600;font-size:1em;color:var(--home-silver);letter-spacing:0}
 @media(prefers-reduced-motion:no-preference){
  .vimo-home .home-ticker-track{animation:home-ticker 46s linear infinite paused}
  html:not([data-home-scrolling]) .home-ticker[data-playing] .home-ticker-track{animation-play-state:running}
@@ -105,4 +105,115 @@
   transition:transform .32s var(--ease);background:linear-gradient(90deg,#a9b6c8,transparent)
  }
  #home-nav a:is(:hover,:focus-visible)::after {transform:scaleX(1)}
+}
+
+/* The letterforms carry the emphasis. The two lines part as the wave passes. */
+.vimo-home .home-intro h1 {
+  font-weight: 670;
+  letter-spacing: -.072em;
+  line-height: 1;
+  word-spacing: .025em;
+}
+.vimo-home .home-intro h1 em {
+  font-size:1em;
+  font-weight:570;
+  letter-spacing:-.075em;
+  padding:0;
+  margin:0;
+}
+.vimo-home .home-intro .vimo-stop { color:var(--vimo-accent); }
+.vimo-home .home-intro .home-lead { text-wrap:balance; max-width:48ch; }
+.vimo-home .home-brand span { color:var(--vimo-accent); }
+.vimo-home .home-actions .vimo-account-link,
+.vimo-home .home-fluted-toggle, .vimo-home .home-primary,
+.vimo-home .home-menu, .vimo-home .vimo-theme-toggle {
+  border-radius:var(--vimo-radius);
+}
+.vimo-home .home-actions .vimo-account-link { background:none; }
+.vimo-home .home-fluted-lights { inset-inline:-10%; }
+.vimo-home .home-eclipse { width:120vw; }
+.vimo-home .home-eclipse .eclipse-pool {
+  background:radial-gradient(ellipse closest-side,#bda3fd61,#9776d120 50%,transparent);
+}
+.vimo-home .home-eclipse .eclipse-contours { width:114%;left:-7%; }
+.vimo-home .home-eclipse .eclipse-rim { stroke-width:1.25; }
+#inicio :is(.section-heading,.showcase-heading,.showcase-gallery-heading,.home-end) em {
+  font-size:1em;
+  letter-spacing:-.054em;
+}
+#inicio :is(.section-heading,.showcase-gallery-heading) { --wave-ink:.34; }
+#inicio #recursos .section-heading h2 { max-width:16ch; }
+#inicio #recursos .home-features { column-gap:clamp(24px,6vw,86px); }
+#inicio #recursos .feature:nth-child(even), #inicio #recursos .feature {
+  padding-inline:0;
+  border-inline:0;
+}
+#inicio #recursos .feature-glyph {
+  --glyph:clamp(30px,3vw,38px);
+  padding:0;
+  color:#c1acf6;
+  background:none;
+  border:0;
+  border-radius:0;
+}
+#inicio #recursos .feature { --glyph:clamp(30px,3vw,38px); }
+#inicio #recursos .feature:where(:hover,:focus-visible) .feature-glyph { color:var(--home-glint); }
+#inicio .home-ticker-track span::after {
+  width:22px;height:16px;
+  border-radius:0;
+  background: url('/favicon.svg') center/22px 22px no-repeat;
+}
+#inicio .home-ticker-track span { font-family:var(--vimo-display); font-size:clamp(17px,1.8vw,26px); letter-spacing:-.04em; }
+#inicio .home-downloads { padding-block:clamp(42px,6vw,84px); border:0; }
+#inicio .home-downloads .section-heading h2 { font-size:clamp(32px,4.7vw,64px); }
+#inicio .download-platform-grid { gap:0 clamp(24px,6vw,86px); }
+#inicio .download-platform {
+  border:0; border-top:1px solid var(--home-line);
+  border-radius:0;
+}
+#inicio .download-platform-link {
+  grid-template-columns:clamp(32px,3vw,42px) minmax(0,1fr) 22px;
+  padding:20px 0;gap:18px;
+}
+#inicio .download-platform-icon { width:95%;height:95%; }
+#inicio .download-platform[data-platform=spotify]:is(:hover,:focus-within) .download-platform-mark { color:#25bd68; }
+#inicio .download-platform[data-platform=youtube]:is(:hover,:focus-within) .download-platform-mark { color:#f34449; }
+#inicio .download-platform[data-platform=instagram]:is(:hover,:focus-within) .download-platform-mark { color:#f05b9f; }
+#inicio .download-platform[data-platform=tiktok]:is(:hover,:focus-within) .download-platform-mark { color:#51c9ce; }
+#inicio :is(.showcase-tool,.showcase-comparison) {
+  border:none; border-radius:0; background:none; box-shadow:none;
+}
+#inicio :is(.showcase-tool-info,.showcase-comparison>figcaption) { padding-inline:0; }
+#inicio .showcase-gallery { gap:clamp(18px,3vw,44px); }
+#inicio .showcase-tool figure { border-block:1px solid var(--home-line); }
+html[data-vp-active] #inicio .showcase-tool figure img[data-vp-layer] { scale:1.085; }
+#inicio .showcase-tool-info h3 { font-size:clamp(20px,2.2vw,30px); }
+#inicio .showcase-kicker>span { background:#b49bfe; border-radius:0; }
+#inicio .team-card { border-radius:var(--vimo-radius); }
+#inicio .home-end {
+  padding:clamp(40px,7vw,104px) 0;
+  border:0; border-block:1px solid var(--vimo-line);
+  border-radius:0; background:none; color:var(--home-ink);
+}
+#inicio .home-end h2 { font-size:clamp(44px,6vw,88px); }
+#inicio .home-end .vimo-wave { --wave-ink:.78; }
+@media(max-width:760px) {
+  .vimo-home .home-intro h1 { font-size:clamp(40px,14.65vw,92px); }
+  .vimo-home .home-intro .home-lead { max-width:35ch; }
+  #inicio .home-cta { gap:10px 16px; }
+  #inicio .download-platform-link { min-height:90px; }
+  #inicio .home-eclipse { width:117vw; }
+  #inicio :is(.section-heading,.showcase-gallery-heading) .vimo-wave { opacity:.48; }
+  #inicio .home-end .vimo-wave { opacity:.48; }
+}
+@media(max-width:360px) {
+  #inicio .home-cta { gap:4px 12px; }
+  #inicio .home-cta .home-primary { padding-inline:10px; gap:7px; }
+  #inicio .home-cta .home-link { font-size:13px; gap:4px; }
+}
+@media (min-width:901px) and (max-width:1040px) {
+  #home-nav { gap:1.22vw; font-size:12px; }
+}
+@media (prefers-reduced-motion:reduce) {
+  .vimo-home .home-primary:hover, .vimo-home .home-link:hover .home-icon { transform:none; }
 }

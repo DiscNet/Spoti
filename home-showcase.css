@@ -4,7 +4,7 @@
 .showcase-kicker{display:flex;align-items:center;gap:8px;color:var(--home-silver);font-size:12px;font-weight:650;letter-spacing:.04em;margin:0 0 10px}
 .showcase-kicker>span{height:7px;width:7px;flex:none;background:var(--home-silver);border-radius:50%}
 .home-showcase h2{margin:0;line-height:1.03;font-weight:650;font-size:clamp(37px,5.6vw,76px);letter-spacing:-.055em}
-.home-showcase h2 em{font-family:var(--serif);font-weight:400;color:var(--home-display)}
+.home-showcase h2 em{font-family:var(--vimo-display);font-weight:560;color:var(--home-display)}
 .showcase-heading>p{max-width:34ch;color:var(--sc-muted);font-size:15px;margin:0 0 4px;line-height:1.65}
 .showcase-comparison{margin:0;border:1px solid var(--home-line);background:var(--home-graphite);color:var(--home-silver);overflow:hidden;border-radius:14px}
 .showcase-stage{position:relative;aspect-ratio:16/9;background:#111;overflow:hidden;isolation:isolate;--split:50%;color:var(--home-glint)}

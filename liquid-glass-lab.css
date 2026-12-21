@@ -7,7 +7,7 @@
 .lg-kicker{display:inline-flex;align-items:center;gap:7px;font-size:11px;font-weight:700;letter-spacing:.07em;color:var(--muted)}
 .lg-kicker i{display:block;width:7px;height:7px;background:var(--lg-violet);transform:rotate(45deg)}
 #panel-liquid-glass-lab .lg-heading h2{margin:8px 0 6px;color:var(--ink);font:750 clamp(34px,5vw,62px)/.98 var(--sans,system-ui);letter-spacing:-.065em}
-#panel-liquid-glass-lab .lg-heading h2 em{font:400 italic 1.06em/1 var(--display,"Instrument Serif",Georgia);color:var(--accent);letter-spacing:-.025em}
+#panel-liquid-glass-lab .lg-heading h2 em{font:650 1.06em/1 var(--vimo-display);color:var(--accent);letter-spacing:-.025em}
 #panel-liquid-glass-lab .lg-heading p{margin:0;color:var(--muted);font-size:13px;line-height:1.5}
 #panel-liquid-glass-lab .lg-copy{position:relative;display:flex;align-items:center;justify-content:space-between;gap:14px;padding:12px 12px 12px 16px;text-align:left;width:min(100%,350px);max-width:100%;min-width:0;border:1px solid var(--rule);border-left:3px solid var(--lg-violet);border-radius:8px;background:var(--surface);color:var(--ink);white-space:normal;transition:transform .22s var(--lg-ease),border-color .22s}
 .lg-copy-main{min-width:0;display:grid;gap:4px}

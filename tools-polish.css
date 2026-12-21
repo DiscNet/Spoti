@@ -15,8 +15,8 @@
 html[data-music-dock=idle] body.vimo-workspace > #music-dock:not(:has(#music-toggle[aria-expanded="true"])){
  left:auto;right:max(12px,env(safe-area-inset-right));transform:none;width:auto}
 html[data-music-dock=idle] body.vimo-workspace > #music-dock:not(:has(#music-toggle[aria-expanded="true"])) :is(.music-info,#music-play,#music-art){display:none}
-html[data-music-dock=idle] body.vimo-workspace > #music-dock:not(:has(#music-toggle[aria-expanded="true"])) .music-dock-inner{padding:4px;border-radius:999px}
-html[data-music-dock=idle] body.vimo-workspace > #music-dock:not(:has(#music-toggle[aria-expanded="true"])) #music-toggle{border-radius:999px;padding-inline:16px;display:inline-flex;align-items:center;gap:8px}
+html[data-music-dock=idle] body.vimo-workspace > #music-dock:not(:has(#music-toggle[aria-expanded="true"])) .music-dock-inner{padding:4px;border-radius:var(--vimo-radius)}
+html[data-music-dock=idle] body.vimo-workspace > #music-dock:not(:has(#music-toggle[aria-expanded="true"])) #music-toggle{border-radius:var(--vimo-radius);padding-inline:16px;display:inline-flex;align-items:center;gap:8px}
 html[data-music-dock=idle] body.vimo-workspace > #music-dock:not(:has(#music-toggle[aria-expanded="true"])) #music-toggle::before{content:"♪";font-size:16px;line-height:1;color:#bba0ff}
 html[data-vimo-theme="light"][data-music-dock=idle] body.vimo-workspace > #music-dock:not(:has(#music-toggle[aria-expanded="true"])) #music-toggle::before{color:#6530c8}
 
@@ -39,3 +39,64 @@ html[data-vimo-theme="light"][data-music-dock=idle] body.vimo-workspace > #music
 #work-main .lab-ai-kicker,#work-main .lab-ai-empty-stage > span{font-size:12px}
 #work-main :is(.upscale-index,.upscale-scales > legend,#lab-ai-count){font-size:12px}
 #work-main #panel-liquid-glass-lab :is(#lg-copy-detail,.lg-stage-hint,.lg-stage-meta > span,#lg-reset,[id^="lg-shape-"] > span,small){font-size:12px}
+
+/* Selection still uses the original optical traveller. Remove the nested
+   capsules around it so the selected item is the only filled navigation. */
+#studio-header .header-navigation :is(nav,.glass-frame,.glass-traveller,.category-tab,.tool-tab),
+#studio-header .mast-actions :is(.vimo-account-link,button),
+#work-main :is(.lab-preview-switch,.lab-preview-switch button,.lab-preview-switch .glass-traveller,.lab-section,.lab-generate,.lab-export button,.lab-history,.lab-search-input,.audio-action),
+#work-main .form-row :is(.glass-frame,.field,.primary),
+#work-main .lg-controls :is(button,.lg-shapes),
+#work-main :is(.upscale-controls,.upscale-preview,.lab-ai-compose,.removebg-layout,.lg-copy,.lab-local-source),
+#vimo-side-menu :is(button,a),.vimo-workspace :is(#music-library,#ai-panel,.ai-composer) {
+  border-radius:var(--vimo-radius);
+}
+#studio-header .header-navigation :is(.category-tabs,.tool-tabs) {
+  background:none !important;
+  box-shadow:none;
+  padding-inline:0;
+}
+#studio-header .header-navigation nav > .glass-frame { opacity:0; }
+#studio-header .header-navigation nav .glass-traveller { box-shadow:none; }
+#work-main :is(#form,#youtube-form,#insta-form,#tiktok-form) .form-row {
+  border-radius:var(--vimo-radius);
+  background:var(--desk-panel);
+  box-shadow:none;
+}
+#work-main :is(#form,#youtube-form,#insta-form,#tiktok-form) .form-row:focus-within {
+  border-color:var(--desk-accent);
+  box-shadow:0 0 0 2px var(--desk-light);
+}
+#site-content .workspace-footer .studio-utility-panel {
+  background:none;
+  border:0;
+  border-top:1px solid var(--desk-line);
+  border-radius:0;
+  padding-inline:0;
+  box-shadow:none;
+}
+#site-content .studio-utility-panel .context-item {
+  background:none; border:0; box-shadow:none; border-radius:0;
+}
+@media (max-width:760px) {
+  #work-main #panel-spotify .studio-link { min-height:80px; }
+  #work-main #panel-spotify .studio-links { gap:0; }
+}
+
+.vimo-workspace #studio-header .header-navigation .tool-tabs .glass-traveller {
+  border:0; background:var(--desk-light) !important;
+  box-shadow:inset 0 -2px var(--desk-accent);
+}
+.vimo-workspace #studio-header .tool-tabs .glass-traveller canvas { opacity:.1; }
+#work-main :is(.lab-preview-switch,.lab-effects,.form-row,.form-row .field)[data-optical="ready"],
+#studio-header .chat-launch[data-optical="ready"] {
+  backdrop-filter:none !important;
+  -webkit-backdrop-filter:none !important;
+}
+#work-main :is(.lab-preview-switch,.lab-effects) { border:0; background:none; box-shadow:none; }
+#work-main :is(.lab-preview-switch,.lab-effects) .glass-traveller {
+  border-radius:var(--vimo-radius); border-color:var(--desk-line); box-shadow:none;
+}
+#work-main :is(.lab-heading,.lg-heading) .vimo-wave {
+  inset-block:-12px; --wave-ink:.46;
+}

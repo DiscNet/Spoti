@@ -17,9 +17,10 @@ test('Docs, API and Upload share the fixed developer identity without replacing 
  for(const token of ['--dev-black:#000000','--dev-white:#ffffff','--dev-violet:#7d39eb','--dev-lime:#c6ff33'])assert.ok(css.includes(token),token);
  assert.ok(css.includes('url("/assets/home-fluted-v3.svg")'));
  assert.ok(read('assets/home-fluted-v3.svg').includes('feDisplacementMap'));
- assert.ok(css.includes('.vimo-api .keys-stats>div:nth-child(1){background:var(--dev-lime)'));
+ assert.ok(css.includes('.vimo-api .keys-stats strong{color:var(--dev-accent)}'));
  assert.ok(css.includes('.vimo-upload .upload-drop{'));
- assert.ok(css.includes('background:#fff;border:1px solid #00000024'));
+ assert.match(css,/\.vimo-api \.keys-stats>div\{[^}]*border-top:1px solid var\(--dev-line\)[^}]*background:transparent/);
+ assert.match(css,/\.vimo-upload \.upload-drop\{[^}]*border:1px dashed var\(--dev-accent\)/);
 });
 test('developer motion is bounded, respects user settings and never copies sensitive content',()=>{
  const js=read('developer-motion.js'),css=read('developer-ui.css');
