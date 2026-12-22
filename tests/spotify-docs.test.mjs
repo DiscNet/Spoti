@@ -103,3 +103,22 @@ test('revoked keys never reach providers',async t=>{
  assert.equal(r.statusCode,401);
  assert.equal(r.calls.length,0);
 });
+
+for(const action of ['dl','play']){
+ test(action+' accepts the Okarun Spotify CDN and stores the audio without contacting ZeroTwo',async t=>{
+  const host=action==='dl'?'cdn-spotify-dncl.zm.io.vn':'cdn-spotify.zm.io.vn';
+  const url='https://'+host+'/fixture.mp3?token=audio-token';
+  const r=await run(t,action,link,u=>u.host===okarun?Response.json({resultado:{nome:'Faixa',audios:[{url,extension:'mp3'}]}}):mp3());
+  assert.equal(r.statusCode,200);
+  assert.deepEqual(r.calls.map(u=>u.host),[okarun,host]);
+  assert.equal(r.calls[1].href,url);
+  assert.equal(r.writes.length,1);
+  assert.equal(r.body.expiresIn,300);
+ });
+}
+test('rejects lookalike CDN hostnames, even when the URL ends in .mp3',async t=>{
+ const r=await run(t,'play',link,()=>Response.json({audio:'https://cdn-spotify-dncl.zm.io.vn.example.org/test.mp3'}));
+ assert.equal(r.statusCode,502);
+ assert.deepEqual(r.calls.map(u=>u.host),[okarun,zero]);
+ assert.equal(r.writes.length,0);
+});

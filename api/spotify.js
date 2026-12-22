@@ -2,7 +2,7 @@ import {authorizeApiKey} from '../server/account/api-keys.js';
 import {authorizeDocsAccess} from '../server/account/docs-access.js';
 import {normalizeResults} from './media-search.js';
 import {requestedTicket,deliverDownload} from '../lib/media-download.js';
-import {storeSpotifyResponse,storeSpotifyDownload,deliverStoredSpotifyDownload} from '../lib/spotify-storage.js';
+import {spotifySourceUrl,storeSpotifyResponse,storeSpotifyDownload,deliverStoredSpotifyDownload} from '../lib/spotify-storage.js';
 import {featureAllowed} from '../server/account/admin-console.js';
 import {guardRequest} from '../lib/request-guard.js';
 import { tokitoFetch } from '../lib/tokito.js';
@@ -377,7 +377,7 @@ async function okarunDocs(req,res,action){
    }
    const normalized=normalizeSpotifyResponse(payload,key);
    if(!normalized?.audio)return res.status(502).json({error:'A Okarun não retornou um arquivo de áudio válido.'});
-   if(!['api.okarunsystem.com.br','rapid.spotifydown.app','rapid.spotidown.app'].includes(new URL(normalized.audio).hostname))return res.status(502).json({error:'Origem de áudio não reconhecida.'});
+   if(!spotifySourceUrl(normalized.audio))return res.status(502).json({error:'Origem de áudio não reconhecida.'});
    const fileResponse=await fetch(normalized.audio,{redirect:'error',signal:AbortSignal.timeout(60000),headers:{Accept:'audio/mpeg,audio/*;q=0.9,application/octet-stream;q=0.8'}});
    if(!fileResponse.ok)return res.status(502).json({error:'Não foi possível obter o arquivo MP3.',upstreamStatus:fileResponse.status});
    const contentType=(fileResponse.headers.get('content-type')||'').toLowerCase();
