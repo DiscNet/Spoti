@@ -68,6 +68,19 @@ el('spotify-playlist-more').addEventListener('click',()=>{
  const limit=Math.min(1000,Math.max(p.limit+20,p.limit*2));
  el('spotify-playlist-more').disabled=true;prepareTrack(p.spotifyUrl,false,true,limit);
 });
+// The server deletes a single-use R2 object after the first read. Playback
+// and the download button share the same local copy.
+async function readStoredTrack(download){
+  if(typeof download!=='string'||!/^\/api\/spotify\?stored=[A-Za-z0-9_-]+$/.test(download))throw Error('Link temporário inválido.');
+  const response=await fetch(download,{redirect:'error',signal:AbortSignal.timeout(90000)});
+  if(!response.ok||!/^audio\//i.test(response.headers.get('content-type')||'')){
+    await response.body?.cancel();
+    throw Error('Não foi possível receber o áudio da faixa.');
+  }
+  const blob=await response.blob();
+  if(!blob.size)throw Error('Áudio recebido vazio.');
+  return blob;
+}
 async function prepareTrack(url, autoplay = false, fromAlbum = false, playlistLimit = 20, metadataHint = null) {
   if (el('submit').disabled) return;
   const isAlbum=albumLink(url),isPlaylist=playlistLink(url),collection=isAlbum||isPlaylist;
@@ -87,7 +100,7 @@ async function prepareTrack(url, autoplay = false, fromAlbum = false, playlistLi
   try {
     const prepared = await postSpotiRequest('/api/spotify', isPlaylist?{url,limit:playlistLimit}:{url}, () => {
       el('status').textContent = isPlaylist?'Carregando playlist…':isAlbum?'Preparando álbum…':'Preparando áudio…';
-    }, {consume: async response => {
+    }, {timeoutMs:120000,consume: async response => {
       if (!collection&&(response.headers.get('Content-Type') || '').startsWith('audio/')) {
         const blob = await response.blob();
         if (!blob.size) throw Object.assign(new Error('Áudio recebido vazio.'), {retryable:true});
@@ -95,6 +108,7 @@ async function prepareTrack(url, autoplay = false, fromAlbum = false, playlistLi
       }
       const data = await response.json();
       if(collection){if(data?.kind===(isPlaylist?'playlist':'album')&&Array.isArray(data.tracks))return data;throw Object.assign(new Error(isPlaylist?'Playlist indisponível.':'Álbum indisponível.'),{retryable:false})}
+      if(data?.download&&!data.audio)return {...data,blob:await readStoredTrack(data.download)};
       if (!data?.audio) throw Object.assign(new Error('Áudio indisponível.'), {retryable:true});
       return {audio:data.audio,download:data.download,title:data.title||'Faixa preparada',artist:data.artist,durationLabel:data.durationLabel,album:data.album,cover:data.cover,releaseDate:data.releaseDate,trackNumber:data.trackNumber,explicit:data.explicit,spotifyUrl:data.spotifyUrl};
     }});

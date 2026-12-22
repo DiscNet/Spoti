@@ -215,7 +215,7 @@ async function prepareTrack(link,{key,zeroKey,play=false,refresh=false,selected,
   if(primary){url.searchParams.set('limit','1');if(refresh)url.searchParams.set('refresh','true');}
   const remaining=deadline-Date.now();
   if(remaining<=0)break;
-  const budget=primary&&zeroKey?Math.min(35000,remaining):remaining;
+  const budget=primary&&zeroKey?Math.min(55000,Math.floor(remaining*0.67)):remaining;
   const signal=AbortSignal.timeout(budget);
   let stage='request',host;
   try{

@@ -122,3 +122,11 @@ test('rejects lookalike CDN hostnames, even when the URL ends in .mp3',async t=>
  assert.deepEqual(r.calls.map(u=>u.host),[okarun,zero]);
  assert.equal(r.writes.length,0);
 });
+
+test('PLAY accepts the international Okarun CDN serving MP3 as binary data',async t=>{
+ const audio='https://cdn-spotify-inter.zm.io.vn/song';
+ const r=await run(t,'play',link,u=>u.host===okarun?Response.json({audio}):new Response('ID3 sample',{headers:{'content-type':'application/octet-stream'}}));
+ assert.equal(r.statusCode,200);
+ assert.equal(r.calls[1].href,audio);
+ assert.equal(r.writes[0].ContentType,'audio/mpeg');
+});
