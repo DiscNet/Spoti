@@ -1,11 +1,12 @@
 // The existing home controller owns wheel and touch. CSS pins the stage
 // through orientation changes. ScrollTrigger drives only the animation.
-import {follow, motionAt, softenPin, createWaves} from './home-audio-motion.js?v=1';
+import {follow, motionAt, softenPin, createWaves} from './home-audio-motion.js?v=2';
 
+function winPortrait(stage) {return stage.ownerDocument.defaultView.matchMedia('(max-aspect-ratio:4/5), (max-width:600px) and (orientation:portrait)').matches;}
 export function landing(stage, object, slot) {
   return {
-    x:slot.offsetLeft + slot.offsetWidth/2 - stage.clientWidth/2,
-    y:slot.offsetTop + slot.offsetHeight/2 - stage.clientHeight/2,
+    x:slot.offsetLeft + slot.offsetWidth/2 - (winPortrait(stage) ? slot.offsetWidth/2 : 0) - stage.clientWidth/2,
+    y:slot.offsetTop + slot.offsetHeight/2 - (winPortrait(stage) ? slot.offsetHeight/2 : 0) - stage.clientHeight/2,
     scale:slot.offsetWidth / object.offsetWidth
   };
 }
@@ -24,7 +25,7 @@ export function mountAudioSection(track, win=window) {
   const reduced=win.matchMedia('(prefers-reduced-motion: reduce)');
   const state={position:0,velocity:0};
   let motion=motionAt(0), waves, height, span, tickTime=0, previousY;
-  let active=false, slowFrames=0, limit=1024;
+  let active=false, slowFrames=0, limit=720;
   let trigger, view, target, resolution, orbit, loading=false, visible=false;
   let last=-1, frame=-1, lost=false, context;
   gsap.registerPlugin(ScrollTrigger);
@@ -70,7 +71,7 @@ export function mountAudioSection(track, win=window) {
     loading=true;
     try {
       // Don't download Three on browsers that need the fallback.
-      const options={alpha:true,antialias:true,powerPreference:'low-power'};
+      const options={alpha:true,antialias:false,powerPreference:'low-power'};
       context ??= canvas.getContext('webgl2',options) ||
         canvas.getContext('webgl',options);
       if (!context || (!context.texImage3D && !context.getExtension('OES_standard_derivatives'))) {
@@ -95,7 +96,7 @@ export function mountAudioSection(track, win=window) {
   function tick() {
     if (!trigger || !active || doc.hidden) return;
     const now=win.performance.now();
-    const dt=Math.min(.5,(now-tickTime)/1000);
+    const dt=Math.min(.05,(now-tickTime)/1000);
     tickTime=now;
     const y=win.scrollY-trigger.start;
     if (y!==previousY) {
@@ -137,7 +138,7 @@ export function mountAudioSection(track, win=window) {
     height=stage.clientHeight;
     span=Math.max(1,track.offsetHeight-height);
     target=landing(stage,object,slot);
-    resolution=Math.max(1,Math.min(limit,Math.round(object.offsetWidth*Math.min(1.5,win.devicePixelRatio||1))));
+    resolution=Math.max(1,Math.min(limit,Math.round(object.offsetWidth*Math.min(1,win.devicePixelRatio||1))));
     state.position=positionAt(win.scrollY-instance.start);
     state.velocity=0;
     waves?.resize();
