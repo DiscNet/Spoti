@@ -101,15 +101,8 @@ export function mountAudioSection(track, win=window) {
     tickTime=now;
     const y=win.scrollY-trigger.start;
     if (y!==previousY) {
-      // Round the sticky velocity corners on visual children only.
-      // Native sticky geometry stays untouched; no scroll feedback or layout reads.
-      const radius=Math.min(height*.26,span*.28);
-      // Ease only outside the pinned interval: no rebound inside it.
-      const distance=y<0 ? -y : y>span ? y-span : 0;
-      const t=Math.min(1,distance/Math.max(1,radius));
-      const correction=radius*(2*t*t-t*t*t-t);
-      const drift=y<0 ? correction : y>span ? -correction : 0;
-      for (const layer of edgeLayers) layer.style.translate='0 '+drift+'px';
+      // Native sticky positioning is the sole vertical scroll transform.
+      // Do not add a transient offset that reverses at the pin boundaries.
       const exit=Math.max(0, Math.min(1,(y-span)/height));
       stage.style.opacity=1-exit*exit*(3-2*exit);
       previousY=y;
