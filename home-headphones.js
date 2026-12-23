@@ -26,6 +26,7 @@ export function mountAudioSection(track, win=window) {
   let motion=motionAt(0), waves, height, span, tickTime=0, previousY;
   let active=false, slowFrames=0, limit=720;
   let measured=false;
+  let edgeLayers=[];
   let trigger, view, target, resolution, orbit, loading=false, visible=false;
   let last=-1, frame=-1, lost=false, context;
   gsap.registerPlugin(ScrollTrigger);
@@ -100,8 +101,10 @@ export function mountAudioSection(track, win=window) {
     tickTime=now;
     const y=win.scrollY-trigger.start;
     if (y!==previousY) {
-      // Native sticky positioning avoids the entry correction reversing direction.
-      stage.style.transform='';
+      // Round the sticky velocity corners on visual children only.
+      // Native sticky geometry stays untouched; no scroll feedback or layout reads.
+      const drift=softenPin(y,span,height);
+      for (const layer of edgeLayers) layer.style.translate='0 '+drift+'px';
       const exit=Math.max(0, Math.min(1,(y-span)/height));
       stage.style.opacity=1-exit*exit*(3-2*exit);
       previousY=y;
@@ -170,6 +173,8 @@ export function mountAudioSection(track, win=window) {
     waves?.remove();
     waves=null;
     stage.style.transform='';
+    for (const layer of edgeLayers) layer.style.translate='';
+    edgeLayers=[];
     stage.style.opacity='';
     trigger?.kill();
     trigger=null;
@@ -190,6 +195,7 @@ export function mountAudioSection(track, win=window) {
     if (trigger) return;
 
     track.setAttribute('data-spin','');
+    edgeLayers=[object,stage.querySelector('.audio-copy'),stage.querySelector('.audio-wave')].filter(Boolean);
     waves=createWaves(stage.querySelector('.audio-wave'),win);
     trigger=ScrollTrigger.create({
       trigger:track,
