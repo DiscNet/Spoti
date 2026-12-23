@@ -1,0 +1,138 @@
+/* Between the eclipse and Recursos. The natural layout is also the still
+   composition for reduced motion, disabled scripts and the pause control. */
+.audio-scroll {
+  --audio-size:min(91svh,107vw,960px);
+  --audio-seat:min(40vw,52svh,550px);
+  --audio-gap:clamp(12px,3vw,48px);
+  --audio-track:clamp(760px,163svh,1400px);
+  --audio-halo:rgba(111,85,174,.25);
+  --audio-floor:rgba(202,196,241,.11);
+  position:relative;
+  background:var(--home-bg);
+}
+html[data-vimo-theme=light] .audio-scroll {
+  --audio-halo:#ac91ed5c;
+  --audio-floor:#7560b121;
+}
+.audio-stage {
+  position:relative;
+  height:clamp(420px,52vw,680px);
+  isolation:isolate;
+  overflow:clip;
+  color:var(--home-ink);
+}
+.audio-wave {
+  position:absolute;
+  inset:0 -14%;
+  z-index:-1;
+  pointer-events:none;
+  background:url('/assets/vimo-wave.svg') center / 100% 60% no-repeat;
+  opacity:.29;
+  mask-image:linear-gradient(transparent 8%,#000 41%,#000 64%,transparent 89%);
+}
+.audio-object,.audio-dock {
+  position:absolute;
+  width:var(--audio-seat);
+  aspect-ratio:1;
+  right:var(--gutter);
+  top:50%;
+  transform:translateY(-50%);
+  pointer-events:none;
+}
+.audio-object::before,.audio-object::after {
+  content:"";
+  position:absolute;
+  z-index:-1;
+  pointer-events:none;
+}
+.audio-object::before {
+  inset:-24%;
+  background:radial-gradient(ellipse at 56% 53%,var(--audio-floor),transparent 55%),
+    radial-gradient(ellipse at 63% 49%,var(--audio-halo),transparent 62%);
+}
+.audio-object::after {
+  bottom:0;
+  left:14%;
+  width:72%;
+  height:9%;
+  background:radial-gradient(ellipse, #0009 5%,transparent 64%),
+    radial-gradient(ellipse,var(--audio-floor),transparent 70%);
+}
+.audio-object :is(img,canvas,.audio-frames) { display:block; width:100%; height:100%; }
+.audio-frames { background:0 0 / 800% 800% no-repeat; }
+.audio-object [hidden] { display:none; }
+.audio-dock { visibility:hidden; }
+.audio-copy {
+  width:min(41vw,510px);
+  position:absolute;
+  left:max(var(--gutter),calc((100% - 1220px)/2));
+  top:50%;
+  transform:translateY(-50%);
+}
+.audio-copy h2 {
+  font:650 clamp(82px,13vw,196px)/1.12 var(--vimo-display);
+  letter-spacing:-.082em;
+  margin:0 0 clamp(18px,4svh,52px) -.04em;
+}
+.audio-copy h2 span { color:var(--vimo-accent); }
+.audio-copy a {
+  min-height:54px;
+  padding-block:clamp(12px,2svh,23px);
+  border-top:1px solid var(--vimo-line);
+  font-size:clamp(16px,1.75vw,25px);
+  letter-spacing:-.035em;
+  display:flex;
+  gap:12px;
+  justify-content:space-between;
+  align-items:center;
+}
+.audio-copy a:last-child { border-bottom:1px solid var(--vimo-line); }
+.audio-copy .home-icon { color:var(--vimo-accent); width:1em; height:1em; }
+.audio-copy a:is(:hover,:focus-visible) { color:var(--vimo-accent); }
+.audio-scroll[data-spin] { height:calc(100svh + var(--audio-track)); }
+.audio-scroll[data-spin] .audio-stage { position:sticky; top:0; height:100svh; }
+.audio-scroll[data-spin] .audio-object {
+  top:50%; left:50%; width:var(--audio-size);
+  transform:translate(-50%,-50%) translate3d(var(--x,0),var(--y,0),0) scale(var(--scale,1));
+  will-change:transform;
+}
+.audio-scroll[data-spin] .audio-dock {
+  top:auto; right:var(--audio-gap); bottom:max(var(--audio-gap),env(safe-area-inset-bottom));
+  transform:none;
+}
+.audio-scroll[data-spin] .audio-copy:not(:focus-within) {
+  opacity:var(--reveal,0);
+  transform:translate3d(calc((var(--reveal,0) - 1) * 55px),-50%,0);
+}
+.audio-scroll[data-spin]:not([data-links]) .audio-copy:not(:focus-within) { pointer-events:none; }
+.audio-scroll[data-spin]:has(.audio-copy :focus-visible) .audio-object {
+  top:auto;
+  left:auto;
+  right:var(--audio-gap);
+  bottom:max(var(--audio-gap),env(safe-area-inset-bottom));
+  width:var(--audio-seat);
+  transform:none;
+}
+.audio-scroll[data-spin] .audio-wave {
+  transform:translate3d(var(--drift,0),0,0);
+}
+@media (max-aspect-ratio: 4/5), (max-width:600px) and (orientation:portrait) {
+  .audio-scroll {
+    --audio-seat:min(64vw,35svh);
+    --audio-track:clamp(650px,114svh,1100px);
+  }
+  .audio-stage {height:clamp(520px,83svh,830px)}
+  .audio-copy {width:calc(100% - var(--gutter) * 2);top:27%}
+  .audio-copy h2 {font-size:min(23vw,13svh);margin-bottom:15px}
+  .audio-copy a {font-size:clamp(16px,4.6vw,22px);padding-block:12px;min-height:48px}
+  .audio-object {top:74%;right:var(--audio-gap)}
+  .audio-wave {inset-inline:-50%}
+}
+@media (max-height:520px) {
+  .audio-scroll {--audio-track:clamp(480px,130svh,690px)}
+  .audio-copy h2 {font-size:min(16vw,23svh);margin-bottom:8px}
+  .audio-copy a {min-height:44px;font-size:15px;padding-block:8px}
+}
+@media (forced-colors:active) {
+  .audio-wave,.audio-object::before,.audio-object::after { display:none; }
+}

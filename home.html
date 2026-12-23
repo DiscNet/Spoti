@@ -217,6 +217,10 @@
   <link rel="stylesheet" href="/vimo-identity.css?v=1">
   <script src="/vimo-parallax.js?v=1" defer></script>
   <script src="/vimo-feedback.js?v=1" defer></script>
+  <link rel="stylesheet" href="/home-headphones.css?v=1">
+  <script src="/assets/vendor/gsap-3.13.0.min.js" defer></script>
+  <script src="/assets/vendor/ScrollTrigger-3.13.0.min.js" defer></script>
+  <script type="module" src="/home-headphones.js?v=1"></script>
 </head>
 <body class="vimo-home" id="inicio">
   <div class="home-progress" aria-hidden="true"></div>
@@ -354,6 +358,23 @@
     <div class="home-fluted-lights" aria-hidden="true"><canvas></canvas><i class="beam beam-left"></i><i class="beam beam-right"></i></div>
     <button class="home-fluted-toggle" type="button" aria-label="Pausar animação do fundo" title="Pausar animação do fundo" hidden><svg class="home-icon" aria-hidden="true" viewBox="0 0 24 24"><path class="fluted-pause" d="M9 5v14m6-14v14"/><path class="fluted-play" d="m9 5 11 7-11 7z"/></svg></button>
     </div>
+
+    <section class="audio-scroll" id="audio" aria-labelledby="audio-title">
+      <div class="audio-stage">
+        <div class="audio-wave" aria-hidden="true"></div>
+        <div class="audio-dock" aria-hidden="true"></div>
+        <div class="audio-object" role="img" aria-label="Fone de ouvido preto com arco acolchoado e acabamento em metal escovado">
+          <img src="/assets/audio/headphones.webp" alt="" decoding="async" loading="lazy" width="1000" height="1000">
+          <canvas aria-hidden="true" hidden></canvas>
+          <span class="audio-frames" aria-hidden="true" hidden></span>
+        </div>
+        <div class="audio-copy">
+          <h2 id="audio-title">Áudio<span>.</span></h2>
+          <a href="/ferramentas?tool=local-audio">Extrair áudio de um vídeo <svg class="home-icon" aria-hidden="true"><use href="#arrow"/></svg></a>
+          <a href="/ferramentas?tool=shazam">Identificar uma música <svg class="home-icon" aria-hidden="true"><use href="#arrow"/></svg></a>
+        </div>
+      </div>
+    </section>
 
     <section class="home-section" id="recursos" aria-labelledby="resources-title">
       <div class="section-heading">
