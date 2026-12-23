@@ -2,11 +2,10 @@
 // through orientation changes. ScrollTrigger drives only the animation.
 import {follow, motionAt, softenPin, createWaves} from './home-audio-motion.js?v=2';
 
-function winPortrait(stage) {return stage.ownerDocument.defaultView.matchMedia('(max-aspect-ratio:4/5), (max-width:600px) and (orientation:portrait)').matches;}
 export function landing(stage, object, slot) {
   return {
-    x:slot.offsetLeft + slot.offsetWidth/2 - (winPortrait(stage) ? slot.offsetWidth/2 : 0) - stage.clientWidth/2,
-    y:slot.offsetTop + slot.offsetHeight/2 - (winPortrait(stage) ? slot.offsetHeight/2 : 0) - stage.clientHeight/2,
+    x:slot.offsetLeft + slot.offsetWidth/2 - stage.clientWidth/2,
+    y:slot.offsetTop + slot.offsetHeight/2 - stage.clientHeight/2,
     scale:slot.offsetWidth / object.offsetWidth
   };
 }
