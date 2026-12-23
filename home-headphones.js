@@ -103,7 +103,12 @@ export function mountAudioSection(track, win=window) {
     if (y!==previousY) {
       // Round the sticky velocity corners on visual children only.
       // Native sticky geometry stays untouched; no scroll feedback or layout reads.
-      const drift=softenPin(y,span,height);
+      const radius=Math.min(height*.26,span*.28);
+      // Ease only outside the pinned interval: no rebound inside it.
+      const distance=y<0 ? -y : y>span ? y-span : 0;
+      const t=Math.min(1,distance/Math.max(1,radius));
+      const correction=radius*(2*t*t-t*t*t-t);
+      const drift=y<0 ? correction : y>span ? -correction : 0;
       for (const layer of edgeLayers) layer.style.translate='0 '+drift+'px';
       const exit=Math.max(0, Math.min(1,(y-span)/height));
       stage.style.opacity=1-exit*exit*(3-2*exit);
@@ -121,7 +126,13 @@ export function mountAudioSection(track, win=window) {
       }
     }
     const old=state.position;
+    // Keep the spring's smooth response but prohibit motion away from
+    // the current scroll target and overshooting it.
+    if ((goal-old)*state.velocity<0) state.velocity=0;
     follow(state,goal,dt);
+    const bounded=Math.max(Math.min(old,goal),Math.min(Math.max(old,goal),state.position));
+    if (bounded!==state.position || bounded===goal) state.velocity=0;
+    state.position=bounded;
     if (old!==state.position) update();
     waves?.draw(motion,state.velocity,Math.min(.1,dt),old!==state.position);
   }
