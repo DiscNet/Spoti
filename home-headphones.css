@@ -187,6 +187,6 @@ html[data-vimo-theme=light] #inicio .audio-scroll {
 @media (max-aspect-ratio:4/5), (max-width:600px) and (orientation:portrait) {
 .audio-scroll {--audio-seat:min(94vw,49svh)}
 .audio-object {left:50%;right:auto;top:74%;transform:translate(-50%,-50%)}
-.audio-scroll[data-spin] .audio-dock {left:50%;right:auto;bottom:auto;top:74%;transform:translate(-50%,-50%)}
+.audio-scroll[data-spin] .audio-dock {left:calc(50% - var(--audio-seat) / 2);right:auto;bottom:auto;top:calc(74% - var(--audio-seat) / 2);transform:none}
 .audio-scroll[data-spin]:has(.audio-copy :focus-visible) .audio-object {left:50%;right:auto;top:74%;bottom:auto;transform:translate(-50%,-50%)}
 }
