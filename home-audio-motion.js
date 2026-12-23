@@ -8,7 +8,7 @@ function smooth(a,b,x) {
 // Exact solution of a critically damped spring for a stationary target over dt.
 // Retaining velocity lets wheel pulses and direction changes blend together.
 export function follow(state, target, dt) {
-  const rate=10;
+  const rate=13;
   const gap=state.position-target;
   const drift=(state.velocity+rate*gap)*dt;
   const decay=Math.exp(-rate*dt);
