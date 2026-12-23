@@ -8,7 +8,7 @@ function smooth(a,b,x) {
 // Exact solution of a critically damped spring for a stationary target over dt.
 // Retaining velocity lets wheel pulses and direction changes blend together.
 export function follow(state, target, dt) {
-  const rate=13;
+  const rate=10;
   const gap=state.position-target;
   const drift=(state.velocity+rate*gap)*dt;
   const decay=Math.exp(-rate*dt);
@@ -56,11 +56,11 @@ export function createWaves(host,win) {
   host.append(canvas);
   function resize() {
     w=host.clientWidth; h=host.clientHeight;
-    const ratio=Math.min(win.devicePixelRatio||1,1.6,2000/Math.max(w,1));
+    const ratio=Math.min(win.devicePixelRatio||1,1,1000/Math.max(w,1));
     canvas.width=Math.round(w*ratio);
     canvas.height=Math.round(h*ratio);
     ctx.setTransform(ratio,0,0,ratio,0,0);
-    count=Math.max(100,Math.min(300,Math.ceil(w/4)));
+    count=Math.max(64,Math.min(140,Math.ceil(w/7)));
     lines=new Float32Array((count+1)*4);
     light=undefined;
   }
@@ -68,7 +68,7 @@ export function createWaves(host,win) {
     elapsed+=dt;
     phase+=dt*(.54+.46*m.turns+Math.min(2.8,Math.abs(velocity)*1.6));
     const day=host.ownerDocument.documentElement.dataset.vimoTheme==='light';
-    if (day===light && elapsed<(changed ? 1/65 : 1/28)) return;
+    if (day===light && elapsed<(changed ? 1/30 : 1/20)) return;
     elapsed=0;
     if (day!==light) {
       light=day;
@@ -97,7 +97,7 @@ export function createWaves(host,win) {
     }
     ctx.strokeStyle=gradient;
     for (let band=0;band<2;band++) {
-      const n=band?7:13;
+      const n=band?4:8;
       for (let j=0;j<=n;j++) {
         const u=j/n;
         ctx.beginPath();
@@ -110,6 +110,16 @@ export function createWaves(host,win) {
         ctx.stroke();
       }
     }
+    // Deterministic drifting particles with a continuous dissolve envelope.
+    ctx.fillStyle=day?'#7961aa':'#c4aaff';
+    for(let i=0;i<54;i++) {
+      const life=(phase*.13+i*.61803398875)%1;
+      const x=((i*.754877666)%1)*w;
+      const y=center+Math.sin(i*2.399+phase*.3)*amp*(.5+life);
+      ctx.globalAlpha=.28*Math.sin(Math.PI*life)**2;
+      ctx.fillRect(x+Math.sin(phase+i)*12,y-life*28,1+i%2,1+i%2);
+    }
+    ctx.globalAlpha=1;
   }
   return {resize,draw,remove:()=>canvas.remove()};
 }
