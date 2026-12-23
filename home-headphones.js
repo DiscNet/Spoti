@@ -25,6 +25,7 @@ export function mountAudioSection(track, win=window) {
   const state={position:0,velocity:0};
   let motion=motionAt(0), waves, height, span, tickTime=0, previousY;
   let active=false, slowFrames=0, limit=720;
+  let measured=false;
   let trigger, view, target, resolution, orbit, loading=false, visible=false;
   let last=-1, frame=-1, lost=false, context;
   gsap.registerPlugin(ScrollTrigger);
@@ -99,7 +100,8 @@ export function mountAudioSection(track, win=window) {
     tickTime=now;
     const y=win.scrollY-trigger.start;
     if (y!==previousY) {
-      stage.style.transform='translate3d(0,'+softenPin(y,span,height)+'px,0)';
+      // Native sticky positioning avoids the entry correction reversing direction.
+      stage.style.transform='';
       const exit=Math.max(0, Math.min(1,(y-span)/height));
       stage.style.opacity=1-exit*exit*(3-2*exit);
       previousY=y;
@@ -138,8 +140,11 @@ export function mountAudioSection(track, win=window) {
     span=Math.max(1,track.offsetHeight-height);
     target=landing(stage,object,slot);
     resolution=Math.max(1,Math.min(limit,Math.round(object.offsetWidth*Math.min(1,win.devicePixelRatio||1))));
-    state.position=positionAt(win.scrollY-instance.start);
-    state.velocity=0;
+    if (!measured) {
+      state.position=positionAt(win.scrollY-instance.start);
+      state.velocity=0;
+      measured=true;
+    }
     waves?.resize();
     previousY=undefined;
     last=-1;
@@ -168,6 +173,7 @@ export function mountAudioSection(track, win=window) {
     stage.style.opacity='';
     trigger?.kill();
     trigger=null;
+    measured=false;
     view?.dispose();
     view=null;
     orbit=null;
