@@ -1,5 +1,7 @@
 // The existing home controller owns wheel and touch. CSS pins the stage
 // through orientation changes. ScrollTrigger drives only the animation.
+import {follow, motionAt, softenPin, createWaves} from './home-audio-motion.js?v=1';
+
 export function landing(stage, object, slot) {
   return {
     x:slot.offsetLeft + slot.offsetWidth/2 - stage.clientWidth/2,
@@ -20,22 +22,28 @@ export function mountAudioSection(track, win=window) {
   const frames=object.querySelector('.audio-frames');
   const pause=doc.querySelector('.home-fluted-toggle');
   const reduced=win.matchMedia('(prefers-reduced-motion: reduce)');
-  const state={spin:0,dock:0};
-  let tl, view, target, resolution, orbit, loading=false, visible=false;
+  const state={position:0,velocity:0};
+  let motion=motionAt(0), waves, height, span, tickTime=0, previousY;
+  let active=false, slowFrames=0, limit=1024;
+  let trigger, view, target, resolution, orbit, loading=false, visible=false;
   let last=-1, frame=-1, lost=false, context;
   gsap.registerPlugin(ScrollTrigger);
 
   function paint() {
-    if (!visible || !tl || doc.hidden) return;
-    const turns=state.spin+.5*state.dock;
+    if (!visible || !trigger || doc.hidden) return;
+    const turns=motion.turns;
     if (last===turns) return;
     if (view && !lost) {
       view.draw(turns,resolution);
     } else if (orbit?.naturalWidth) {
-      const index=Math.round(63*turns/1.5);
-      if (index===frame) return;
+      const cell=63*turns/1.5;
+      const index=Math.floor(cell);
+      frames.style.setProperty('--mix',cell-index);
+      if (index===frame) {last=turns;return;}
       frame=index;
-      frames.style.backgroundPosition=(index%8)*100/7+'% '+Math.floor(index/8)*100/7+'%';
+      const at=i=>(i%8)*100/7+'% '+Math.floor(i/8)*100/7+'%';
+      frames.style.backgroundPosition=at(index);
+      frames.style.setProperty('--next',at(Math.min(63,index+1)));
     } else return;
     last=turns;
     poster.hidden=true;
@@ -49,8 +57,8 @@ export function mountAudioSection(track, win=window) {
     if (orbit) return;
     const image=orbit=new win.Image();
     image.onload=()=>{
-      if (!tl || orbit!==image || (view && !lost)) return;
-      frames.style.backgroundImage='url("'+image.src+'")';
+      if (!trigger || orbit!==image || (view && !lost)) return;
+      frames.style.setProperty('--orbit','url("'+image.src+'")');
       last=frame=-1;
       paint();
     };
@@ -58,7 +66,7 @@ export function mountAudioSection(track, win=window) {
   }
 
   async function load() {
-    if (view || loading || orbit || !tl || !visible || doc.hidden || lost) return;
+    if (view || loading || orbit || !trigger || !visible || doc.hidden || lost) return;
     loading=true;
     try {
       // Don't download Three on browsers that need the fallback.
@@ -70,47 +78,96 @@ export function mountAudioSection(track, win=window) {
         return;
       }
       const {makeHeadphoneView}=await import('./home-headphones-model.js?v=1');
-      if (!tl || !visible || lost || doc.hidden) return;
+      if (!trigger || !visible || lost || doc.hidden) return;
       view=makeHeadphoneView(canvas,context);
       paint();
     } catch {
-      if (tl) fallback();
+      if (trigger) fallback();
     } finally {
       loading=false;
     }
   }
 
+  function positionAt(y) {
+    // Map entry to screen height so short landscape screens also get a fade.
+    return y<0 ? .58*Math.max(-1,y/height) : Math.min(1,y/span);
+  }
+  function tick() {
+    if (!trigger || !active || doc.hidden) return;
+    const now=win.performance.now();
+    const dt=Math.min(.5,(now-tickTime)/1000);
+    tickTime=now;
+    const y=win.scrollY-trigger.start;
+    if (y!==previousY) {
+      stage.style.transform='translate3d(0,'+softenPin(y,span,height)+'px,0)';
+      const exit=Math.max(0, Math.min(1,(y-span)/height));
+      stage.style.opacity=1-exit*exit*(3-2*exit);
+      previousY=y;
+    }
+    const goal=positionAt(y);
+    // Lower the GPU workload only after sustained missed frames during a spin.
+    // Keep the same resolution afterwards to avoid switching back and forth.
+    if (view && !lost && Math.abs(state.velocity)>.08 && resolution>560) {
+      slowFrames=dt>.033 ? slowFrames+1 : Math.max(0,slowFrames-1);
+      if (slowFrames>=6) {
+        limit=resolution=Math.max(560,Math.round(resolution*.76));
+        slowFrames=0;
+        last=-1;
+      }
+    }
+    const old=state.position;
+    follow(state,goal,dt);
+    if (old!==state.position) update();
+    waves?.draw(motion,state.velocity,Math.min(.1,dt),old!==state.position);
+  }
   function update() {
-    const d=state.dock;
+    motion=motionAt(state.position);
+    const {dock:d,enter,reveal}=motion;
     const css=stage.style;
     css.setProperty('--x',target.x*d+'px');
     css.setProperty('--y',target.y*d+'px');
-    css.setProperty('--scale',1+(target.scale-1)*d);
-    css.setProperty('--drift',((state.spin+d)*5-6)+'%');
-    const reveal=Math.min(1,Math.max(0,(d-.33)*1.65));
+    css.setProperty('--scale',(.79+.21*enter)*(1+(target.scale-1)*d));
+    css.setProperty('--enter',enter);
     css.setProperty('--reveal',reveal);
+    css.setProperty('--links',Math.max(0,(reveal-.16)/.84));
     track.toggleAttribute('data-links',reveal>.68);
     paint();
   }
-
-  function measure() {
+  function measure(instance) {
+    height=stage.clientHeight;
+    span=Math.max(1,track.offsetHeight-height);
     target=landing(stage,object,slot);
-    resolution=Math.max(1,Math.min(1080,Math.round(object.offsetWidth*Math.min(1.6,win.devicePixelRatio||1))));
+    resolution=Math.max(1,Math.min(limit,Math.round(object.offsetWidth*Math.min(1.5,win.devicePixelRatio||1))));
+    state.position=positionAt(win.scrollY-instance.start);
+    state.velocity=0;
+    waves?.resize();
+    previousY=undefined;
     last=-1;
     update();
+  }
+  function run() {
+    gsap.ticker.remove(tick);
+    if (!trigger || !active || doc.hidden) return;
+    tickTime=win.performance.now();
+    tick();
+    gsap.ticker.add(tick);
   }
   function resetImage() {
     canvas.hidden=true;
     poster.hidden=false;
     frames.hidden=true;
-    frames.style.backgroundImage='';
+    frames.style.removeProperty('--orbit');
     frames.style.backgroundPosition='';
     last=frame=-1;
   }
   function stop() {
-    tl?.scrollTrigger?.kill();
-    tl?.kill();
-    tl=null;
+    gsap.ticker.remove(tick);
+    waves?.remove();
+    waves=null;
+    stage.style.transform='';
+    stage.style.opacity='';
+    trigger?.kill();
+    trigger=null;
     view?.dispose();
     view=null;
     orbit=null;
@@ -118,27 +175,26 @@ export function mountAudioSection(track, win=window) {
     track.removeAttribute('data-spin');
     track.removeAttribute('data-links');
     resetImage();
-    for (const name of ['--x','--y','--scale','--drift','--reveal']) stage.style.removeProperty(name);
+    for (const name of ['--x','--y','--scale','--enter','--reveal','--links']) stage.style.removeProperty(name);
   }
   function sync() {
     const enabled=!reduced.matches && pause?.dataset.paused!=='true' &&
       doc.documentElement.dataset.motion!=='paused';
-    if (!enabled) { if (tl) stop(); return; }
-    if (tl) return;
-    state.spin=state.dock=0;
+    if (!enabled) { if (trigger) stop(); return; }
+    if (trigger) return;
+
     track.setAttribute('data-spin','');
-    measure();
-    tl=gsap.timeline({onUpdate:update,scrollTrigger:{
+    waves=createWaves(stage.querySelector('.audio-wave'),win);
+    trigger=ScrollTrigger.create({
       trigger:track,
       // Read both coordinates in the same frame. While the page is moving,
       // a cached scroll offset can put the pin on top of the previous section.
       start:()=>Math.round(track.getBoundingClientRect().top+win.scrollY),
       end:()=>'+='+Math.max(1,track.offsetHeight-stage.offsetHeight),
-      scrub:.32, onRefresh:measure
-    }});
-    tl.to(state,{spin:1,duration:.65,ease:'none'})
-      .to(state,{dock:1,duration:.35,ease:'power2.inOut'});
-    tl.scrollTrigger.refresh();
+      onRefresh:measure
+    });
+    trigger.refresh();
+    run();
     load();
   }
   const intersection = new win.IntersectionObserver(([entry])=>{
@@ -146,12 +202,22 @@ export function mountAudioSection(track, win=window) {
     if (visible) { load(); paint(); }
   },{rootMargin:'260px 0px'});
   intersection.observe(track);
+  const viewport=new win.IntersectionObserver(([entry])=>{
+    active=entry.isIntersecting && entry.intersectionRatio>0;
+    if (!active && trigger) {
+      state.position=positionAt(win.scrollY-trigger.start);
+      state.velocity=0;
+      update();
+    }
+    run();
+  },{threshold:[0,.001]});
+  viewport.observe(track);
   const observer=new win.MutationObserver(sync);
   if (pause) observer.observe(pause,{attributes:true,attributeFilter:['data-paused']});
   observer.observe(doc.documentElement,{attributes:true,attributeFilter:['data-motion']});
   canvas.addEventListener('webglcontextlost',e=>{
     e.preventDefault();
-    if (!tl) return;
+    if (!trigger) return;
     lost=true;
     resetImage();
     fallback();
@@ -163,7 +229,7 @@ export function mountAudioSection(track, win=window) {
     // Three restores its GPU resources during this same event.
     win.requestAnimationFrame(()=>{load();paint()});
   });
-  doc.addEventListener('visibilitychange',()=>{if (!doc.hidden) { load(); paint(); }});
+  doc.addEventListener('visibilitychange',()=>{run();if (!doc.hidden) { load(); paint(); }});
   reduced.addEventListener('change',sync);
   win.addEventListener('pagehide',stop);
   win.addEventListener('pageshow',sync);

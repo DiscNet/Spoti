@@ -4,8 +4,8 @@
   --audio-size:min(91svh,107vw,960px);
   --audio-seat:min(40vw,52svh,550px);
   --audio-gap:clamp(12px,3vw,48px);
-  --audio-track:clamp(760px,163svh,1400px);
-  --audio-halo:rgba(111,85,174,.25);
+  --audio-track:clamp(900px,185svh,1690px);
+  --audio-halo:rgba(92,57,174,.21);
   --audio-floor:rgba(202,196,241,.11);
   position:relative;
   background:var(--home-bg);
@@ -13,6 +13,23 @@
 html[data-vimo-theme=light] .audio-scroll {
   --audio-halo:#ac91ed5c;
   --audio-floor:#7560b121;
+}
+/* Blend both edges into the adjacent sections without masking controls. */
+#inicio .home-hero-shell:has(+ #audio)::before {
+  content:"";
+  position:absolute;
+  z-index:2;
+  inset:auto 0 0;
+  height:clamp(38px,7svh,84px);
+  background:linear-gradient(transparent,var(--home-bg));
+  pointer-events:none;
+}
+#inicio .audio-scroll + #recursos {
+  border-top:0;
+  background-image:radial-gradient(ellipse 48% 200px at 26% 230px,#8976c314,transparent 99%);
+}
+html[data-vimo-theme=light] #inicio .audio-scroll {
+  background:linear-gradient(var(--home-bg) calc(100% - 17svh), var(--home-black));
 }
 .audio-stage {
   position:relative;
@@ -23,11 +40,11 @@ html[data-vimo-theme=light] .audio-scroll {
 }
 .audio-wave {
   position:absolute;
-  inset:0 -14%;
+  inset:10% 0;
   z-index:-1;
   pointer-events:none;
   background:url('/assets/vimo-wave.svg') center / 100% 60% no-repeat;
-  opacity:.29;
+  opacity:.52;
   mask-image:linear-gradient(transparent 8%,#000 41%,#000 64%,transparent 89%);
 }
 .audio-object,.audio-dock {
@@ -46,9 +63,9 @@ html[data-vimo-theme=light] .audio-scroll {
   pointer-events:none;
 }
 .audio-object::before {
-  inset:-24%;
-  background:radial-gradient(ellipse at 56% 53%,var(--audio-floor),transparent 55%),
-    radial-gradient(ellipse at 63% 49%,var(--audio-halo),transparent 62%);
+  inset:-16%;
+  background:radial-gradient(ellipse closest-side at 51% 52%,var(--audio-floor),transparent 86%),
+    radial-gradient(ellipse closest-side at 50% 50%,var(--audio-halo),transparent 100%);
 }
 .audio-object::after {
   bottom:0;
@@ -59,7 +76,19 @@ html[data-vimo-theme=light] .audio-scroll {
     radial-gradient(ellipse,var(--audio-floor),transparent 70%);
 }
 .audio-object :is(img,canvas,.audio-frames) { display:block; width:100%; height:100%; }
-.audio-frames { background:0 0 / 800% 800% no-repeat; }
+/* Crossfade the alpha channels too, so the previous silhouette disappears. */
+.audio-frames { position:relative; isolation:isolate; }
+.audio-frames::before,.audio-frames::after {
+  content:""; position:absolute; inset:0;
+  background:var(--orbit) 0 0 / 800% 800% no-repeat;
+  background-position:inherit;
+  opacity:calc(1 - var(--mix));
+}
+.audio-frames::after {
+  background-position:var(--next);
+  opacity:var(--mix);
+  mix-blend-mode:plus-lighter;
+}
 .audio-object [hidden] { display:none; }
 .audio-dock { visibility:hidden; }
 .audio-copy {
@@ -95,6 +124,7 @@ html[data-vimo-theme=light] .audio-scroll {
   top:50%; left:50%; width:var(--audio-size);
   transform:translate(-50%,-50%) translate3d(var(--x,0),var(--y,0),0) scale(var(--scale,1));
   will-change:transform;
+  opacity:var(--enter,0);
 }
 .audio-scroll[data-spin] .audio-dock {
   top:auto; right:var(--audio-gap); bottom:max(var(--audio-gap),env(safe-area-inset-bottom));
@@ -102,7 +132,7 @@ html[data-vimo-theme=light] .audio-scroll {
 }
 .audio-scroll[data-spin] .audio-copy:not(:focus-within) {
   opacity:var(--reveal,0);
-  transform:translate3d(calc((var(--reveal,0) - 1) * 55px),-50%,0);
+  transform:translate3d(calc((var(--reveal,0) - 1) * 30px),-50%,0);
 }
 .audio-scroll[data-spin]:not([data-links]) .audio-copy:not(:focus-within) { pointer-events:none; }
 .audio-scroll[data-spin]:has(.audio-copy :focus-visible) .audio-object {
@@ -113,20 +143,35 @@ html[data-vimo-theme=light] .audio-scroll {
   width:var(--audio-seat);
   transform:none;
 }
+.audio-scroll[data-spin] .audio-copy:not(:focus-within) a {
+  opacity:var(--links,0);
+  translate:0 calc((1 - var(--links,0)) * 14px);
+}
 .audio-scroll[data-spin] .audio-wave {
-  transform:translate3d(var(--drift,0),0,0);
+  opacity:calc(.12 + var(--enter,0) * .88);
+  background:radial-gradient(ellipse 55% 38% at 50% 52%,var(--audio-halo),transparent);
+  mask-image:linear-gradient(transparent,#000 22%,#000 78%,transparent);
+}
+.audio-wave canvas {display:block;width:100%;height:100%}
+.audio-scroll[data-spin] .audio-wave canvas {
+  mask-image:linear-gradient(to right,rgba(0,0,0,calc(1 - var(--reveal,0)*.86)) 35%,black 74%);
+}
+@media (orientation:portrait) {
+  .audio-scroll[data-spin] .audio-wave canvas {
+    mask-image:linear-gradient(rgba(0,0,0,calc(1 - var(--reveal,0)*.95)) 36%,black 55%);
+  }
 }
 @media (max-aspect-ratio: 4/5), (max-width:600px) and (orientation:portrait) {
   .audio-scroll {
     --audio-seat:min(64vw,35svh);
-    --audio-track:clamp(650px,114svh,1100px);
+    --audio-track:clamp(790px,140svh,1230px);
   }
   .audio-stage {height:clamp(520px,83svh,830px)}
   .audio-copy {width:calc(100% - var(--gutter) * 2);top:27%}
   .audio-copy h2 {font-size:min(23vw,13svh);margin-bottom:15px}
   .audio-copy a {font-size:clamp(16px,4.6vw,22px);padding-block:12px;min-height:48px}
   .audio-object {top:74%;right:var(--audio-gap)}
-  .audio-wave {inset-inline:-50%}
+  .audio-wave {inset:15% 0}
 }
 @media (max-height:520px) {
   .audio-scroll {--audio-track:clamp(480px,130svh,690px)}

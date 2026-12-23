@@ -39,7 +39,7 @@
 .vimo-home .home-ticker-track span:nth-child(even){font-family:var(--vimo-display);font-style:normal;font-weight:600;font-size:1em;color:var(--home-silver);letter-spacing:0}
 @media(prefers-reduced-motion:no-preference){
  .vimo-home .home-ticker-track{animation:home-ticker 46s linear infinite paused}
- html:not([data-home-scrolling]) .home-ticker[data-playing] .home-ticker-track{animation-play-state:running}
+ html .home-ticker[data-playing] .home-ticker-track{animation-play-state:running}
 }
 @keyframes home-ticker{to{transform:translate3d(-50%,0,0)}}
 @media(forced-colors:active){.vimo-home .home-ticker{display:none}}

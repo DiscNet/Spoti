@@ -554,9 +554,10 @@ html[data-vimo-theme="light"] .home-fluted-toggle { display:none; }
 @media(max-width:340px){.download-platform-link{grid-template-columns:48px minmax(0,1fr) 16px;gap:12px;padding:18px 14px}.download-platform-copy h3{font-size:20px}}
 @media(prefers-reduced-motion:reduce){.download-platform,.download-platform-mark,.download-platform-icon,.download-card-arrow{transition:none;transform:none!important}}
 
-/* Reserve the frame budget for the gesture while the page moves. */
-html[data-home-scrolling] .vimo-home .home-hero-shell[data-motion] :is(.beam,.home-fluted-lights canvas,.eclipse-pool,.eclipse-contours) {
- animation-play-state:paused;
-}
 @media(pointer:coarse){.vimo-home#inicio{touch-action:auto}}
 @media(prefers-reduced-motion:reduce){html:has(body.vimo-home#inicio){scroll-behavior:auto}}
+
+/* Pause off screen or by request, keeping the eclipse in motion while scrolling. */
+.vimo-home .home-hero-shell:not([data-motion="running"]) :is(.beam,.home-fluted-lights canvas,.eclipse-pool,.eclipse-contours) {
+ animation-play-state:paused;
+}
