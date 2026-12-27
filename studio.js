@@ -77,12 +77,12 @@
       'download-other': 'baixar tiktok vídeo áudio fotos',
       'local-audio': 'converter mp3 extrair som vídeo',
       shazam: 'reconhecer identificar música',
-      'image-lab': 'editar buscar pesquisar foto textura efeitos halftone dither ascii pixel mosaico',
+      'image-lab': 'editar aplicar buscar pesquisar foto textura efeitos halftone dither ascii pixel mosaico',
       'image-generator': 'gerar criar imagem inteligência artificial prompt',
       'image-upscale': 'ampliar imagem resolução 2x 4x',
-      'image-other': 'remover tirar fundo foto imagem recorte transparente',
+      'image-other': 'remover tirar sem fundo foto imagem recorte transparente',
       'video-cut': 'cortar recortar aparar duração proporção tamanho',
-      'video-lab': 'editar efeitos blur desfoque velocidade ascii',
+      'video-lab': 'editar aplicar efeitos blur desfoque velocidade ascii',
       nick: 'gerar criar nome apelido letras fontes tipografia símbolos',
       'liquid-glass-lab': 'vidro refração óptica',
       megadrive: 'sega', nes: 'famicom', n64: 'n64', ps2: 'ps2', psp: 'playstation portable',
@@ -100,8 +100,18 @@
       const parts = term.split(/\s+/);
       const keywords = parts.filter(word => !/^(a|o|um|uma|de|do|da|em|no|na|para|com)$/.test(word));
       const words = keywords.length ? keywords : parts;
-      const results = entries.filter(entry => words.every(word => entry.search.includes(word)));
-      if (term) results.sort((a, b) => Number(b.title.startsWith(term)) - Number(a.title.startsWith(term)));
+      // "IA" is a word, not the end of "tipografia" or part of "ampliar".
+      const results = entries.filter(entry => words.every(word =>
+        word === 'ia' ? /\bia\b/.test(entry.search) : entry.search.includes(word)
+      ));
+      if (term) {
+        // Enter should open the converter for "vídeo para MP3". Keep matching
+        // platforms available below it, even when the source is ambiguous.
+        const convert = words.includes('video') && (words.includes('mp3') || words.includes('audio'));
+        const rank = entry => convert && entry.tab.dataset.tool === 'local-audio'
+          ? 2 : Number(entry.title.startsWith(term));
+        results.sort((a, b) => rank(b) - rank(a));
+      }
       status.textContent = results.length === 0 ? 'Nenhuma ferramenta encontrada. Tente outro nome.'
         : results.length === 1 ? '1 ferramenta' : results.length + ' ferramentas';
       const list = document.createDocumentFragment();
@@ -291,6 +301,9 @@
 
     document.getElementById('work-close').addEventListener('click', () => dialog.close());
     field.addEventListener('input', render);
+    document.addEventListener('spoti:tool', () => {
+      if (dialog.open) dialog.close();
+    });
     document.addEventListener('keydown', event => {
       if (!(event.ctrlKey || event.metaKey) || event.key.toLowerCase() !== 'k' ||
           event.altKey || event.isComposing || event.repeat || !(trigger.getClientRects().length || mobileTrigger?.getClientRects().length) ||

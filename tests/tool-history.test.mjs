@@ -66,7 +66,7 @@ function boot(path = '/ferramentas', options = {}) {
     querySelectorAll: selector => selector.includes('data-tool') ? tabs : categories,
     addEventListener() {}, dispatchEvent() {}
   };
-  runInNewContext(source, { window, document, location, URLSearchParams, Event: class {},
+  runInNewContext(source, { window, document, location, URLSearchParams, Event: class { constructor(type) { this.type = type; } },
     matchMedia: () => ({ matches: !!options.reduced }) });
   return {
     nav: window.SpotiNavigation, stack, panels, document, picker, compact, history, state,
@@ -159,4 +159,84 @@ test('invalid IDs, unrelated routes and denied history never break the editor', 
   blocked.nav.open('video-cut');
   assert.equal(blocked.nav.current(), 'video-cut');
   assert.equal(blocked.stack.length, 1);
+});
+
+// Mount the real finder on the routing fixture so Enter, tool changes and
+// history restoration exercise the same tab controls as the workspace.
+function finder(site) {
+  const { document, nav } = site;
+  const element = () => ({
+    children: [], showModal() { this.open = true; }, close() { this.open = false; },
+    focus() { document.activeElement = this; },
+    append(...items) { this.children.push(...items); },
+    replaceChildren(list) { this.children = list.children; },
+    get firstElementChild() { return this.children[0]; },
+    setAttribute() {}, addEventListener(key, fn) { this[key] = fn; }
+  });
+  const ids = ['work-query', 'work-matches', 'work-count', 'work-finder', 'work-find', 'work-find-mobile', 'work-close'];
+  const nodes = new Map(ids.map(id => [id, element()]));
+  const tabs = [], categories = [];
+  for (const [, attrs, label] of html.matchAll(/<button ([^>]*class="(?:category|tool)-tab"[^>]*)>([\s\S]*?)<\/button>/g)) {
+    const id = attrs.match(/data-tool="([^"]+)"/)?.[1];
+    const source = id ? site.tab(id) : site.category(attrs.match(/data-category="([^"]+)"/)[1]);
+    source.textContent = label.replace(/<[^>]*>/g, '').trim();
+    source.querySelector = () => null;
+    (id ? tabs : categories).push(source);
+  }
+  const lookup = document.getElementById, events = new Map();
+  Object.assign(document, {
+    getElementById: id => nodes.get(id) || lookup(id),
+    querySelector: () => null,
+    querySelectorAll: selector => selector.includes('category-tab') ? categories : selector.includes('data-tool') ? tabs : [],
+    createElement: element, createDocumentFragment: element,
+    addEventListener(name, fn) { events.set(name, [...(events.get(name) || []), fn]); },
+    dispatchEvent(event) { for (const fn of events.get(event.type) || []) fn(event); }
+  });
+  const window = { SpotiNavigation: nav, addEventListener() {}, scrollTo() {} };
+  runInNewContext(read('studio.js'), { document, window, requestAnimationFrame: () => 1, navigator: { platform: 'Linux' } });
+  document.dispatchEvent({ type: 'DOMContentLoaded' });
+  const field = nodes.get('work-query'), dialog = nodes.get('work-finder');
+  return {
+    dialog,
+    search(value) {
+      nodes.get('work-find-mobile').click();
+      field.value = value;
+      field.input();
+      return nodes.get('work-matches').children.length;
+    },
+    enter() { dialog.keydown({ key: 'Enter', target: field, preventDefault() {} }); }
+  };
+}
+
+test('the finder accepts homepage actions, abbreviations and digits', () => {
+  const site = boot(), ui = finder(site);
+  for (const [name, id] of [
+    ['Editar imagem', 'image-lab'], ['Cortar vídeo', 'video-cut'], ['Extrair áudio', 'local-audio'],
+    ['Criar com IA', 'image-generator'], ['IA', 'image-generator'], ['Foto sem fundo', 'image-other'],
+    ['Aplicar efeitos em video', 'video-lab'], ['Aplicar efeitos em imagem', 'image-lab'],
+    ['PS2', 'ps2'], ['N64', 'n64']
+  ]) {
+    assert.equal(ui.search(name), 1, name);
+    ui.enter();
+    assert.equal(site.nav.current(), id);
+    assert.equal(ui.dialog.open, false);
+    assert.equal(site.url(), '/ferramentas?tool=' + id);
+  }
+});
+
+test('Enter prioritizes conversion, keeps named platforms and ignores empty results', () => {
+  const site = boot(), ui = finder(site);
+  assert.ok(ui.search('vídeo para MP3') > 1);
+  ui.enter();
+  assert.equal(site.nav.current(), 'local-audio');
+  ui.search('YouTube MP3');
+  ui.enter();
+  assert.equal(site.nav.current(), 'youtube');
+  assert.equal(ui.search('sem-resultado-12345'), 0);
+  ui.enter();
+  assert.equal(site.nav.current(), 'youtube');
+  assert.equal(ui.dialog.open, true);
+  site.go(-1);
+  assert.equal(ui.dialog.open, false);
+  assert.equal(site.nav.current(), 'local-audio');
 });
